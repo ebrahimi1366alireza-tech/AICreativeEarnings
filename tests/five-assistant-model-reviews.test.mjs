@@ -1,0 +1,87 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runFiveAssistantReviews } from "../supabase/functions/assistant-jobs-worker/five-assistant-model-reviews.mjs";
+
+const input = {
+  platform: "LaborX",
+  sourceUrl: "https://laborx.com/vacancies",
+  payout: "crypto and PayPal",
+  deposit: "no forced deposit",
+  minimum: "unknown",
+  fee: "unknown",
+  payoutProvider: "unknown",
+  withdrawalRoute: "ARMENIA_ROUTE_PRIVATE_SENTINEL",
+  countryCheck: "IRANIAN_PASSPORT_ARMENIA_RESIDENT_PRIVATE_SENTINEL",
+  citizenshipAcceptance: "IRANIAN_PASSPORT_PRIVATE_SENTINEL",
+  kyc: "PASSPORT_NUMBER_PRIVATE_SENTINEL",
+  message: "Create a promotional image for an international retailer.",
+  product: "Retail product campaign",
+  audience: "International shoppers",
+  contentType: "image",
+  specifications: "Square PNG",
+  existingAssets: "PRIVATE_ASSET_FILENAME_SENTINEL",
+  rights: "unknown",
+  budget: "0",
+  orderId: "PRIVATE_ORDER_ID_SENTINEL",
+  clientName: "PRIVATE_CLIENT_NAME_SENTINEL",
+  currency: "USDT",
+  expectedAmount: "987654.32",
+  feeAmount: "123.45",
+  walletAddress: "PRIVATE_WALLET_SENTINEL",
+  transactionReference: "PRIVATE_TX_SENTINEL"
+};
+
+test("all five assistant roles receive separate privacy-filtered model calls", async () => {
+  const calls = [];
+  const modelClient = {
+    enabled: true,
+    async complete(request) {
+      calls.push(request);
+      return { ok: true, content: "تحلیل کمکی آزمایشی", model: "test-model" };
+    }
+  };
+  const result = await runFiveAssistantReviews({
+    input,
+    production: { stages: ["plan"], productionPrompt: { prompt: "Create a campaign" } },
+    quality: { status: "revision_required" },
+    delivery: { status: "revision_required" },
+    earnings: { status: "pending_payment" },
+    opportunity: { missingEvidence: ["country"] },
+    modelClient
+  });
+  assert.equal(result.status, "all_advisories_generated");
+  assert.equal(result.externalCalls, 5);
+  assert.equal(result.reviews.length, 5);
+  assert.equal(calls.length, 5);
+  for (const request of calls) {
+    assert.doesNotMatch(request.user, /IRANIAN_PASSPORT|ARMENIA_RESIDENT|ARMENIA_ROUTE|PASSPORT_NUMBER|PRIVATE_ORDER_ID|PRIVATE_CLIENT_NAME|PRIVATE_WALLET|PRIVATE_TX|PRIVATE_ASSET_FILENAME|987654\.32|123\.45/);
+  }
+  assert.equal(result.reviews.every(review => review.verified === false), true);
+});
+
+test("model-disabled pipeline does not make calls and returns explicit disabled statuses", async () => {
+  const result = await runFiveAssistantReviews({ input, modelClient: { enabled: false } });
+  assert.equal(result.status, "disabled");
+  assert.equal(result.externalCalls, 0);
+  assert.equal(result.reviews.length, 5);
+  assert.equal(result.reviews.every(review => review.status === "model_disabled"), true);
+});
+
+test("provider failures are isolated per assistant and never block rule-based workflow", async () => {
+  let count = 0;
+  const result = await runFiveAssistantReviews({
+    input,
+    modelClient: {
+      enabled: true,
+      async complete() {
+        count++;
+        if (count === 3) return { ok: false, skipped: false, reason: "provider_http_error", status: 429 };
+        return { ok: true, content: "پیشنهاد", model: "test-model" };
+      }
+    }
+  });
+  assert.equal(result.status, "partially_generated");
+  assert.equal(result.reviews.length, 5);
+  assert.equal(result.reviews[2].status, "model_error");
+  assert.equal(result.reviews.filter(review => review.status === "advisory_generated").length, 4);
+});

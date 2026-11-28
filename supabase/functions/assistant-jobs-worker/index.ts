@@ -1,10 +1,19 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "@supabase/supabase-js";
 import { runAssistantPipeline } from "./assistant-pipeline.mjs";
+import { createAssistantModelClient } from "./ai-model-adapter.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+const modelClient = createAssistantModelClient({
+  enabled: Deno.env.get("AI_ASSISTANTS_ENABLED") === "true",
+  apiKey: Deno.env.get("AI_MODEL_API_KEY") || "",
+  model: Deno.env.get("AI_MODEL_NAME") || "",
+  baseUrl: Deno.env.get("AI_MODEL_BASE_URL") || "",
+  timeoutMs: 12_000
+});
 
 function constantTimeEqual(a: string, b: string) {
   if (!a || !b || a.length !== b.length) return false;
@@ -21,14 +30,14 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { data: jobs, error: claimError } = await admin.rpc("claim_assistant_jobs", { p_limit: 3 });
+  const { data: jobs, error: claimError } = await admin.rpc("claim_assistant_jobs", { p_limit: 1 });
   if (claimError) return Response.json({ error: "Could not claim assistant jobs" }, { status: 500 });
 
   let completed = 0;
   let failed = 0;
   for (const job of jobs || []) {
     try {
-      const result = runAssistantPipeline(job.payload || {});
+      const result = await runAssistantPipeline(job.payload || {}, { modelClient });
       if (!result?.ok) throw new Error(result?.error || "Assistant pipeline returned an invalid result");
       const { error } = await admin.rpc("finish_assistant_job", {
         p_job_id: job.id,
@@ -50,5 +59,8 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  return Response.json({ ok: true, claimed: (jobs || []).length, completed, failed });
+  return Response.json({
+    ok: true, claimed: (jobs || []).length, completed, failed,
+    modelProviderStatus: modelClient.status
+  });
 });
