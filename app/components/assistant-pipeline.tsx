@@ -146,8 +146,8 @@ export default function AssistantPipeline() {
     }
   }
   return <section className="panel" id="assistant-pipeline">
-    <div className="panel-head"><div><span className="eyebrow">CONNECTED ASSISTANT PIPELINE</span><h2>صف پایدار اجرای پنج دستیار</h2></div><span className="free-tag">پردازش پس‌زمینه · بدون هزینه API</span></div>
-    <p className="hub-intro">یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج دستیار را اجرا می‌کند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
+    <div className="panel-head"><div><span className="eyebrow">CONNECTED ASSISTANT PIPELINE</span><h2>صف پایدار اجرای پنج دستیار</h2></div><span className="free-tag">پردازش ابری قواعدمحور · بدون هزینه مدل</span></div>
+    <p className="hub-intro">یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج مرحله دستیار را اجرا می‌کند. این مراحل فعلاً قواعدمحور و قطعی‌اند، نه عامل‌های مستقل مبتنی بر مدل زبانی؛ اتصال مدل خارجی تا زمان پیکربندی امن اعتبارنامه سرور و رضایت جداگانه خاموش می‌ماند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
     <form className="opportunity-form" onSubmit={run}>
       <strong>۱. مشخصات پروژه و فرصت</strong>
       <input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="عنوان پروژه" aria-label="عنوان پروژه"/>
