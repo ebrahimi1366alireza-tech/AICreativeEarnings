@@ -29,6 +29,18 @@ export default function AssistantPipeline() {
     return () => controller.abort();
   }, []);
   useEffect(() => {
+    let cancelled = false;
+    async function loadHistory() {
+      try {
+        const response = await fetch("/api/assistants/run", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (cancelled || !Array.isArray(data.runs)) return;
+        setRunHistory(data.runs.slice(-20).reverse());
+        localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(data.runs.slice(-50)));
+      } catch { /* keep local history available when cloud history is offline */ }
+    }
+    void loadHistory();
     try {
       const history = JSON.parse(localStorage.getItem("creativeops-assistant-runs-v1") || "[]");
       if (Array.isArray(history)) setRunHistory(history.slice(-20).reverse());
@@ -38,6 +50,7 @@ export default function AssistantPipeline() {
         if (parsed?.ok === true && Array.isArray(parsed.stages)) setResult(parsed as PipelineResult);
       }
     } catch { /* ignore invalid local assistant history */ }
+    return () => { cancelled = true; };
   }, []);
   const update = (key: keyof typeof initial, value: string) => setForm((current) => ({ ...current, [key]: value }));
   async function requestAiAdvice() {
