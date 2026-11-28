@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { runFiveAssistantReviews } from "../supabase/functions/assistant-jobs-worker/five-assistant-model-reviews.mjs";
 
 const input = {
+  allowExternalProcessing: true,
   platform: "LaborX",
   sourceUrl: "https://laborx.com/vacancies",
   payout: "crypto and PayPal",
@@ -58,6 +59,21 @@ test("all five assistant roles receive separate privacy-filtered model calls", a
     assert.doesNotMatch(request.user, /IRANIAN_PASSPORT|ARMENIA_RESIDENT|ARMENIA_ROUTE|PASSPORT_NUMBER|PRIVATE_ORDER_ID|PRIVATE_CLIENT_NAME|PRIVATE_WALLET|PRIVATE_TX|PRIVATE_ASSET_FILENAME|987654\.32|123\.45/);
   }
   assert.equal(result.reviews.every(review => review.verified === false), true);
+});
+
+test("does not call the provider without explicit per-job consent", async () => {
+  let calls = 0;
+  const result = await runFiveAssistantReviews({
+    input: { ...input, allowExternalProcessing: false },
+    modelClient: {
+      enabled: true,
+      async complete() { calls++; return { ok: true, content: "should not run" }; }
+    }
+  });
+  assert.equal(result.status, "consent_required");
+  assert.equal(result.externalCalls, 0);
+  assert.equal(calls, 0);
+  assert.equal(result.reviews.every(review => review.status === "consent_required"), true);
 });
 
 test("model-disabled pipeline does not make calls and returns explicit disabled statuses", async () => {
