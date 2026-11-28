@@ -7,7 +7,8 @@ const keys = [
   "creativeops-deliveries-v1",
   "creativeops-income-v1",
   "creativeops-wallet-v1",
-  "creativeops-connections-v1"
+  "creativeops-connections-v1",
+  "creativeops-assistant-runs-v1"
 ];
 
 function readLocal() {
