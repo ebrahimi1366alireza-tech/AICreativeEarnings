@@ -1,6 +1,6 @@
 export type OpportunityEvidenceField =
   | "country" | "citizenship" | "kyc" | "payout" | "asset"
-  | "network" | "minimum" | "fee" | "entryCost";
+  | "network" | "minimum" | "fee" | "entryCost" | "provider" | "withdrawalRoute";
 export type OpportunityEvidenceMap = Partial<Record<OpportunityEvidenceField, string>>;
 export type OpportunityAssessment = {
   score: number;
@@ -8,6 +8,8 @@ export type OpportunityAssessment = {
   status: "ineligible" | "review_required" | "ready_for_user_approval";
   reason: string;
   missingEvidence: string[];
+  evidenceVerification: "not_verified";
+  payoutType: "crypto" | "fiat" | "other" | "unknown";
 };
 export function parseOpportunityEvidence(raw: string): OpportunityEvidenceMap;
 export function assessOpportunity(input: {
@@ -15,6 +17,8 @@ export function assessOpportunity(input: {
   countryCheck?: string;
   citizenshipAcceptance?: string;
   payout?: string;
+  payoutProvider?: string;
+  withdrawalRoute?: string;
   deposit?: string;
   paymentAsset?: string;
   network?: string;
