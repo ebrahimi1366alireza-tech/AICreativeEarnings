@@ -103,23 +103,23 @@ export default function AssistantPipeline() {
       setResult(next);
       setNotice("پنج دستیار اجرا شدند؛ وضعیت و گزارش در فضای ابری ذخیره شد و برای بازبینی انسانی آماده است.");
       localStorage.setItem("creativeops-last-assistant-pipeline-v1", JSON.stringify(next));
-      let history: any[] = [];
-      try {
-        const saved = JSON.parse(localStorage.getItem("creativeops-assistant-runs-v1") || "[]");
-        if (Array.isArray(saved)) history = saved.filter((item) => item?.ok === true);
-      } catch { /* replace invalid local history safely */ }
-      history.push({ id: data.runId || id, title: form.title, status: data.queueStatus || "review_required", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), result: next });
-      const recent = history.slice(-50);
-      localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(recent));
-      setRunHistory(recent.slice(-20).reverse());
+      const historyResponse = await fetch("/api/assistants/run", { cache: "no-store" });
+      if (historyResponse.ok) {
+        const historyData = await historyResponse.json();
+        if (Array.isArray(historyData.runs)) {
+          const recent = historyData.runs.slice(-50);
+          localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(recent));
+          setRunHistory(recent.slice(-20).reverse());
+        }
+      }
       window.dispatchEvent(new Event("creativeops-workspace-changed"));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "ارتباط با زنجیره دستیار برقرار نشد.");
     }
   }
   return <section className="panel" id="assistant-pipeline">
-    <div className="panel-head"><div><span className="eyebrow">CONNECTED ASSISTANT PIPELINE</span><h2>اجرای زنجیره‌ای پنج دستیار</h2></div><span className="free-tag">اجرای محلی · بدون هزینه API</span></div>
-    <p className="hub-intro">یک‌بار اطلاعات پروژه را وارد کن. مدیر هماهنگی، بررسی فرصت، برنامه تولید، کنترل کیفیت، آماده‌سازی تحویل و دفتر درآمد را پشت‌سرهم اجرا می‌کند و خروجی هر مرحله را به مرحله بعد می‌دهد.</p>
+    <div className="panel-head"><div><span className="eyebrow">CONNECTED ASSISTANT PIPELINE</span><h2>اجرای زنجیره‌ای پنج دستیار</h2></div><span className="free-tag">اجرای سرور · بدون هزینه API</span></div>
+    <p className="hub-intro">یک‌بار اطلاعات پروژه را وارد کن. پنج ماژول روی سرور پشت‌سرهم اجرا می‌شوند؛ وضعیت و گزارش هر اجرا در فضای ابری حساب ذخیره می‌شود و در دستگاه‌های دیگر هم قابل مشاهده است.</p>
     <form className="opportunity-form" onSubmit={run}>
       <strong>۱. مشخصات پروژه و فرصت</strong>
       <input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="عنوان پروژه" aria-label="عنوان پروژه"/>
