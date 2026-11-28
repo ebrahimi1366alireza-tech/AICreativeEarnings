@@ -174,3 +174,10 @@ The discovery UI reads the explicit 28-source integration registry from `lib/opp
 
 
 Superteam Earn uses the read-only public listings endpoint `https://superteam.fun/api/listings?take=100&status=open`. The integration keeps open, not-yet-awarded listings whose titles match the creative stream classifier; it records the token as stated by the API and never assumes the network, eligibility, KYC, or payment guarantee. Apply/submit remains a manual user action.
+
+
+### Current opportunity and assistant status (2026-11-28)
+- Opportunity discovery currently reads seven public feeds: LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, and Remote OK. The remaining catalog entries are not represented as live integrations.
+- Payout review is currency-neutral. Crypto routes require asset/network evidence; fiat and gift-card routes require provider/withdrawal-route evidence. Unknown facts remain review-required.
+- The five scheduled assistant stages are deterministic queue processors, not autonomous LLM agents. External model inference remains disabled until server-side credentials are configured securely and the user explicitly consents.
+- A successful worker invocation with no queued jobs is not an end-to-end success test. Authenticated enqueue-to-completion and cross-device history still require a real signed-in account test.
