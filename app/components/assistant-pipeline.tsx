@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 type PipelineResult = { ok: boolean; project?: { title: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string }>; limitations?: string[] };
-const initial = { title: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
+const initial = { title: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
 
 export default function AssistantPipeline() {
@@ -154,7 +154,9 @@ export default function AssistantPipeline() {
       <input value={form.sourceUrl} onChange={e=>update("sourceUrl",e.target.value)} placeholder="لینک فرصت با HTTPS" aria-label="لینک فرصت"/>
       <input value={form.countryCheck} onChange={e=>update("countryCheck",e.target.value)} placeholder="پذیرش کشور محل اقامت" aria-label="پذیرش کشور"/>
       <input value={form.citizenshipAcceptance} onChange={e=>update("citizenshipAcceptance",e.target.value)} placeholder="پذیرش تابعیت" aria-label="پذیرش تابعیت"/>
-      <input value={form.payout} onChange={e=>update("payout",e.target.value)} placeholder="روش پرداخت و برداشت" aria-label="روش پرداخت"/>
+      <input value={form.payout} onChange={e=>update("payout",e.target.value)} placeholder="روش پرداخت: رمزارز، PayPal، انتقال بانکی و غیره" aria-label="روش پرداخت"/>
+      <input value={form.payoutProvider} onChange={e=>update("payoutProvider",e.target.value)} placeholder="ارائه‌دهنده پرداخت، در صورت وجود" aria-label="ارائه‌دهنده پرداخت"/>
+      <input value={form.withdrawalRoute} onChange={e=>update("withdrawalRoute",e.target.value)} placeholder="مسیر برداشت و دریافت در کشور محل اقامت" aria-label="مسیر برداشت"/>
       <input value={form.deposit} onChange={e=>update("deposit",e.target.value)} placeholder="هزینه ورود، سپرده یا خرید اجباری" aria-label="هزینه ورود"/>
       <input value={form.paymentAsset} onChange={e=>update("paymentAsset",e.target.value)} placeholder="ارز پرداخت" aria-label="ارز پرداخت"/>
       <input value={form.network} onChange={e=>update("network",e.target.value)} placeholder="شبکه پرداخت" aria-label="شبکه"/>
