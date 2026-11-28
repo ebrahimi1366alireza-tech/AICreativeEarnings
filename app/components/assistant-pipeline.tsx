@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 type PipelineResult = { ok: boolean; project?: { title: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
 const initial = { title: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
@@ -25,6 +25,8 @@ export default function AssistantPipeline() {
   }, [form, draftLoaded]);
   const [result, setResult] = useState<PipelineResult | null>(null);
   const [runHistory, setRunHistory] = useState<any[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [notice, setNotice] = useState("");
   const [aiConsent, setAiConsent] = useState(false);
   const [aiAdvice, setAiAdvice] = useState("");
@@ -133,6 +135,9 @@ export default function AssistantPipeline() {
   }
   async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
     setNotice("در حال ثبت درخواست در صف پایدار...");
     setResult(null);
     const id = crypto.randomUUID();
@@ -159,6 +164,9 @@ export default function AssistantPipeline() {
       window.dispatchEvent(new Event("creativeops-workspace-changed"));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "ارتباط با زنجیره دستیار برقرار نشد.");
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   }
   return <section className="panel" id="assistant-pipeline">
@@ -198,7 +206,7 @@ export default function AssistantPipeline() {
         <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
         <span>رضایت می‌دهم اطلاعات عمومی فرصت و بریف غیرحساس تولید محتوا برای پنج تحلیل کمکی به ارائه‌دهنده مدل خارجی ارسال شود. تابعیت، محل اقامت، گذرنامه، جزئیات KYC، مبالغ دقیق، اطلاعات حساب و کیف پول ارسال نمی‌شوند.</span>
       </label>
-      <button type="submit" disabled={aiBusy}>ثبت در صف و اجرای خودکار پنج دستیار</button>
+      <button type="submit" disabled={submitting || aiBusy}>{submitting ? "در حال ثبت در صف..." : "ثبت در صف و اجرای خودکار پنج دستیار"}</button>
     </form>
     <div className="panel" style={{marginTop:16}}>
       <strong>۴. مشاوره اختیاری مدل هوش مصنوعی</strong>
