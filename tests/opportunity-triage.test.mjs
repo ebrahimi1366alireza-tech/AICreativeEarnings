@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { assessOpportunity, parseOpportunityEvidence } from "../lib/opportunity-triage.mjs";
 const evidence = Object.fromEntries(["country","citizenship","kyc","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,`https://official.example/${field}`]));
-const eligibleForReview = {sourceUrl:"https://market.example/listing/123",countryCheck:"مجاز بودن کشور تأیید شده",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",payout:"کیف پول مستقیم",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",evidenceByField:evidence};
+const eligibleForReview = {sourceUrl:"https://market.example/listing/123",countryCheck:"مجاز بودن کشور تأیید شده",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",evidenceByField:evidence};
 
 test("complete crypto evidence remains subject to human verification", () => {
  const r=assessOpportunity(eligibleForReview); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"crypto"); assert.equal(r.decision,"نیازمند راستی‌آزمایی انسانی لینک‌ها"); assert.equal(r.score,79); assert.ok(r.missingEvidence.includes("content_verification")); assert.equal(r.evidenceVerification,"not_verified");
@@ -15,6 +15,7 @@ test("fiat payout still requires provider evidence", () => {
  const r=assessOpportunity({...eligibleForReview,payout:"Bank transfer",paymentAsset:"نامشخص",network:"نامشخص",payoutProvider:"Bank transfer",withdrawalRoute:"برداشت به حساب بانکی",evidenceByField:{...evidence,provider:""}});
  assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("provider"));
 });
+test("gift-card payout uses fiat-style provider and withdrawal evidence", () => { const r=assessOpportunity({...eligibleForReview,payout:"کارت هدیه",paymentAsset:"نامشخص",network:"نامشخص",payoutProvider:"Gift card issuer",withdrawalRoute:"redeemable balance",evidenceByField:evidence}); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"fiat"); assert.ok(!r.missingEvidence.includes("asset")); assert.ok(!r.missingEvidence.includes("network")); });
 test("unknown payout remains unresolved", () => {
  const r=assessOpportunity({...eligibleForReview,payout:"نامشخص"}); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"unknown"); assert.ok(r.missingEvidence.includes("payout"));
 });
