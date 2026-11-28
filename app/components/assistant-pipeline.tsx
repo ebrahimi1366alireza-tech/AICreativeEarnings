@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { runAssistantPipeline } from "../../lib/assistant-pipeline.mjs";
 
 type PipelineResult = ReturnType<typeof runAssistantPipeline>;
 const initial = { title: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
@@ -71,14 +70,22 @@ export default function AssistantPipeline() {
       setAiBusy(false);
     }
   }
-  function run(event: React.FormEvent<HTMLFormElement>) {
+  async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const next = runAssistantPipeline({ ...form, id: crypto.randomUUID() });
-    setResult(next);
-    setNotice(next.ok ? "پنج دستیار به‌ترتیب اجرا شدند و خروجی هر مرحله به مرحله بعد منتقل شد." : next.error || "خطا در اجرای زنجیره");
-    if (next.ok) {
-      const serialized = JSON.stringify(next);
-      localStorage.setItem("creativeops-last-assistant-pipeline-v1", serialized);
+    setNotice("در حال اجرای امن زنجیره روی سرور...");
+    const id = crypto.randomUUID();
+    try {
+      const response = await fetch("/api/assistants/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, id })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.ok !== true) throw new Error(data?.error || "اجرای زنجیره انجام نشد.");
+      const next = data as PipelineResult;
+      setResult(next);
+      setNotice("پنج دستیار روی سرور به‌ترتیب اجرا شدند؛ نتیجه برای بازبینی انسانی آماده است.");
+      localStorage.setItem("creativeops-last-assistant-pipeline-v1", JSON.stringify(next));
       let history: PipelineResult[] = [];
       try {
         const saved = JSON.parse(localStorage.getItem("creativeops-assistant-runs-v1") || "[]");
@@ -87,6 +94,8 @@ export default function AssistantPipeline() {
       history.push(next);
       localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(history.slice(-20)));
       window.dispatchEvent(new Event("creativeops-workspace-changed"));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "ارتباط با زنجیره دستیار برقرار نشد.");
     }
   }
   return <section className="panel" id="assistant-pipeline">
@@ -120,7 +129,7 @@ export default function AssistantPipeline() {
       <strong>۳. پیش‌نویس حساب درآمد</strong>
       <input value={form.currency} onChange={e=>update("currency",e.target.value)} placeholder="ارز مورد انتظار، اختیاری" aria-label="ارز"/>
       <input value={form.expectedAmount} onChange={e=>update("expectedAmount",e.target.value)} placeholder="مبلغ مورد انتظار، اختیاری" aria-label="مبلغ مورد انتظار"/>
-      <button type="submit">اجرای پنج دستیار و انتقال خروجی‌ها</button>
+      <button type="submit" disabled={aiBusy}>اجرای پنج دستیار روی سرور</button>
     </form>
     <div className="panel" style={{marginTop:16}}>
       <strong>۴. مشاوره اختیاری مدل هوش مصنوعی</strong>
