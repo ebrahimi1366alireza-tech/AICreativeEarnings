@@ -21,6 +21,8 @@ export type DiscoveryLead = {
   escrow: string;
   countryCheck: string;
   paymentAsset: string;
+  payoutProvider?: string;
+  withdrawalRoute?: string;
   score: number;
   decision: string;
   writingType?: string;
@@ -96,6 +98,8 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
   const [evidenceText, setEvidenceText] = useState("");
   const [payout, setPayout] = useState("نامشخص");
   const [paymentAsset, setPaymentAsset] = useState("نامشخص");
+  const [payoutProvider, setPayoutProvider] = useState("");
+  const [withdrawalRoute, setWithdrawalRoute] = useState("");
   const [customPaymentAsset, setCustomPaymentAsset] = useState("");
   const [network, setNetwork] = useState("");
   const [fee, setFee] = useState("نامشخص");
@@ -126,8 +130,8 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
   const evidenceByField = useMemo(() => parseOpportunityEvidence(evidenceText), [evidenceText]);
   const assessment = useMemo(() => assessOpportunity({
     sourceUrl: proofUrl, payout, countryCheck, citizenshipAcceptance, deposit,
-    paymentAsset: effectivePaymentAsset, network, minimum, fee, kyc, evidenceByField
-  }), [proofUrl, payout, countryCheck, citizenshipAcceptance, deposit, effectivePaymentAsset, network, minimum, fee, kyc, evidenceByField]);
+    paymentAsset: effectivePaymentAsset, network, minimum, fee, kyc, evidenceByField, payoutProvider, withdrawalRoute
+  }), [proofUrl, payout, countryCheck, citizenshipAcceptance, deposit, effectivePaymentAsset, network, minimum, fee, kyc, evidenceByField, payoutProvider, withdrawalRoute]);
 
   async function discoverOpportunities() {
     setLiveLoading(true); setLiveError(""); setLiveNotice("");
@@ -170,7 +174,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       payout: "روش پرداخت باید در آگهی و قرارداد بررسی شود", network: "نامشخص",
       minimum: "نامشخص", fee: "نامشخص", kyc: "نامشخص", proofUrl: job.url,
       deposit: "هنوز بررسی نشده", escrow: "نامشخص", countryCheck: "هنوز بررسی نشده",
-      paymentAsset: "نامشخص", score: job.score, citizenshipAcceptance: "هنوز بررسی نشده", triageStatus: "review_required", missingEvidence: ["country", "citizenship", "kyc", "payout", "asset", "network", "minimum", "fee", "entryCost"],
+      paymentAsset: "نامشخص", payoutProvider: "نامشخص", withdrawalRoute: "نامشخص", score: job.score, citizenshipAcceptance: "هنوز بررسی نشده", triageStatus: "review_required", missingEvidence: ["country", "citizenship", "kyc", "payout", "provider", "withdrawalRoute", "minimum", "fee", "entryCost"],
       decision: job.contractType ? "تطابق موضوعی و نوع قرارداد، نیازمند بررسی شرایط" : "آگهی دورکاری؛ نوع استخدام باید بررسی شود",
       ...(job.stream === "نوشتن و مقاله" ? { writingType: "آگهی نوشتاری دورکاری", contentLanguage: "طبق آگهی اصلی" } : {}),
       wordCount: "در آگهی مشخص نشده", deadline: "طبق آگهی اصلی",
@@ -200,6 +204,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       escrow,
       countryCheck,
       paymentAsset: effectivePaymentAsset,
+      payoutProvider: payoutProvider.trim() || "نامشخص", withdrawalRoute: withdrawalRoute.trim() || "نامشخص",
       citizenshipAcceptance, evidenceByField, triageStatus: assessment.status, missingEvidence: assessment.missingEvidence,
       score: assessment.score,
       decision: assessment.decision,
@@ -211,6 +216,8 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
     setCitizenshipAcceptance("هنوز بررسی نشده");
     setProofUrl("");
     setNetwork("");
+    setPayoutProvider("");
+    setWithdrawalRoute("");
     setCustomPaymentAsset("");
     setMinimum("");
     setWordCount("");
@@ -223,7 +230,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
         <div><span className="eyebrow">OPPORTUNITY DISCOVERY ENGINE · MVP</span><h2>موتور پیدا کردن و ارزیابی سفارش</h2></div>
         <span className="free-tag">منابع رایگان</span>
       </div>
-      <p className="hub-intro">فرصت‌های درآمدی تصویر و طراحی، ویدئو، نویسندگی و مقاله، تولید موسیقی با AI، داوری موسیقی، نظرسنجی پولی، پاداش تماشای محتوا و وظایف شبکه‌های اجتماعی و کامیونیتی را در مسیرهای جداگانه ثبت و ارزیابی کن. جست‌وجوی خودکار فعلی فقط آگهی‌های فریلنسری منابع متصل را پوشش می‌دهد؛ رأی‌گیری و نظرسنجی تا اتصال منبع معتبر باید دستی ثبت شوند. امتیاز موضوعی فقط میزان تطابق کار با مهارت‌ها را نشان می‌دهد و تأیید پرداخت نیست. تا وقتی نوع KYC، پذیرش پاسپورت ایرانی و کشور محل اقامت، روش پرداخت، نبود هزینه ورود و همه کارمزدها از منبع رسمی بررسی نشده‌اند، هیچ موردی واجد شرایط نیست.</p>
+      <p className="hub-intro">فرصت‌های درآمدی تصویر و طراحی، ویدئو، نویسندگی و مقاله، تولید موسیقی با AI، داوری موسیقی، نظرسنجی پولی، پاداش تماشای محتوا و وظایف شبکه‌های اجتماعی و کامیونیتی را در مسیرهای جداگانه ثبت و ارزیابی کن. جست‌وجوی خودکار فعلی فقط آگهی‌های فریلنسری منابع متصل را پوشش می‌دهد؛ رأی‌گیری و نظرسنجی تا اتصال منبع معتبر باید دستی ثبت شوند. امتیاز موضوعی فقط میزان تطابق کار با مهارت‌ها را نشان می‌دهد و تأیید پرداخت نیست. روش پرداخت بانکی، کارت، سرویس پرداخت یا رمزارز هیچ‌کدام اولویت ندارند؛ مسیر واقعی دریافت وجه، KYC، پذیرش پاسپورت ایرانی و کشور محل اقامت، هزینه ورود و کارمزدها باید از منبع رسمی بررسی شوند.</p>
       <section className="live-discovery-block" aria-label="weekly income target and work priorities">
         <div className="panel-head discovery-form-head">
           <div><span className="eyebrow">WEEKLY EARNING PLAN</span><h3>هدف اولیه درآمد هفتگی</h3></div>
@@ -261,7 +268,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
           <div><span className="eyebrow">LIVE PUBLIC LISTINGS</span><h3>جست‌وجوی زنده فرصت‌های درآمدی</h3></div>
           <button type="button" onClick={discoverOpportunities} disabled={liveLoading}>{liveLoading ? "در حال جست‌وجو..." : "جست‌وجوی فرصت‌های جدید"}</button>
         </div>
-        <p className="hub-intro">وضعیت اتصال هر ۲۵ پلتفرم جداگانه نمایش داده می‌شود. فعلاً فید عمومی LaborX، API عمومی Subnano و API عمومی Superteam Earn زنده‌اند؛ سایر سایت‌ها تا زمان اتصال و تست واقعی، صرفاً در کاتالوگ بررسی باقی می‌مانند. دسته‌بندی‌ها شامل تصویر، ویدئو، نویسندگی، موسیقی، داوری مشروع، نظرسنجی و میکروتسک است. هیچ نتیجه‌ای تا زمان بررسی مستند نوع KYC و پذیرش پاسپورت ایرانی و کشور محل اقامت، پرداخت مستقیم رمزارزی، نبود سپرده و کارمزد، واجد شرایط محسوب نمی‌شود.</p>
+        <p className="hub-intro">وضعیت اتصال هر ۲۵ پلتفرم جداگانه نمایش داده می‌شود. فعلاً فید عمومی LaborX، API عمومی Subnano و API عمومی Superteam Earn زنده‌اند؛ سایر سایت‌ها تا زمان اتصال و تست واقعی، صرفاً در کاتالوگ بررسی باقی می‌مانند. دسته‌بندی‌ها شامل تصویر، ویدئو، نویسندگی، موسیقی، داوری مشروع، نظرسنجی و میکروتسک است. هیچ نتیجه‌ای تا زمان بررسی مستند نوع KYC، پذیرش پاسپورت ایرانی و کشور محل اقامت، مسیر واقعی برداشت متناسب با روش پرداخت، نبود سپرده و کارمزد، واجد شرایط محسوب نمی‌شود.</p>
         {sourceRegistry && <section className="saved-opportunity" aria-label="وضعیت اتصال منابع">
           <div>
             <strong>وضعیت منابع فرصت‌یابی: {sourceRegistry.connected} از {sourceRegistry.total} متصل</strong>
@@ -326,7 +333,8 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
         <input value={country} onChange={e => setCountry(e.target.value)} placeholder="کشورهای مجاز یا محدودیت‌ها" aria-label="محدودیت کشور"/>
         <select value={countryCheck} onChange={e => setCountryCheck(e.target.value)} aria-label="بررسی کشور"><option>هنوز بررسی نشده</option><option>مجاز بودن کشور تأیید شده</option><option>کشور مسدود است</option></select>
         <select value={citizenshipAcceptance} onChange={e => setCitizenshipAcceptance(e.target.value)} aria-label="پذیرش تابعیت ایرانی"><option>هنوز بررسی نشده</option><option>تابعیت ایرانی پذیرفته می‌شود</option><option>تابعیت ایرانی پذیرفته نمی‌شود</option></select>
-        <select value={payout} onChange={e => setPayout(e.target.value)} aria-label="روش برداشت"><option>نامشخص</option><option>کیف پول مستقیم</option><option>رمزارز از طریق قرارداد به کیف پول</option></select>
+        <select value={payout} onChange={e => setPayout(e.target.value)} aria-label="روش پرداخت و برداشت"><option>نامشخص</option><option>کیف پول مستقیم رمزارز</option><option>رمزارز از طریق قرارداد به کیف پول</option><option>PayPal</option><option>Payoneer</option><option>Wise</option><option>انتقال بانکی</option><option>کارت Visa یا Mastercard</option><option>کیف پول یا کارت هدیه</option><option>سایر روش‌های فیات</option></select>
+        {/(paypal|payoneer|wise|بانک|بانکی|visa|mastercard|فیات|کارت|هدیه)/i.test(payout) && <><input value={payoutProvider} onChange={e => setPayoutProvider(e.target.value)} placeholder="نام ارائه‌دهنده یا مؤسسه پرداخت" aria-label="ارائه‌دهنده پرداخت" /><input value={withdrawalRoute} onChange={e => setWithdrawalRoute(e.target.value)} placeholder="مسیر دقیق برداشت و دریافت وجه" aria-label="مسیر برداشت" /></>}
         <select value={paymentAsset} onChange={e => { setPaymentAsset(e.target.value); if (e.target.value !== "سایر رمزارزها") setCustomPaymentAsset(""); }} aria-label="ارز پرداخت"><option>نامشخص</option><option>USDT</option><option>USDC</option><option>XNO</option><option>سایر رمزارزها</option></select>
         {paymentAsset === "سایر رمزارزها" && <input value={customPaymentAsset} onChange={e => setCustomPaymentAsset(e.target.value)} placeholder="نام دقیق رمزارز، مثلاً SOL یا ETH" aria-label="نام دقیق رمزارز" required />}
         <input value={network} onChange={e => setNetwork(e.target.value)} placeholder="شبکه دقیق پرداخت" aria-label="شبکه"/>
