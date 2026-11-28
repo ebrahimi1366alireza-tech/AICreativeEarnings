@@ -42,7 +42,6 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
         entryCostPolicy: clean(input.deposit),
         minimumAndFees: [clean(input.minimum), clean(input.fee)].filter(Boolean),
         paymentProviderClaimed: clean(input.payoutProvider),
-        withdrawalRouteClaimed: clean(input.withdrawalRoute),
         evidenceLinksProvided: Object.keys(opportunity?.missingEvidence || {}).length === 0 ? "No evidence content has been independently fetched or checked." : "Evidence remains incomplete or unverified.",
         privacyNote: "Nationality, residence country, passport, identity documents, personal KYC details, account identifiers and payment credentials are intentionally excluded."
       };
@@ -72,7 +71,7 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
         deliverableType: clean(input.contentType),
         brief: clean(input.message),
         technicalSpecifications: clean(input.specifications),
-        requiredAssets: clean(input.requiredAssets || input.existingAssets),
+        requiredAssetCount: String([input.requiredAssets || input.existingAssets].filter(Boolean).join("\n").split(/\r?\n/).filter(Boolean).length),
         packageStatus: clean(delivery?.status),
         qualityGate: clean(quality?.status),
         deliveryBoundary: "No order ID, client name, recipient, delivery address, private link, or file path is shared. No delivery action is authorized."
