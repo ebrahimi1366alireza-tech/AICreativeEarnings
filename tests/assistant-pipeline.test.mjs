@@ -47,6 +47,12 @@ test("passes fiat provider and withdrawal evidence through the full assistant pi
   const evidenceText = fields.map((field) => `${field}=https://official.example/${field}`).join("\\n");
   const result = runAssistantPipeline({
     ...brief,
+    countryCheck: "مجاز بودن کشور تأیید شده",
+    citizenshipAcceptance: "تابعیت ایرانی پذیرفته می‌شود",
+    kyc: "پاسپورت و احراز زنده",
+    deposit: "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",
+    minimum: "بدون حداقل برداشت",
+    fee: "بدون کارمزد",
     payout: "PayPal / bank transfer",
     payoutProvider: "PayPal",
     withdrawalRoute: "withdraw to supported personal account",
