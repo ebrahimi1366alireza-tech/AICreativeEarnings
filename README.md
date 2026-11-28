@@ -185,3 +185,5 @@ Superteam Earn uses the read-only public listings endpoint `https://superteam.fu
 - The deployed `assistant-jobs-worker` Edge Function is now version 2 and uses the currency-neutral triage module; the worker pipeline forwards payout provider and withdrawal-route fields. A secured manual invocation returned HTTP 200 with zero jobs claimed, confirming worker reachability but not a real user-job completion.
 
 - The exact deployed Edge Function source (worker entrypoint, all five stage modules, currency-neutral triage, and Deno import map) is version-controlled under `supabase/functions/assistant-jobs-worker/` for reproducible future deployments.
+
+- The full-pipeline fiat test fixture uses separate newline-delimited evidence records and asserts that all five modules retain human-review safeguards.
