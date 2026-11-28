@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
     run.updatedAt = new Date().toISOString();
     await persistRun(user.id, accessToken, run);
 
-    const result = runAssistantPipeline(input);
+    const result = runAssistantPipeline(input as unknown as Parameters<typeof runAssistantPipeline>[0]);
     if (!result.ok) {
       run.status = "failed";
       run.error = result.error || "اجرای زنجیره ناموفق بود.";
