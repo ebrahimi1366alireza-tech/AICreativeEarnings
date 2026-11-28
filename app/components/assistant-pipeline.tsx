@@ -78,7 +78,7 @@ export default function AssistantPipeline() {
     const timer = window.setInterval(poll, 5000);
     void poll();
     return () => { active = false; window.clearInterval(timer); };
-  }, [runHistory]);
+  }, [runHistory.some(item => item.status === "queued" || item.status === "running")]);
 
   const update = (key: keyof typeof initial, value: string) => setForm((current) => ({ ...current, [key]: value }));
   async function requestAiAdvice() {
@@ -118,7 +118,7 @@ export default function AssistantPipeline() {
   async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice("در حال ثبت درخواست در صف پایدار...");
-setResult(null);
+    setResult(null);
     const id = crypto.randomUUID();
     try {
       const response = await fetch("/api/assistants/run", {
