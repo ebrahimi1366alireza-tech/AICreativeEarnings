@@ -37,7 +37,7 @@ function cleanInput(value: unknown) {
   const output: Record<string, string> = {};
   for (const [key, max] of Object.entries(allowed)) {
     const field = input[key];
-    if (typeof field === "string") output[key] = field.replace(/[\\u0000-\\u001F\\u007F]/g, "").trim().slice(0, max);
+    if (typeof field === "string") output[key] = field.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
   }
   return output;
 }
