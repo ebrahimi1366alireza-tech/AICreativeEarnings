@@ -12,7 +12,7 @@ A Persian RTL workspace for discovering, reviewing, producing, delivering, and t
 6. AI video and motion-graphics services: short videos, editing, and motion assets.
 7. Browser-only microtasks and website testing: web QA, content/data evaluation, and short tasks usable directly in a mobile browser.
 
-The seven streams are product scope, not proof that matching live opportunities or integrations already exist. The compatibility catalogue contains 25 platform reviews. Separately, the discovery-source registry contains 28 entries: 7 connected public feeds, 20 catalogue-only sources, and 1 restricted source. A catalogue entry is never presented as a live integration. Surveys, music evaluation, and browser-task platforms remain unconnected until an official public feed is implemented and tested. Every lead remains unverified until country eligibility, Iranian passport acceptance, identity/KYC, payment method, asset/network, fees, minimum withdrawal, task requirements, and zero mandatory entry costs are documented.
+The seven streams are product scope, not proof that matching live opportunities or integrations already exist. The compatibility catalogue contains 25 platform reviews. Separately, the discovery-source registry contains 28 entries: 7 connected public feeds, 20 catalogue-only sources, and 1 restricted source. A catalogue entry is never presented as a live integration. Surveys, music evaluation, and browser-task platforms remain unconnected until an official public feed is implemented and tested. Every lead remains unverified until country eligibility, Iranian passport acceptance, identity/KYC, payment method and destination, provider or crypto asset/network as applicable, fees, minimum withdrawal, task requirements, and zero mandatory entry costs are documented.
 
 ## Operating rules
 
@@ -58,10 +58,10 @@ The dashboard includes a 25-entry platform compatibility review catalogue in `ap
 
 ## Live discovery and current limitations
 
-- A server-side public-feed discovery endpoint currently reads LaborX freelance posts, Subnano public requests, open creative listings from Superteam Earn, and public Dealwork AI jobs through its documented unauthenticated GET API. It also reads relevant creative-category vacancies from Remotive, Himalayas, and Remote OK. Those three are explicitly labelled as employment leads (not freelance orders or escrow-backed jobs), ranked after freelance/request leads, and carry a warning that the job board does not guarantee crypto payout, country eligibility, or KYC acceptance. The endpoint deduplicates and ranks topical matches and returns source links.
+- A server-side public-feed discovery endpoint currently reads LaborX freelance posts, Subnano public requests, open creative listings from Superteam Earn, and public Dealwork AI jobs through its documented unauthenticated GET API. It also reads relevant creative-category vacancies from Remotive, Himalayas, and Remote OK. Those three are explicitly labelled as employment leads (not freelance orders or escrow-backed jobs), ranked after freelance/request leads, and carry a warning that the job board does not guarantee any particular payout route, country eligibility, or KYC acceptance. The endpoint deduplicates and ranks topical matches and returns source links.
 - The discovery feed is global; it is not restricted to the user's separate chef-job-search countries. The current seven connected sources are LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, and Remote OK.
 - Subnano requests are public budgets, not escrowed funds or guaranteed purchases. LaborX listings still require checking that the specific page is an actual freelance order, not an employment vacancy.
-- Every discovered lead is unverified by default. A high topical score is not an eligibility or payment score. Do not mark a platform or lead eligible until its KYC requirements and document rules, the user's country eligibility, direct wallet payout, supported asset/network, all fees, minimum withdrawal, and no-deposit/no-purchase conditions are documented from official sources.
+- Every discovered lead is unverified by default. A high topical score is not an eligibility or payment score. Do not mark a platform or lead eligible until its KYC requirements and document rules, the user's country eligibility, usable payout route, supported provider or (for crypto) asset/network, all fees, minimum withdrawal, and no-deposit/no-purchase conditions are documented from official sources.
 - Subnano's current FAQ documents Nano and USDC on Base creator payouts, with a 7.5% Nano sale fee and 15% USDC sale fee. The FAQ does not itself establish that KYC is never required or that every country is eligible, so Subnano remains review-only until those points are confirmed.
 - LaborX listings can be found publicly, but this project has not established a no-KYC guarantee or universal country eligibility for LaborX. Keep it review-only.
 - No marketplace account, client application, contract, content submission, or financial action is automated. Human approval is required.
@@ -159,9 +159,9 @@ The Quality Reviewer evaluates a manually completed checklist for brief complian
 
 ## Connected assistant pipeline
 
-The Connected Assistant Pipeline runs the five local deterministic modules in sequence: Opportunity Triage -> Creative Producer -> Quality Reviewer -> Delivery Assistant -> Earnings Auditor. Each stage receives structured output from the previous stage, records its status and handoff, and creates a reviewable execution report. The pipeline is local and does not require a model API or paid inference.
+The Connected Assistant Pipeline runs five deterministic modules in sequence on a Supabase Edge Function worker: Opportunity Triage -> Creative Producer -> Quality Reviewer -> Delivery Assistant -> Earnings Auditor. Requests are stored in the authenticated user's durable `assistant_jobs` queue; a `pg_cron` job invokes the worker every minute, and each stage receives structured output from the previous stage. The worker and schedule are deployed and active. This is cloud execution of deterministic code, not five independent LLM agents, and it does not require a model API or paid inference.
 
-This is real module orchestration, not a claim that independent cloud agents or LLMs are running. Source pages, licenses, media files, and payments are not independently verified. Unknown rights, incomplete QC, missing assets, and unverified earnings remain unresolved. No account registration, wallet connection, payment, upload, client message, or external submission is performed. Human approval remains mandatory.
+This is real server-side module orchestration, not a claim that independent cloud agents or LLMs are running. The queue worker's scheduled invocation has been observed returning HTTP 200; the queue currently has no user-created jobs, and a real authenticated end-to-end enqueue-to-completion test remains outstanding. Source pages, licenses, media files, and payments are not independently verified. Unknown rights, incomplete QC, missing assets, and unverified earnings remain unresolved. No account registration, wallet connection, payment, upload, client message, or external submission is performed. Human approval remains mandatory.
 
 ## Optional LLM assistant adapter
 
@@ -174,3 +174,16 @@ The discovery UI reads the explicit 28-source integration registry from `lib/opp
 
 
 Superteam Earn uses the read-only public listings endpoint `https://superteam.fun/api/listings?take=100&status=open`. The integration keeps open, not-yet-awarded listings whose titles match the creative stream classifier; it records the token as stated by the API and never assumes the network, eligibility, KYC, or payment guarantee. Apply/submit remains a manual user action.
+
+
+### Current opportunity and assistant status (2026-11-28)
+- Opportunity discovery currently reads seven public feeds: LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, and Remote OK. The remaining catalog entries are not represented as live integrations.
+- Payout review is currency-neutral. Crypto routes require asset/network evidence; fiat and gift-card routes require provider/withdrawal-route evidence. Unknown facts remain review-required.
+- The five scheduled assistant stages are deterministic queue processors, not autonomous LLM agents. External model inference remains disabled until server-side credentials are configured securely and the user explicitly consents.
+- A successful worker invocation with no queued jobs is not an end-to-end success test. Authenticated enqueue-to-completion and cross-device history still require a real signed-in account test.
+
+- The deployed `assistant-jobs-worker` Edge Function is now version 2 and uses the currency-neutral triage module; the worker pipeline forwards payout provider and withdrawal-route fields. A secured manual invocation returned HTTP 200 with zero jobs claimed, confirming worker reachability but not a real user-job completion.
+
+- The exact deployed Edge Function source (worker entrypoint, all five stage modules, currency-neutral triage, and Deno import map) is version-controlled under `supabase/functions/assistant-jobs-worker/` for reproducible future deployments.
+
+- The full-pipeline fiat test fixture uses separate newline-delimited evidence records and asserts that all five modules retain human-review safeguards.

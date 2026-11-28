@@ -1,0 +1,54 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "@supabase/supabase-js";
+import { runAssistantPipeline } from "./assistant-pipeline.mjs";
+
+const url = Deno.env.get("SUPABASE_URL")!;
+const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+function constantTimeEqual(a: string, b: string) {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  const supplied = req.headers.get("x-assistant-worker-secret") || "";
+  const { data: expected, error: secretError } = await admin.rpc("get_assistant_worker_secret");
+  if (secretError || typeof expected !== "string" || !constantTimeEqual(supplied, expected)) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { data: jobs, error: claimError } = await admin.rpc("claim_assistant_jobs", { p_limit: 3 });
+  if (claimError) return Response.json({ error: "Could not claim assistant jobs" }, { status: 500 });
+
+  let completed = 0;
+  let failed = 0;
+  for (const job of jobs || []) {
+    try {
+      const result = runAssistantPipeline(job.payload || {});
+      if (!result?.ok) throw new Error(result?.error || "Assistant pipeline returned an invalid result");
+      const { error } = await admin.rpc("finish_assistant_job", {
+        p_job_id: job.id,
+        p_status: "review_required",
+        p_result: result,
+        p_error: null
+      });
+      if (error) throw error;
+      completed++;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown assistant worker error";
+      await admin.rpc("finish_assistant_job", {
+        p_job_id: job.id,
+        p_status: "failed",
+        p_result: null,
+        p_error: message.slice(0, 1800)
+      });
+      failed++;
+    }
+  }
+
+  return Response.json({ ok: true, claimed: (jobs || []).length, completed, failed });
+});

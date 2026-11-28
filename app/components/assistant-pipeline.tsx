@@ -2,11 +2,27 @@
 
 import { useEffect, useState } from "react";
 type PipelineResult = { ok: boolean; project?: { title: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string }>; limitations?: string[] };
-const initial = { title: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
+const initial = { title: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
 
 export default function AssistantPipeline() {
   const [form, setForm] = useState(initial);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("creativeops-assistant-form-draft-v1");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === "object") setForm({ ...initial, ...parsed });
+      }
+    } catch { /* ignore an invalid saved draft */ }
+    setDraftLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try { localStorage.setItem("creativeops-assistant-form-draft-v1", JSON.stringify(form)); }
+    catch { /* browser storage may be unavailable or full */ }
+  }, [form, draftLoaded]);
   const [result, setResult] = useState<PipelineResult | null>(null);
   const [runHistory, setRunHistory] = useState<any[]>([]);
   const [notice, setNotice] = useState("");
@@ -146,15 +162,17 @@ export default function AssistantPipeline() {
     }
   }
   return <section className="panel" id="assistant-pipeline">
-    <div className="panel-head"><div><span className="eyebrow">CONNECTED ASSISTANT PIPELINE</span><h2>صف پایدار اجرای پنج دستیار</h2></div><span className="free-tag">پردازش پس‌زمینه · بدون هزینه API</span></div>
-    <p className="hub-intro">یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج دستیار را اجرا می‌کند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
+    <div className="panel-head"><div><span className="eyebrow">CONNECTED ASSISTANT PIPELINE</span><h2>صف پایدار اجرای پنج دستیار</h2></div><span className="free-tag">پردازش ابری قواعدمحور · بدون هزینه مدل</span></div>
+    <p className="hub-intro">اطلاعات فرم هنگام تایپ به‌صورت خودکار در همین مرورگر ذخیره می‌شود؛ با رفتن به چت یا برگشتن به صفحه، پیش‌نویس باقی می‌ماند. پس از ثبت موفق درخواست، پیش‌نویس پاک می‌شود. یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج مرحله دستیار را اجرا می‌کند. این مراحل فعلاً قواعدمحور و قطعی‌اند، نه عامل‌های مستقل مبتنی بر مدل زبانی؛ اتصال مدل خارجی تا زمان پیکربندی امن اعتبارنامه سرور و رضایت جداگانه خاموش می‌ماند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
     <form className="opportunity-form" onSubmit={run}>
       <strong>۱. مشخصات پروژه و فرصت</strong>
       <input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="عنوان پروژه" aria-label="عنوان پروژه"/>
       <input value={form.sourceUrl} onChange={e=>update("sourceUrl",e.target.value)} placeholder="لینک فرصت با HTTPS" aria-label="لینک فرصت"/>
       <input value={form.countryCheck} onChange={e=>update("countryCheck",e.target.value)} placeholder="پذیرش کشور محل اقامت" aria-label="پذیرش کشور"/>
       <input value={form.citizenshipAcceptance} onChange={e=>update("citizenshipAcceptance",e.target.value)} placeholder="پذیرش تابعیت" aria-label="پذیرش تابعیت"/>
-      <input value={form.payout} onChange={e=>update("payout",e.target.value)} placeholder="روش پرداخت و برداشت" aria-label="روش پرداخت"/>
+      <input value={form.payout} onChange={e=>update("payout",e.target.value)} placeholder="روش پرداخت: رمزارز، PayPal، انتقال بانکی و غیره" aria-label="روش پرداخت"/>
+      <input value={form.payoutProvider} onChange={e=>update("payoutProvider",e.target.value)} placeholder="ارائه‌دهنده پرداخت، در صورت وجود" aria-label="ارائه‌دهنده پرداخت"/>
+      <input value={form.withdrawalRoute} onChange={e=>update("withdrawalRoute",e.target.value)} placeholder="مسیر برداشت و دریافت در کشور محل اقامت" aria-label="مسیر برداشت"/>
       <input value={form.deposit} onChange={e=>update("deposit",e.target.value)} placeholder="هزینه ورود، سپرده یا خرید اجباری" aria-label="هزینه ورود"/>
       <input value={form.paymentAsset} onChange={e=>update("paymentAsset",e.target.value)} placeholder="ارز پرداخت" aria-label="ارز پرداخت"/>
       <input value={form.network} onChange={e=>update("network",e.target.value)} placeholder="شبکه پرداخت" aria-label="شبکه"/>

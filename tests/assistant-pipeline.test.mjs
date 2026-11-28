@@ -41,3 +41,29 @@ test("does not claim received income or perform external actions", () => {
   assert.equal(result.stages[4].output.walletAccessPerformed, false);
   assert.equal(result.stages[4].output.externalMessageSent, false);
 });
+
+test("passes fiat provider and withdrawal evidence through the full assistant pipeline", () => {
+  const fields = ["country","citizenship","kyc","payout","provider","withdrawalRoute","minimum","fee","entryCost"];
+  const evidenceText = fields.map((field) => `${field}=https://official.example/${field}`).join("\n");
+  const result = runAssistantPipeline({
+    ...brief,
+    countryCheck: "مجاز بودن کشور تأیید شده",
+    citizenshipAcceptance: "تابعیت ایرانی پذیرفته می‌شود",
+    kyc: "پاسپورت و احراز زنده",
+    deposit: "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",
+    minimum: "بدون حداقل برداشت",
+    fee: "بدون کارمزد",
+    payout: "PayPal / bank transfer",
+    payoutProvider: "PayPal",
+    withdrawalRoute: "withdraw to supported personal account",
+    paymentAsset: "نامشخص",
+    network: "نامشخص",
+    evidenceText
+  });
+  const triage = result.stages[0].output;
+  assert.equal(triage.payoutType, "fiat");
+  assert.equal(triage.status, "review_required");
+  assert.ok(!triage.missingEvidence.includes("asset"));
+  assert.ok(!triage.missingEvidence.includes("network"));
+  assert.ok(triage.missingEvidence.includes("content_verification"));
+});

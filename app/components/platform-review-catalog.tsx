@@ -32,7 +32,7 @@ export default function PlatformReviewCatalog() {
   return (
     <section className="panel vetted-opportunities" id="platform-review-catalog">
       <div className="panel-head"><div><span className="eyebrow">PLATFORM COMPATIBILITY REVIEW</span><h2>فهرست سایت‌های بررسی‌شده برای شرایط حساب</h2></div><span className="free-tag">{platforms.length} پلتفرم · بررسی اولیه</span></div>
-      <p className="hub-intro">این فهرست عمداً سایت‌هایی را هم نگه می‌دارد که شرایط احراز هویت، پذیرش پاسپورت ایرانی یا کشور محل اقامتشان هنوز روشن نیست. این موارد با برچسب مستقل «KYC نامشخص» نمایش داده می‌شوند و حذف خودکار نمی‌شوند. معیار بررسی: اقامت ارمنستان، تابعیت و پاسپورت ایرانی، KYC، پرداخت مستقیم رمزارزی، کارمزد و نبود سپرده یا اشتراک اجباری.</p>
+      <p className="hub-intro">این فهرست عمداً سایت‌هایی را هم نگه می‌دارد که شرایط احراز هویت، پذیرش پاسپورت ایرانی یا کشور محل اقامتشان هنوز روشن نیست. این موارد با برچسب مستقل «KYC نامشخص» نمایش داده می‌شوند و حذف خودکار نمی‌شوند. معیار بررسی: اقامت ارمنستان، تابعیت و پاسپورت ایرانی، KYC، روش واقعی پرداخت و برداشت (فیات یا رمزارز)، کارمزد و نبود سپرده یا اشتراک اجباری.</p>
       <div className="lead-grid">
         {platforms.map((item) => (
           <article className="saved-opportunity" key={item.name}>
