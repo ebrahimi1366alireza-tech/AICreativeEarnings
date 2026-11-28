@@ -63,13 +63,15 @@ export default function JobIntelligenceWorkspace() {
   function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-    setSaved(true);\n    window.dispatchEvent(new Event("creativeops-workspace-changed"));
+    setSaved(true);
+    window.dispatchEvent(new Event("creativeops-workspace-changed"));
   }
 
   function clearProfile() {
     localStorage.removeItem(STORAGE_KEY);
     setProfile(emptyProfile);
     setSaved(false);
+    window.dispatchEvent(new Event("creativeops-workspace-changed"));
   }
 
   if (!ready) return <main className="app-shell" dir="rtl"><section className="panel">در حال بارگذاری پروفایل خصوصی…</section></main>;
