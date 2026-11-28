@@ -11,7 +11,10 @@ async function authenticatedUser(request: NextRequest) {
   return { id: String(result.data.id), email: String(result.data.email || "").toLowerCase(), access };
 }
 
-function isJobIntelligenceOwner(user: { email: string }) {\n  const ownerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL?.trim().toLowerCase();\n  return Boolean(ownerEmail && user.email && user.email === ownerEmail);\n}
+function isJobIntelligenceOwner(user: { email: string }) {
+  const ownerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL?.trim().toLowerCase();
+  return Boolean(ownerEmail && user.email && user.email === ownerEmail);
+}
 
 function supabaseHeaders(access: string) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
