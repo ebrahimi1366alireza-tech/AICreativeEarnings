@@ -268,7 +268,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
           <div><span className="eyebrow">LIVE PUBLIC LISTINGS</span><h3>جست‌وجوی زنده فرصت‌های درآمدی</h3></div>
           <button type="button" onClick={discoverOpportunities} disabled={liveLoading}>{liveLoading ? "در حال جست‌وجو..." : "جست‌وجوی فرصت‌های جدید"}</button>
         </div>
-        <p className="hub-intro">وضعیت اتصال هر ۲۵ پلتفرم جداگانه نمایش داده می‌شود. فعلاً فید عمومی LaborX، API عمومی Subnano و API عمومی Superteam Earn زنده‌اند؛ سایر سایت‌ها تا زمان اتصال و تست واقعی، صرفاً در کاتالوگ بررسی باقی می‌مانند. دسته‌بندی‌ها شامل تصویر، ویدئو، نویسندگی، موسیقی، داوری مشروع، نظرسنجی و میکروتسک است. هیچ نتیجه‌ای تا زمان بررسی مستند نوع KYC، پذیرش پاسپورت ایرانی و کشور محل اقامت، مسیر واقعی برداشت متناسب با روش پرداخت، نبود سپرده و کارمزد، واجد شرایط محسوب نمی‌شود.</p>
+        <p className="hub-intro">وضعیت اتصال تمام منابع کاتالوگ جداگانه نمایش داده می‌شود. فیدهای عمومی متصل شامل LaborX، Subnano، Superteam Earn، Dealwork AI و منابع دورکاری Remotive، Himalayas و Remote OK هستند؛ سایر سایت‌ها تا زمان اتصال و تست واقعی، صرفاً در کاتالوگ بررسی باقی می‌مانند. دسته‌بندی‌ها شامل تصویر، ویدئو، نویسندگی، موسیقی، داوری مشروع، نظرسنجی و میکروتسک است. هیچ نتیجه‌ای تا زمان بررسی مستند نوع KYC، پذیرش پاسپورت ایرانی و کشور محل اقامت، مسیر واقعی برداشت متناسب با روش پرداخت، نبود سپرده و کارمزد، واجد شرایط محسوب نمی‌شود.</p>
         {sourceRegistry && <section className="saved-opportunity" aria-label="وضعیت اتصال منابع">
           <div>
             <strong>وضعیت منابع فرصت‌یابی: {sourceRegistry.connected} از {sourceRegistry.total} متصل</strong>
@@ -360,7 +360,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
             <select value={commercialRights} onChange={e => setCommercialRights(e.target.value)} aria-label="حقوق تجاری محتوا"><option>باید از کارفرما تأیید شود</option><option>حقوق تجاری و مالکیت مشخص است</option><option>استفاده تجاری ممنوع است</option></select>
           </div>
         )}
-        <textarea value={evidenceText} onChange={e => setEvidenceText(e.target.value)} rows={5} placeholder={"برای هر مورد یک لینک رسمی وارد کن، هر مورد در یک خط به شکل field=https://... ؛ فیلدها: country, citizenship, kyc, payout, asset, network, minimum, fee, entryCost"} aria-label="مدارک رسمی هر شرط" />
+        <textarea value={evidenceText} onChange={e => setEvidenceText(e.target.value)} rows={5} placeholder={"برای هر مورد یک لینک رسمی وارد کن، هر مورد در یک خط به شکل field=https://... ؛ فیلدها: country, citizenship, kyc, payout, asset, network, provider, withdrawalRoute, minimum, fee, entryCost"} aria-label="مدارک رسمی هر شرط" />
         <small>برای هر شرط لینک منبع رسمی جداگانه وارد کن. توجه: سیستم فعلاً فقط قالب HTTPS لینک را بررسی می‌کند؛ محتوای صفحه، رسمی‌بودن دامنه و اثبات ادعا را هنوز تأیید نمی‌کند.</small>
         <input value={proofUrl} onChange={e => setProofUrl(e.target.value)} type="url" required placeholder="لینک مستقیم همان سفارش یا منبع رسمی" aria-label="لینک مستقیم سفارش"/>
         <button type="submit">ثبت در رادار فرصت‌ها</button>
