@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { runAssistantPipeline } from "../../lib/assistant-pipeline.mjs";
-
-type PipelineResult = ReturnType<typeof runAssistantPipeline>;
+type PipelineResult = { ok: boolean; project?: { title: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string }>; limitations?: string[] };
 const initial = { title: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
 
@@ -36,8 +34,13 @@ export default function AssistantPipeline() {
         if (!response.ok) return;
         const data = await response.json();
         if (cancelled || !Array.isArray(data.runs)) return;
-        setRunHistory(data.runs.slice(-20).reverse());
-        localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(data.runs.slice(-50)));
+        setRunHistory(data.runs.slice(0, 20));
+        localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(data.runs.slice(0, 50)));
+        const completed = data.runs.find((item:any) => item.status === "review_required" && item.result?.ok === true);
+        if (completed) {
+          setResult(completed.result as PipelineResult);
+          localStorage.setItem("creativeops-last-assistant-pipeline-v1", JSON.stringify(completed.result));
+        }
       } catch { /* keep local history available when cloud history is offline */ }
     }
     void loadHistory();
@@ -52,6 +55,31 @@ export default function AssistantPipeline() {
     } catch { /* ignore invalid local assistant history */ }
     return () => { cancelled = true; };
   }, []);
+  useEffect(() => {
+    if (!runHistory.some(item => item.status === "queued" || item.status === "running")) return;
+    let active = true;
+    const poll = async () => {
+      try {
+        const response = await fetch("/api/assistants/run", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!active || !Array.isArray(data.runs)) return;
+        setRunHistory(data.runs.slice(0, 20));
+        localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(data.runs.slice(0, 50)));
+        const completed = data.runs.find((item:any) => item.status === "review_required" && item.result?.ok === true);
+        if (completed) {
+          setResult(completed.result as PipelineResult);
+          localStorage.setItem("creativeops-last-assistant-pipeline-v1", JSON.stringify(completed.result));
+          setNotice("اجرای پنج دستیار کامل شد؛ گزارش برای بازبینی انسانی آماده است.");
+          window.dispatchEvent(new Event("creativeops-workspace-changed"));
+        }
+      } catch { /* next poll retries without losing the durable server-side job */ }
+    };
+    const timer = window.setInterval(poll, 5000);
+    void poll();
+    return () => { active = false; window.clearInterval(timer); };
+  }, [runHistory]);
+
   const update = (key: keyof typeof initial, value: string) => setForm((current) => ({ ...current, [key]: value }));
   async function requestAiAdvice() {
     if (!aiConsent) {
@@ -89,7 +117,8 @@ export default function AssistantPipeline() {
   }
   async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice("در حال اجرای امن زنجیره روی سرور...");
+    setNotice("در حال ثبت درخواست در صف پایدار...");
+setResult(null);
     const id = crypto.randomUUID();
     try {
       const response = await fetch("/api/assistants/run", {
@@ -98,18 +127,17 @@ export default function AssistantPipeline() {
         body: JSON.stringify({ ...form, id })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.ok !== true) throw new Error(data?.error || "اجرای زنجیره انجام نشد.");
-      const next = data as PipelineResult;
-      setResult(next);
-      setNotice("پنج دستیار اجرا شدند؛ وضعیت و گزارش در فضای ابری ذخیره شد و برای بازبینی انسانی آماده است.");
-      localStorage.setItem("creativeops-last-assistant-pipeline-v1", JSON.stringify(next));
+      if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
+      const queued = { id: data.runId, title: form.title, status: "queued", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+      setRunHistory(current => [queued, ...current.filter(item => item.id !== queued.id)].slice(0, 20));
+      setNotice("درخواست در صف پایدار ثبت شد. پردازشگر ابری آن را اجرا می‌کند؛ حتی با بستن این صفحه، کار در صف باقی می‌ماند.");
       const historyResponse = await fetch("/api/assistants/run", { cache: "no-store" });
       if (historyResponse.ok) {
         const historyData = await historyResponse.json();
         if (Array.isArray(historyData.runs)) {
-          const recent = historyData.runs.slice(-50);
+          const recent = historyData.runs.slice(0, 50);
           localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(recent));
-          setRunHistory(recent.slice(-20).reverse());
+          setRunHistory(recent.slice(0, 20));
         }
       }
       window.dispatchEvent(new Event("creativeops-workspace-changed"));
@@ -118,8 +146,8 @@ export default function AssistantPipeline() {
     }
   }
   return <section className="panel" id="assistant-pipeline">
-    <div className="panel-head"><div><span className="eyebrow">CONNECTED ASSISTANT PIPELINE</span><h2>اجرای زنجیره‌ای پنج دستیار</h2></div><span className="free-tag">اجرای سرور · بدون هزینه API</span></div>
-    <p className="hub-intro">یک‌بار اطلاعات پروژه را وارد کن. پنج ماژول روی سرور پشت‌سرهم اجرا می‌شوند؛ وضعیت و گزارش هر اجرا در فضای ابری حساب ذخیره می‌شود و در دستگاه‌های دیگر هم قابل مشاهده است.</p>
+    <div className="panel-head"><div><span className="eyebrow">CONNECTED ASSISTANT PIPELINE</span><h2>صف پایدار اجرای پنج دستیار</h2></div><span className="free-tag">پردازش پس‌زمینه · بدون هزینه API</span></div>
+    <p className="hub-intro">یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج دستیار را اجرا می‌کند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
     <form className="opportunity-form" onSubmit={run}>
       <strong>۱. مشخصات پروژه و فرصت</strong>
       <input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="عنوان پروژه" aria-label="عنوان پروژه"/>
@@ -148,7 +176,7 @@ export default function AssistantPipeline() {
       <strong>۳. پیش‌نویس حساب درآمد</strong>
       <input value={form.currency} onChange={e=>update("currency",e.target.value)} placeholder="ارز مورد انتظار، اختیاری" aria-label="ارز"/>
       <input value={form.expectedAmount} onChange={e=>update("expectedAmount",e.target.value)} placeholder="مبلغ مورد انتظار، اختیاری" aria-label="مبلغ مورد انتظار"/>
-      <button type="submit" disabled={aiBusy}>اجرای پنج دستیار روی سرور</button>
+      <button type="submit" disabled={aiBusy}>ثبت در صف و اجرای خودکار پنج دستیار</button>
     </form>
     <div className="panel" style={{marginTop:16}}>
       <strong>۴. مشاوره اختیاری مدل هوش مصنوعی</strong>
