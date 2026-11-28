@@ -81,6 +81,24 @@ async function persistRun(userId: string, accessToken: string, run: StoredRun) {
   if (!write.ok) throw new Error("ثبت وضعیت اجرای دستیارها در فضای ابری انجام نشد.");
 }
 
+export async function GET(request: NextRequest) {
+  const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
+  const user = await getSupabaseUser(accessToken);
+  if (!user || !accessToken) return NextResponse.json({ error: "برای مشاهده صف دستیارها ابتدا وارد حساب شو." }, { status: 401 });
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!base || !key) return NextResponse.json({ error: "تنظیمات ذخیره‌سازی ابری کامل نیست." }, { status: 503 });
+  const response = await fetch(`${base}/rest/v1/workspace_state?owner_id=eq.${encodeURIComponent(user.id)}&select=data&limit=1`, {
+    headers: { apikey: key, Authorization: `Bearer ${accessToken}` },
+    cache: "no-store"
+  });
+  if (!response.ok) return NextResponse.json({ error: "خواندن صف دستیارها انجام نشد." }, { status: 502 });
+  const rows = await response.json();
+  const data = rows?.[0]?.data;
+  const runs = data && typeof data === "object" && Array.isArray(data[RUNS_KEY]) ? data[RUNS_KEY] : [];
+  return NextResponse.json({ runs }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
   if (origin && origin !== request.nextUrl.origin) {
