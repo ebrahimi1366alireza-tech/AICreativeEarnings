@@ -13,6 +13,7 @@ type Workspace = {
   kycResidence?: string;
   kycCitizenship?: string;
   kycBankCountry?: string;
+  jobProfile?: Record<string, unknown>;
 };
 
 const OWNER_KEY = "creativeops-cloud-owner-v1";
@@ -40,7 +41,8 @@ function readLocal(): Workspace {
     kycRecords: read("creativeops-kyc-intelligence-v1") ?? [],
     kycResidence: readText("creativeops-kyc-residence-v2", "AM"),
     kycCitizenship: readText("creativeops-kyc-citizenship-v1", "IR"),
-    kycBankCountry: readText("creativeops-kyc-bank-country-v1", "AM")
+    kycBankCountry: readText("creativeops-kyc-bank-country-v1", "AM"),
+    ...(read("creativeops-private-job-profile-v1") && typeof read("creativeops-private-job-profile-v1") === "object" ? { jobProfile: read("creativeops-private-job-profile-v1") } : {})
   };
 }
 
@@ -53,7 +55,8 @@ function writeLocal(data: Workspace) {
   if (Array.isArray(data.kycRecords)) localStorage.setItem("creativeops-kyc-intelligence-v1", JSON.stringify(data.kycRecords));
   if (typeof data.kycResidence === "string") localStorage.setItem("creativeops-kyc-residence-v2", data.kycResidence);
   if (typeof data.kycCitizenship === "string") localStorage.setItem("creativeops-kyc-citizenship-v1", data.kycCitizenship);
-  if (typeof data.kycBankCountry === "string") localStorage.setItem("creativeops-kyc-bank-country-v1", data.kycBankCountry);\n  if (data.jobProfile && typeof data.jobProfile === "object") localStorage.setItem("creativeops-private-job-profile-v1", JSON.stringify(data.jobProfile));
+  if (typeof data.kycBankCountry === "string") localStorage.setItem("creativeops-kyc-bank-country-v1", data.kycBankCountry);
+  if (data.jobProfile && typeof data.jobProfile === "object") localStorage.setItem("creativeops-private-job-profile-v1", JSON.stringify(data.jobProfile));\n  if (data.jobProfile && typeof data.jobProfile === "object") localStorage.setItem("creativeops-private-job-profile-v1", JSON.stringify(data.jobProfile));
 }
 
 export default function CloudWorkspaceSync() {
