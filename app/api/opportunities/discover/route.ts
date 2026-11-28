@@ -19,6 +19,16 @@ type DiscoveredItem = {
   budgetScope?: string; paymentNote?: string; actionNote?: string;
 };
 
+function decodeHtmlCodePoint(value: string, radix: number) {
+  const codePoint = Number.parseInt(value, radix);
+  // HTML feeds are untrusted. Invalid code points must not crash the whole feed parser.
+  if (!Number.isInteger(codePoint) || codePoint < 0 || codePoint > 0x10ffff ||
+      (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
+    return "\uFFFD";
+  }
+  return String.fromCodePoint(codePoint);
+}
+
 function plainText(value: unknown, max = 420) {
   if (typeof value !== "string") return "";
   return value
