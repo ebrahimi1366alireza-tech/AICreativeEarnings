@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAssistantModelClient } from "../supabase/functions/assistant-jobs-worker/ai-model-adapter.mjs";
+
+test("model calls stay disabled unless explicitly enabled", async () => {
+  let calls = 0;
+  const client = createAssistantModelClient({ apiKey: "secret", model: "test", baseUrl: "https://api.example/v1" }, async () => {
+    calls++;
+    throw new Error("network should not be called");
+  });
+  assert.equal(client.status, "disabled");
+  const result = await client.complete({ system: "system", user: "user" });
+  assert.equal(result.skipped, true);
+  assert.equal(result.reason, "disabled");
+  assert.equal(calls, 0);
+});
+
+test("enabled client without all server credentials remains inactive", async () => {
+  let calls = 0;
+  const client = createAssistantModelClient({ enabled: true, model: "test", baseUrl: "https://api.example/v1" }, async () => {
+    calls++;
+  });
+  assert.equal(client.status, "not_configured");
+  const result = await client.complete({ system: "system", user: "user" });
+  assert.equal(result.reason, "missing_server_configuration");
+  assert.equal(calls, 0);
+});
+
+test("configured client sends a server-side chat completion request", async () => {
+  let captured;
+  const client = createAssistantModelClient({
+    enabled: true,
+    apiKey: "server-secret",
+    model: "free-model",
+    baseUrl: "https://api.example/v1"
+  }, async (url, options) => {
+    captured = { url: String(url), options };
+    return new Response(JSON.stringify({ choices: [{ message: { content: "  تحلیل آماده شد  " } }] }), {
+      status: 200,
+      headers: { "content-type": "application/json" }
+    });
+  });
+  const result = await client.complete({ system: "You are a reviewer.", user: "Review this brief." });
+  assert.equal(result.ok, true);
+  assert.equal(result.content, "تحلیل آماده شد");
+  assert.equal(captured.url, "https://api.example/v1/chat/completions");
+  assert.equal(captured.options.headers.authorization, "Bearer server-secret");
+  const body = JSON.parse(captured.options.body);
+  assert.equal(body.model, "free-model");
+  assert.equal(body.messages.length, 2);
+});
+
+test("rejects non-HTTPS and private model endpoints without making a request", async () => {
+  for (const baseUrl of ["http://api.example/v1", "https://127.0.0.1/v1", "https://localhost/v1"]) {
+    let calls = 0;
+    const client = createAssistantModelClient({
+      enabled: true, apiKey: "secret", model: "test", baseUrl
+    }, async () => { calls++; });
+    assert.equal(client.status, "not_configured");
+    assert.equal((await client.complete({ system: "system", user: "user" })).reason, "invalid_model_endpoint");
+    assert.equal(calls, 0);
+  }
+});
+
+test("provider errors return a safe status without exposing response content", async () => {
+  const client = createAssistantModelClient({
+    enabled: true, apiKey: "server-secret", model: "test", baseUrl: "https://api.example/v1"
+  }, async () => new Response("sensitive provider response", { status: 429 }));
+  const result = await client.complete({ system: "system", user: "user" });
+  assert.deepEqual(result, { ok: false, skipped: false, reason: "provider_http_error", status: 429 });
+});
