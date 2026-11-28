@@ -100,11 +100,18 @@ export async function runFiveAssistantReviews({ input = {}, production, quality,
       externalCalls: 0,
       privacy: "Only non-sensitive task fields are eligible for model transmission; sensitive identity and financial identifiers are excluded.",
       reviews: ROLES.map(role => ({
-        id: role.id,
-        assistant: role.assistant,
-        status: "model_disabled",
-        verified: false,
-        output: null
+        id: role.id, assistant: role.assistant, status: "model_disabled", verified: false, output: null
+      }))
+    };
+  }
+  if (input.allowExternalProcessing !== true) {
+    return {
+      status: "consent_required",
+      providerConfigured: true,
+      externalCalls: 0,
+      privacy: "No external model request was made because explicit per-job consent was not provided.",
+      reviews: ROLES.map(role => ({
+        id: role.id, assistant: role.assistant, status: "consent_required", verified: false, output: null
       }))
     };
   }

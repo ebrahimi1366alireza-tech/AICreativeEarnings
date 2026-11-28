@@ -140,7 +140,7 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, id })
+        body: JSON.stringify({ ...form, id, allowExternalProcessing: aiConsent })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
@@ -194,23 +194,24 @@ export default function AssistantPipeline() {
       <strong>۳. پیش‌نویس حساب درآمد</strong>
       <input value={form.currency} onChange={e=>update("currency",e.target.value)} placeholder="ارز مورد انتظار، اختیاری" aria-label="ارز"/>
       <input value={form.expectedAmount} onChange={e=>update("expectedAmount",e.target.value)} placeholder="مبلغ مورد انتظار، اختیاری" aria-label="مبلغ مورد انتظار"/>
+      <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
+        <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
+        <span>رضایت می‌دهم اطلاعات عمومی فرصت و بریف غیرحساس تولید محتوا برای پنج تحلیل کمکی به ارائه‌دهنده مدل خارجی ارسال شود. تابعیت، محل اقامت، گذرنامه، جزئیات KYC، مبالغ دقیق، اطلاعات حساب و کیف پول ارسال نمی‌شوند.</span>
+      </label>
       <button type="submit" disabled={aiBusy}>ثبت در صف و اجرای خودکار پنج دستیار</button>
     </form>
     <div className="panel" style={{marginTop:16}}>
       <strong>۴. مشاوره اختیاری مدل هوش مصنوعی</strong>
-      <p className="hub-intro">این بخش فقط بریف خلاقانه را ارسال می‌کند. اطلاعات تابعیت، KYC، کیف پول، پرداخت و درآمد به سرویس مدل فرستاده نمی‌شوند.</p>
+      <p className="hub-intro">تحلیل‌های مدل فقط پس از فعال‌کردن رضایت در فرم اصلی اجرا می‌شوند. اطلاعات هویتی، تابعیت، محل اقامت، KYC، شناسه حساب، مبالغ دقیق، کیف پول و شناسه تراکنش ارسال نمی‌شوند.</p>
       <p className="backup-notice" role="status" aria-live="polite">{aiStatus === "checking" ? "در حال بررسی اتصال دستیار..." : aiStatus === "ready" ? "اتصال مدل روی سرور آماده است؛ ارسال هر بریف همچنان به رضایت جداگانه نیاز دارد." : aiStatus === "login_required" ? "برای بررسی و استفاده از اتصال مدل، ابتدا وارد حساب شو." : aiStatus === "disabled" ? "اتصال مدل روی سرور خاموش یا ناقص است؛ پنج دستیار محلی همچنان رایگان کار می‌کنند." : "وضعیت اتصال مدل قابل بررسی نیست؛ پنج دستیار محلی همچنان در دسترس‌اند."}</p>
-      <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
-        <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
-        <span>رضایت می‌دهم بریف تولید محتوا برای پردازش به ارائه‌دهنده مدل هوش مصنوعی متصل‌شده به سرور ارسال شود.</span>
-      </label>
+      <p className="opportunity-meta">{aiConsent ? "رضایت پردازش خارجی برای ثبت بعدی فعال است." : "رضایت پردازش خارجی فعال نیست؛ اجرای قواعدمحور همچنان انجام می‌شود."}</p>
       <button type="button" onClick={requestAiAdvice} disabled={aiBusy || !form.title || !form.message}>{aiBusy ? "در حال دریافت پیشنهاد..." : "دریافت پیشنهاد هوش مصنوعی"}</button>
       {aiAdvice && <article className="saved-opportunity" style={{marginTop:12}}><strong>پیشنهاد مشورتی مدل</strong><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{aiAdvice}</pre><p className="opportunity-meta">این متن به‌تنهایی مجوز محتوا، کیفیت، تحویل یا پرداخت را تأیید نمی‌کند.</p></article>}
     </div>
     {notice && <p className="backup-notice" role="status">{notice}</p>}
     {runHistory.length > 0 && <section className="saved-opportunities" aria-label="تاریخچه اجرای دستیارها"><strong>صف و تاریخچه اجراها</strong>{runHistory.map((item:any)=><article className="saved-opportunity" key={item.id}><div><strong>{item.title || item.result?.project?.title || "اجرای دستیار"}</strong><p>وضعیت: {item.status === "queued" ? "در صف" : item.status === "running" ? "در حال اجرا" : item.status === "review_required" ? "آماده بازبینی انسانی" : item.status === "failed" ? "ناموفق" : item.status}</p><small>{item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ""}</small></div></article>)}</section>}
     {result?.ok && <div className="discovery-assessment">
-      <strong>{result.project?.title} · گزارش اجرای زنجیره</strong><p className="opportunity-meta">وضعیت مدل: {result.modelExecution?.status === "all_advisories_generated" ? "هر پنج تحلیل کمکی تولید شد" : result.modelExecution?.status === "disabled" ? "مدل خارجی هنوز پیکربندی نشده؛ اجرای قواعدمحور فعال است" : result.modelExecution?.status || "اطلاعات وضعیت مدل موجود نیست"}</p>
+      <strong>{result.project?.title} · گزارش اجرای زنجیره</strong><p className="opportunity-meta">وضعیت مدل: {result.modelExecution?.status === "all_advisories_generated" ? "هر پنج تحلیل کمکی تولید شد" : result.modelExecution?.status === "disabled" ? "مدل خارجی هنوز پیکربندی نشده؛ اجرای قواعدمحور فعال است" : result.modelExecution?.status === "consent_required" ? "رضایت ارسال به مدل داده نشده؛ هیچ درخواست خارجی انجام نشد" : result.modelExecution?.status || "اطلاعات وضعیت مدل موجود نیست"}</p>
       <div className="saved-opportunities">{result.stages?.map(stage=><article className="saved-opportunity" key={stage.id}><div><strong>{labels[stage.id]} · {stage.assistant}</strong><p>وضعیت: {stage.status}</p><p className="opportunity-meta">{stage.handoff}</p><details><summary>مشاهده خروجی ساختاریافته</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(stage.output,null,2)}</pre></details><details><summary>تحلیل کمکی مدل · {stage.modelReview?.status === "advisory_generated" ? "دریافت شد" : stage.modelReview?.status === "model_disabled" ? "مدل هنوز فعال نشده" : stage.modelReview?.status || "در انتظار اجرا"}</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{stage.modelReview?.output || (stage.modelReview?.status === "model_disabled" ? "برای فعال‌شدن تحلیل مدل، کلید ارائه‌دهنده باید در Secrets امن Supabase ثبت شود." : stage.modelReview?.error || "خروجی مدل در این اجرا موجود نیست.")}</pre><p className="opportunity-meta">این تحلیل صرفاً مشورتی است و هیچ شرطی را تأیید یا هیچ اقدام خارجی را اجرا نمی‌کند.</p></details></div></article>)}</div>
       <strong>محدودیت‌ها و کنترل انسانی</strong>
       <ul>{result.limitations?.map(item=><li key={item}>{item}</li>)}</ul>
