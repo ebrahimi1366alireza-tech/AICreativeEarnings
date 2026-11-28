@@ -181,3 +181,5 @@ Superteam Earn uses the read-only public listings endpoint `https://superteam.fu
 - Payout review is currency-neutral. Crypto routes require asset/network evidence; fiat and gift-card routes require provider/withdrawal-route evidence. Unknown facts remain review-required.
 - The five scheduled assistant stages are deterministic queue processors, not autonomous LLM agents. External model inference remains disabled until server-side credentials are configured securely and the user explicitly consents.
 - A successful worker invocation with no queued jobs is not an end-to-end success test. Authenticated enqueue-to-completion and cross-device history still require a real signed-in account test.
+
+- The deployed `assistant-jobs-worker` Edge Function is now version 2 and uses the currency-neutral triage module; the worker pipeline forwards payout provider and withdrawal-route fields. A secured manual invocation returned HTTP 200 with zero jobs claimed, confirming worker reachability but not a real user-job completion.
