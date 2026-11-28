@@ -25,7 +25,7 @@ function cleanInput(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const allowed: Record<string, number> = {
     id: 100, title: 180, sourceUrl: 1000, countryCheck: 500, citizenshipAcceptance: 500,
-    payout: 500, deposit: 300, paymentAsset: 80, network: 100, minimum: 120, fee: 120,
+    payout: 500, payoutProvider: 180, withdrawalRoute: 500, deposit: 300, paymentAsset: 80, network: 100, minimum: 120, fee: 120,
     kyc: 300, evidenceText: 5000, contentType: 40, platform: 120, product: 180,
     audience: 300, message: 2000, specifications: 2000, existingAssets: 1000,
     requiredAssets: 1000, includedAssets: 1000, rights: 40, rightsEvidenceReference: 1000,
