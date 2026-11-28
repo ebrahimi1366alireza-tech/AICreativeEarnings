@@ -19,7 +19,7 @@ const input = {
   audience: "International shoppers",
   contentType: "image",
   specifications: "Square PNG",
-  existingAssets: "No files",
+  existingAssets: "PRIVATE_ASSET_FILENAME_SENTINEL",
   rights: "unknown",
   budget: "0",
   orderId: "PRIVATE_ORDER_ID_SENTINEL",
