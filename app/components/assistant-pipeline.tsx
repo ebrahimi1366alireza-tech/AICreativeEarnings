@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { runAssistantPipeline } from "../../lib/assistant-pipeline.mjs";
 
 type PipelineResult = ReturnType<typeof runAssistantPipeline>;
 const initial = { title: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
@@ -9,6 +10,7 @@ const labels: Record<string, string> = { opportunity_triage: "بررسی فرص�
 export default function AssistantPipeline() {
   const [form, setForm] = useState(initial);
   const [result, setResult] = useState<PipelineResult | null>(null);
+  const [runHistory, setRunHistory] = useState<any[]>([]);
   const [notice, setNotice] = useState("");
   const [aiConsent, setAiConsent] = useState(false);
   const [aiAdvice, setAiAdvice] = useState("");
@@ -28,6 +30,8 @@ export default function AssistantPipeline() {
   }, []);
   useEffect(() => {
     try {
+      const history = JSON.parse(localStorage.getItem("creativeops-assistant-runs-v1") || "[]");
+      if (Array.isArray(history)) setRunHistory(history.slice(-20).reverse());
       const saved = localStorage.getItem("creativeops-last-assistant-pipeline-v1");
       if (saved) {
         const parsed = JSON.parse(saved);
@@ -84,15 +88,17 @@ export default function AssistantPipeline() {
       if (!response.ok || data?.ok !== true) throw new Error(data?.error || "اجرای زنجیره انجام نشد.");
       const next = data as PipelineResult;
       setResult(next);
-      setNotice("پنج دستیار روی سرور به‌ترتیب اجرا شدند؛ نتیجه برای بازبینی انسانی آماده است.");
+      setNotice("پنج دستیار اجرا شدند؛ وضعیت و گزارش در فضای ابری ذخیره شد و برای بازبینی انسانی آماده است.");
       localStorage.setItem("creativeops-last-assistant-pipeline-v1", JSON.stringify(next));
-      let history: PipelineResult[] = [];
+      let history: any[] = [];
       try {
         const saved = JSON.parse(localStorage.getItem("creativeops-assistant-runs-v1") || "[]");
         if (Array.isArray(saved)) history = saved.filter((item) => item?.ok === true);
       } catch { /* replace invalid local history safely */ }
-      history.push(next);
-      localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(history.slice(-20)));
+      history.push({ id: data.runId || id, title: form.title, status: data.queueStatus || "review_required", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), result: next });
+      const recent = history.slice(-50);
+      localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(recent));
+      setRunHistory(recent.slice(-20).reverse());
       window.dispatchEvent(new Event("creativeops-workspace-changed"));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "ارتباط با زنجیره دستیار برقرار نشد.");
@@ -143,6 +149,7 @@ export default function AssistantPipeline() {
       {aiAdvice && <article className="saved-opportunity" style={{marginTop:12}}><strong>پیشنهاد مشورتی مدل</strong><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{aiAdvice}</pre><p className="opportunity-meta">این متن به‌تنهایی مجوز محتوا، کیفیت، تحویل یا پرداخت را تأیید نمی‌کند.</p></article>}
     </div>
     {notice && <p className="backup-notice" role="status">{notice}</p>}
+    {runHistory.length > 0 && <section className="saved-opportunities" aria-label="تاریخچه اجرای دستیارها"><strong>صف و تاریخچه اجراها</strong>{runHistory.map((item:any)=><article className="saved-opportunity" key={item.id}><div><strong>{item.title || item.result?.project?.title || "اجرای دستیار"}</strong><p>وضعیت: {item.status === "queued" ? "در صف" : item.status === "running" ? "در حال اجرا" : item.status === "review_required" ? "آماده بازبینی انسانی" : item.status === "failed" ? "ناموفق" : item.status}</p><small>{item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ""}</small></div></article>)}</section>}
     {result?.ok && <div className="discovery-assessment">
       <strong>{result.project?.title} · گزارش اجرای زنجیره</strong>
       <div className="saved-opportunities">{result.stages?.map(stage=><article className="saved-opportunity" key={stage.id}><div><strong>{labels[stage.id]} · {stage.assistant}</strong><p>وضعیت: {stage.status}</p><p className="opportunity-meta">{stage.handoff}</p><details><summary>مشاهده خروجی ساختاریافته</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(stage.output,null,2)}</pre></details></div></article>)}</div>
