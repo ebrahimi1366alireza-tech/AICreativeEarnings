@@ -7,6 +7,22 @@ const labels: Record<string, string> = { opportunity_triage: "بررسی فرص�
 
 export default function AssistantPipeline() {
   const [form, setForm] = useState(initial);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("creativeops-assistant-form-draft-v1");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === "object") setForm({ ...initial, ...parsed });
+      }
+    } catch { /* ignore an invalid saved draft */ }
+    setDraftLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try { localStorage.setItem("creativeops-assistant-form-draft-v1", JSON.stringify(form)); }
+    catch { /* browser storage may be unavailable or full */ }
+  }, [form, draftLoaded]);
   const [result, setResult] = useState<PipelineResult | null>(null);
   const [runHistory, setRunHistory] = useState<any[]>([]);
   const [notice, setNotice] = useState("");
@@ -147,7 +163,7 @@ export default function AssistantPipeline() {
   }
   return <section className="panel" id="assistant-pipeline">
     <div className="panel-head"><div><span className="eyebrow">CONNECTED ASSISTANT PIPELINE</span><h2>صف پایدار اجرای پنج دستیار</h2></div><span className="free-tag">پردازش ابری قواعدمحور · بدون هزینه مدل</span></div>
-    <p className="hub-intro">یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج مرحله دستیار را اجرا می‌کند. این مراحل فعلاً قواعدمحور و قطعی‌اند، نه عامل‌های مستقل مبتنی بر مدل زبانی؛ اتصال مدل خارجی تا زمان پیکربندی امن اعتبارنامه سرور و رضایت جداگانه خاموش می‌ماند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
+    <p className="hub-intro">اطلاعات فرم هنگام تایپ به‌صورت خودکار در همین مرورگر ذخیره می‌شود؛ با رفتن به چت یا برگشتن به صفحه، پیش‌نویس باقی می‌ماند. پس از ثبت موفق درخواست، پیش‌نویس پاک می‌شود. یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج مرحله دستیار را اجرا می‌کند. این مراحل فعلاً قواعدمحور و قطعی‌اند، نه عامل‌های مستقل مبتنی بر مدل زبانی؛ اتصال مدل خارجی تا زمان پیکربندی امن اعتبارنامه سرور و رضایت جداگانه خاموش می‌ماند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
     <form className="opportunity-form" onSubmit={run}>
       <strong>۱. مشخصات پروژه و فرصت</strong>
       <input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="عنوان پروژه" aria-label="عنوان پروژه"/>
