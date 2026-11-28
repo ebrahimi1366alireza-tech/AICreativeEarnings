@@ -187,3 +187,13 @@ Verification snapshot:
 - This is a supervised state tracker, not an autonomous LLM agent. It does not yet invoke assistants or transfer their form data automatically. No external actions are enabled.
 - Currency-neutral policy: no fiat currency, crypto asset, or network is prioritized or preselected. Assess opportunities by net profitability, risk, fees, minimum withdrawal, country/KYC restrictions, and practical payout access.
 - Earnings Auditor now starts with a blank asset field; users must enter the relevant asset/currency for each record.
+
+## Implementation update — 2026-11-28
+
+- The five deterministic assistant modules are now invoked by an active Supabase Edge Function worker through the durable `assistant_jobs` table.
+- A `pg_cron` schedule invokes the worker every minute. The schedule is active, the worker is active, and recent scheduled HTTP invocations returned HTTP 200 with zero jobs claimed.
+- The authenticated queue API derives the owner from the verified Supabase session. RLS allows users to enqueue and read only their own jobs; privileged claim/finish operations are performed by the server-side worker.
+- The queue is currently empty. A real authenticated enqueue-to-completion test still requires a browser session for the owner account; no synthetic production job was inserted.
+- The current worker runs deterministic code, not five independent LLM agents. The optional LLM advice adapter remains disabled because no provider credentials/runtime have been safely configured.
+- Opportunity Triage and the main opportunity/income UI are being updated to evaluate fiat and crypto payout routes without preference. Fiat evidence uses provider and withdrawal-route details; crypto evidence uses exact asset and network. Unknown facts remain unresolved, and source links are not treated as verified merely because they use HTTPS.
+- The currency-neutral change is in PR #44 and must pass CI before it is merged or deployed. No production deployment has been made from this branch.
