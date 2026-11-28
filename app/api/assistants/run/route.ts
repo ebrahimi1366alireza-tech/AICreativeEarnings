@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
-import { runAssistantPipeline } from "@/lib/assistant-pipeline.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,18 +8,6 @@ const ACCESS_COOKIE = "creativeops_supabase_access";
 const WINDOW_MS = 60_000;
 const MAX_RUNS_PER_WINDOW = 10;
 const runCounts = new Map<string, { count: number; resetAt: number }>();
-const RUNS_KEY = "creativeops-assistant-runs-v1";
-
-type StoredRun = {
-  id: string;
-  title: string;
-  status: "queued" | "running" | "review_required" | "failed";
-  createdAt: string;
-  updatedAt: string;
-  input: Record<string, string>;
-  result?: unknown;
-  error?: string;
-};
 
 function isLimited(userId: string) {
   const now = Date.now();
@@ -54,48 +41,42 @@ function cleanInput(value: unknown) {
   return output;
 }
 
-async function persistRun(userId: string, accessToken: string, run: StoredRun) {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!base || !key) throw new Error("تنظیمات ذخیره‌سازی ابری کامل نیست.");
-
-  const headers = { apikey: key, Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" };
-  const read = await fetch(`${base}/rest/v1/workspace_state?owner_id=eq.${encodeURIComponent(userId)}&select=data&limit=1`, {
-    headers, cache: "no-store"
-  });
-  if (!read.ok) throw new Error("خواندن صف دستیارها از فضای ابری انجام نشد.");
-  const rows = await read.json();
-  const data = rows?.[0]?.data && typeof rows[0].data === "object" && !Array.isArray(rows[0].data) ? rows[0].data : {};
-  const existing = Array.isArray(data[RUNS_KEY]) ? data[RUNS_KEY] as StoredRun[] : [];
-  const next = [...existing.filter(item => item?.id !== run.id), run].slice(-50);
-  const write = await fetch(`${base}/rest/v1/workspace_state?on_conflict=owner_id`, {
-    method: "POST",
-    headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({
-      owner_id: userId,
-      data: { ...data, [RUNS_KEY]: next },
-      updated_at: new Date().toISOString()
-    }),
-    cache: "no-store"
-  });
-  if (!write.ok) throw new Error("ثبت وضعیت اجرای دستیارها در فضای ابری انجام نشد.");
+function supabaseHeaders(accessToken: string, key: string) {
+  return {
+    apikey: key,
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json"
+  };
 }
 
 export async function GET(request: NextRequest) {
   const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
   const user = await getSupabaseUser(accessToken);
-  if (!user || !accessToken) return NextResponse.json({ error: "برای مشاهده صف دستیارها ابتدا وارد حساب شو." }, { status: 401 });
+  if (!user || !accessToken) {
+    return NextResponse.json({ error: "برای مشاهده صف دستیارها ابتدا وارد حساب شو." }, { status: 401 });
+  }
+
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return NextResponse.json({ error: "تنظیمات ذخیره‌سازی ابری کامل نیست." }, { status: 503 });
-  const response = await fetch(`${base}/rest/v1/workspace_state?owner_id=eq.${encodeURIComponent(user.id)}&select=data&limit=1`, {
-    headers: { apikey: key, Authorization: `Bearer ${accessToken}` },
-    cache: "no-store"
-  });
+
+  const response = await fetch(
+    `${base}/rest/v1/assistant_jobs?owner_id=eq.${encodeURIComponent(user.id)}&select=id,title,status,created_at,updated_at,result,error,attempts&order=created_at.desc&limit=50`,
+    { headers: supabaseHeaders(accessToken, key), cache: "no-store" }
+  );
   if (!response.ok) return NextResponse.json({ error: "خواندن صف دستیارها انجام نشد." }, { status: 502 });
+
   const rows = await response.json();
-  const data = rows?.[0]?.data;
-  const runs = data && typeof data === "object" && Array.isArray(data[RUNS_KEY]) ? data[RUNS_KEY] : [];
+  const runs = (Array.isArray(rows) ? rows : []).map((row: any) => ({
+    id: row.id,
+    title: row.title,
+    status: row.status,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    result: row.result || undefined,
+    error: row.error || undefined,
+    attempts: row.attempts
+  }));
   return NextResponse.json({ runs }, { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -107,7 +88,9 @@ export async function POST(request: NextRequest) {
 
   const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
   const user = await getSupabaseUser(accessToken);
-  if (!user || !accessToken) return NextResponse.json({ error: "برای اجرای دستیارها ابتدا وارد حساب شو." }, { status: 401 });
+  if (!user || !accessToken) {
+    return NextResponse.json({ error: "برای اجرای دستیارها ابتدا وارد حساب شو." }, { status: 401 });
+  }
   if (isLimited(user.id)) {
     return NextResponse.json({ error: "حداکثر ده اجرای زنجیره در هر دقیقه مجاز است." }, { status: 429 });
   }
@@ -121,41 +104,46 @@ export async function POST(request: NextRequest) {
   const input = cleanInput(body);
   if (!input?.title) return NextResponse.json({ error: "عنوان پروژه الزامی است." }, { status: 400 });
 
-  const now = new Date().toISOString();
-  const run: StoredRun = {
-    id: input.id || crypto.randomUUID(),
-    title: input.title,
-    status: "queued",
-    createdAt: now,
-    updatedAt: now,
-    input
-  };
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!base || !key) return NextResponse.json({ error: "تنظیمات ذخیره‌سازی ابری کامل نیست." }, { status: 503 });
+
+  const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.id || "")
+    ? input.id
+    : crypto.randomUUID();
 
   try {
-    await persistRun(user.id, accessToken, run);
-    run.status = "running";
-    run.updatedAt = new Date().toISOString();
-    await persistRun(user.id, accessToken, run);
-
-    const result = runAssistantPipeline(input as unknown as Parameters<typeof runAssistantPipeline>[0]);
-    if (!result.ok) {
-      run.status = "failed";
-      run.error = result.error || "اجرای زنجیره ناموفق بود.";
-      run.updatedAt = new Date().toISOString();
-      await persistRun(user.id, accessToken, run);
-      return NextResponse.json({ ok: false, error: run.error, runId: run.id }, { status: 400 });
+    const response = await fetch(`${base}/rest/v1/assistant_jobs`, {
+      method: "POST",
+      headers: {
+        ...supabaseHeaders(accessToken, key),
+        Prefer: "return=representation"
+      },
+      body: JSON.stringify({
+        id,
+        owner_id: user.id,
+        title: input.title,
+        payload: { ...input, id },
+        status: "queued"
+      }),
+      cache: "no-store"
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      return NextResponse.json({
+        error: detail.includes("duplicate key")
+          ? "این شناسه اجرا قبلاً ثبت شده است؛ دوباره تلاش کن."
+          : "ثبت کار در صف ابری انجام نشد."
+      }, { status: 502 });
     }
 
-    run.status = "review_required";
-    run.result = result;
-    run.updatedAt = new Date().toISOString();
-    await persistRun(user.id, accessToken, run);
-    return NextResponse.json({ ...result, runId: run.id, queueStatus: run.status }, {
-      headers: { "Cache-Control": "no-store" }
-    });
-  } catch (error) {
     return NextResponse.json({
-      error: error instanceof Error ? error.message : "ذخیره یا اجرای صف دستیارها ناموفق بود."
-    }, { status: 503 });
+      ok: true,
+      runId: id,
+      queueStatus: "queued",
+      message: "کار با موفقیت در صف پایدار ثبت شد."
+    }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "ارتباط با صف ابری برقرار نشد." }, { status: 503 });
   }
 }
