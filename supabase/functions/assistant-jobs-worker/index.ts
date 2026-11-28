@@ -30,6 +30,42 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const requestBody = await req.json().catch(() => ({}));
+  if (requestBody?.action === "diagnostics") {
+    const enabledConfigured = Deno.env.get("AI_ASSISTANTS_ENABLED") === "true";
+    const apiKeyConfigured = Boolean(Deno.env.get("AI_MODEL_API_KEY")?.trim());
+    const modelConfigured = Boolean(Deno.env.get("AI_MODEL_NAME")?.trim());
+    const baseUrlConfigured = Boolean(Deno.env.get("AI_MODEL_BASE_URL")?.trim());
+    const providerReady = enabledConfigured && apiKeyConfigured && modelConfigured && baseUrlConfigured && modelClient.status === "ready";
+    let providerConnectivity = "not_tested";
+    let providerHttpStatus: number | null = null;
+
+    if (requestBody?.testProvider === true && providerReady) {
+      const probe = await modelClient.complete({
+        system: "Reply with exactly OK. This is a connectivity check. Do not include any other text.",
+        user: "Connectivity check. Reply with exactly OK.",
+        maxTokens: 100
+      });
+      providerConnectivity = probe.ok ? "connected" : probe.reason || "connection_failed";
+      providerHttpStatus = typeof probe.status === "number" ? probe.status : null;
+    } else if (requestBody?.testProvider === true && !providerReady) {
+      providerConnectivity = "not_ready";
+    }
+
+    return Response.json({
+      ok: true,
+      diagnostics: {
+        AI_ASSISTANTS_ENABLED: enabledConfigured,
+        AI_MODEL_API_KEY: apiKeyConfigured,
+        AI_MODEL_NAME: modelConfigured,
+        AI_MODEL_BASE_URL: baseUrlConfigured,
+        providerReady,
+        providerConnectivity,
+        providerHttpStatus
+      }
+    });
+  }
+
   const { data: jobs, error: claimError } = await admin.rpc("claim_assistant_jobs", { p_limit: 1 });
   if (claimError) return Response.json({ error: "Could not claim assistant jobs" }, { status: 500 });
 
