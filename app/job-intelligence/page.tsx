@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { getSupabaseUser } from "@/lib/supabase-auth";
-import JobIntelligenceWorkspace from "../components/job-intelligence-workspace";\nimport CloudWorkspaceSync from "../components/cloud-workspace-sync";
+import JobIntelligenceWorkspace from "../components/job-intelligence-workspace";
+import CloudWorkspaceSync from "../components/cloud-workspace-sync";
 
 export const dynamic = "force-dynamic";
 
@@ -23,5 +24,10 @@ export default async function JobIntelligencePage() {
     );
   }
 
-  return (<>\n    <CloudWorkspaceSync />\n    <JobIntelligenceWorkspace />\n  </>);
+  return (
+    <>
+      <CloudWorkspaceSync />
+      <JobIntelligenceWorkspace />
+    </>
+  );
 }
