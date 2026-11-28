@@ -19,6 +19,16 @@ type DiscoveredItem = {
   budgetScope?: string; paymentNote?: string; actionNote?: string;
 };
 
+function decodeHtmlCodePoint(value: string, radix: number) {
+  const codePoint = Number.parseInt(value, radix);
+  // HTML feeds are untrusted. Invalid code points must not crash the whole feed parser.
+  if (!Number.isInteger(codePoint) || codePoint < 0 || codePoint > 0x10ffff ||
+      (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
+    return "\uFFFD";
+  }
+  return String.fromCodePoint(codePoint);
+}
+
 function plainText(value: unknown, max = 420) {
   if (typeof value !== "string") return "";
   return value
@@ -28,8 +38,8 @@ function plainText(value: unknown, max = 420) {
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&#(\d+);/g, (_, n) => decodeHtmlCodePoint(n, 10))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => decodeHtmlCodePoint(n, 16))
     .replace(/\s+/g, " ").trim().slice(0, max);
 }
 
