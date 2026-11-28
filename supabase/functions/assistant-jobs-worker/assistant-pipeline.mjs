@@ -1,5 +1,6 @@
 import { assessOpportunity, parseOpportunityEvidence } from "./opportunity-triage.mjs";
 import { buildCreativeProductionPlan } from "./creative-producer.mjs";
+import { buildProductionPrompt } from "./production-prompt.mjs";
 import { reviewCreativeDeliverable } from "./quality-reviewer.mjs";
 import { prepareDeliveryPack } from "./delivery-assistant.mjs";
 import { auditEarning } from "./earnings-auditor.mjs";
@@ -39,6 +40,12 @@ export function runAssistantPipeline(input = {}) {
     rights: input.rights,
     budget: input.budget || "0"
   });
+
+  const productionPrompt = buildProductionPrompt(input);
+  production.productionPrompt = productionPrompt;
+  production.summary = production.ready
+    ? "برنامه و دستور آماده تولید ساخته شد؛ هنوز مدل فراخوانی یا فایل رسانه‌ای تولید نشده است."
+    : production.summary;
 
   // Stage 3: downstream assistant receives the exact brief and rights state.
   const rightsEvidenceReference = String(input.rightsEvidenceReference || "").trim();
@@ -95,7 +102,7 @@ export function runAssistantPipeline(input = {}) {
     stages,
     eventLog: stages.map((stage) => ({ event: "assistant_executed", assistant: stage.assistant, stage: stage.id, status: stage.status, at: new Date().toISOString() })),
     limitations: [
-      "این زنجیره پنج ماژول محلی را به‌صورت ترتیبی اجرا و خروجی ساختاریافته را بین آن‌ها منتقل می‌کند؛ عامل‌های مستقل ابری یا مدل زبانی در این نسخه اجرا نمی‌شوند.",
+      "این زنجیره پنج ماژول قواعدمحور را اجرا می‌کند. مرحله تولید اکنون دستور قابل‌استفاده برای ابزار تولید محتوا می‌سازد، اما خودش مدل را فراخوانی یا فایل رسانه‌ای تولید نمی‌کند.",
       "منابع، حقوق محتوا، فایل‌ها و دریافت وجه به‌طور مستقل راستی‌آزمایی نمی‌شوند.",
       "هیچ ثبت‌نام، هزینه، اتصال کیف پول، آپلود، ارسال پیام یا اقدام خارجی انجام نمی‌شود."
     ]
