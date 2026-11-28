@@ -63,7 +63,7 @@ export default function JobIntelligenceWorkspace() {
   function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-    setSaved(true);
+    setSaved(true);\n    window.dispatchEvent(new Event("creativeops-workspace-changed"));
   }
 
   function clearProfile() {
@@ -86,7 +86,7 @@ export default function JobIntelligenceWorkspace() {
         </div>
         <p className="hub-intro">این ماژول از فرصت‌های درآمدی عمومی اپ جداست. ابتدا پروفایل شغلی را تکمیل می‌کنیم؛ سپس جست‌وجوی آگهی‌های عمومی، تطبیق شرایط، بررسی حمایت ویزا و آماده‌سازی درخواست به آن اضافه می‌شود.</p>
         <div className="notice">
-          نسخه اولیه: اطلاعات این فرم فعلاً فقط در حافظه همین مرورگر ذخیره می‌شود و هنوز به LinkedIn، Indeed یا سرویس دیگری متصل نیست. رمز عبور، اطلاعات ورود و مدارک هویتی را اینجا وارد نکن.
+          پروفایل در دستگاه ذخیره می‌شود و پس از ورود به حساب مالک، از همگام‌سازی ابری خصوصی فضای کاری نیز استفاده می‌کند. اتصال به LinkedIn، Indeed یا سرویس دیگری هنوز پیاده‌سازی نشده است. رمز عبور، اطلاعات ورود و مدارک هویتی را اینجا وارد نکن.
         </div>
       </section>
 
@@ -122,9 +122,9 @@ export default function JobIntelligenceWorkspace() {
             </select>
           </label>
           <div className="field field-wide form-actions">
-            <button className="primary-button" type="submit">ذخیره در همین دستگاه</button>
+            <button className="primary-button" type="submit">ذخیره پروفایل خصوصی</button>
             <button className="secondary-button" type="button" onClick={clearProfile}>پاک‌کردن پروفایل</button>
-            {saved && <span role="status">پروفایل در این مرورگر ذخیره شد.</span>}
+            {saved && <span role="status">پروفایل ذخیره شد؛ همگام‌سازی ابری پس از ورود حساب مالک انجام می‌شود.</span>}
           </div>
         </form>
       </section>
