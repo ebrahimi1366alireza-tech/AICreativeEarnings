@@ -4,7 +4,7 @@ function clean(value) {
   return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, MAX_FIELD);
 }
 
-const ROLES = [
+const countLines = (value) => String(value || "").split(/\r?\n/).map(item => item.trim()).filter(Boolean).length;\n\nconst ROLES = [
   {
     id: "opportunity_triage",
     assistant: "Opportunity Triage",
@@ -53,7 +53,7 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
         targetAudience: clean(input.audience),
         customerBrief: clean(input.message),
         technicalSpecifications: clean(input.specifications),
-        availableAssets: clean(input.existingAssets),
+        availableAssetCount: countLines(input.existingAssets),
         rightsStatus: clean(input.rights || "unknown"),
         budgetLimit: clean(input.budget || "0")
       };
@@ -71,7 +71,7 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
         deliverableType: clean(input.contentType),
         brief: clean(input.message),
         technicalSpecifications: clean(input.specifications),
-        requiredAssetCount: String([input.requiredAssets || input.existingAssets].filter(Boolean).join("\n").split(/\r?\n/).filter(Boolean).length),
+        requiredAssetCount: countLines(input.requiredAssets || input.existingAssets),
         packageStatus: clean(delivery?.status),
         qualityGate: clean(quality?.status),
         deliveryBoundary: "No order ID, client name, recipient, delivery address, private link, or file path is shared. No delivery action is authorized."
