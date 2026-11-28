@@ -4,7 +4,9 @@ function clean(value) {
   return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, MAX_FIELD);
 }
 
-const countLines = (value) => String(value || "").split(/\r?\n/).map(item => item.trim()).filter(Boolean).length;\n\nconst ROLES = [
+const countLines = (value) => String(value || "").split(/\r?\n/).map(item => item.trim()).filter(Boolean).length;
+
+const ROLES = [
   {
     id: "opportunity_triage",
     assistant: "Opportunity Triage",
