@@ -183,3 +183,5 @@ Superteam Earn uses the read-only public listings endpoint `https://superteam.fu
 - A successful worker invocation with no queued jobs is not an end-to-end success test. Authenticated enqueue-to-completion and cross-device history still require a real signed-in account test.
 
 - The deployed `assistant-jobs-worker` Edge Function is now version 2 and uses the currency-neutral triage module; the worker pipeline forwards payout provider and withdrawal-route fields. A secured manual invocation returned HTTP 200 with zero jobs claimed, confirming worker reachability but not a real user-job completion.
+
+- The exact deployed Edge Function source (worker entrypoint, all five stage modules, currency-neutral triage, and Deno import map) is version-controlled under `supabase/functions/assistant-jobs-worker/` for reproducible future deployments.
