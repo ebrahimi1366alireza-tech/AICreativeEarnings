@@ -170,7 +170,7 @@ An authenticated, server-side OpenAI-compatible adapter is available at `/api/as
 
 ## Opportunity source integration status
 
-The discovery UI reads the explicit 25-platform integration registry from `lib/opportunity-sources.mjs`. LaborX (public Telegram feed), Subnano (public requests API), and Superteam Earn (public listings API) are marked connected. The other 21 sources are catalog-only and Worqen is marked restricted for this target profile. Tests in `tests/opportunity-sources.test.mjs`, `tests/opportunity-streams.test.mjs`, and `tests/opportunity-filter.test.mjs` prevent catalog entries from being mistaken for live feeds and cover the safety filters.
+The discovery UI reads the explicit 28-source integration registry from `lib/opportunity-sources.mjs`: seven public feeds are marked connected (LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, and Remote OK), 20 sources are catalog-only, and Worqen is marked restricted for this target profile. Tests in `tests/opportunity-sources.test.mjs`, `tests/opportunity-streams.test.mjs`, and `tests/opportunity-filter.test.mjs` prevent catalog entries from being mistaken for live feeds and cover the safety filters.
 
 
 Superteam Earn uses the read-only public listings endpoint `https://superteam.fun/api/listings?take=100&status=open`. The integration keeps open, not-yet-awarded listings whose titles match the creative stream classifier; it records the token as stated by the API and never assumes the network, eligibility, KYC, or payment guarantee. Apply/submit remains a manual user action.
