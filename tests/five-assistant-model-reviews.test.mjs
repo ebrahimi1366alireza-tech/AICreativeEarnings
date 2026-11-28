@@ -10,7 +10,7 @@ const input = {
   minimum: "unknown",
   fee: "unknown",
   payoutProvider: "unknown",
-  withdrawalRoute: "unknown",
+  withdrawalRoute: "ARMENIA_ROUTE_PRIVATE_SENTINEL",
   countryCheck: "IRANIAN_PASSPORT_ARMENIA_RESIDENT_PRIVATE_SENTINEL",
   citizenshipAcceptance: "IRANIAN_PASSPORT_PRIVATE_SENTINEL",
   kyc: "PASSPORT_NUMBER_PRIVATE_SENTINEL",
