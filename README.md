@@ -17,7 +17,7 @@ The seven streams are product scope, not proof that matching live opportunities 
 ## Operating rules
 
 - Start with free tools and free quotas. No registration fees, deposits, required purchases, or subscriptions to unlock tasks.
-- Payouts must be crypto/token-only to the user's own wallet. Fiat, PayPal, Payoneer, Wise, gift cards, and bank withdrawals are excluded. Verify the exact asset, network, fees, minimum withdrawal, and country restrictions before accepting any task.
+- No currency, token, or payout rail has priority. Evaluate both crypto and fiat payout options on equal terms, based on whether the user can actually receive them, country restrictions, identity/KYC requirements, fees, minimum withdrawal, settlement time, and account ownership. For crypto, verify the exact asset, network, wallet compatibility, and on-chain fees. For fiat, verify the provider, supported country, withdrawal route, and any bank/card requirements. Never claim a payout route is available until verified.
 - Never claim revenue until payment has actually arrived.
 - Human approval is required for account verification, contracts, and financial actions.
 - Never use fake votes, fake reviews, bots, or duplicate accounts to manipulate a platform.
