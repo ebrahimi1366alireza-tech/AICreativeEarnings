@@ -44,7 +44,7 @@ test("does not claim received income or perform external actions", () => {
 
 test("passes fiat provider and withdrawal evidence through the full assistant pipeline", () => {
   const fields = ["country","citizenship","kyc","payout","provider","withdrawalRoute","minimum","fee","entryCost"];
-  const evidenceText = fields.map((field) => `${field}=https://official.example/${field}`).join("\\n");
+  const evidenceText = fields.map((field) => `${field}=https://official.example/${field}`).join("\n");
   const result = runAssistantPipeline({
     ...brief,
     countryCheck: "مجاز بودن کشور تأیید شده",
