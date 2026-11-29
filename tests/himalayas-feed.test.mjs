@@ -66,3 +66,10 @@ test("keeps part-time employee roles distinct from freelance contracts", () => {
   assert.equal(result.sourceType, "employment");
   assert.equal(result.contractType, false);
 });
+
+
+test("excludes structured country-only eligibility lists but keeps worldwide listings", () => {
+  assert.deepEqual(normalizeHimalayasJobs({ jobs: [job({ locationRestrictions: ["United Kingdom"] })] }), []);
+  assert.deepEqual(normalizeHimalayasJobs({ jobs: [job({ locationRestrictions: ["US", "Canada"] })] }), []);
+  assert.equal(normalizeHimalayasJobs({ jobs: [job({ locationRestrictions: ["Worldwide", "United Kingdom"] })] }).length, 1);
+});
