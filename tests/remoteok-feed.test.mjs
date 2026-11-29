@@ -53,9 +53,14 @@ test("keeps worldwide and unclear locations for manual eligibility review", () =
   }
 });
 
+test("uses source tags to recognize legitimate general remote roles", () => {
+  const [result] = normalizeRemoteOkJobs([job({ position: "Remote Specialist", tags: ["project management"] })]);
+  assert.equal(result.stream, "دورکاری عمومی");
+});
+
 test("ignores unrelated, duplicate, and prohibited game-install listings", () => {
   assert.deepEqual(normalizeRemoteOkJobs([
-    job({ position: "Account Manager", description: "Manage client accounts and sales." }),
+    job({ position: "Unrelated Hobby", description: "Manage personal hobbies." }),
     job({ original: false }),
     job({ position: "Install mobile game and earn", description: "Game testing." })
   ]), []);
