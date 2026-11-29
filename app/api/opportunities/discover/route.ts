@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isDisallowedOpportunity } from "../../../../lib/opportunity-filter.mjs";
+import { isDisallowedOpportunity, isExplicitlyCountryRestricted } from "../../../../lib/opportunity-filter.mjs";
 import { inferOpportunityStream } from "../../../../lib/opportunity-streams.mjs";
 import { getOpportunitySourceSummary } from "../../../../lib/opportunity-sources.mjs";
 import { normalizeSuperteamListings } from "../../../../lib/superteam-feed.mjs";
@@ -66,7 +66,7 @@ async function fetchLaborX(warnings: string[]): Promise<DiscoveredItem[]> {
       const url = safeJobUrl(jobMatch?.[0]?.replace(/&amp;/g, "&"), "laborx.com", "/jobs/");
       if (!url) continue;
       const text = plainText(chunk, 5000);
-      if (isDisallowedOpportunity(text)) continue;
+      if (isDisallowedOpportunity(text) || isExplicitlyCountryRestricted(text)) continue;
       // Telegram widget text is flattened to one line by plainText(), so stop each
       // field at the next known label instead of consuming the rest of the post.
       const titleMatch = text.match(/Freelance Opportunity:\s*(.+?)(?=💰|Budget:|🤝|With:|LaborX New job on LaborX\.com|Job Title:|\d+\s+views|$)/i)
