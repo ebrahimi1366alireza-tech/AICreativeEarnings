@@ -1,0 +1,36 @@
+# Assistant worker operations and consent — 2026-11-29
+
+## Consent boundaries
+
+- The five persistent assistant switches authorize the five in-app assistant modules for the signed-in user. They do not, by themselves, authorize sending a brief to an external model.
+- An external model request requires BOTH conditions:
+  1. All five saved assistant permissions are granted for that user.
+  2. The user explicitly checks the separate external-processing consent for that specific job.
+- A missing per-job consent flag is treated as denial, not as implicit consent. A per-job denial always blocks external processing even when all five persistent switches are granted.
+- The per-job consent UI warns that a provider request may consume API credits or budget. Do not enable external inference without the user's explicit acceptance of the possible cost.
+- Only allowlisted, non-sensitive fields are eligible for model transmission. Nationality, residence, passport, personal KYC details, account identifiers, exact financial amounts, wallet addresses, transaction IDs, and payment evidence are excluded.
+
+## Five assistant stages
+
+1. Opportunity Triage — evidence gaps and human verification checklist only.
+2. Creative Producer — production plan and prompt; does not create a media file.
+3. Quality Reviewer — reviews the plan, not an actual media file.
+4. Delivery Assistant — prepares a checklist and draft; does not upload or send.
+5. Earnings Auditor — bookkeeping checklist; does not verify receipt of funds.
+
+All model outputs are advisory. They cannot override deterministic eligibility, rights, quality, delivery, or payment gates. Every completed run remains in human review; review_required is not approval or delivery completion.
+
+## Worker and provider operation
+
+- The Supabase Edge Function assistant-jobs-worker is protected by its own worker-secret check. JWT gateway verification remains disabled because the function performs this separate authentication itself.
+- The scheduled worker claims at most one job per invocation. Empty-queue health checks should return zero claimed jobs without contacting the model provider.
+- A diagnostics request with testProvider:false checks only configuration and makes no provider request. A connectivity probe with testProvider:true can incur provider usage and must not be run without cost approval.
+- The OpenAI-compatible adapter requires a public HTTPS endpoint. A bare public host/path is normalized to HTTPS; explicit HTTP, localhost/private hosts, and embedded URL credentials are rejected. A full /chat/completions endpoint is not appended twice.
+- Each of the five assistant reviews may retry transient 429, 5xx, timeout, and network failures up to three attempts. This can increase provider usage; the per-job consent warning must remain visible.
+- No account creation, wallet connection, client communication, file upload, task submission, payout, or on-chain action is performed by this worker.
+
+## Tests
+
+- tests/assistant-consent.test.mjs verifies the dual-consent rule and fail-closed behavior.
+- tests/five-assistant-model-reviews.test.mjs verifies that absent per-job consent makes zero model calls.
+- tests/ai-model-adapter.test.mjs verifies HTTPS normalization, private-host rejection, and provider error handling.
