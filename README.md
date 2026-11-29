@@ -192,9 +192,20 @@ Superteam Earn uses the read-only public listings endpoint `https://superteam.fu
 
 ## Android cloud desktop (optional)
 
-For desktop-only web interfaces, the repository includes an optional browser-based Linux desktop that can run in either Google Cloud Shell or GitHub Codespaces.
+For desktop-only web interfaces, the repository includes an optional browser-based Linux desktop. Use the private GitHub Codespaces route for ordinary account registration; keep Cloud Shell for public-page viewing and development only.
 
-**Google Cloud Shell (free alternative):**
+**GitHub Codespaces (recommended for account registration):**
+
+1. Open the [preselected Codespaces creation page](https://codespaces.new/ebrahimi1366alireza-tech/AICreativeEarnings) while signed into the personal GitHub account. Select the `main` branch and the **2-core** machine (do not select a larger machine, because core-hours are multiplied by machine size).
+2. In the Codespaces terminal, run `bash scripts/start-cloud-desktop.sh`.
+3. In the Ports panel, open forwarded port `6080`. Keep its visibility **Private**.
+4. When finished, run `bash scripts/stop-cloud-desktop.sh` and stop the Codespace itself.
+
+GitHub Free personal accounts currently include 120 Codespaces core-hours and 15 GB-month storage. A 2-core machine consumes 2 core-hours per active hour (up to 60 active hours if the entire compute allowance is unused). Check the account's remaining quota first. If the quota is exhausted and no payment method is configured, GitHub blocks further use; never add a payment method or increase a spending limit just to continue. Closing the browser tab does not stop the Codespace.
+
+**Security:** keep port 6080 private. Do not enter passport/KYC images, bank/payment credentials, wallet secrets, or other highly sensitive information into the remote desktop. Normal account registration is a separate user decision; platform country eligibility and identity acceptance remain unverified.
+
+**Google Cloud Shell (free for public-site viewing and development only):**
 
 1. Open [Google Cloud Shell](https://shell.cloud.google.com/) while signed into a personal Google account.
 2. In the terminal, run:
@@ -206,15 +217,6 @@ For desktop-only web interfaces, the repository includes an optional browser-bas
 3. If the script prints a Google Cloud Shell preview URL, open it in the browser. Otherwise, use Web Preview → Change port → `6080`.
 4. When finished, run `bash scripts/stop-cloud-desktop.sh` and close the Cloud Shell session.
 
-Cloud Shell is free for users with a Google Cloud account. The documented default quota is 50 hours per week, with 5 GB of persistent home storage; an individual session ends after 40 minutes of inactivity or at the 12-hour maximum. Its Web Preview proxy only exposes permitted ports over HTTPS to the signed-in user. The desktop's temporary profile and VNC credentials are stored under `/tmp` and are removed by the stop script. Do not create a Compute Engine VM, enable paid products, add a payment method, or create a billing account just for this. If Google requires billing/payment setup to proceed, stop and use the Codespaces option instead. The Cloud Shell desktop path has not yet been tested inside a real Cloud Shell session; the desktop launcher itself has passed the GitHub-hosted Ubuntu smoke test. **Security:** Cloud Shell also carries the signed-in Google Cloud CLI identity in the same environment. Use this option only for public-site viewing and development; do not use its browser for personal-account sign-ins, passwords, KYC, banking, payments, or wallets. For account registration, prefer Android Chrome's Desktop site mode or the private GitHub Codespaces desktop below.
+Cloud Shell is free for users with a Google Cloud account. The documented default quota is 50 hours per week, with 5 GB of persistent home storage; an individual session ends after 40 minutes of inactivity or at the 12-hour maximum. Its Web Preview proxy exposes permitted ports over HTTPS to the signed-in user. The desktop's temporary profile and VNC credentials are stored under `/tmp` and are removed by the stop script. Do not create a Compute Engine VM, enable paid products, add a payment method, or create a billing account just for this. If Google requires billing/payment setup to proceed, stop and use Codespaces instead. The Cloud Shell desktop path has not yet been tested inside a real Cloud Shell session; the desktop launcher has passed the GitHub-hosted Ubuntu smoke test.
 
-**GitHub Codespaces:**
-
-1. Open the [preselected Codespaces creation page](https://codespaces.new/ebrahimi1366alireza-tech/AICreativeEarnings) while signed into the personal GitHub account. Select the `main` branch and the **2-core** machine (do not select a larger machine, because core-hours are multiplied by machine size).
-2. In the Codespaces terminal, run `bash scripts/start-cloud-desktop.sh`.
-3. In the Ports panel, open forwarded port `6080`. Keep its visibility **Private**.
-4. When finished, run `bash scripts/stop-cloud-desktop.sh` and stop the Codespace itself.
-
-GitHub Free personal accounts currently include 120 Codespaces core-hours and 15 GB-month storage. A 2-core machine consumes 2 core-hours per active hour (up to 60 active hours if the entire compute allowance is unused). Check the account's remaining quota first. If the quota is exhausted and no payment method is configured, GitHub blocks further use; never add a payment method or increase a spending limit just to continue. Closing the browser tab does not stop the Codespace.
-
-**Security limit:** this temporary desktop is for ordinary public-site browsing and development only. Never enter passport/KYC, bank/payment credentials, wallet secrets, or other sensitive personal data into it. It does not change any platform's country or identity eligibility.
+**Cloud Shell security limit:** the signed-in Google Cloud CLI identity is available in the same environment. Do not use its browser for personal-account sign-ins, passwords, KYC, banking, payments, or wallets. Keep it to public-site viewing and development.
