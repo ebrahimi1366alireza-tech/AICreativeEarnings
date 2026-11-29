@@ -81,7 +81,26 @@ export async function GET(request: NextRequest) {
     if (!["queued", "running", "review_required"].includes(row.status)) return true;
     const createdAt = new Date(row.created_at).getTime();
     if (!Number.isFinite(createdAt)) return true;
-    const key = stablePayload(row.payload || {});
+    const needsModelConsent =
+      row.status === "review_required" &&
+      row.result?.ok === true &&
+      (row.result?.modelExecution?.status === "consent_required" || row.result?.modelExecution == null) &&
+      row.payload?.allowExternalProcessing !== true;
+    // Consent is scoped to the actual non-sensitive brief sent to the model.
+    // Older retries can differ in private/internal metadata while presenting the same consent action.
+    const payload = row.payload || {};
+    const key = needsModelConsent
+      ? JSON.stringify({
+          kind: "model-consent-brief",
+          title: payload.title || "",
+          contentType: payload.contentType || "",
+          platform: payload.platform || "",
+          product: payload.product || "",
+          audience: payload.audience || "",
+          message: payload.message || "",
+          specifications: payload.specifications || ""
+        })
+      : stablePayload(payload);
     if (seenBriefs.has(key)) return false;
     seenBriefs.add(key);
     return true;
