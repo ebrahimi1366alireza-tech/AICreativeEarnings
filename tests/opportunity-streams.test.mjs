@@ -6,6 +6,8 @@ test("classifies requested income streams in English", () => {
   const examples = [
     ["Short-form video editor", "ویدئو"],
     ["Product photography and graphic design", "عکس و طراحی"],
+    ["modelXare sticker design", "عکس و طراحی"],
+    ["Avatar design for a product brand", "عکس و طراحی"],
     ["Technical article writing", "نوشتن و مقاله"],
     ["Write an Article on Fundraising Opportunities", "نوشتن و مقاله"],
     ["AI music production and soundtrack", "تولید آهنگ با هوش مصنوعی"],
