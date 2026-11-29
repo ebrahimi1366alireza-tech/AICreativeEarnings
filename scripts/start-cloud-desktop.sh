@@ -35,12 +35,15 @@ if ! command -v sudo >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Installing XFCE, Xvfb, VNC and noVNC packages..."
-timeout 300s sudo apt-get update -o Acquire::Retries=2
-timeout 600s sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-  ca-certificates curl gnupg openssl xvfb xfce4 xfce4-terminal dbus-x11 \
-  x11vnc novnc websockify
-
+if ! command -v Xvfb >/dev/null 2>&1 || ! command -v x11vnc >/dev/null 2>&1 || ! command -v websockify >/dev/null 2>&1 || ! command -v startxfce4 >/dev/null 2>&1 || ! command -v dbus-launch >/dev/null 2>&1 || ! command -v openssl >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || [[ ! -d /usr/share/novnc ]]; then
+  echo "Installing XFCE, Xvfb, VNC and noVNC packages..."
+  timeout 300s sudo apt-get update -o Acquire::Retries=2
+  timeout 600s sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    ca-certificates curl gnupg openssl xvfb xfce4 xfce4-terminal dbus-x11 \
+    x11vnc novnc websockify
+else
+  echo "Desktop packages are already installed; skipping package setup."
+fi
 if ! command -v google-chrome >/dev/null 2>&1; then
   sudo install -d -m 0755 /etc/apt/keyrings
   echo "Installing Google Chrome repository key..."
