@@ -5,7 +5,7 @@ type PipelineResult = { ok: boolean; project?: { title: string }; modelExecution
 const initial = { title: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
 
-export default function AssistantPipeline() {
+function prioritizeConsentRuns(runs: any[]) {\n  return [...runs].sort((a, b) => Number(b.canEnableModelConsent === true) - Number(a.canEnableModelConsent === true));\n}\n\nexport default function AssistantPipeline() {
   const [form, setForm] = useState(initial);
   const [draftLoaded, setDraftLoaded] = useState(false);
   useEffect(() => {
@@ -50,7 +50,7 @@ export default function AssistantPipeline() {
     function loadLocalFallback() {
       try {
         const history = JSON.parse(localStorage.getItem("creativeops-assistant-runs-v1") || "[]");
-        if (Array.isArray(history) && !cancelled) setRunHistory(history.slice(0, 20));
+        if (Array.isArray(history) && !cancelled) setRunHistory(prioritizeConsentRuns(history).slice(0, 50));
         const saved = localStorage.getItem("creativeops-last-assistant-pipeline-v1");
         if (saved && !cancelled) {
           const parsed = JSON.parse(saved);
@@ -71,7 +71,7 @@ export default function AssistantPipeline() {
           return;
         }
         // Cloud history is authoritative. Never let an older local snapshot overwrite its order.
-        setRunHistory(data.runs.slice(0, 20));
+        setRunHistory(prioritizeConsentRuns(data.runs).slice(0, 50));
         try { localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(data.runs.slice(0, 50))); } catch { /* storage is optional */ }
         const completed = data.runs.find((item:any) => item.status === "review_required" && item.result?.ok === true);
         if (completed) {
@@ -192,7 +192,7 @@ export default function AssistantPipeline() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
       const queued = { id: data.runId, title: form.title, status: "queued", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-      setRunHistory(current => [queued, ...current.filter(item => item.id !== queued.id)].slice(0, 20));
+      setRunHistory(current => prioritizeConsentRuns([queued, ...current.filter(item => item.id !== queued.id)]).slice(0, 50));
       setNotice("درخواست در صف پایدار ثبت شد. پردازشگر ابری آن را اجرا می‌کند؛ حتی با بستن این صفحه، کار در صف باقی می‌ماند.");
       const historyResponse = await fetch("/api/assistants/run", { cache: "no-store" });
       if (historyResponse.ok) {
