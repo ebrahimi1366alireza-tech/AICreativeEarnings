@@ -223,3 +223,12 @@ Acceptance criteria before choosing a solution:
 6. Cloud desktop access does not change platform eligibility, identity-document acceptance, or payout restrictions.
 
 Status: investigation requested; no cloud desktop has been provisioned and no paid service has been activated.
+### Research update: candidate Android-accessible desktop/browser approaches
+
+- **CloudDesktop (open-source web desktop):** promising mobile-oriented interface with browser access, virtual trackpad, on-screen keyboard, and auto-fit resolution. It is software to install on a Linux VPS, not a free hosted computer; VPS compute still has a cost unless an actually free host is available. Security and maintenance review required before use. Reference: https://github.com/HorusGod007/CloudDesktop
+- **RiceWM / env.now:** browser-hosted Linux-like workspace advertised as free to use and running in the browser. It is not established as a full general-purpose Chrome desktop or as suitable for Preply's desktop-only tutor signup; test compatibility before relying on it. Reference: https://ricewm.org/
+- **ChromeDeck:** project claims to run desktop Google Chrome locally on ARM64 Android, with about 1.2 GB storage and substantial RAM needs. It is not cloud-hosted, is a preview, and its installation flow includes a Play Protect warning; do not install or recommend as the default without security/release verification. Reference: https://github.com/lophas/chromedeck
+- **NebulaVM:** browser VM project currently states that mobile/tablet browsers are intentionally blocked; therefore it is not suitable for this Android-only workflow at present. Reference: https://github.com/robird50/NebulaVM
+- **Glass:** remote desktop viewer supports Android browsers, but it requires an existing Mac/Linux host. It does not provide free cloud compute, so it does not solve the missing-host problem by itself. Reference: https://glassdesk.dev/docs
+
+Current assessment: no verified, free, hosted, persistent Linux desktop with full Chrome has yet been established. Do not provision a paid VPS or start a paid trial. Next practical step is to compare genuinely free compute allowances and test a browser-based desktop on Android before any account/KYC workflow.
