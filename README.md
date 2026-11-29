@@ -192,7 +192,23 @@ Superteam Earn uses the read-only public listings endpoint `https://superteam.fu
 
 ## Android cloud desktop (optional)
 
-For desktop-only web interfaces, the repository includes an optional browser-based Linux desktop for GitHub Codespaces:
+For desktop-only web interfaces, the repository includes an optional browser-based Linux desktop that can run in either Google Cloud Shell or GitHub Codespaces.
+
+**Google Cloud Shell (free alternative):**
+
+1. Open [Google Cloud Shell](https://shell.cloud.google.com/) while signed into a personal Google account.
+2. In the terminal, run:
+   ```bash
+   git clone https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings.git
+   cd AICreativeEarnings
+   bash scripts/start-cloud-desktop.sh
+   ```
+3. If the script prints a Google Cloud Shell preview URL, open it in the browser. Otherwise, use Web Preview → Change port → `6080`.
+4. When finished, run `bash scripts/stop-cloud-desktop.sh` and close the Cloud Shell session.
+
+Cloud Shell is free for users with a Google Cloud account. The documented default quota is 50 hours per week, with 5 GB of persistent home storage; an individual session ends after 40 minutes of inactivity or at the 12-hour maximum. Its Web Preview proxy only exposes permitted ports over HTTPS to the signed-in user. The desktop's temporary profile and VNC credentials are stored under `/tmp` and are removed by the stop script. Do not create a Compute Engine VM, enable paid products, add a payment method, or create a billing account just for this. If Google requires billing/payment setup to proceed, stop and use the Codespaces option instead. The Cloud Shell desktop path has not yet been tested inside a real Cloud Shell session; the desktop launcher itself has passed the GitHub-hosted Ubuntu smoke test.
+
+**GitHub Codespaces:**
 
 1. Open the [preselected Codespaces creation page](https://codespaces.new/ebrahimi1366alireza-tech/AICreativeEarnings) while signed into the personal GitHub account. Select the `main` branch and the **2-core** machine (do not select a larger machine, because core-hours are multiplied by machine size).
 2. In the Codespaces terminal, run `bash scripts/start-cloud-desktop.sh`.
