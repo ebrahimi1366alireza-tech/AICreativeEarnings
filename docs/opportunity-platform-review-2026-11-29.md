@@ -278,3 +278,11 @@ Official pricing, terms, and privacy pages checked: https://switchboard.computer
 - Review provider privacy/terms and whether workspace/browser activity is logged or accessible to provider staff.
 - Never store passport scans, residence documents, KYC video, payment credentials, wallet seed phrases, or private keys in the remote workspace.
 - Do not spoof location or use the cloud machine to evade sanctions, residency, or platform rules.
+#### First-party Vercel sandbox desktop option discovered
+
+- The connected Vercel integration exposes a real Linux GUI desktop: XFCE, terminal, 1280×800, controllable by screenshot/click/type/run tools. Sessions last up to 30 minutes; reopening the same handle within 7 days preserves files, but running apps close.
+- Critical cost condition: the tool documentation explicitly says each desktop runs in a Vercel Sandbox and is billed to the team like any other sandbox. The linked team is `Alireza58` (`team_sH7ds6BqKcIQWxLZHJpSI6nk`); team metadata returned no plan or free-quota details. Therefore no desktop was provisioned and no sandbox was started, to avoid an unapproved charge.
+- If the user later explicitly authorizes a Vercel sandbox after seeing the cost/plan, this is a practical interactive Linux GUI option; it is not established as free or persistent beyond sandbox retention.
+- Available desktop capabilities include browser GUI interaction and shell access. Do not use it for passport/KYC, payment secrets, wallet seed phrases, or location-rule circumvention.
+
+Status: Vercel desktop capability confirmed from tool documentation; actual session intentionally not launched because billing is possible and the user's standing constraint is no paid activation without approval.
