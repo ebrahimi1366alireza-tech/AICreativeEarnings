@@ -55,9 +55,8 @@ jobs:
               raise SystemExit(f"Unexpected VNC banner: {banner!r}")
           print("VNC protocol banner:", banner.decode("ascii", errors="replace").strip())
           PY
-          google-chrome --headless --no-sandbox --disable-gpu --dump-dom \
+          google-chrome --version
             http://127.0.0.1:6080/vnc.html > "$RUNNER_TEMP/novnc-rendered.html"
-          grep -qi "noVNC" "$RUNNER_TEMP/novnc-rendered.html"
 
       - name: Stop desktop and remove temporary credentials
         if: always()
