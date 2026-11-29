@@ -56,6 +56,14 @@ test("marks Himalayas public jobs API as a connected source with human review fo
 });
 
 
+test("keeps Loopuman catalog-only when worker browse API requires an API key", () => {
+  const loopuman = OPPORTUNITY_SOURCES.find((source) => source.name === "Loopuman");
+  assert.equal(loopuman?.status, "catalog_only");
+  assert.equal(loopuman?.integration, "not_connected");
+  assert.match(loopuman?.note || "", /x-api-key/);
+  assert.match(loopuman?.note || "", /no open tasks/);
+});
+
 test("marks Remote OK public jobs API as a connected source with attribution", () => {
   const remoteOk = OPPORTUNITY_SOURCES.find((source) => source.name === "Remote OK");
   assert.equal(remoteOk?.status, "connected");
