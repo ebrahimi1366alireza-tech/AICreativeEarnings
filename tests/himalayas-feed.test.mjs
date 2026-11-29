@@ -44,6 +44,15 @@ test("includes legitimate general remote roles beyond creative categories", () =
   assert.equal(result.sourceType, "freelance");
 });
 
+test("uses parent categories to recognize paid general remote roles", () => {
+  const [result] = normalizeHimalayasJobs({ jobs: [job({ title: "Operations Coordinator", description: "Coordinate workflows.", categories: [], parentCategories: ["Operations"] })] });
+  assert.equal(result.stream, "دورکاری عمومی");
+});
+
+test("excludes volunteer and unpaid roles", () => {
+  assert.deepEqual(normalizeHimalayasJobs({ jobs: [job({ employmentType: "Volunteer", title: "Project Manager" })] }), []);
+});
+
 test("ignores unrelated and prohibited game-install listings", () => {
   assert.deepEqual(normalizeHimalayasJobs({ jobs: [
     job({ title: "Sales Representative", description: "Close sales and manage pipeline.", categories: ["Sales"] }),
