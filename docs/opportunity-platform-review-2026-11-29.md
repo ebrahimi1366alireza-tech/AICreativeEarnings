@@ -410,3 +410,11 @@ Official references:
 - The Terms of Service say web server access logs may be retained for up to 15 days and copies of deleted user content may remain in backups for some period. Third-party sites are governed by their own policies.
 - Decision: do not use OnWorks for Preply/Alignerr/StudyScout sign-in, passwords, KYC, payment setup, or any personal account. It may be considered only for anonymous public-page viewing after an actual launch and session-limit test; no session was launched and no data was entered.
 - Official references: https://www.onworks.net/os-distributions/ubuntu-based/free-ubuntu-online-version-22 ; https://www.onworks.net/cloud-apps-policy ; https://www.onworks.net/terms-of-service ; https://www.onworks.net/onworks-default-articles/onworks
+
+
+## Preply desktop-registration wording — mobile-browser fallback
+
+- The current official Preply tutor-registration article says registration is available only in the **desktop version** of Preply. It does not explicitly say that a physical desktop/laptop is mandatory, nor does it state that the underlying device must be Windows/macOS/Linux.
+- Therefore, before provisioning any remote desktop, the lowest-cost compatibility check is Chrome on Android with **Desktop site** enabled. This is only a layout/user-agent compatibility hypothesis, not a confirmed working registration path. If Preply still blocks the flow or requires desktop-only browser features, use the private Codespaces desktop as the next option.
+- Do not start KYC or enter payment details during this browser compatibility check. Preply's separate identity article requires a live photo of the passport/government ID during verification and says Iranian-issued IDs are not verified; people residing in another country are encouraged to use a document issued by that country. Acceptance of any particular Armenian residence document remains unconfirmed.
+- Official references: https://help.preply.com/en/articles/4175138-register-to-teach-on-preply ; https://help.preply.com/en/articles/4175176-identity-verification-guidelines
