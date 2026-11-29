@@ -50,6 +50,32 @@ test("configured client sends a server-side chat completion request", async () =
   assert.equal(body.messages.length, 2);
 });
 
+test("normalizes a bare public host to HTTPS", async () => {
+  let capturedUrl = "";
+  const client = createAssistantModelClient({
+    enabled: true, apiKey: "server-secret", model: "test", baseUrl: "api.example/v1"
+  }, async (url) => {
+    capturedUrl = String(url);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "OK" } }] }), { status: 200 });
+  });
+  assert.equal(client.status, "ready");
+  assert.equal((await client.complete({ system: "system", user: "user" })).ok, true);
+  assert.equal(capturedUrl, "https://api.example/v1/chat/completions");
+});
+
+test("does not append chat/completions twice when a full compatible endpoint is supplied", async () => {
+  let capturedUrl = "";
+  const client = createAssistantModelClient({
+    enabled: true, apiKey: "server-secret", model: "test", baseUrl: "https://api.example/v1/chat/completions"
+  }, async (url) => {
+    capturedUrl = String(url);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "OK" } }] }), { status: 200 });
+  });
+  assert.equal(client.status, "ready");
+  assert.equal((await client.complete({ system: "system", user: "user" })).ok, true);
+  assert.equal(capturedUrl, "https://api.example/v1/chat/completions");
+});
+
 test("rejects non-HTTPS and private model endpoints without making a request", async () => {
   for (const baseUrl of ["http://api.example/v1", "https://127.0.0.1/v1", "https://localhost/v1"]) {
     let calls = 0;
