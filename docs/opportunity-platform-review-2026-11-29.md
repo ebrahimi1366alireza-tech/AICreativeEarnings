@@ -161,3 +161,47 @@ Official references:
 - Do not claim a task's full pool is an individual worker payout.
 - Do not list expired tasks, tasks requiring a stake, tasks with missing escrow evidence, or tasks past the documented submission-fee threshold.
 - Do not submit work, create accounts, connect wallets, post to personal social accounts, or initiate on-chain actions without explicit user approval.
+
+## Newly submitted platforms — 2026-11-29
+
+### Preply — tutor marketplace; conditional review-only
+
+- Official tutor registration instructions say tutor signup currently requires the desktop version. This is a practical blocker for a phone-only workflow unless a supported desktop browser is available.
+- Preply requires identity verification before withdrawal. It does not verify IDs issued by Iran, but explicitly encourages applicants residing in another non-restricted country to verify with a document issued by their country of residence. Acceptance of a specific Armenian residence document is not guaranteed.
+- Applicants resident in Iran are restricted. Armenia is not named in the published restricted list; do not infer that this alone proves eligibility.
+- Tutor signup is free. The first trial lesson with each new student is charged 100% commission; subsequent lesson commission starts at 33% and falls to 18% with completed teaching hours.
+- Withdrawal methods include Wise, PayPal, Payoneer, and Skrill. The published bank-transfer country list does not include Armenia; availability of the other methods for an Armenia-based account must be checked inside the account before teaching.
+- Keep eligibility and payout unknown until Preply confirms the user's residence document and a usable withdrawal method.
+
+Official references:
+- https://help.preply.com/en/articles/4175138-register-to-teach-on-preply
+- https://help.preply.com/en/articles/4175176-identity-verification-guidelines
+- https://help.preply.com/en/articles/4171383-preply-commission-model
+- https://help.preply.com/en/articles/15083120-how-to-withdraw-your-earnings
+
+### Alignerr — AI evaluation and expert data work; conditional review-only
+
+- The official process supports signup on mobile or desktop, requires a resume/profile, phone verification, and identity verification through Persona.
+- Project-specific assessments or recorded AI interviews may be required.
+- After approval, workers must sign a consulting agreement and configure Stripe Connect or PayPal according to location. Public materials do not establish that an Armenia-based account with an Iranian passport can pass Persona or receive payouts.
+- Alignerr's Terms grant broad, perpetual, worldwide rights to use interview recordings, name, audio, image, likeness, and interview materials, including for AI training, and state that no payment is owed for interview participation. Review this release before consenting.
+- No mandatory worker subscription or deposit is stated in the onboarding materials reviewed. Do not assume project availability or advertised hourly ranges are guaranteed earnings.
+- Keep country, passport, KYC, and payout status unknown pending written confirmation.
+
+Official references:
+- https://www.alignerr.com/process
+- https://www.alignerr.com/privacy
+- https://www.alignerr.com/rules
+
+### StudyScout (joinstudyscout.com) — paid research discovery; conditional review-only
+
+- This is a paid-research opportunity directory and occasional study operator, not a guaranteed-paying employer. Its Terms say third-party study providers select participants and pay them, and StudyScout does not guarantee third-party availability or payment.
+- Its Terms permit paid subscriptions for some features, with automatic renewal and generally non-refundable fees. Do not buy a subscription; only investigate free listings that show their own compensation and have no entry fee.
+- The Privacy Policy says StudyScout may retain a PayPal email for payouts on studies it operates, and may share demographic details, study answers, and requested audio/video recordings with a study client. Study partners can separately collect data under their own policies.
+- The site advertises online studies and 48+ opportunities, but country-specific eligibility for Armenia, Iranian passport acceptance, and payout access are not established. Each study has separate screening and terms.
+- Keep as catalog-only; require a visible study, country acceptance, compensation, payment route, and data-use terms before marking any individual opportunity eligible.
+
+Official references:
+- https://joinstudyscout.com/
+- https://joinstudyscout.com/terms
+- https://joinstudyscout.com/privacy
