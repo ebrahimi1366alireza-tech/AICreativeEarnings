@@ -1,0 +1,54 @@
+name: Cloud desktop smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/start-cloud-desktop.sh"
+      - "scripts/stop-cloud-desktop.sh"
+      - ".devcontainer/devcontainer.json"
+      - ".github/workflows/cloud-desktop-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-desktop-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Start and stop the browser desktop
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Start XFCE, VNC, noVNC and Chrome
+        run: |
+          bash scripts/start-cloud-desktop.sh > "$RUNNER_TEMP/cloud-desktop.log" 2>&1
+          grep -q "^Cloud desktop started\." "$RUNNER_TEMP/cloud-desktop.log"
+
+      - name: Verify private-desktop services on the runner
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:6080/vnc.html -o "$RUNNER_TEMP/novnc.html"
+          grep -qi "noVNC" "$RUNNER_TEMP/novnc.html"
+          python3 - <<'PY'
+          import socket
+          with socket.create_connection(("127.0.0.1", 5901), timeout=5) as sock:
+              banner = sock.recv(12)
+          if not banner.startswith(b"RFB "):
+              raise SystemExit(f"Unexpected VNC banner: {banner!r}")
+          print("VNC protocol banner:", banner.decode("ascii", errors="replace").strip())
+          PY
+          google-chrome --headless --no-sandbox --disable-gpu --dump-dom \
+            http://127.0.0.1:6080/vnc.html > "$RUNNER_TEMP/novnc-rendered.html"
+          grep -qi "noVNC" "$RUNNER_TEMP/novnc-rendered.html"
+
+      - name: Stop desktop and remove temporary credentials
+        if: always()
+        run: |
+          bash scripts/stop-cloud-desktop.sh
+          test ! -e "${TMPDIR:-/tmp}/ai-creative-cloud-desktop/x11vnc.pass"
