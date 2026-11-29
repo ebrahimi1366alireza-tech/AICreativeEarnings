@@ -11,6 +11,24 @@ VNC_PORT="5901"
 WEB_PORT="6080"
 mkdir -p "$STATE_DIR"
 chmod 700 "$STATE_DIR"
+touch "$STATE_DIR/pids"
+chmod 600 "$STATE_DIR/pids"
+
+cleanup_partial_start() {
+  local status=$?
+  if [[ $status -ne 0 && -f "$STATE_DIR/pids" ]]; then
+    while read -r pid; do
+      [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
+    done < "$STATE_DIR/pids"
+    rm -f "$STATE_DIR/pids" "$STATE_DIR/x11vnc.pass"
+    rm -rf "$STATE_DIR"/chrome-profile.*
+  fi
+}
+trap cleanup_partial_start EXIT
+
+track_pid() {
+  printf '%s\n' "$1" >> "$STATE_DIR/pids"
+}
 
 if ! command -v sudo >/dev/null 2>&1; then
   echo "This script expects a Codespaces Linux environment with sudo." >&2
@@ -45,25 +63,39 @@ chmod 600 "$STATE_DIR/x11vnc.pass"
 
 Xvfb "$DISPLAY_NUM" -screen 0 1440x900x24 -nolisten tcp >"$STATE_DIR/xvfb.log" 2>&1 &
 XVFB_PID=$!
+track_pid "$XVFB_PID"
 sleep 2
 DISPLAY="$DISPLAY_NUM" dbus-launch --exit-with-session startxfce4 >"$STATE_DIR/xfce.log" 2>&1 &
 XFCE_PID=$!
+track_pid "$XFCE_PID"
 x11vnc -display "$DISPLAY_NUM" -rfbport "$VNC_PORT" -localhost \
   -forever -shared -rfbauth "$STATE_DIR/x11vnc.pass" >"$STATE_DIR/vnc.log" 2>&1 &
 VNC_PID=$!
+track_pid "$VNC_PID"
 websockify --web=/usr/share/novnc "0.0.0.0:$WEB_PORT" "localhost:$VNC_PORT" \
   >"$STATE_DIR/websockify.log" 2>&1 &
 WEB_PID=$!
+track_pid "$WEB_PID"
 
-printf '%s\n' "$XVFB_PID" "$XFCE_PID" "$VNC_PID" "$WEB_PID" > "$STATE_DIR/pids"
 sleep 3
+for pid in "$XVFB_PID" "$XFCE_PID" "$VNC_PID" "$WEB_PID"; do
+  if ! kill -0 "$pid" 2>/dev/null; then
+    echo "A desktop service exited during startup. Check logs in $STATE_DIR." >&2
+    exit 1
+  fi
+done
 
 CHROME_PROFILE="$(mktemp -d "$STATE_DIR/chrome-profile.XXXXXX")"
 google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
   --disable-dev-shm-usage --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
-echo "$CHROME_PID" >> "$STATE_DIR/pids"
+track_pid "$CHROME_PID"
+sleep 2
+if ! kill -0 "$CHROME_PID" 2>/dev/null; then
+  echo "Google Chrome did not stay running. Check $STATE_DIR/chrome.log." >&2
+  exit 1
+fi
 
 echo
 echo "Cloud desktop started."
