@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 type PipelineResult = { ok: boolean; project?: { title: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
 const initial = { title: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
@@ -25,8 +25,9 @@ export default function AssistantPipeline() {
   }, [form, draftLoaded]);
   const [result, setResult] = useState<PipelineResult | null>(null);
   const [runHistory, setRunHistory] = useState<any[]>([]);
-  const [consentByRun, setConsentByRun] = useState<Record<string, boolean>>({});
+  const [selectedConsentRun, setSelectedConsentRun] = useState<string | null>(null);
   const [consentBusyRun, setConsentBusyRun] = useState<string | null>(null);
+  const consentLock = useRef(false);
   const [notice, setNotice] = useState("");
   const [aiConsent, setAiConsent] = useState(false);
   const [aiAdvice, setAiAdvice] = useState("");
@@ -46,31 +47,42 @@ export default function AssistantPipeline() {
   }, []);
   useEffect(() => {
     let cancelled = false;
+    function loadLocalFallback() {
+      try {
+        const history = JSON.parse(localStorage.getItem("creativeops-assistant-runs-v1") || "[]");
+        if (Array.isArray(history) && !cancelled) setRunHistory(history.slice(0, 20));
+        const saved = localStorage.getItem("creativeops-last-assistant-pipeline-v1");
+        if (saved && !cancelled) {
+          const parsed = JSON.parse(saved);
+          if (parsed?.ok === true && Array.isArray(parsed.stages)) setResult(parsed as PipelineResult);
+        }
+      } catch { /* ignore invalid local assistant history */ }
+    }
     async function loadHistory() {
       try {
         const response = await fetch("/api/assistants/run", { cache: "no-store" });
-        if (!response.ok) return;
+        if (!response.ok) {
+          loadLocalFallback();
+          return;
+        }
         const data = await response.json();
-        if (cancelled || !Array.isArray(data.runs)) return;
+        if (cancelled || !Array.isArray(data.runs)) {
+          if (!cancelled) loadLocalFallback();
+          return;
+        }
+        // Cloud history is authoritative. Never let an older local snapshot overwrite its order.
         setRunHistory(data.runs.slice(0, 20));
-        localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(data.runs.slice(0, 50)));
+        try { localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(data.runs.slice(0, 50))); } catch { /* storage is optional */ }
         const completed = data.runs.find((item:any) => item.status === "review_required" && item.result?.ok === true);
         if (completed) {
           setResult(completed.result as PipelineResult);
-          localStorage.setItem("creativeops-last-assistant-pipeline-v1", JSON.stringify(completed.result));
+          try { localStorage.setItem("creativeops-last-assistant-pipeline-v1", JSON.stringify(completed.result)); } catch { /* storage is optional */ }
         }
-      } catch { /* keep local history available when cloud history is offline */ }
+      } catch {
+        if (!cancelled) loadLocalFallback();
+      }
     }
     void loadHistory();
-    try {
-      const history = JSON.parse(localStorage.getItem("creativeops-assistant-runs-v1") || "[]");
-      if (Array.isArray(history)) setRunHistory(history.slice(-20).reverse());
-      const saved = localStorage.getItem("creativeops-last-assistant-pipeline-v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed?.ok === true && Array.isArray(parsed.stages)) setResult(parsed as PipelineResult);
-      }
-    } catch { /* ignore invalid local assistant history */ }
     return () => { cancelled = true; };
   }, []);
   useEffect(() => {
@@ -135,12 +147,14 @@ export default function AssistantPipeline() {
   }
 
   async function authorizeExistingRun(runId: string) {
-    if (consentByRun[runId] !== true) {
+    if (consentLock.current) return;
+    if (selectedConsentRun !== runId) {
       setNotice("برای همین کار، چک‌باکس رضایت را ابتدا خودت فعال کن.");
       return;
     }
+    consentLock.current = true;
     setConsentBusyRun(runId);
-    setNotice("در حال ثبت رضایت برای کار موجود...");
+    setNotice("در حال ثبت رضایت فقط برای همین کار...");
     try {
       const response = await fetch("/api/assistants/run", {
         method: "PATCH",
@@ -149,8 +163,8 @@ export default function AssistantPipeline() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true) throw new Error(data?.error || "ثبت رضایت انجام نشد.");
-      setConsentByRun(current => ({ ...current, [runId]: false }));
-      setNotice("رضایت برای همین کار موجود ثبت شد؛ کار به صف برگشت و پردازشگر ابری آن را اجرا می‌کند.");
+      setSelectedConsentRun(null);
+      setNotice("رضایت فقط برای همین کار ثبت شد؛ هیچ کار دیگری انتخاب یا تأیید نشد.");
       const historyResponse = await fetch("/api/assistants/run", { cache: "no-store" });
       if (historyResponse.ok) {
         const historyData = await historyResponse.json();
@@ -159,6 +173,7 @@ export default function AssistantPipeline() {
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "ثبت رضایت برای کار موجود انجام نشد.");
     } finally {
+      consentLock.current = false;
       setConsentBusyRun(null);
     }
   }
@@ -241,7 +256,7 @@ export default function AssistantPipeline() {
       {aiAdvice && <article className="saved-opportunity" style={{marginTop:12}}><strong>پیشنهاد مشورتی مدل</strong><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{aiAdvice}</pre><p className="opportunity-meta">این متن به‌تنهایی مجوز محتوا، کیفیت، تحویل یا پرداخت را تأیید نمی‌کند.</p></article>}
     </div>
     {notice && <p className="backup-notice" role="status">{notice}</p>}
-    {runHistory.length > 0 && <section className="saved-opportunities" aria-label="تاریخچه اجرای دستیارها"><strong>صف و تاریخچه اجراها</strong>{runHistory.map((item:any)=><article className="saved-opportunity" key={item.id}><div><strong>{item.title || item.result?.project?.title || "اجرای دستیار"}</strong><p>وضعیت: {item.status === "queued" ? "در صف" : item.status === "running" ? "در حال اجرا" : item.status === "review_required" ? "آماده بازبینی انسانی" : item.status === "failed" ? "ناموفق" : item.status}</p><small>{item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ""}</small>{item.canEnableModelConsent === true && <div style={{marginTop:10}}><label style={{display:"flex",gap:8,alignItems:"flex-start"}}><input type="checkbox" checked={consentByRun[item.id] === true} onChange={event=>setConsentByRun(current=>({...current,[item.id]:event.target.checked}))}/><span>برای همین کار رضایت می‌دهم اطلاعات عمومی فرصت و بریف غیرحساس به ارائه‌دهنده مدل خارجی ارسال شود؛ اطلاعات هویتی، تابعیت، اقامت، KYC، مبالغ دقیق و کیف پول ارسال نمی‌شوند.</span></label><button type="button" disabled={consentBusyRun !== null || consentByRun[item.id] !== true} onClick={()=>authorizeExistingRun(item.id)}>{consentBusyRun === item.id ? "در حال ثبت رضایت..." : "ثبت رضایت و اجرای همین کار"}</button></div>}</div></article>)}</section>}
+    {runHistory.length > 0 && <section className="saved-opportunities" aria-label="تاریخچه اجرای دستیارها"><strong>صف و تاریخچه اجراها</strong>{runHistory.map((item:any)=><article className="saved-opportunity" key={item.id}><div><strong>{item.title || item.result?.project?.title || "اجرای دستیار"}</strong><p>وضعیت: {item.status === "queued" ? "در صف" : item.status === "running" ? "در حال اجرا" : item.status === "review_required" ? "آماده بازبینی انسانی" : item.status === "failed" ? "ناموفق" : item.status}</p><small>{item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ""}</small>{item.canEnableModelConsent === true && <div style={{marginTop:12,padding:12,border:"1px solid var(--line, #777)",borderRadius:12}}><label style={{display:"flex",gap:12,alignItems:"flex-start",fontSize:15,lineHeight:1.7}}><input type="checkbox" style={{width:24,height:24,minWidth:24,marginTop:2}} disabled={consentBusyRun !== null || (selectedConsentRun !== null && selectedConsentRun !== item.id)} checked={selectedConsentRun === item.id} onChange={event=>setSelectedConsentRun(event.target.checked ? item.id : null)}/><span><strong>فقط همین کار را انتخاب می‌کنم</strong><br/>با تأیید دکمه پایین، اطلاعات عمومی فرصت و بریف غیرحساس این کار به ارائه‌دهنده مدل خارجی ارسال می‌شود. اطلاعات هویتی، تابعیت، اقامت، KYC، مبالغ دقیق و کیف پول ارسال نمی‌شوند.</span></label><button type="button" style={{marginTop:10,width:"100%"}} disabled={consentBusyRun !== null || selectedConsentRun !== item.id} onClick={()=>authorizeExistingRun(item.id)}>{consentBusyRun === item.id ? "در حال ثبت رضایت همین کار..." : "ثبت رضایت و اجرای همین کار"}</button></div>}</div></article>)}</section>}
     {result?.ok && <div className="discovery-assessment">
       <strong>{result.project?.title} · گزارش اجرای زنجیره</strong><p className="opportunity-meta">وضعیت مدل: {result.modelExecution?.status === "all_advisories_generated" ? "هر پنج تحلیل کمکی تولید شد" : result.modelExecution?.status === "disabled" ? "مدل خارجی هنوز پیکربندی نشده؛ اجرای قواعدمحور فعال است" : result.modelExecution?.status === "consent_required" ? "رضایت ارسال به مدل داده نشده؛ هیچ درخواست خارجی انجام نشد" : result.modelExecution?.status || "اطلاعات وضعیت مدل موجود نیست"}</p>
       <div className="saved-opportunities">{result.stages?.map(stage=><article className="saved-opportunity" key={stage.id}><div><strong>{labels[stage.id]} · {stage.assistant}</strong><p>وضعیت: {stage.status}</p><p className="opportunity-meta">{stage.handoff}</p><details><summary>مشاهده خروجی ساختاریافته</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(stage.output,null,2)}</pre></details><details><summary>تحلیل کمکی مدل · {stage.modelReview?.status === "advisory_generated" ? "دریافت شد" : stage.modelReview?.status === "model_disabled" ? "مدل هنوز فعال نشده" : stage.modelReview?.status || "در انتظار اجرا"}</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{stage.modelReview?.output || (stage.modelReview?.status === "model_disabled" ? "برای فعال‌شدن تحلیل مدل، کلید ارائه‌دهنده باید در Secrets امن Supabase ثبت شود." : stage.modelReview?.error || "خروجی مدل در این اجرا موجود نیست.")}</pre><p className="opportunity-meta">این تحلیل صرفاً مشورتی است و هیچ شرطی را تأیید یا هیچ اقدام خارجی را اجرا نمی‌کند.</p></details></div></article>)}</div>
