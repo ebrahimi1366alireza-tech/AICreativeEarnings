@@ -34,6 +34,11 @@ test("includes legitimate general remote roles beyond creative categories", () =
   assert.equal(result.sourceType, "freelance");
 });
 
+test("uses source tags to recognize legitimate general remote roles", () => {
+  const [result] = normalizeRemotiveJobs({ jobs: [job({ title: "Remote Operations Role", category: "Business", tags: ["project management"] })] });
+  assert.equal(result.stream, "دورکاری عمومی");
+});
+
 test("ignores unrelated jobs and prohibited game-install offers", () => {
   assert.deepEqual(normalizeRemotiveJobs({ jobs: [
     job({ title: "Senior Backend Engineer", description: "Build APIs" }),
