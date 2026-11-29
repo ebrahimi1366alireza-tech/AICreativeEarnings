@@ -63,3 +63,8 @@ jobs:
         run: |
           bash scripts/stop-cloud-desktop.sh
           test ! -e "${TMPDIR:-/tmp}/ai-creative-cloud-desktop/x11vnc.pass"
+          test ! -e "${TMPDIR:-/tmp}/ai-creative-cloud-desktop/pids"
+          if ss -lnt | grep -Eq ':(5901|6080)\\b'; then
+            echo "A desktop service is still listening after shutdown." >&2
+            exit 1
+          fi
