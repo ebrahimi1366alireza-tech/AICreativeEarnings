@@ -31,7 +31,7 @@ jobs:
           bash -n scripts/install-fcc.sh
           bash -n scripts/start-cloud-desktop.sh
           bash -n scripts/stop-cloud-desktop.sh
-          node -e "JSON.parse(require('fs').readFileSync('.devcontainer/devcontainer.json', 'utf8'))"
+          node -e "for (const f of ['.devcontainer/devcontainer.json', '.devcontainer/cloud-desktop/devcontainer.json']) JSON.parse(require('fs').readFileSync(f, 'utf8'))"
       - name: Test backup encryption
         run: npm test
       - name: Check TypeScript
