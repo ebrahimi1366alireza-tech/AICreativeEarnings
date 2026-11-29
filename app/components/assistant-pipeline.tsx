@@ -25,6 +25,8 @@ export default function AssistantPipeline() {
   }, [form, draftLoaded]);
   const [result, setResult] = useState<PipelineResult | null>(null);
   const [runHistory, setRunHistory] = useState<any[]>([]);
+  const [consentByRun, setConsentByRun] = useState<Record<string, boolean>>({});
+  const [consentBusyRun, setConsentBusyRun] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [aiConsent, setAiConsent] = useState(false);
   const [aiAdvice, setAiAdvice] = useState("");
@@ -131,6 +133,36 @@ export default function AssistantPipeline() {
       setAiBusy(false);
     }
   }
+
+  async function authorizeExistingRun(runId: string) {
+    if (consentByRun[runId] !== true) {
+      setNotice("برای همین کار، چک‌باکس رضایت را ابتدا خودت فعال کن.");
+      return;
+    }
+    setConsentBusyRun(runId);
+    setNotice("در حال ثبت رضایت برای کار موجود...");
+    try {
+      const response = await fetch("/api/assistants/run", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runId, confirmExternalProcessing: true })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.ok !== true) throw new Error(data?.error || "ثبت رضایت انجام نشد.");
+      setConsentByRun(current => ({ ...current, [runId]: false }));
+      setNotice("رضایت برای همین کار موجود ثبت شد؛ کار به صف برگشت و پردازشگر ابری آن را اجرا می‌کند.");
+      const historyResponse = await fetch("/api/assistants/run", { cache: "no-store" });
+      if (historyResponse.ok) {
+        const historyData = await historyResponse.json();
+        if (Array.isArray(historyData.runs)) setRunHistory(historyData.runs.slice(0, 20));
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "ثبت رضایت برای کار موجود انجام نشد.");
+    } finally {
+      setConsentBusyRun(null);
+    }
+  }
+
   async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice("در حال ثبت درخواست در صف پایدار...");
@@ -209,7 +241,7 @@ export default function AssistantPipeline() {
       {aiAdvice && <article className="saved-opportunity" style={{marginTop:12}}><strong>پیشنهاد مشورتی مدل</strong><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{aiAdvice}</pre><p className="opportunity-meta">این متن به‌تنهایی مجوز محتوا، کیفیت، تحویل یا پرداخت را تأیید نمی‌کند.</p></article>}
     </div>
     {notice && <p className="backup-notice" role="status">{notice}</p>}
-    {runHistory.length > 0 && <section className="saved-opportunities" aria-label="تاریخچه اجرای دستیارها"><strong>صف و تاریخچه اجراها</strong>{runHistory.map((item:any)=><article className="saved-opportunity" key={item.id}><div><strong>{item.title || item.result?.project?.title || "اجرای دستیار"}</strong><p>وضعیت: {item.status === "queued" ? "در صف" : item.status === "running" ? "در حال اجرا" : item.status === "review_required" ? "آماده بازبینی انسانی" : item.status === "failed" ? "ناموفق" : item.status}</p><small>{item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ""}</small></div></article>)}</section>}
+    {runHistory.length > 0 && <section className="saved-opportunities" aria-label="تاریخچه اجرای دستیارها"><strong>صف و تاریخچه اجراها</strong>{runHistory.map((item:any)=><article className="saved-opportunity" key={item.id}><div><strong>{item.title || item.result?.project?.title || "اجرای دستیار"}</strong><p>وضعیت: {item.status === "queued" ? "در صف" : item.status === "running" ? "در حال اجرا" : item.status === "review_required" ? "آماده بازبینی انسانی" : item.status === "failed" ? "ناموفق" : item.status}</p><small>{item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ""}</small>{item.canEnableModelConsent === true && <div style={{marginTop:10}}><label style={{display:"flex",gap:8,alignItems:"flex-start"}}><input type="checkbox" checked={consentByRun[item.id] === true} onChange={event=>setConsentByRun(current=>({...current,[item.id]:event.target.checked}))}/><span>برای همین کار رضایت می‌دهم اطلاعات عمومی فرصت و بریف غیرحساس به ارائه‌دهنده مدل خارجی ارسال شود؛ اطلاعات هویتی، تابعیت، اقامت، KYC، مبالغ دقیق و کیف پول ارسال نمی‌شوند.</span></label><button type="button" disabled={consentBusyRun !== null || consentByRun[item.id] !== true} onClick={()=>authorizeExistingRun(item.id)}>{consentBusyRun === item.id ? "در حال ثبت رضایت..." : "ثبت رضایت و اجرای همین کار"}</button></div>}</div></article>)}</section>}
     {result?.ok && <div className="discovery-assessment">
       <strong>{result.project?.title} · گزارش اجرای زنجیره</strong><p className="opportunity-meta">وضعیت مدل: {result.modelExecution?.status === "all_advisories_generated" ? "هر پنج تحلیل کمکی تولید شد" : result.modelExecution?.status === "disabled" ? "مدل خارجی هنوز پیکربندی نشده؛ اجرای قواعدمحور فعال است" : result.modelExecution?.status === "consent_required" ? "رضایت ارسال به مدل داده نشده؛ هیچ درخواست خارجی انجام نشد" : result.modelExecution?.status || "اطلاعات وضعیت مدل موجود نیست"}</p>
       <div className="saved-opportunities">{result.stages?.map(stage=><article className="saved-opportunity" key={stage.id}><div><strong>{labels[stage.id]} · {stage.assistant}</strong><p>وضعیت: {stage.status}</p><p className="opportunity-meta">{stage.handoff}</p><details><summary>مشاهده خروجی ساختاریافته</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(stage.output,null,2)}</pre></details><details><summary>تحلیل کمکی مدل · {stage.modelReview?.status === "advisory_generated" ? "دریافت شد" : stage.modelReview?.status === "model_disabled" ? "مدل هنوز فعال نشده" : stage.modelReview?.status || "در انتظار اجرا"}</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{stage.modelReview?.output || (stage.modelReview?.status === "model_disabled" ? "برای فعال‌شدن تحلیل مدل، کلید ارائه‌دهنده باید در Secrets امن Supabase ثبت شود." : stage.modelReview?.error || "خروجی مدل در این اجرا موجود نیست.")}</pre><p className="opportunity-meta">این تحلیل صرفاً مشورتی است و هیچ شرطی را تأیید یا هیچ اقدام خارجی را اجرا نمی‌کند.</p></details></div></article>)}</div>
