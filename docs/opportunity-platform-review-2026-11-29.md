@@ -344,3 +344,9 @@ Never provide passport, residence, KYC video, bank/card data, wallet secrets or 
 - No account created, no trial launched, no files uploaded, and no payment details supplied.
 
 Official references: https://gomydesk.com/ ; https://gomydesk.com/privacy-policy ; https://gomydesk.com/plan
+#### GoMyDesk privacy-policy review
+
+- The published Privacy Policy is dated 1 October 2024. It says the service collects registration details including country of residence, organization, email, username and password; transaction details can include postal address, phone and payment information; and activity/technical data includes desktop usage patterns, CPU/RAM/disk usage, session duration, browser/device type and IP address.
+- The accessible policy page exposes headings for sharing, user controls, security and retention but does not provide enough readable detail in the current public page extraction to verify retention periods, staff access, subprocessors, session-file deletion, or the exact contents of the cloud desktop that may be inspected.
+- GoMyDesk pricing page confirms Free has no persistent-storage feature (persistent storage is shown only on paid tiers). This is acceptable for a one-off compatibility test only if the session can reach the target website and the account is not used for sensitive material.
+- Decision: retain GoMyDesk as the top candidate for a public-page compatibility test, but **not approved for personal account signup, password entry, KYC, identity documents, payout setup, or any sensitive work** until the provider answers the missing privacy/security questions. No account/demo requested.
