@@ -1,0 +1,30 @@
+{
+  "name": "AI Creative Earnings - Cloud Desktop",
+  "postCreateCommand": "npm install -g @opencode/cli",
+  "postStartCommand": "bash scripts/start-cloud-desktop.sh || echo 'Cloud desktop did not start; run bash scripts/start-cloud-desktop.sh manually.'",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "ms-vscode.vscode-typescript-next",
+        "ms-python.python"
+      ]
+    }
+  },
+  "forwardPorts": [
+    3000,
+    6080
+  ],
+  "portsAttributes": {
+    "3000": {
+      "label": "Next.js development server",
+      "onAutoForward": "notify"
+    },
+    "6080": {
+      "label": "Private cloud desktop (noVNC)",
+      "onAutoForward": "notify",
+      "visibility": "private"
+    }
+  }
+}
