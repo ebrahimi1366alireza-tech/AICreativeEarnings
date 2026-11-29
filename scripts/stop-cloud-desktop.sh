@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/ai-creative-cloud-desktop"
+STATE_DIR="${TMPDIR:-/tmp}/ai-creative-cloud-desktop"
 if [[ ! -f "$STATE_DIR/pids" ]]; then
   echo "No cloud desktop process list found."
   exit 0
