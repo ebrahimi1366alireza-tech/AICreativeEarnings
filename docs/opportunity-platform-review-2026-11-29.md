@@ -309,3 +309,24 @@ Official evidence: https://switchboard.computer/ (features and networking); http
 **mvmOS — self-hosted only.** It can turn an existing Linux server into a browser desktop, but does not supply free hosted compute. No server provisioned. Reference: https://mvmos.org/
 
 **Decision update:** no candidate currently satisfies all three simultaneously: (a) genuinely free for sustained use, (b) remote cloud Linux desktop with working external browser, and (c) sufficiently clear privacy/security for account onboarding. Do not create accounts, install APKs, start trials that auto-convert, or incur charges. Continue searching for a verifiable free hosted desktop; if none exists, use Codespaces for development and consider local Android Linux only after a separate user-directed safety review.
+#### Additional hosted desktop/browser leads — 2026-11-29
+
+**Desktop-as-a-Service (desktop-as-a-service.io) — strongest new free-time candidate, not yet activated.** Official site advertises a free trial limited to 1 hour/day, Ubuntu Desktop 24.04, 4 GB RAM, 8 GB storage and 1 CPU core, with Firefox/Chrome/Edge support. This is a real hosted desktop rather than a browser-only shell. However, requesting the trial requires full name, email and phone; the public legal notice identifies AMBIENT IT (France, SIREN 812271013), but the privacy notice is brief and the service is hourly billed outside the free allowance. No trial request was submitted and no personal details were shared. Before any use, verify that the trial cannot auto-convert or incur charges, and inspect privacy/retention and cancellation terms. References: https://desktop-as-a-service.io/ ; https://desktop-as-a-service.io/Legal%20notice
+
+**MyBrowser.lol — unsuitable for registration.** It offers real remote Chrome/Firefox/Edge/Brave/Tor on Android, but anonymous sessions last 3 minutes (3/day) and free registered sessions 5 minutes (5/day); containers are destroyed after each session and there is no persistent login profile. The service says it logs the opened address, time and IP. This may help test a public page, not complete onboarding or handle personal data. Paid plan begins $8/month; do not activate. Reference: https://www.mybrowser.lol/faq
+
+**RemoteAccessApp — not a cloud-computer provider.** Its free plan can remotely control an existing Windows/Linux PC from an Android browser, without session time limits, but it requires a computer to host the session. It does not supply the missing cloud machine. Reference: https://remoteaccessapp.com/faq
+
+**BlueWato / RemoScreen — same limitation.** These are remote access/control products for an existing host device, not free hosted Linux desktops. They do not solve the no-laptop/no-host constraint. References: https://bluewato.com/en/ ; https://remoscreen.com/
+
+**Termal OS / Neko / CloudDesktop — software, not free compute.** These can provide browser-accessible desktop experiences when installed on a Linux server/VPS, but the user still needs a server. Do not provision a paid host without approval. References: https://termalos.com/ ; https://github.com/m1k1o/neko ; https://github.com/HorusGod007/CloudDesktop
+
+#### Revised shortlist
+
+1. Desktop-as-a-Service free daily hour: investigate terms and trial billing before requesting; no personal data submitted yet.
+2. Switchboard Guest: no-card free desktop, but external network/browser capability remains unverified and may be gated.
+3. Vercel sandbox desktop: real XFCE desktop, but billed like a sandbox; not launched.
+4. Codespaces: development only, not full GUI desktop.
+5. MyBrowser.lol: disposable short browser tests only; not account signup.
+
+Never provide passport, residence, KYC video, bank/card data, wallet secrets or private keys to these remote desktop providers. The user must personally control any legitimate identity-verification step. No trial, account, paid plan, or server has been created.
