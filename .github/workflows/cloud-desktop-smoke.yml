@@ -28,8 +28,9 @@ jobs:
 
       - name: Start XFCE, VNC, noVNC and Chrome
         run: |
-          bash scripts/start-cloud-desktop.sh > "$RUNNER_TEMP/cloud-desktop.log" 2>&1
+          WEB_HOST=cloudshell-smoke.invalid bash scripts/start-cloud-desktop.sh > "$RUNNER_TEMP/cloud-desktop.log" 2>&1
           grep -q "^Cloud desktop started\." "$RUNNER_TEMP/cloud-desktop.log"
+          grep -q "^Google Cloud Shell preview URL: https://6080-cloudshell-smoke.invalid$" "$RUNNER_TEMP/cloud-desktop.log"
 
       - name: Verify private-desktop services on the runner
         run: |
