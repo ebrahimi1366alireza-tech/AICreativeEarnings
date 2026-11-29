@@ -16,7 +16,7 @@ import PlatformReviewCatalog from "./components/platform-review-catalog";
 const workflow = [
   { number: "۰۱", title: "کشف فرصت‌ها", detail: "جست‌وجوی زنده در فیدهای عمومی جهانی؛ آگهی‌ها هنوز سفارش تأییدشده نیستند", state: "فعال · بررسی اولیه" },
   { number: "۰۲", title: "بررسی شرایط", detail: "تأیید دستی KYC، کشور مجاز، مسیر دریافت فیات یا رمزارز، کارمزد و نبود سپرده", state: "نیازمند بررسی هر فرصت" },
-  { number: "۰۳", title: "تولید محتوای بصری", detail: "ساخت تصویر محصول، طراحی تبلیغاتی و تدوین ویدئوی کوتاه با ابزارهای رایگان و مجاز", state: "آماده اجرا با تأیید ابزار" },
+  { number: "۰۳", title: "تولید محتوای خلاق", detail: "آماده‌سازی متن، موسیقی، تصویر و ویدئو با ابزارهای رایگان و مجاز و کنترل حقوق تجاری", state: "آماده اجرا با تأیید ابزار" },
   { number: "۰۴", title: "کنترل کیفیت", detail: "بازبینی محتوا، حقوق تجاری، قالب و تطبیق با شرح سفارش", state: "آماده بازبینی" },
   { number: "۰۵", title: "تحویل و درآمد", detail: "ثبت تحویل و درآمد واقعی پس از پرداخت؛ ارسال و دریافت خودکار فعال نیست", state: "ثبت دستی · پرداخت تأییدنشده" }
 ];
@@ -61,7 +61,7 @@ export default function Home() {
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
   const [walletAddress, setWalletAddress] = useState(DEFAULT_WALLET_ADDRESS);
-  const [walletNetwork, setWalletNetwork] = useState("شبکه را مطابق توکن و پلتفرم وارد کن");
+  const [walletNetwork, setWalletNetwork] = useState("شبکه را مطابق دارایی دیجیتال و پلتفرم وارد کن");
   const [walletNotice, setWalletNotice] = useState("");
   const receivedByAsset = income.filter(item => item.received).reduce<Record<string, number>>((totals, item) => { const asset = item.currency.toUpperCase(); totals[asset] = (totals[asset] || 0) + item.amount; return totals; }, {});
   const receivedSummary = Object.entries(receivedByAsset).map(([asset, amount]) => `${amount.toFixed(4)} ${asset}`).join(" · ") || "هنوز دریافتی ثبت نشده";
@@ -352,7 +352,7 @@ export default function Home() {
         <header className="topbar"><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span><div className="date-chip">{todayLabel || "—"}</div></div></header>
 
         <section className="hero">
-          <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>روی سفارش‌های جهانی تولید تصویر محصول، طراحی تبلیغاتی و ویدئوی کوتاه با کمک هوش مصنوعی تمرکز می‌کنیم. هر آگهی تا زمان تأیید KYC، کشور مجاز، پرداخت مستقیم رمزارزی و هزینه‌های ورود فقط یک سرنخ بررسی‌نشده است.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
+          <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
           <div className="hero-art"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="art-core">✳<small>AI</small></div><div className="float-card card-a">✦ تصویر</div><div className="float-card card-b">▶ ویدئو</div><div className="float-card card-c">↗ درآمد</div></div>
         </section>
 
@@ -361,12 +361,12 @@ export default function Home() {
           <article className="stat-card"><span className="stat-icon purple">⌕</span><span className="stat-label">فرصت‌های ثبت‌شده</span><strong>{opportunities.length}</strong><small>فرصت‌های ذخیره‌شده در این مرورگر</small></article>
           <article className="stat-card"><span className="stat-icon blue">▧</span><span className="stat-label">سفارش‌های تولید ثبت‌شده</span><strong>{deliveries.length}</strong><small>سفارش‌های ثبت‌شده برای تولید</small></article>
           <article className="stat-card"><span className="stat-icon green">⇧</span><span className="stat-label">تحویل‌های موفق</span><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><small>تحویل‌های ثبت‌شده</small></article>
-          <article className="stat-card"><span className="stat-icon amber">₮</span><span className="stat-label">درآمد رمزارزی دریافت‌شده</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" نوع توکن" : "۰"}</strong><small>{receivedSummary}</small></article>
+          <article className="stat-card"><span className="stat-icon amber">¤</span><span className="stat-label">درآمد واقعی دریافت‌شده</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" نوع ارز/دارایی" : "۰"}</strong><small>{receivedSummary}</small></article>
         </section>
 
         <section className="content-grid" id="workflow">
           <div className="panel workflow-panel"><div className="panel-head"><div><span className="eyebrow">PIPELINE</span><h2>مراحل اجرای سفارش</h2></div><span className="counter">۰ از ۵</span></div><div className="workflow-list">{workflow.map((item) => <div className="workflow-row" key={item.number}><div className="step-number">{item.number}</div><div className="step-copy"><strong>{item.title}</strong><p>{item.detail}</p></div><span className="status">{item.state}</span></div>)}</div></div>
-          <div className="panel goal-panel" id="finance"><span className="eyebrow">CRYPTO INCOME</span><h2>دریافتی واقعی به تفکیک توکن</h2><div className="goal-value">{Object.keys(receivedByAsset).length} توکن</div><p>هیچ توکنی اولویت ندارد. مقدار هر ارز جداگانه نمایش داده می‌شود و توکن‌های متفاوت با هم جمع نمی‌شوند.</p><div className="goal-foot"><span>مبالغ دریافت‌شده</span><strong>{receivedSummary}</strong></div><div className="goal-note">فقط پرداختی که واقعاً به کیف پول رسیده ثبت می‌شود.</div></div>
+          <div className="panel goal-panel" id="finance"><span className="eyebrow">INCOME TRACKING</span><h2>دریافتی واقعی به تفکیک ارز و دارایی</h2><div className="goal-value">{Object.keys(receivedByAsset).length} نوع</div><p>هیچ ارز یا دارایی‌ای اولویت ندارد. هر نماد جداگانه ثبت می‌شود و ارزها یا دارایی‌های متفاوت بدون نرخ تبدیل تأییدشده با هم جمع نمی‌شوند.</p><div className="goal-foot"><span>مبالغ دریافت‌شده</span><strong>{receivedSummary}</strong></div><div className="goal-note">فقط پرداختی که واقعاً به کیف پول رسیده ثبت می‌شود.</div></div>
         </section>
 
         <section className="panel tools-panel" id="tools"><div className="panel-head"><div><span className="eyebrow">PROJECT CREATIVE TOOLKIT</span><h2>ابزارهای پروژه و دسترسی‌ها</h2></div><span className="free-tag">اولویت با رایگان‌ها</span></div><div className="tool-grid">{tools.map((tool) => <article className="tool-card" key={tool.mark}><div className="tool-mark">{tool.mark}</div><div><strong>{tool.name}</strong><p>{tool.note}</p><small>{tool.status}</small><a href={tool.url} target="_blank" rel="noreferrer" style={{display:"inline-block",marginTop:7,color:"#b9a4ff",fontSize:10,textDecoration:"none"}}>بازکردن ابزار ↗</a></div></article>)}</div><p className="footnote">این ابزارها سرویس‌های جداگانه‌اند و بر اساس دسترسی حساب کاربر استفاده می‌شوند؛ نمایش آن‌ها به معنی اتصال مستقیم API به اپ یا بازار سفارش نیست. سهمیه، دسترسی منطقه‌ای، واترمارک و مجوز تجاری را پیش از استفاده بررسی کن.</p></section>
@@ -377,8 +377,8 @@ export default function Home() {
 
         <section className="panel income-hub" id="income-hub">
           <div className="panel-head"><div><span className="eyebrow">MULTI-STREAM INCOME</span><h2>مرکز درآمد چندگانه · AI Income Hub</h2><p className="hub-intro">پروژه مستقل AI Creative Earnings؛ هیچ بخش ایردراپ یا تسک رمزارزی AIRDROP AI در این داشبورد ادغام نمی‌شود.</p></div><span className="free-tag">شروع با هزینه صفر</span></div>
-          <p className="hub-intro">شش مسیر مستقل درآمدی: نگارش متن و مقاله، ساخت موسیقی، رأی‌گیری و داوری آهنگ، نظرسنجی و تحقیقات بازار، تولید عکس و ویدئو، و میکروتسک و تست وب‌سایت در مرورگر. این برنامه کاملاً جدا از AIRDROP AI است؛ اطلاعات، کیف پول‌ها و گزارش‌های ایردراپ وارد این پروژه نمی‌شوند. هر فرصت پیش از شروع از نظر اعتبار، کشور مجاز، زمان، حداقل برداشت و روش پرداخت بررسی می‌شود.</p>
-          <div className="crypto-only-policy"><strong>قانون برداشت: فقط رمزارز</strong><p>فقط فرصت‌هایی پذیرفته می‌شوند که برداشت مستقیم رمزارزی به کیف پول شخصی را پشتیبانی کنند. هیچ رمزارز یا توکنی اولویت ندارد؛ هر دارایی دیجیتال قابل دریافت به کیف پول شخصی پذیرفته است، به شرط پشتیبانی واقعی شبکه و امکان برداشت. PayPal، حواله بانکی و روش‌های فیات پذیرفته نیستند. روش برداشت، شبکه، کارمزد، حداقل برداشت و محدودیت کشور باید پیش از شروع تأیید شود.</p></div>
+          <p className="hub-intro">هفت مسیر درآمدی: نگارش متن و مقاله، تولید موسیقی، رأی‌گیری و داوری آهنگ، نظرسنجی و تحقیقات بازار، تولید تصویر، تولید ویدئو، و میکروتسک و تست وب‌سایت در مرورگر. ماژول کاریابی جهانی نیز در همین اپلیکیشن و فقط برای حساب مالک نگهداری می‌شود. این پروژه کاملاً جدا از AIRDROP AI است؛ اطلاعات، کیف پول‌ها و گزارش‌های ایردراپ وارد این پروژه نمی‌شوند. هر فرصت پیش از شروع از نظر اعتبار، کشور مجاز، زمان، حداقل برداشت و روش پرداخت بررسی می‌شود.</p>
+          <div className="crypto-only-policy"><strong>قانون پرداخت: هیچ ارز یا روش دریافتی اولویت ندارد</strong><p>رمزارز و پرداخت فیات هر دو قابل بررسی‌اند. روش مناسب بر اساس پذیرش کشور، تابعیت و مدارک، KYC، مالکیت حساب یا کیف پول، کارمزد، حداقل برداشت، زمان تسویه و امکان دریافت واقعی انتخاب می‌شود. نوع ارز، توکن یا شبکه به‌تنهایی اولویت ایجاد نمی‌کند. سپرده، خرید، اشتراک یا هزینه اجباری برای بازکردن تسک یا آزادسازی برداشت پذیرفته نیست.</p></div>
           <div className="income-module-grid">
             <article className="income-module">
               <div className="module-icon writing">✎</div><div className="module-kicker">01 · AI WRITING</div><h3>تولید متن و مقاله</h3>
@@ -424,10 +424,10 @@ export default function Home() {
             </article>
           </div>
           <div className="income-manager" id="income-manager">
-            <div><span className="eyebrow">INCOME MANAGER</span><h3>مدیریت یکپارچه درآمد</h3><p>درآمد هر مسیر جداگانه ثبت می‌شود؛ دریافتی هر توکن جداگانه جمع می‌شود و دارایی‌های متفاوت با هم مخلوط نمی‌شوند.</p></div>
-            <div className="income-manager-stats"><div><small>مسیرهای درآمدی</small><strong>۶</strong></div><div><small>درآمد تأییدشده</small><strong>{receivedSummary}</strong></div><div><small>هزینه ابزار</small><strong>0 USDT</strong></div></div>
+            <div><span className="eyebrow">INCOME MANAGER</span><h3>مدیریت یکپارچه درآمد</h3><p>درآمد هر مسیر جداگانه ثبت می‌شود؛ هر ارز یا دارایی با نماد خودش نگهداری می‌شود و مقادیر متفاوت بدون نرخ تبدیل تأییدشده با هم مخلوط نمی‌شوند.</p></div>
+            <div className="income-manager-stats"><div><small>مسیرهای درآمدی</small><strong>۷</strong></div><div><small>درآمد تأییدشده</small><strong>{receivedSummary}</strong></div><div><small>هزینه ابزار</small><strong>ثبت نشده</strong></div></div>
           </div>
-          <p className="hub-footnote">این بخش فعلاً رابط و نقشه اجرایی است؛ فید زنده فعلی فقط LaborX و Subnano را می‌خواند و به پلتفرم‌های نظرسنجی، رأی‌گیری موسیقی یا میکروتسک‌های مرورگری متصل نشده است. هیچ درآمدی تضمین‌شده نیست. ثبت‌نام، احراز هویت و تأییدهای مالی فقط با دخالت و تأیید خودت انجام می‌شود؛ هیچ هزینه یا سپرده‌ای برای بازکردن تسک پرداخت نمی‌کنیم.</p>
+          <p className="hub-footnote">فید زنده فعلی هشت منبع عمومی دارد: LaborX، Subnano، Superteam Earn، Dealwork AI، Remotive، Himalayas، Remote OK و Taskmarket. سه تابلوی شغلی استخدامی به معنی سفارش فریلنسری یا پرداخت تضمین‌شده نیستند؛ ۱۹ منبع دیگر فقط در کاتالوگ بررسی‌اند و یک منبع به دلیل محدودیت قطعی رد شده است. برای نظرسنجی و داوری موسیقی هنوز همه زیرشاخه‌ها فید اختصاصی متصل ندارند. هیچ درآمدی تضمین‌شده نیست؛ ثبت‌نام، احراز هویت، ارسال سفارش و تأییدهای مالی فقط با تأیید کاربر انجام می‌شود.</p>
         </section>
 
 
