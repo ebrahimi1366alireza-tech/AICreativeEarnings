@@ -188,3 +188,17 @@ Superteam Earn uses the read-only public listings endpoint `https://superteam.fu
 - The exact deployed Edge Function source (worker entrypoint, all five stage modules, currency-neutral triage, and Deno import map) is version-controlled under `supabase/functions/assistant-jobs-worker/` for reproducible future deployments. A fresh secured diagnostics request returned HTTP 200 and confirmed `AI_ASSISTANTS_ENABLED`, model API key presence, model name presence, base URL presence, and `providerReady=true`; provider connectivity was intentionally not tested, so no inference request or potential API charge was triggered.
 
 - The full-pipeline fiat test fixture uses separate newline-delimited evidence records and asserts that all five modules retain human-review safeguards.
+
+
+## Android cloud desktop (optional)
+
+For desktop-only web interfaces, the repository includes an optional browser-based Linux desktop for GitHub Codespaces:
+
+1. Open [GitHub Codespaces](https://github.com/codespaces) while signed into the personal GitHub account and create a Codespace for this repository's `main` branch.
+2. In the Codespaces terminal, run `bash scripts/start-cloud-desktop.sh`.
+3. In the Ports panel, open forwarded port `6080`. Keep its visibility **Private**.
+4. When finished, run `bash scripts/stop-cloud-desktop.sh` and stop the Codespace itself.
+
+GitHub Free personal accounts currently include 120 Codespaces core-hours and 15 GB-month storage. A 2-core machine consumes 2 core-hours per active hour (up to 60 active hours if the entire compute allowance is unused). Check the account's remaining quota first. If the quota is exhausted and no payment method is configured, GitHub blocks further use; never add a payment method or increase a spending limit just to continue. Closing the browser tab does not stop the Codespace.
+
+**Security limit:** this temporary desktop is for ordinary public-site browsing and development only. Never enter passport/KYC, bank/payment credentials, wallet secrets, or other sensitive personal data into it. It does not change any platform's country or identity eligibility.
