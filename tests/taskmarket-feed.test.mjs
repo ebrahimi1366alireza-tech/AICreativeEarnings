@@ -87,6 +87,7 @@ test("labels tasks that explicitly require a registered TAP-verified agent", () 
       tags: ["art", "design"]
     }]
   }, NOW);
+  assert.equal(task.stream, "دورکاری عمومی");
   assert.match(task.actionNote, /agent-only/);
   assert.match(task.actionNote, /عامل ثبت‌شده، TAP Verified/);
   assert.match(task.actionNote, /اپلیکیشن فعلاً ثبت‌نام عامل، امضا یا ارسال تسک را انجام نمی‌دهد/);
