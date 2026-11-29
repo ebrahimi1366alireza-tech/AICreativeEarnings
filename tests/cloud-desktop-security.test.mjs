@@ -28,6 +28,7 @@ test("Cloud Shell prints its authenticated Web Preview URL when WEB_HOST is pres
 test("VNC uses a high-entropy temporary password and protected local credential file", () => {
   assert.match(start, /openssl rand -base64 24 \| tr -dc/);
   assert.match(start, /VNC authentication uses only the first 8 characters/);
+  assert.match(start, /chmod 600 "\$STATE_DIR\/vnc-password"/);
   assert.match(start, /chmod 600 "\$STATE_DIR\/x11vnc\.pass"/);
   assert.match(start, /-rfbauth "\$STATE_DIR\/x11vnc\.pass"/);
   assert.doesNotMatch(start, /-nopw|\-passwd\s+password/i);
@@ -35,7 +36,7 @@ test("VNC uses a high-entropy temporary password and protected local credential 
 
 test("desktop browser profile and VNC credentials are temporary and removed on stop", () => {
   assert.match(start, /mktemp -d "\$STATE_DIR\/chrome-profile/);
-  assert.match(stop, /rm -f "\$STATE_DIR\/pids" "\$STATE_DIR\/x11vnc\.pass"/);
+  assert.match(stop, /rm -f "\$STATE_DIR\/pids" "\$STATE_DIR\/x11vnc\.pass" "\$STATE_DIR\/vnc-password"/);
   assert.match(stop, /rm -rf "\$STATE_DIR"\/chrome-profile\.\*/);
 });
 
