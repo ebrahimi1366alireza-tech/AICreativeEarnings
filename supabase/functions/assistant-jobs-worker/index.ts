@@ -12,7 +12,7 @@ const modelClient = createAssistantModelClient({
   apiKey: Deno.env.get("AI_MODEL_API_KEY") || "",
   model: Deno.env.get("AI_MODEL_NAME") || "",
   baseUrl: Deno.env.get("AI_MODEL_BASE_URL") || "",
-  timeoutMs: 12_000
+  timeoutMs: 20_000
 });
 
 function constantTimeEqual(a: string, b: string) {
