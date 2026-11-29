@@ -7,6 +7,7 @@ on:
       - "scripts/start-cloud-desktop.sh"
       - "scripts/stop-cloud-desktop.sh"
       - ".devcontainer/devcontainer.json"
+      - ".devcontainer/cloud-desktop/devcontainer.json"
       - ".github/workflows/cloud-desktop-smoke.yml"
   workflow_dispatch:
 
