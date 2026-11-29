@@ -9,7 +9,7 @@ const devcontainer = JSON.parse(readFileSync(new URL("../.devcontainer/devcontai
 test("Codespaces starts the desktop automatically without breaking the workspace on failure", () => {
   assert.match(devcontainer.postStartCommand, /CODESPACES/);
   assert.match(devcontainer.postStartCommand, /bash scripts\/start-cloud-desktop\.sh/);
-  assert.match(devcontainer.postStartCommand, /\\|\\| echo/);
+  assert.match(devcontainer.postStartCommand, /\|\| echo/);
 });
 
 test("Codespaces exposes the desktop only through a private forwarded port", () => {
