@@ -446,3 +446,6 @@ Official references:
   - https://docs.cloud.google.com/shell/docs/using-web-preview
   - https://docs.cloud.google.com/shell/docs/how-cloud-shell-works
   - https://docs.cloud.google.com/shell/docs/launching-cloud-shell
+
+- Additional compatibility evidence: a recent public project demonstrates a noVNC/VNC bridge through Cloud Shell Web Preview using HTTPS/WSS, and a current Google Codelab documents real-time WebSockets in a Cloud Shell Web Preview app. This makes the noVNC WebSocket path plausible, but still does not replace a real test of this exact launcher in the user's Cloud Shell account.
+- Examples reviewed: https://github.com/GDC-ConsumerEdge/gdc-remote-vm-access ; https://codelabs.developers.google.com/visual-commerce-gemini-3-alloydb
