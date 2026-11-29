@@ -256,3 +256,25 @@ Decision: do not start paid exe.dev/VPS, do not use Colab/noVNC for personal acc
 - Its published privacy policy lists email, usage/workspace/container logs, TLS, hashed passwords, Stripe, Amazon SES, and Cloudflare. Terms are brief and provide an 'as is' service with no warranty. This is not enough evidence to entrust it with passport/KYC or payment credentials.
 
 Official pricing, terms, and privacy pages checked: https://switchboard.computer/pricing ; https://switchboard.computer/terms ; https://switchboard.computer/privacy
+#### Additional candidates checked
+
+- **Cloudbrowser.tv:** official pricing says Free includes only 1 browser-hour per month and one running browser; paid Basic is $20/month. It is a persistent Chrome browser with live view/CDP, but the free allowance is too small for normal onboarding and must not be upgraded without approval. Reference: https://cloudbrowser.tv/
+- **Microterm:** free Linux VM runs locally in the phone browser, not in the cloud. Useful for terminal/development experiments, not a cloud desktop or a hosted Chrome desktop. Reference: https://microterm.dev/
+- **RiceWM/env.now:** explicitly runs on the user's device and is a browser desktop shell, not a hosted remote computer with a guaranteed full Chrome install. Not a solution to desktop-only signup until app compatibility is demonstrated. Reference: https://ricewm.org/
+- **Plasma on the Web:** desktop shell runs locally through WebAssembly, not on a cloud machine; it is an unofficial project and not equivalent to a desktop Chrome environment. Reference: https://plasmaontheweb.com/
+
+#### Current shortlist and exclusions
+
+1. Switchboard Guest is the only cloud-hosted desktop candidate found so far with a stated no-card free tier and daily Linux compute. It is the first candidate for a non-sensitive trial, limited to 60 Linux minutes/day; verify whether its browser app is a real full desktop browser and whether external sites work before using it for Preply.
+2. Cloudbrowser.tv is a cloud Chrome option but only 1 free hour/month; keep as a limited test fallback, not a sustained free workspace.
+3. Codespaces remains the cloud development environment, not a graphical desktop substitute.
+4. Do not use community Colab/noVNC tunnels for personal account sign-in, identity verification, or payout setup.
+5. Do not provision a VPS, paid VM, paid browser tier, or paid trial.
+
+#### Verification still required before any signup
+
+- Open the free candidate from Android and confirm usable viewport, touch/keyboard, browser identity (desktop vs mobile), file/download behavior, and session persistence.
+- Confirm access to the actual Preply tutor registration route without attempting account creation or submitting personal data.
+- Review provider privacy/terms and whether workspace/browser activity is logged or accessible to provider staff.
+- Never store passport scans, residence documents, KYC video, payment credentials, wallet seed phrases, or private keys in the remote workspace.
+- Do not spoof location or use the cloud machine to evade sanctions, residency, or platform rules.
