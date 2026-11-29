@@ -54,6 +54,47 @@ Official references:
 - https://loopuman.com/platform/telegram
 - https://loopuman.com/why-loopuman
 
+## PublicAI Trajector — catalog only
+
+- Trajector pays for accepted coding-agent sessions, not for a public list of discrete tasks. Participation requires its CLI and a supported coding agent; the page names a limited beta set of Claude coding models.
+- The page describes a USD 10 minimum before claiming stablecoin rewards and says the user can connect a wallet at withdrawal.
+- No anonymous public opportunity feed or public task API was found. Country/KYC details and payout network are not sufficiently specified on the worker page.
+- The service says sessions are redacted by default and uploaded only with consent. Only user-owned or open-source project sessions should ever be contributed; private repository content must not be uploaded without explicit permission.
+- Keep catalog-only; this is not a discoverable task feed.
+
+Official reference:
+- https://publicai.io/trajector
+
+## ClipRush.net — catalog only
+
+- The official campaign page lists brand campaigns, but no anonymous public API/feed was documented.
+- Creators earn by making and publishing short-form videos on platforms such as TikTok, YouTube, and Instagram, then submitting the public video URL. This requires publication to the creator's own social accounts.
+- The platform advertises crypto payouts to a wallet (USDC, ETH, SOL, or BTC), a 5% platform fee, free creator membership, and no upfront creator cost.
+- KYC and country restrictions were not documented in the pages reviewed.
+- Keep catalog-only unless the user explicitly chooses manual social publishing. The app must never post to personal accounts automatically.
+
+Official references:
+- https://www.cliprush.net/campaigns
+- https://www.cliprush.net/how-it-works
+- https://www.cliprush.net/help
+
+## GIMI.xyz — unavailable / catalog-only
+
+- The exact catalog domain gimi.xyz currently resolves to a domain-for-sale page, not a worker task platform.
+- No official task feed, payout flow, or worker terms could be verified.
+- Do not substitute a similarly named service or register an account on another domain without confirming the intended platform.
+
+Official reference:
+- https://gimi.xyz/
+
+## Anoworks — unverified / catalog-only
+
+- The site failed normal TLS certificate validation during the 2026-11-29 check.
+- No account, task feed, payout, or KYC claim was verified. Do not bypass TLS validation or send credentials/data until the certificate issue is resolved.
+
+Official reference:
+- https://anoworks.com/
+
 ## HireForHumans.com — catalog only
 
 - The official homepage and worker page still display a pre-registration/early-access message and a stated launch date of June 15, 2026, which is already in the past as of this review. No live worker task board or anonymous public task-list API was verified.
