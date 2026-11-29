@@ -58,6 +58,7 @@ export default function Home() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [todayLabel, setTodayLabel] = useState("");
+  const [jobIntelligenceEnabled, setJobIntelligenceEnabled] = useState(false);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
   const [walletAddress, setWalletAddress] = useState(DEFAULT_WALLET_ADDRESS);
@@ -65,6 +66,18 @@ export default function Home() {
   const [walletNotice, setWalletNotice] = useState("");
   const receivedByAsset = income.filter(item => item.received).reduce<Record<string, number>>((totals, item) => { const asset = item.currency.toUpperCase(); totals[asset] = (totals[asset] || 0) + item.amount; return totals; }, {});
   const receivedSummary = Object.entries(receivedByAsset).map(([asset, amount]) => `${amount.toFixed(4)} ${asset}`).join(" · ") || "هنوز دریافتی ثبت نشده";
+  useEffect(() => {
+    let active = true;
+    fetch("/api/job-intelligence/status", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) return;
+        const data = await response.json().catch(() => ({}));
+        if (active && data.enabled === true) setJobIntelligenceEnabled(true);
+      })
+      .catch(() => { /* keep the private module hidden if status cannot be verified */ });
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     setTodayLabel(new Intl.DateTimeFormat("fa-IR", { day: "numeric", month: "long", year: "numeric" }).format(new Date()));
     try {
@@ -349,7 +362,7 @@ export default function Home() {
       </nav>
 
       <section className="main" id="overview">
-        <header className="topbar"><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span><div className="date-chip">{todayLabel || "—"}</div></div></header>
+        <header className="topbar"><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{jobIntelligenceEnabled && <a className="secondary-button" href="/job-intelligence">دستیار خصوصی کاریابی</a>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
 
         <section className="hero">
           <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
