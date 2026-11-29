@@ -394,3 +394,6 @@ Official references:
 
 - The optional Chrome Web Store extension is listed as offered by "gomydesk", version 1.2, last updated 26 April 2024, with 26 users at the time of review. Its description is only to open links inside GoMyDesk; the homepage says no extension or local installation is required to use the browser desktop. The developer's store disclosure says it does not collect or use data, but this is a developer declaration, not an independent security audit. Do not install it for this workflow.
 - Official listing: https://chromewebstore.google.com/detail/gomydesk/pkkgjaejchffflokdjihpacalfflimoa
+
+
+- VNC protocol compatibility note: classic VNC password authentication uses at most the first eight characters, so the launcher generates eight random alphanumeric characters rather than pretending a longer password adds entropy. The actual access boundary is the GitHub Codespaces **Private** forwarded port; do not expose port 6080 publicly or reuse this temporary password anywhere else.
