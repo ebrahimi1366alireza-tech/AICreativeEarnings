@@ -1,0 +1,69 @@
+name: Gemini API connection check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gemini-connection-check
+  cancel-in-progress: false
+
+jobs:
+  connection-check:
+    name: One-request Gemini connectivity probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify secret is available without exposing it
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::GEMINI_API_KEY is not available to this workflow."
+            exit 1
+          fi
+          echo "GitHub Actions can read GEMINI_API_KEY. The value is not printed."
+
+      - name: Send one minimal request to Gemini free-tier Flash-Lite endpoint
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          request_file="$(mktemp)"
+          response_file="$(mktemp)"
+          trap 'rm -f "$request_file" "$response_file"' EXIT
+
+          jq -n '{
+            contents: [{ role: "user", parts: [{ text: "Reply with exactly: GEMINI_CONNECTION_OK" }] }],
+            generationConfig: { maxOutputTokens: 24, temperature: 0 }
+          }' > "$request_file"
+
+          status="$(curl --silent --show-error --max-time 60 \
+            --output "$response_file" --write-out "%{http_code}" \
+            --request POST \
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent" \
+            --header "Content-Type: application/json" \
+            --header "x-goog-api-key: $GEMINI_API_KEY" \
+            --data-binary "@$request_file")"
+
+          if [ "$status" != "200" ]; then
+            echo "::error::Gemini API returned HTTP $status."
+            jq -r '.error.message // "No provider error message returned."' "$response_file" 2>/dev/null || true
+            exit 1
+          fi
+
+          reply="$(jq -r '[.candidates[0].content.parts[]?.text // empty] | join("")' "$response_file")"
+          model="$(jq -r '.modelVersion // "not-reported"' "$response_file")"
+
+          if [ "$reply" != "GEMINI_CONNECTION_OK" ]; then
+            echo "::error::Gemini responded, but the exact connectivity check did not pass."
+            echo "Model version: $model"
+            exit 1
+          fi
+
+          echo "Gemini API connection: SUCCESS"
+          echo "Model version: $model"
+          echo "The API key was not printed. No repository files or assistant jobs were sent or executed."
