@@ -425,3 +425,11 @@ Official references:
 - Added a path-filtered GitHub Actions smoke workflow that installs the same XFCE/Xvfb, x11vnc, noVNC/websockify and Chrome stack, starts the desktop, checks the noVNC page over HTTP, checks the VNC protocol banner on localhost, renders the noVNC page with headless Chrome, and then stops the services and removes the temporary VNC credential.
 - First live smoke run on the GitHub-hosted Ubuntu runner completed all start, browser-page, VNC-banner, and cleanup steps successfully (workflow run: https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/actions/runs/46297024014).
 - This proves the script and packages work on a clean Ubuntu runner. It does **not** yet prove a Codespaces instance can be created under the user's remaining quota, nor that GitHub's private port forwarding and Android touch interaction work in a real Codespace. No Codespace was created and no Codespaces quota was consumed.
+
+
+## DistroSea — free Linux test sessions, not approved for personal accounts
+
+- The official DistroSea Ubuntu launch page offers a browser-based noVNC session and currently shows a queue. It explicitly says users must sign in to obtain internet access inside the operating system; without that, the session is not useful for navigating Preply or other external websites.
+- Third-party reporting says an account adds internet connectivity, longer sessions, more resources and queue skipping. The official public pages reviewed do not expose a clear privacy policy, session-data retention schedule, staff-access policy, or a precise free-session duration. No card requirement or payment route was verified.
+- Decision: do not sign into DistroSea with Google or another personal account and do not use it for Preply/Alignerr/StudyScout credentials, KYC, payment or wallet access. At most, it is a disposable Linux demonstration environment without personal data. No session was launched.
+- Official references: https://distrosea.com/ ; https://distrosea.com/select/ubuntu/ ; https://distrosea.com/start/ubuntu-24.04-default/
