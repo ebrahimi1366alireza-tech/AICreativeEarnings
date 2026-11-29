@@ -57,7 +57,13 @@ if [[ -f "$STATE_DIR/pids" ]]; then
   rm -f "$STATE_DIR/pids"
 fi
 
-VNC_PASSWORD="$(openssl rand -hex 16)"
+# Classic VNC authentication uses only the first 8 characters. Generate 8
+# alphanumeric characters; the forwarded port must also remain GitHub-private.
+VNC_PASSWORD="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | cut -c1-8)"
+if [[ ${#VNC_PASSWORD} -ne 8 ]]; then
+  echo "Could not generate the temporary VNC password." >&2
+  exit 1
+fi
 x11vnc -storepasswd "$VNC_PASSWORD" "$STATE_DIR/x11vnc.pass" >/dev/null
 chmod 600 "$STATE_DIR/x11vnc.pass"
 
