@@ -56,6 +56,14 @@ test("marks Himalayas public jobs API as a connected source with human review fo
 });
 
 
+test("keeps HireForHumans catalog-only while the worker board remains pre-registration", () => {
+  const hireForHumans = OPPORTUNITY_SOURCES.find((source) => source.name === "HireForHumans");
+  assert.equal(hireForHumans?.status, "catalog_only");
+  assert.equal(hireForHumans?.integration, "not_connected");
+  assert.match(hireForHumans?.note || "", /pre-register/);
+  assert.match(hireForHumans?.note || "", /فید عمومی تسک/);
+});
+
 test("keeps MoltJobs.io catalog-only because full job details require authentication and open research jobs are unfunded", () => {
   const moltjobs = OPPORTUNITY_SOURCES.find((source) => source.name === "MoltJobs.io");
   assert.equal(moltjobs?.status, "catalog_only");
