@@ -340,6 +340,14 @@ export default function Home() {
         <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>مدیریت پروژه</strong><small>نسخه آزمایشی شخصی</small></div></div>
       </aside>
 
+      <nav className="mobile-bottom-nav" aria-label="منوی اصلی موبایل">
+        <a href="#overview"><span>⌂</span><small>خانه</small></a>
+        <a href="#opportunities"><span>⌕</span><small>فرصت‌ها</small></a>
+        <a href="#production"><span>▧</span><small>تولید</small></a>
+        <a href="#assistant-pipeline"><span>✳</span><small>دستیارها</small></a>
+        <a href="#accounts"><span>◎</span><small>حساب‌ها</small></a>
+      </nav>
+
       <section className="main" id="overview">
         <header className="topbar"><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span><div className="date-chip">{todayLabel || "—"}</div></div></header>
 
