@@ -294,3 +294,18 @@ Status: Vercel desktop capability confirmed from tool documentation; actual sess
 - Conclusion: downgrade Switchboard from first-choice candidate to **unverified / likely unsuitable on free tier** for external desktop-browser onboarding. Do not create an account or upload files until the free external-browser/network limitation is resolved.
 
 Official evidence: https://switchboard.computer/ (features and networking); https://switchboard.computer/terms; https://switchboard.computer/privacy; https://switchboard.computer/pricing
+#### Fresh candidate comparison — 2026-11-29
+
+**FastCo (fastco.work) — reject for external signup.** It offers a persistent Linux desktop at 1280×720, 10 fps, 1.25 GiB RAM and 0.5 CPU, but its published limits explicitly say there is no Internet access from the workspace or desktop. It cannot reach Preply or other external onboarding sites. It also has no paid provisioning in the current release. Reference: https://fastco.work/
+
+**RooF — technically suitable but not free for real work.** It provides a genuine cloud Linux desktop and cloud Firefox/browser, mobile touch/keyboard, isolated sessions, and persistent files for account holders. However, the no-account trial lasts only 3 minutes and is wiped; afterward Linux desktop costs $0.05/hour or a $4/month Student plan. No paid top-up or plan without explicit approval. Reference: https://roof.app/en/
+
+**Cloudbrowser.tv — not suitable as a sustained free desktop.** The free allowance is one browser-hour per month, with one browser; Basic is $20/month. It is a persistent isolated Chrome profile with live view and CDP, but the quota is too small for normal onboarding. Reference: https://cloudbrowser.tv/
+
+**RiceWM/env.now — not a remote desktop.** It runs on the user's device, so it does not provide cloud compute or a remote Chrome session. Reference: https://ricewm.org/
+
+**Local Desktop for Android — plausible no-cloud fallback, not selected.** It is an open-source Arch/Xfce desktop running locally on ARM64 Android and offers desktop Firefox/Chromium. It needs several GB of storage and Android background-process settings may need adjustment on Android 12+. Treat as optional fallback only; do not install APKs from unofficial mirrors or bypass Android security warnings. Reference: https://localdesktop.github.io/
+
+**mvmOS — self-hosted only.** It can turn an existing Linux server into a browser desktop, but does not supply free hosted compute. No server provisioned. Reference: https://mvmos.org/
+
+**Decision update:** no candidate currently satisfies all three simultaneously: (a) genuinely free for sustained use, (b) remote cloud Linux desktop with working external browser, and (c) sufficiently clear privacy/security for account onboarding. Do not create accounts, install APKs, start trials that auto-convert, or incur charges. Continue searching for a verifiable free hosted desktop; if none exists, use Codespaces for development and consider local Android Linux only after a separate user-directed safety review.
