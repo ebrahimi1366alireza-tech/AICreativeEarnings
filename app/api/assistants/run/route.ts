@@ -50,6 +50,12 @@ function supabaseHeaders(accessToken: string, key: string) {
   };
 }
 
+function stablePayload(value: Record<string, unknown>) {
+  const { id: _ignoredId, ...rest } = value;
+  const normalized = { ...rest, allowExternalProcessing: rest.allowExternalProcessing === true };
+  return JSON.stringify(Object.fromEntries(Object.entries(normalized).sort(([a], [b]) => a.localeCompare(b))));
+}
+
 export async function GET(request: NextRequest) {
   const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
   const user = await getSupabaseUser(accessToken);
@@ -68,8 +74,20 @@ export async function GET(request: NextRequest) {
   if (!response.ok) return NextResponse.json({ error: "خواندن صف دستیارها انجام نشد." }, { status: 502 });
 
   const rows = await response.json();
+  // Collapse repeated submissions of the same brief within one hour in the UI.
+  // Keep every database row intact; only the newest matching active run is shown.
+  const seenBriefs = new Set<string>();
+  const visibleRows = (Array.isArray(rows) ? rows : []).filter((row: any) => {
+    if (!["queued", "running", "review_required"].includes(row.status)) return true;
+    const createdAt = new Date(row.created_at).getTime();
+    if (!Number.isFinite(createdAt) || Date.now() - createdAt > 60 * 60_000) return true;
+    const key = stablePayload(row.payload || {});
+    if (seenBriefs.has(key)) return false;
+    seenBriefs.add(key);
+    return true;
+  });
   // Older successful runs may predate modelExecution metadata; they still require fresh per-job consent before requeue.
-  const runs = (Array.isArray(rows) ? rows : []).map((row: any) => ({
+  const runs = visibleRows.map((row: any) => ({
     id: row.id,
     title: row.title,
     canEnableModelConsent: row.status === "review_required" && row.result?.ok === true && (row.result?.modelExecution?.status === "consent_required" || row.result?.modelExecution == null) && row.payload?.allowExternalProcessing !== true,
@@ -116,13 +134,8 @@ export async function POST(request: NextRequest) {
     ? candidateId
     : crypto.randomUUID();
 
-  // Prevent rapid repeat submissions of the same brief from creating duplicate jobs.
-  // Consent remains part of the comparison, so a consented run is never merged with a non-consented run.
-  const stablePayload = (value: Record<string, unknown>) => {
-    const { id: _ignoredId, ...rest } = value;
-    const normalized = { ...rest, allowExternalProcessing: rest.allowExternalProcessing === true };
-    return JSON.stringify(Object.fromEntries(Object.entries(normalized).sort(([a], [b]) => a.localeCompare(b))));
-  };
+  // Prevent repeat submissions of the same brief for one hour.
+  // Consent remains part of the comparison, so consented and non-consented jobs stay separate.
 
   try {
     const recentResponse = await fetch(
@@ -134,7 +147,7 @@ export async function POST(request: NextRequest) {
       const submittedPayload = stablePayload({ ...input, id });
       const duplicate = Array.isArray(recentJobs) ? recentJobs.find((job: any) =>
         ["queued", "running", "review_required"].includes(job.status) &&
-        Date.now() - new Date(job.created_at).getTime() <= 10 * 60_000 &&
+        Date.now() - new Date(job.created_at).getTime() <= 60 * 60_000 &&
         stablePayload(job.payload || {}) === submittedPayload
       ) : null;
       if (duplicate) {
