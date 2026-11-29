@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Optional browser-based Linux desktop for GitHub Codespaces on Android.
+# The forwarded 6080 port must remain PRIVATE in Codespaces.
+# Never use this environment for passport/KYC, banking, wallet secrets, or other sensitive data.
+
+STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/ai-creative-cloud-desktop"
+DISPLAY_NUM=":1"
+VNC_PORT="5901"
+WEB_PORT="6080"
+mkdir -p "$STATE_DIR"
+chmod 700 "$STATE_DIR"
+
+if ! command -v sudo >/dev/null 2>&1; then
+  echo "This script expects a Codespaces Linux environment with sudo." >&2
+  exit 1
+fi
+
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends \
+  ca-certificates curl gnupg openssl xvfb xfce4 xfce4-terminal dbus-x11 \
+  x11vnc novnc websockify
+
+if ! command -v google-chrome >/dev/null 2>&1; then
+  sudo install -d -m 0755 /etc/apt/keyrings
+  curl -fsSL https://dl.google.com/linux/linux_signing_key.pub \
+    | sudo gpg --dearmor --yes -o /etc/apt/keyrings/google-chrome.gpg
+  echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main" \
+    | sudo tee /etc/apt/sources.list.d/google-chrome.list >/dev/null
+  sudo apt-get update
+  sudo apt-get install -y --no-install-recommends google-chrome-stable
+fi
+
+if [[ -f "$STATE_DIR/pids" ]]; then
+  while read -r pid; do
+    [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
+  done < "$STATE_DIR/pids"
+  rm -f "$STATE_DIR/pids"
+fi
+
+VNC_PASSWORD="$(openssl rand -hex 16)"
+x11vnc -storepasswd "$VNC_PASSWORD" "$STATE_DIR/x11vnc.pass" >/dev/null
+chmod 600 "$STATE_DIR/x11vnc.pass"
+
+Xvfb "$DISPLAY_NUM" -screen 0 1440x900x24 -nolisten tcp >"$STATE_DIR/xvfb.log" 2>&1 &
+XVFB_PID=$!
+sleep 2
+DISPLAY="$DISPLAY_NUM" dbus-launch --exit-with-session startxfce4 >"$STATE_DIR/xfce.log" 2>&1 &
+XFCE_PID=$!
+x11vnc -display "$DISPLAY_NUM" -rfbport "$VNC_PORT" -localhost \
+  -forever -shared -rfbauth "$STATE_DIR/x11vnc.pass" >"$STATE_DIR/vnc.log" 2>&1 &
+VNC_PID=$!
+websockify --web=/usr/share/novnc "0.0.0.0:$WEB_PORT" "localhost:$VNC_PORT" \
+  >"$STATE_DIR/websockify.log" 2>&1 &
+WEB_PID=$!
+
+printf '%s\n' "$XVFB_PID" "$XFCE_PID" "$VNC_PID" "$WEB_PID" > "$STATE_DIR/pids"
+sleep 3
+
+CHROME_PROFILE="$(mktemp -d "$STATE_DIR/chrome-profile.XXXXXX")"
+google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
+  --disable-dev-shm-usage --start-maximized about:blank \
+  >"$STATE_DIR/chrome.log" 2>&1 &
+CHROME_PID=$!
+echo "$CHROME_PID" >> "$STATE_DIR/pids"
+
+echo
+echo "Cloud desktop started."
+echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel."
+echo "noVNC password: $VNC_PASSWORD"
+echo "Desktop: 1440x900; browser: Google Chrome"
+echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
+echo "The browser profile is temporary. Do not enter sensitive identity, payment, or wallet data."
