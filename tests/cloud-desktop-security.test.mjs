@@ -36,6 +36,7 @@ test("VNC uses a high-entropy temporary password and protected local credential 
 
 test("desktop browser profile and VNC credentials are temporary and removed on stop", () => {
   assert.match(start, /mktemp -d "\$STATE_DIR\/chrome-profile/);
+  assert.match(start, /DISPLAY="\$DISPLAY_NUM" google-chrome/);
   assert.match(stop, /rm -f "\$STATE_DIR\/pids" "\$STATE_DIR\/x11vnc\.pass" "\$STATE_DIR\/vnc-password"/);
   assert.match(stop, /rm -rf "\$STATE_DIR"\/chrome-profile\.\*/);
 });
