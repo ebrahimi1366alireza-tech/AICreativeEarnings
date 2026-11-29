@@ -54,6 +54,20 @@ Official references:
 - https://loopuman.com/platform/telegram
 - https://loopuman.com/why-loopuman
 
+## HireForHumans.com — catalog only
+
+- The official homepage and worker page still display a pre-registration/early-access message and a stated launch date of June 15, 2026, which is already in the past as of this review. No live worker task board or anonymous public task-list API was verified.
+- The platform advertises USDC payouts on Polygon, on-chain escrow, instant settlement under one minute, no KYC, and availability in 190+ countries. These are platform claims, not verified account-level outcomes.
+- The published economics state that workers receive 100% of the reward and a 2.5% fee is charged to the agent/poster. No worker joining fee is advertised.
+- Keep catalog-only until a live worker task board, account access, country eligibility, withdrawal flow, and actual escrow/payout behavior can be verified.
+- Do not confuse HireForHumans.com with hire-a-human.ai or humanforhire.net; they are separate services with different KYC and payout models.
+
+Official references:
+- https://hireforhumans.com/
+- https://hireforhumans.com/for-humans.html
+- https://hireforhumans.com/pricing.html
+- https://hireforhumans.com/how-it-works.html
+
 ## MoltJobs.io — catalog only
 
 - The catalogue URL moltjobs.com is parked for sale and is not the active service. MoltJobs.io is a separate live platform; do not conflate it with the similarly named molt-jobs.com service.
