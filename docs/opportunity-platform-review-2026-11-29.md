@@ -433,3 +433,16 @@ Official references:
 - Third-party reporting says an account adds internet connectivity, longer sessions, more resources and queue skipping. The official public pages reviewed do not expose a clear privacy policy, session-data retention schedule, staff-access policy, or a precise free-session duration. No card requirement or payment route was verified.
 - Decision: do not sign into DistroSea with Google or another personal account and do not use it for Preply/Alignerr/StudyScout credentials, KYC, payment or wallet access. At most, it is a disposable Linux demonstration environment without personal data. No session was launched.
 - Official references: https://distrosea.com/ ; https://distrosea.com/select/ubuntu/ ; https://distrosea.com/start/ubuntu-24.04-default/
+
+## Google Cloud Shell — promising free authenticated web-preview desktop
+
+- Google's official Cloud Shell pricing page says Cloud Shell is free for users with a Google Cloud account. The official quota documentation lists 50 hours per week, 5 GB of free persistent home storage, automatic termination after 40 minutes of inactivity, and a 12-hour maximum session duration. The VM itself is ephemeral; modifications outside `$HOME` are lost when the VM terminates.
+- Google's Web Preview documentation allows HTTP applications on ports 2000–65000 and says the HTTPS proxy restricts access to the signed-in user's account. Port 6080 is within that range. The desktop launcher now detects Cloud Shell's documented `WEB_HOST` variable and prints the corresponding `https://6080-$WEB_HOST` preview URL; otherwise it continues to use the private Codespaces forwarded port.
+- This could be a better no-subscription route for a one-hour desktop session than paid browser services. It does not require creating a Compute Engine VM. Do not create a VM, enable paid services, attach billing, or add a payment method for this workflow. If Google requires billing/payment setup before Cloud Shell can start, stop rather than upgrading.
+- The desktop launcher has passed a full start/noVNC/VNC/Chrome/cleanup smoke test on a clean GitHub-hosted Ubuntu runner. **A real Cloud Shell session and its Web Preview WebSocket behavior have not yet been tested**, so the Cloud Shell route remains a promising but unverified environment-specific option. Do not enter passport/KYC, banking, payment-account or wallet secrets into the remote desktop.
+- Official references:
+  - https://cloud.google.com/shell/pricing
+  - https://docs.cloud.google.com/shell/docs/quotas-limits
+  - https://docs.cloud.google.com/shell/docs/using-web-preview
+  - https://docs.cloud.google.com/shell/docs/how-cloud-shell-works
+  - https://docs.cloud.google.com/shell/docs/launching-cloud-shell
