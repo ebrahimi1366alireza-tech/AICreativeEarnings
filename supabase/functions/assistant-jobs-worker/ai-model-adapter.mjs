@@ -4,7 +4,7 @@ function normalizeEndpoint(baseUrl) {
   let raw = String(baseUrl || "").trim();
   if (!raw) throw new Error("AI_MODEL_BASE_URL is required.");
   // Accept a bare public host/path, but always force HTTPS. Explicit HTTP remains rejected.
-  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) raw = \`https://\${raw}\`;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) raw = "https://" + raw;
   const url = new URL(raw);
   if (url.protocol !== "https:") throw new Error("AI_MODEL_BASE_URL must use HTTPS.");
   if (url.username || url.password) throw new Error("Credentials must not be embedded in AI_MODEL_BASE_URL.");
