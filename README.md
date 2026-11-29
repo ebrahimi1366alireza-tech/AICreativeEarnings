@@ -198,8 +198,8 @@ For Preply specifically, first try Chrome on Android with **Desktop site** enabl
 
 **GitHub Codespaces (recommended for account registration):**
 
-1. Open the [preselected Codespaces creation page](https://codespaces.new/ebrahimi1366alireza-tech/AICreativeEarnings) while signed into the personal GitHub account. Select the `main` branch and the **2-core** machine (do not select a larger machine, because core-hours are multiplied by machine size).
-2. The Codespaces `postStartCommand` automatically installs the desktop packages on first start and launches the private desktop. If automatic startup fails, run `bash scripts/start-cloud-desktop.sh` in the terminal.
+1. If a Codespace for this repository is already open, use its terminal and run `bash scripts/start-cloud-desktop.sh`; then continue at step 3. This avoids creating another Codespace.
+2. For a new desktop-specific Codespace, open the [Cloud Desktop Codespaces link](https://codespaces.new/ebrahimi1366alireza-tech/AICreativeEarnings?devcontainer_path=.devcontainer%2Fcloud-desktop%2Fdevcontainer.json) while signed into the personal GitHub account. Select the `main` branch and the **2-core** machine (do not select a larger machine, because core-hours are multiplied by machine size). This configuration automatically installs the desktop packages on first start and launches the private desktop. If automatic startup fails, run `bash scripts/start-cloud-desktop.sh` in the terminal.
 3. In the Ports panel, open forwarded port `6080`. Keep its visibility **Private**. The temporary VNC password is printed in the Codespaces terminal output.
 4. When finished, run `bash scripts/stop-cloud-desktop.sh` and stop the Codespace itself.
 
