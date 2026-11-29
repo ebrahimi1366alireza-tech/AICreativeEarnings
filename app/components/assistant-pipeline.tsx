@@ -94,7 +94,7 @@ function prioritizeConsentRuns(runs: any[]) {\n  return [...runs].sort((a, b) =>
         if (!response.ok) return;
         const data = await response.json();
         if (!active || !Array.isArray(data.runs)) return;
-        setRunHistory(data.runs.slice(0, 20));
+        setRunHistory(prioritizeConsentRuns(data.runs).slice(0, 50));
         localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(data.runs.slice(0, 50)));
         const completed = data.runs.find((item:any) => item.status === "review_required" && item.result?.ok === true);
         if (completed) {
@@ -168,7 +168,7 @@ function prioritizeConsentRuns(runs: any[]) {\n  return [...runs].sort((a, b) =>
       const historyResponse = await fetch("/api/assistants/run", { cache: "no-store" });
       if (historyResponse.ok) {
         const historyData = await historyResponse.json();
-        if (Array.isArray(historyData.runs)) setRunHistory(historyData.runs.slice(0, 20));
+        if (Array.isArray(historyData.runs)) setRunHistory(prioritizeConsentRuns(historyData.runs).slice(0, 50));
       }
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "ثبت رضایت برای کار موجود انجام نشد.");
@@ -200,7 +200,7 @@ function prioritizeConsentRuns(runs: any[]) {\n  return [...runs].sort((a, b) =>
         if (Array.isArray(historyData.runs)) {
           const recent = historyData.runs.slice(0, 50);
           localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(recent));
-          setRunHistory(recent.slice(0, 20));
+          setRunHistory(prioritizeConsentRuns(recent).slice(0, 50));
         }
       }
       window.dispatchEvent(new Event("creativeops-workspace-changed"));
