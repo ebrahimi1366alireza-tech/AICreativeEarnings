@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
   const runs = (Array.isArray(rows) ? rows : []).map((row: any) => ({
     id: row.id,
     title: row.title,
-    canEnableModelConsent: row.status === "review_required" && row.result?.modelExecution?.status === "consent_required" && row.payload?.allowExternalProcessing !== true,
+    canEnableModelConsent: row.status === "review_required" && row.result?.ok === true && (row.result?.modelExecution?.status === "consent_required" || row.result?.modelExecution == null) && row.payload?.allowExternalProcessing !== true,
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
