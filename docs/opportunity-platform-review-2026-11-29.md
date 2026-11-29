@@ -286,3 +286,11 @@ Official pricing, terms, and privacy pages checked: https://switchboard.computer
 - Available desktop capabilities include browser GUI interaction and shell access. Do not use it for passport/KYC, payment secrets, wallet seed phrases, or location-rule circumvention.
 
 Status: Vercel desktop capability confirmed from tool documentation; actual session intentionally not launched because billing is possible and the user's standing constraint is no paid activation without approval.
+#### Switchboard legal and network-access review
+
+- Its own homepage says container-backed compute and outbound network access are on paid plans. Therefore the free tier cannot currently be assumed to support arbitrary external website navigation or a full Chrome workflow; this is a major blocker for Preply signup.
+- Terms last updated 2026-03-06 require an account/OAuth login, bill paid plans monthly via Stripe, and provide the service as-is without warranty.
+- Privacy policy last updated 2026-03-06 says it collects email, hashed password, usage/workspace/container activity logs, stores uploaded files, and uses Stripe, Amazon SES, and Cloudflare. It does not explain detailed staff access, retention periods, or browser-session handling. Treat as insufficiently transparent for sensitive identity or payment data.
+- Conclusion: downgrade Switchboard from first-choice candidate to **unverified / likely unsuitable on free tier** for external desktop-browser onboarding. Do not create an account or upload files until the free external-browser/network limitation is resolved.
+
+Official evidence: https://switchboard.computer/ (features and networking); https://switchboard.computer/terms; https://switchboard.computer/privacy; https://switchboard.computer/pricing
