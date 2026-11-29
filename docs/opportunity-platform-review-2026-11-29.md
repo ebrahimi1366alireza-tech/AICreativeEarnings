@@ -381,3 +381,12 @@ Official references:
 - https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-included-usage
 - https://docs.github.com/en/codespaces/about-codespaces/understanding-the-codespace-lifecycle
 - https://docs.github.com/en/codespaces/developing-in-a-codespace/creating-a-codespace-for-a-repository
+
+
+#### GoMyDesk fresh public-page verification — 2026-11-29
+
+- A fresh live scrape of the official homepage confirms the free offer is advertised as $0 forever, one Ubuntu desktop, two hours per day, and no credit card. The homepage describes a full Ubuntu desktop streamed to a browser, with no local client installation. This establishes the advertised product capability, not that a self-service account can actually be provisioned.
+- The same pricing comparison marks persistent storage as unavailable on Free; persistent storage is shown on the paid Personal tier ($7.25/month) and higher. The page's public call to action is "Reserve a Demo"; no self-service create-account or launch-desktop flow was exposed in the reviewed public page. The Pro plan is shown at $70/month. Do not choose a paid tier or submit a demo request.
+- The privacy policy is dated 1 October 2024. It explicitly lists registration information (including residence country, email, username and password), possible transaction details (including address, phone and payment information), desktop activity (CPU/RAM/disk usage and session duration), browser/device details, and IP address. The accessible policy does not clearly disclose retention periods, employee access to session contents, subprocessors, or the precise deletion behavior for files in a desktop session.
+- Therefore, GoMyDesk remains **advertised-free but not proven self-service or sufficiently documented for personal-account use**. No account was created, no demo requested, no contact details shared, and no desktop launched. Do not use it for passwords, KYC, banking, payment accounts, or wallet access.
+- Official pages checked live: https://gomydesk.com/ and https://gomydesk.com/privacy-policy . The linked pricing comparison is embedded on the homepage; /pricing and /terms currently return Page Not Found.
