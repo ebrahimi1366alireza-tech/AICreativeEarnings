@@ -45,7 +45,8 @@ jobs:
 
       - name: Verify private-desktop services on the runner
         run: |
-          curl --fail --silent --show-error http://127.0.0.1:6080/vnc.html -o "$RUNNER_TEMP/novnc.html"
+          ss -lnt | grep -E ":(5901|6080)([[:space:]]|$)"
+          curl --connect-timeout 5 --max-time 15 --fail --silent --show-error http://127.0.0.1:6080/vnc.html -o "$RUNNER_TEMP/novnc.html"
           grep -qi "noVNC" "$RUNNER_TEMP/novnc.html"
           python3 - <<'PY'
           import socket
