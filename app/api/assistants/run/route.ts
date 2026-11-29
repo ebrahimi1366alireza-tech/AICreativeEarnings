@@ -116,7 +116,37 @@ export async function POST(request: NextRequest) {
     ? candidateId
     : crypto.randomUUID();
 
+  // Prevent rapid repeat submissions of the same brief from creating duplicate jobs.
+  // Consent remains part of the comparison, so a consented run is never merged with a non-consented run.
+  const stablePayload = (value: Record<string, unknown>) => {
+    const { id: _ignoredId, ...rest } = value;
+    return JSON.stringify(Object.fromEntries(Object.entries(rest).sort(([a], [b]) => a.localeCompare(b))));
+  };
+
   try {
+    const recentResponse = await fetch(
+      `${base}/rest/v1/assistant_jobs?owner_id=eq.${encodeURIComponent(user.id)}&select=id,title,status,created_at,payload&order=created_at.desc&limit=50`,
+      { headers: supabaseHeaders(accessToken, key), cache: "no-store" }
+    );
+    if (recentResponse.ok) {
+      const recentJobs = await recentResponse.json();
+      const submittedPayload = stablePayload({ ...input, id });
+      const duplicate = Array.isArray(recentJobs) ? recentJobs.find((job: any) =>
+        ["queued", "running", "review_required"].includes(job.status) &&
+        Date.now() - new Date(job.created_at).getTime() <= 10 * 60_000 &&
+        stablePayload(job.payload || {}) === submittedPayload
+      ) : null;
+      if (duplicate) {
+        return NextResponse.json({
+          ok: true,
+          runId: duplicate.id,
+          queueStatus: duplicate.status,
+          deduplicated: true,
+          message: "درخواست مشابه همین حالا ثبت شده است؛ همان کار قبلی نمایش داده می‌شود."
+        }, { headers: { "Cache-Control": "no-store" } });
+      }
+    }
+
     const response = await fetch(`${base}/rest/v1/assistant_jobs`, {
       method: "POST",
       headers: {
