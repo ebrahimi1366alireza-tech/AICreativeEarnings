@@ -55,7 +55,7 @@ test("excludes volunteer and unpaid roles", () => {
 
 test("ignores unrelated and prohibited game-install listings", () => {
   assert.deepEqual(normalizeHimalayasJobs({ jobs: [
-    job({ title: "Sales Representative", description: "Close sales and manage pipeline.", categories: ["Sales"] }),
+    job({ title: "Hobby Photographer", description: "Enjoy photography as a personal hobby.", categories: ["Lifestyle"] }),
     job({ title: "Install mobile game and earn", description: "Game testing tasks." })
   ] }), []);
 });
