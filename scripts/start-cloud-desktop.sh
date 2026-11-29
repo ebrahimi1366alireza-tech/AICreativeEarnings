@@ -40,8 +40,6 @@ timeout 300s sudo apt-get update -o Acquire::Retries=2
 timeout 600s sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   ca-certificates curl gnupg openssl xvfb xfce4 xfce4-terminal dbus-x11 \
   x11vnc novnc websockify
-  ca-certificates curl gnupg openssl xvfb xfce4 xfce4-terminal dbus-x11 \
-  x11vnc novnc websockify
 
 if ! command -v google-chrome >/dev/null 2>&1; then
   sudo install -d -m 0755 /etc/apt/keyrings
