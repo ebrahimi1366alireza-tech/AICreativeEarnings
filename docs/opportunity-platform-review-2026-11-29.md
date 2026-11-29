@@ -500,3 +500,18 @@ Official references:
 - https://musicfeedbackpro.com/
 - https://musicfeedbackpro.com/terms
 - https://musicfeedbackpro.com/signup
+
+
+### Respondent — catalogue only
+- Official participant page advertises free signup, paid research interviews, surveys, and product tests. It says participants are invited only when their profile matches and most receive approximately 1–3 invitations per month; no public anonymous task feed was verified.
+- The platform requires verified identity and phone/email checks. The public materials do not establish Armenia participant eligibility, Iranian-passport acceptance, or which local reward options will be offered to a participant in Armenia.
+- Participant help pages state that payments are generally sent through Tremendous eGift Cards, with PayPal available in some cases and not for every study or participant. Most payments are described as taking 7–10 business days after the researcher verifies attendance.
+- The participant terms allow Respondent, at its discretion, to deduct a processing fee up to 5% of the incentive or USD 1, whichever is higher. This conflicts with the marketing page's “no fees” wording; treat the terms as controlling until support confirms otherwise.
+- Keep catalogue-only until the account's actual reward redemption options, net payout, country eligibility, and identity-document acceptance are confirmed.
+
+Official references:
+- https://www.respondent.io/become-a-participant
+- https://www.respondent.io/participant-terms-conditions
+- https://help.respondent.io/en/articles/11428299-payment-options-for-participants-tremendous
+- https://help.respondent.io/en/articles/5528593-resolving-attendance-incentive-payment-issues
+- https://help.respondent.io/en/articles/12091943-phone-number-and-email-verification-for-participant-accounts
