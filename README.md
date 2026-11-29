@@ -199,8 +199,8 @@ For Preply specifically, first try Chrome on Android with **Desktop site** enabl
 **GitHub Codespaces (recommended for account registration):**
 
 1. Open the [preselected Codespaces creation page](https://codespaces.new/ebrahimi1366alireza-tech/AICreativeEarnings) while signed into the personal GitHub account. Select the `main` branch and the **2-core** machine (do not select a larger machine, because core-hours are multiplied by machine size).
-2. In the Codespaces terminal, run `bash scripts/start-cloud-desktop.sh`.
-3. In the Ports panel, open forwarded port `6080`. Keep its visibility **Private**.
+2. The Codespaces `postStartCommand` automatically installs the desktop packages on first start and launches the private desktop. If automatic startup fails, run `bash scripts/start-cloud-desktop.sh` in the terminal.
+3. In the Ports panel, open forwarded port `6080`. Keep its visibility **Private**. The temporary VNC password is printed in the Codespaces terminal output.
 4. When finished, run `bash scripts/stop-cloud-desktop.sh` and stop the Codespace itself.
 
 GitHub Free personal accounts currently include 120 Codespaces core-hours and 15 GB-month storage. A 2-core machine consumes 2 core-hours per active hour (up to 60 active hours if the entire compute allowance is unused). Check the account's remaining quota first. If the quota is exhausted and no payment method is configured, GitHub blocks further use; never add a payment method or increase a spending limit just to continue. Closing the browser tab does not stop the Codespace.
