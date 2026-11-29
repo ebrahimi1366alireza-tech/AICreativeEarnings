@@ -103,7 +103,7 @@ done
 
 echo "Launching Google Chrome..."
 CHROME_PROFILE="$(mktemp -d "$STATE_DIR/chrome-profile.XXXXXX")"
-google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
+DISPLAY="$DISPLAY_NUM" google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
   --disable-dev-shm-usage --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
