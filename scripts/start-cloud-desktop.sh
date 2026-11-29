@@ -20,7 +20,7 @@ cleanup_partial_start() {
     while read -r pid; do
       [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
     done < "$STATE_DIR/pids"
-    rm -f "$STATE_DIR/pids" "$STATE_DIR/x11vnc.pass"
+    rm -f "$STATE_DIR/pids" "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
     rm -rf "$STATE_DIR"/chrome-profile.*
   fi
 }
@@ -66,6 +66,8 @@ fi
 # Classic VNC authentication uses only the first 8 characters. Generate 8
 # alphanumeric characters; the forwarded port must also remain GitHub-private.
 VNC_PASSWORD="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | cut -c1-8)"
+printf "%s\\n" "$VNC_PASSWORD" > "$STATE_DIR/vnc-password"
+chmod 600 "$STATE_DIR/vnc-password"
 if [[ ${#VNC_PASSWORD} -ne 8 ]]; then
   echo "Could not generate the temporary VNC password." >&2
   exit 1
