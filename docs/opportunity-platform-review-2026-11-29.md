@@ -247,3 +247,12 @@ Research date: 2026-11-29. The options below are not yet approved as the user's 
 5. **Local Desktop for Android:** free open-source Arch Linux/Xfce desktop running locally on compatible ARM64 Android, with desktop Firefox/Chromium. It is not cloud-hosted, but may be a fallback if a cloud desktop cannot meet the free/security requirements. It requires several GB of phone storage and should be security/release-checked before installation. Reference: https://localdesktop.github.io/
 
 Decision: do not start paid exe.dev/VPS, do not use Colab/noVNC for personal account or KYC sessions, and do not claim Switchboard is a verified Chrome desktop. Next safe action is a non-sensitive browser/mobile compatibility check of Switchboard's free workspace and a separate review of its terms/privacy and browser capabilities. If it cannot run a real browser, retain Codespaces for development and continue seeking a genuinely free hosted desktop.
+#### Switchboard plan limits verified from its published pricing page
+
+- Guest/free: $0, no credit card, 2 GB storage, 60 Linux minutes per day, 2 vCPUs, 4 GB RAM, 1x AI usage. The desktop and built-in apps are available on free; daily Linux compute is capped.
+- Basic: $9.99/month; removes the daily Linux time cap. Do not activate without explicit user approval.
+- Pro: $29.99/month; do not activate without explicit user approval.
+- Switchboard describes its browser as an app inside its web OS, not explicitly as a full unmodified Chrome installation. The free tier's 60-minute Linux allowance and arbitrary external browser access still require a live test.
+- Its published privacy policy lists email, usage/workspace/container logs, TLS, hashed passwords, Stripe, Amazon SES, and Cloudflare. Terms are brief and provide an 'as is' service with no warranty. This is not enough evidence to entrust it with passport/KYC or payment credentials.
+
+Official pricing, terms, and privacy pages checked: https://switchboard.computer/pricing ; https://switchboard.computer/terms ; https://switchboard.computer/privacy
