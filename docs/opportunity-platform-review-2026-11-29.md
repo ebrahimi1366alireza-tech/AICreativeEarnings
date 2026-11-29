@@ -330,3 +330,9 @@ Official evidence: https://switchboard.computer/ (features and networking); http
 5. MyBrowser.lol: disposable short browser tests only; not account signup.
 
 Never provide passport, residence, KYC video, bank/card data, wallet secrets or private keys to these remote desktop providers. The user must personally control any legitimate identity-verification step. No trial, account, paid plan, or server has been created.
+#### DaaS provider due-diligence follow-up
+
+- The official legal notice identifies the publisher as AMBIENT IT, 140 avenue Jean Lolive, 93500 Pantin, France, SIREN 812271013, with hosting by IKOULA. It states form data is intended for the provider's user relationship and lists GDPR access/rectification/opposition/deletion rights.
+- The public site does not clearly publish a full desktop-session privacy policy, data retention schedule, security controls, or explicit statement that the one-hour daily trial cannot lead to charges. The free-trial form requests full name, email and phone.
+- Third-party software directory/editorial pages corroborate the advertised 1-hour/day Ubuntu free tier, but are not a substitute for provider terms.
+- Decision: DaaS remains the best lead to investigate, but do not submit the user's personal contact information or click through an order/configuration flow until the billing and session-data terms are clear. No account or trial started.
