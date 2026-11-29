@@ -13,6 +13,11 @@ test("Codespaces exposes the desktop only through a private forwarded port", () 
   assert.match(start, /x11vnc .*?-localhost/s);
 });
 
+test("Cloud Shell prints its authenticated Web Preview URL when WEB_HOST is present", () => {
+  assert.ok(start.includes('if [[ -n "${WEB_HOST:-}" ]]'));
+  assert.ok(start.includes('https://${WEB_PORT}-${WEB_HOST}'));
+});
+
 test("VNC uses a high-entropy temporary password and protected local credential file", () => {
   assert.match(start, /openssl rand -base64 24 \| tr -dc/);
   assert.match(start, /VNC authentication uses only the first 8 characters/);
