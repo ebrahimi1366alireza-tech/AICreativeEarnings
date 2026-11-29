@@ -515,3 +515,15 @@ Official references:
 - https://help.respondent.io/en/articles/11428299-payment-options-for-participants-tremendous
 - https://help.respondent.io/en/articles/5528593-resolving-attendance-incentive-payment-issues
 - https://help.respondent.io/en/articles/12091943-phone-number-and-email-verification-for-participant-accounts
+
+
+### Prolific — unavailable from Armenia
+- The official participant eligibility article lists supported countries; Armenia is not included. The identity-verification FAQ says a person from an unsupported country can join only if they reside in a supported country and hold a valid identity document issued by that country.
+- Prolific's participant page advertises cash payment to PayPal after the initial cash-outs and a USD/GBP 6 withdrawal threshold.
+- Because the user's current residence is Armenia, this platform must not be shown as an actionable opportunity unless the residence country changes and valid local identity documentation is available. Do not use a VPN or misstate residence.
+- Keep only as an explicitly unavailable catalogue record, not as a live lead.
+
+Official references:
+- https://participant-help.prolific.com/en/articles/445007-who-can-participate-in-studies-on-prolific
+- https://participant-help.prolific.com/en/articles/445010-verifying-your-identity-faq
+- https://www.prolific.com/participants
