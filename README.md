@@ -194,7 +194,7 @@ Superteam Earn uses the read-only public listings endpoint `https://superteam.fu
 
 For desktop-only web interfaces, the repository includes an optional browser-based Linux desktop for GitHub Codespaces:
 
-1. Open [GitHub Codespaces](https://github.com/codespaces) while signed into the personal GitHub account and create a Codespace for this repository's `main` branch. Select the **2-core** machine (do not select a larger machine, because core-hours are multiplied by machine size).
+1. Open the [preselected Codespaces creation page](https://codespaces.new/ebrahimi1366alireza-tech/AICreativeEarnings) while signed into the personal GitHub account. Select the `main` branch and the **2-core** machine (do not select a larger machine, because core-hours are multiplied by machine size).
 2. In the Codespaces terminal, run `bash scripts/start-cloud-desktop.sh`.
 3. In the Ports panel, open forwarded port `6080`. Keep its visibility **Private**.
 4. When finished, run `bash scripts/stop-cloud-desktop.sh` and stop the Codespace itself.
