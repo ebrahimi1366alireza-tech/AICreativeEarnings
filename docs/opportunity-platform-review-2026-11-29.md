@@ -527,3 +527,92 @@ Official references:
 - https://participant-help.prolific.com/en/articles/445007-who-can-participate-in-studies-on-prolific
 - https://participant-help.prolific.com/en/articles/445010-verifying-your-identity-faq
 - https://www.prolific.com/participants
+
+
+## Additional platforms supplied by the user — 2026-11-30
+
+The following 13 services were added to the compatibility catalogue as review-only records. Their presence does not mean the account is eligible, a live task exists, or a payout route is usable from Armenia. The current residence, Iranian nationality/passport acceptance, KYC, payout method, fees, and no-deposit condition must be checked separately before any work.
+
+### Clickworker — catalogue only
+- Microtasks, data work, content evaluation, and AI-related tasks.
+- Publicly described payout options include PayPal, Payoneer, Airtm, SEPA, and ACH, but the methods and minimums depend on the worker's country/account.
+- Country registration can be restricted or paused. Armenia access, Iranian-passport acceptance, and a usable withdrawal method are unverified.
+- Exclude game-install/test offers and any task requiring a purchase or deposit.
+- Official reference: https://www.clickworker.com/
+
+### Preply — conditional catalogue
+- Online tutoring marketplace; tutor registration is free.
+- The platform's commission model includes 100% commission on a new tutor's first trial lesson with each student; later lesson commission starts higher and decreases with completed hours.
+- Payout options include Wise, PayPal, Payoneer, and Skrill, subject to country availability. Direct bank transfer is country-limited.
+- Identity verification is required before withdrawal. Iranian-issued identity documents are not accepted under the reviewed identity guidance; acceptance of a valid Armenian residence-country document and a usable payout route must be confirmed before teaching.
+- Tutor registration may require the desktop version of the site.
+- Official reference: https://preply.com/
+
+### Toptal — catalogue only
+- Professional freelance network for specialist roles, not a microtask service.
+- Admission is selective and requires screening; passing an application stage is not guaranteed.
+- Country eligibility, sanctions screening, identity checks, contract terms, and payout route for an Armenia-resident Iranian national were not confirmed.
+- No deposit or paid membership should be purchased to apply.
+- Official reference: https://www.toptal.com/
+
+### Paidwork — catalogue only
+- Rewards/tasks may include surveys, videos, and offer-wall activities; available offers and withdrawals vary by country.
+- Armenia account eligibility, Iranian-passport acceptance, identity checks, and locally usable withdrawal methods remain unverified.
+- Filter out game-install/game-testing offers, purchases, deposits, paid trials, and any task that requires misleading engagement.
+- Verify the actual minimum withdrawal and net payout shown in the account before spending time on tasks.
+- Official reference: https://paidwork.com/
+
+### TranscriptionHub — catalogue only
+- Candidate for transcription and audio-to-text work.
+- Publicly accessible evidence did not establish Armenia eligibility, accepted identity documents, supported languages for this account, minimum payout, or withdrawal method.
+- Verify rates, test requirements, payout terms, and any fees directly from official support before submitting personal data or unpaid samples.
+- Official reference: https://transcriptionhub.com/
+
+### Rev — catalogue only
+- Transcription, captioning, and subtitle work; public information describes PayPal payouts.
+- Applicant acceptance and country eligibility may be restricted or subject to a waitlist. Armenia access and the ability to receive PayPal payouts are unverified.
+- Do not assume Persian is an accepted work language; check the current language list.
+- Official reference: https://www.rev.com/
+
+### Taskrabbit — excluded from online opportunity feed
+- Local, in-person services marketplace rather than remote online work.
+- Tasker onboarding, background checks, payment setup, and city availability are country-specific. Armenia service coverage was not confirmed.
+- Keep as a documented exclusion unless an active Armenian market and compliant local payout route are established.
+- Official reference: https://www.taskrabbit.com/
+
+### Swagbucks — catalogue only
+- Rewards and survey platform; PayPal and gift-card redemption depend on country and account.
+- Armenia availability, Iranian-passport acceptance, and a usable redemption option are unverified.
+- Filter paid offers, purchases, deposits, game-install/test offers, and any activity with an upfront cost.
+- Official reference: https://www.swagbucks.com/
+
+### Arise — excluded from actionable feed pending eligibility
+- Work-from-home customer-service platform using a Service Partner/business-style model in some markets.
+- Country coverage and partner requirements are location-specific; Armenia eligibility and a suitable payout route are unverified.
+- Do not register a business, join a paid partner, or incur setup costs without explicit user approval and written confirmation of eligibility.
+- Official reference: https://www.arise.com/
+
+### KellyConnect — catalogue only
+- Remote customer-support and staffing opportunities, generally tied to specific hiring locations.
+- Treat each vacancy as a separate employment opportunity; only consider roles that explicitly accept Armenia residence or worldwide remote work.
+- Armenian work authorization, Iranian-passport acceptance, and payout/employment arrangements remain unverified.
+- Official reference: https://kellyconnect.com/
+
+### Gaggle — excluded from actionable feed for current profile
+- Education/student-safety company with role-specific hiring requirements.
+- Reviewed hiring information indicated US-residency/work-eligibility restrictions; Armenia eligibility was not established.
+- Do not show as an actionable remote opportunity unless an official vacancy explicitly accepts the user's location and legal work status.
+- Official reference: https://www.gaggle.net/
+
+### Omni Interactions — excluded pending removal/confirmation of upfront cost
+- Customer-support contractor platform with hardware and location requirements.
+- A non-refundable background-check fee of approximately USD 40 was reported in the reviewed onboarding information. This conflicts with the user's no-mandatory-upfront-fee rule.
+- Armenia eligibility and accepted payout route are unverified. Do not proceed unless the fee is not required and eligibility is confirmed in writing.
+- Official reference: https://omniinteractions.com/
+
+### NexRep — excluded from actionable feed
+- Independent-contractor customer-support and sales work limited to specified US states/locations.
+- Reviewed onboarding information reported a background-check fee of approximately USD 25.
+- Armenia residence and an eligible payout route are not supported by the reviewed requirements; do not pay the fee or attempt to bypass location checks.
+- Official reference: https://nexrep.com/
+
