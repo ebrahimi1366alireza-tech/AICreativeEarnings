@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const start = readFileSync(new URL("../scripts/start-cloud-desktop.sh", import.meta.url), "utf8");
+const stop = readFileSync(new URL("../scripts/stop-cloud-desktop.sh", import.meta.url), "utf8");
+const devcontainer = JSON.parse(readFileSync(new URL("../.devcontainer/devcontainer.json", import.meta.url), "utf8"));
+
+test("Codespaces exposes the desktop only through a private forwarded port", () => {
+  assert.deepEqual(devcontainer.forwardPorts.includes(6080), true);
+  assert.equal(devcontainer.portsAttributes["6080"].visibility, "private");
+  assert.match(start, /WEB_PORT="6080"/);
+  assert.match(start, /x11vnc .*?-localhost/s);
+});
+
+test("VNC uses a high-entropy temporary password and protected local credential file", () => {
+  assert.match(start, /openssl rand -hex 16/);
+  assert.match(start, /chmod 600 "\$STATE_DIR\/x11vnc\.pass"/);
+  assert.match(start, /-rfbauth "\$STATE_DIR\/x11vnc\.pass"/);
+  assert.doesNotMatch(start, /-nopw|\-passwd\s+password/i);
+});
+
+test("desktop browser profile and VNC credentials are temporary and removed on stop", () => {
+  assert.match(start, /mktemp -d "\$STATE_DIR\/chrome-profile/);
+  assert.match(stop, /rm -f "\$STATE_DIR\/pids" "\$STATE_DIR\/x11vnc\.pass"/);
+  assert.match(stop, /rm -rf "\$STATE_DIR"\/chrome-profile\.\*/);
+});
+
+test("desktop scripts explicitly prohibit sensitive account and wallet use", () => {
+  assert.match(start, /Never use this environment for passport\/KYC, banking, wallet secrets/);
+  assert.match(start, /Do not enter sensitive identity, payment, or wallet data/);
+});
