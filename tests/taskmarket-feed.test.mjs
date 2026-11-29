@@ -52,7 +52,8 @@ test("shows an explicitly stated per-winner amount instead of the full split poo
       chainId: 4217,
       reward: "25000000",
       netReward: "25000000",
-      description: "Onboarding feedback. Up to five winning entries are paid 5.00 OUSD each. The total pool is 25.00 OUSD."
+      description: "Onboarding feedback. Up to five winning entries are paid 5.00 OUSD each. The total pool is 25.00 OUSD.",
+      tags: ["survey"]
     }]
   }, NOW);
   assert.equal(task.salary, "5.00 OUSD / هر برنده (از 25.00 کل)");
