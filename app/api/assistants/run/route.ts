@@ -120,7 +120,8 @@ export async function POST(request: NextRequest) {
   // Consent remains part of the comparison, so a consented run is never merged with a non-consented run.
   const stablePayload = (value: Record<string, unknown>) => {
     const { id: _ignoredId, ...rest } = value;
-    return JSON.stringify(Object.fromEntries(Object.entries(rest).sort(([a], [b]) => a.localeCompare(b))));
+    const normalized = { ...rest, allowExternalProcessing: rest.allowExternalProcessing === true };
+    return JSON.stringify(Object.fromEntries(Object.entries(normalized).sort(([a], [b]) => a.localeCompare(b))));
   };
 
   try {
