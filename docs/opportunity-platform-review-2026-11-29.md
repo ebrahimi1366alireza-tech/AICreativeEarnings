@@ -87,6 +87,21 @@ Official references:
 Official reference:
 - https://gimi.xyz/
 
+## Monero.Jobs — catalog only
+
+- The public jobs page rendered 11 listings at the 2026-11-29 check. Categories include design, copywriting, translations, video/animation, audio/music, marketing, and development.
+- The page shows XMR budget ranges and remote/freelance tags. Listings ranged from 15 days old to 8 months old; a visible "Payment Upfront" listing still requires independent employer verification.
+- No public RSS/JSON feed was found: /feed.xml and /rss.xml both returned 404. The site exposes a public sitemap, but no documented worker listing API was verified.
+- No escrow evidence is shown on the public board. Treat this as direct employer contracting, not guaranteed payment.
+- The site advertises no mandatory KYC, but account-level KYC and country eligibility were not independently verified.
+- Keep catalog-only until a stable public feed and job freshness/escrow checks are available.
+
+Official references:
+- https://monero.jobs/jobs
+- https://monero.jobs/robots.txt
+- https://monero.jobs/feed.xml
+- https://monero.jobs/rss.xml
+
 ## Anoworks — unverified / catalog-only
 
 - The site failed normal TLS certificate validation during the 2026-11-29 check.
