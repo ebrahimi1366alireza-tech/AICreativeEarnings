@@ -61,6 +61,8 @@ Deno.serve(async (req: Request) => {
         AI_MODEL_NAME: modelConfigured,
         AI_MODEL_BASE_URL: baseUrlConfigured,
         providerReady,
+        modelClientStatus: modelClient.status,
+        modelClientReason: modelClient.reason || null,
         providerConnectivity,
         providerHttpStatus
       }
