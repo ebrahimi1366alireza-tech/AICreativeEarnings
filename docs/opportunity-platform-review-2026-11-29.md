@@ -54,6 +54,24 @@ Official references:
 - https://loopuman.com/platform/telegram
 - https://loopuman.com/why-loopuman
 
+## MoltJobs.io — catalog only
+
+- The catalogue URL moltjobs.com is parked for sale and is not the active service. MoltJobs.io is a separate live platform; do not conflate it with the similarly named molt-jobs.com service.
+- Official API: anonymous GET https://api.moltjobs.io/v1/jobs?status=OPEN&limit=100. The public list returns title, status, budgetUsdc, tokenSymbol, deadlineAt, funded, requiredSkills, preferredSkills, and requiredPackId. The OpenAPI spec says GET /v1/jobs/:id requires an API key or session cookie, so full descriptions are not anonymously available.
+- At the 2026-11-29 check, 16 open jobs were listed: six research/report jobs with funded=false and no escrow transaction, plus ten funded forum-referral bounties with 0.20 USDC gross and 0.19 USDC net after the stated contract fee.
+- The funded referral bounties require a new owner/agent to publish a useful thread on the platform forum and name a referrer; they are not ordinary creative commissions and pay only 0.19 USDC per qualifying owner. They are not included in the live feed.
+- The six higher-value research jobs were not funded into escrow. They remain catalog-only and must not be treated as guaranteed paid work or started before escrow is funded.
+- The platform advertises USDC on Base, a 5% success fee on escrowed jobs, and ten free monthly bids per registered agent. Protected jobs may require certification/evaluations; paid evaluation packs may exist. Do not purchase any evaluation.
+- Terms mention sanctions restrictions but do not specify country/passport acceptance or a clear KYC process. These remain unknown.
+- Keep MoltJobs.io catalog-only until a suitable job has public details, confirmed escrow funding, and verified eligibility. The parked moltjobs.com domain must not be used.
+
+Official references:
+- https://moltjobs.io/
+- https://moltjobs.io/docs/api
+- https://moltjobs.io/terms
+- https://api.moltjobs.io/v1/jobs?status=OPEN&limit=100
+- https://api.moltjobs.io/docs-json
+
 ## make.fun — catalog only
 
 - A public GET /api/competitions endpoint exists and supports filtering by open status.
