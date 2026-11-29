@@ -35,19 +35,24 @@ if ! command -v sudo >/dev/null 2>&1; then
   exit 1
 fi
 
-sudo apt-get update
-sudo apt-get install -y --no-install-recommends \
+echo "Installing XFCE, Xvfb, VNC and noVNC packages..."
+timeout 300s sudo apt-get update -o Acquire::Retries=2
+timeout 600s sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+  ca-certificates curl gnupg openssl xvfb xfce4 xfce4-terminal dbus-x11 \
+  x11vnc novnc websockify
   ca-certificates curl gnupg openssl xvfb xfce4 xfce4-terminal dbus-x11 \
   x11vnc novnc websockify
 
 if ! command -v google-chrome >/dev/null 2>&1; then
   sudo install -d -m 0755 /etc/apt/keyrings
-  curl -fsSL https://dl.google.com/linux/linux_signing_key.pub \
+  echo "Installing Google Chrome repository key..."
+  curl --fail --silent --show-error --location --connect-timeout 10 --max-time 60 https://dl.google.com/linux/linux_signing_key.pub \
     | sudo gpg --dearmor --yes -o /etc/apt/keyrings/google-chrome.gpg
   echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main" \
     | sudo tee /etc/apt/sources.list.d/google-chrome.list >/dev/null
-  sudo apt-get update
-  sudo apt-get install -y --no-install-recommends google-chrome-stable
+  echo "Installing Google Chrome..."
+  timeout 300s sudo apt-get update -o Acquire::Retries=2
+  timeout 600s sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends google-chrome-stable
 fi
 
 if [[ -f "$STATE_DIR/pids" ]]; then
@@ -67,6 +72,7 @@ fi
 x11vnc -storepasswd "$VNC_PASSWORD" "$STATE_DIR/x11vnc.pass" >/dev/null
 chmod 600 "$STATE_DIR/x11vnc.pass"
 
+echo "Starting virtual display and XFCE..."
 Xvfb "$DISPLAY_NUM" -screen 0 1440x900x24 -nolisten tcp >"$STATE_DIR/xvfb.log" 2>&1 &
 XVFB_PID=$!
 track_pid "$XVFB_PID"
@@ -74,6 +80,7 @@ sleep 2
 DISPLAY="$DISPLAY_NUM" dbus-launch --exit-with-session startxfce4 >"$STATE_DIR/xfce.log" 2>&1 &
 XFCE_PID=$!
 track_pid "$XFCE_PID"
+echo "Starting local VNC server and authenticated web proxy..."
 x11vnc -display "$DISPLAY_NUM" -rfbport "$VNC_PORT" -localhost \
   -forever -shared -rfbauth "$STATE_DIR/x11vnc.pass" >"$STATE_DIR/vnc.log" 2>&1 &
 VNC_PID=$!
@@ -91,6 +98,7 @@ for pid in "$XVFB_PID" "$XFCE_PID" "$VNC_PID" "$WEB_PID"; do
   fi
 done
 
+echo "Launching Google Chrome..."
 CHROME_PROFILE="$(mktemp -d "$STATE_DIR/chrome-profile.XXXXXX")"
 google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
   --disable-dev-shm-usage --start-maximized about:blank \
