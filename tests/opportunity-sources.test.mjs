@@ -56,6 +56,15 @@ test("marks Himalayas public jobs API as a connected source with human review fo
 });
 
 
+test("keeps MoltJobs.io catalog-only because full job details require authentication and open research jobs are unfunded", () => {
+  const moltjobs = OPPORTUNITY_SOURCES.find((source) => source.name === "MoltJobs.io");
+  assert.equal(moltjobs?.status, "catalog_only");
+  assert.equal(moltjobs?.integration, "not_connected");
+  assert.match(moltjobs?.url || "", /moltjobs\.io/);
+  assert.match(moltjobs?.note || "", /API key\/cookie/);
+  assert.match(moltjobs?.note || "", /escrowدار/);
+});
+
 test("marks Taskmarket anonymous public task API as connected with escrow and no-stake filters", () => {
   const taskmarket = OPPORTUNITY_SOURCES.find((source) => source.name === "Taskmarket");
   assert.equal(taskmarket?.status, "connected");
