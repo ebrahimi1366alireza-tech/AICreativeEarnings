@@ -91,6 +91,7 @@ A free tier does not automatically grant unlimited generations or commercial-use
 
 ## Review-only leads
 
+- Loopuman: the public worker board currently reports no open tasks; its `GET /api/v1/work/browse` endpoint rejects anonymous requests without `x-api-key`, so it remains catalog-only until a worker credential is explicitly connected and eligibility is reviewed.
 - Subnano: possible paid-content marketplace. Its official FAQ has listed Nano and USDC on Base payouts, a 7.5% Nano fee, and a 15% USDC fee. Verify current country access, identity rules, and payout conditions inside the account.
 - LaborX: crypto freelance marketplace with escrow and USDC/USDT/DAI on Ethereum or BNB Chain; the official FAQ states a 10% freelancer fee. Country and identity eligibility for this account remain unverified.
 - CryptoTask: freelance marketplace advertising crypto payments, escrow, and fees up to 3%; exact payout assets/networks and KYC/country acceptance remain unverified.
