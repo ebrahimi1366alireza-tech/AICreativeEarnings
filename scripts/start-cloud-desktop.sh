@@ -5,7 +5,7 @@ set -Eeuo pipefail
 # The forwarded 6080 port must remain PRIVATE in Codespaces.
 # Never use this environment for passport/KYC, banking, wallet secrets, or other sensitive data.
 
-STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/ai-creative-cloud-desktop"
+STATE_DIR="${TMPDIR:-/tmp}/ai-creative-cloud-desktop"
 DISPLAY_NUM=":1"
 VNC_PORT="5901"
 WEB_PORT="6080"
