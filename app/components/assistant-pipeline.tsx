@@ -32,6 +32,8 @@ export default function AssistantPipeline() {
   const [selectedConsentRun, setSelectedConsentRun] = useState<string | null>(null);
   const [consentBusyRun, setConsentBusyRun] = useState<string | null>(null);
   const consentLock = useRef(false);
+  const submitLock = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
   const [aiConsent, setAiConsent] = useState(false);
   const [aiAdvice, setAiAdvice] = useState("");
@@ -184,6 +186,9 @@ export default function AssistantPipeline() {
 
   async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitLock.current) return;
+    submitLock.current = true;
+    setSubmitting(true);
     setNotice("در حال ثبت درخواست در صف پایدار...");
     setResult(null);
     const id = crypto.randomUUID();
@@ -210,6 +215,9 @@ export default function AssistantPipeline() {
       window.dispatchEvent(new Event("creativeops-workspace-changed"));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "ارتباط با زنجیره دستیار برقرار نشد.");
+    } finally {
+      submitLock.current = false;
+      setSubmitting(false);
     }
   }
   return <section className="panel" id="assistant-pipeline">
@@ -249,7 +257,7 @@ export default function AssistantPipeline() {
         <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
         <span>رضایت می‌دهم اطلاعات عمومی فرصت و بریف غیرحساس تولید محتوا برای پنج تحلیل کمکی به ارائه‌دهنده مدل خارجی ارسال شود. تابعیت، محل اقامت، گذرنامه، جزئیات KYC، مبالغ دقیق، اطلاعات حساب و کیف پول ارسال نمی‌شوند.</span>
       </label>
-      <button type="submit" disabled={aiBusy}>ثبت در صف و اجرای خودکار پنج دستیار</button>
+      <button type="submit" disabled={aiBusy || submitting}>{submitting ? "در حال ثبت..." : "ثبت در صف و اجرای خودکار پنج دستیار"}</button>
     </form>
     <div className="panel" style={{marginTop:16}}>
       <strong>۴. مشاوره اختیاری مدل هوش مصنوعی</strong>
