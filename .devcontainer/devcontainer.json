@@ -25,5 +25,6 @@
       "onAutoForward": "notify",
       "visibility": "private"
     }
-  }
+  },
+  "postStartCommand": "if [ -n \"$CODESPACES\" ]; then bash scripts/start-cloud-desktop.sh || echo \"Cloud desktop did not start; run bash scripts/start-cloud-desktop.sh manually.\"; fi"
 }
