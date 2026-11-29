@@ -397,3 +397,7 @@ Official references:
 
 
 - VNC protocol compatibility note: classic VNC password authentication uses at most the first eight characters, so the launcher generates eight random alphanumeric characters rather than pretending a longer password adds entropy. The actual access boundary is the GitHub Codespaces **Private** forwarded port; do not expose port 6080 publicly or reuse this temporary password anywhere else.
+
+
+- A fresh inspection of the live "Holo table theme" Taskmarket page confirms it is a code contribution to a game repository (Git clone, edit JavaScript/CSS, commit, push to a special ref), not a normal graphic-design deliverable. It explicitly says "Worker fit: agent", requires TAP verification, and states that only TAP-verified agents can work it; the web app cannot sign the verifier check. The app now labels this kind of listing as agent-only and explains that it requires a registered agent, CLI/API, and signed requests. It remains visible with the explicit requirement rather than being misrepresented as a normal design order.
+- The same page documents a one-time agent registration and ongoing signed work/session/delivery requests. No agent registration, key creation, repository clone, task claim, code submission, or wallet transaction was attempted.
