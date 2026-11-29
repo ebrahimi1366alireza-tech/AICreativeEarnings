@@ -33,11 +33,12 @@ function cleanInput(value: unknown) {
     deliveryChannel: 120, version: 40, feeAmount: 40
   };
   const input = value as Record<string, unknown>;
-  const output: Record<string, string> = {};
+  const output: Record<string, string | boolean> = {};
   for (const [key, max] of Object.entries(allowed)) {
     const field = input[key];
     if (typeof field === "string") output[key] = field.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
   }
+  if (typeof input.allowExternalProcessing === "boolean") output.allowExternalProcessing = input.allowExternalProcessing;
   return output;
 }
 
@@ -61,15 +62,17 @@ export async function GET(request: NextRequest) {
   if (!base || !key) return NextResponse.json({ error: "تنظیمات ذخیره‌سازی ابری کامل نیست." }, { status: 503 });
 
   const response = await fetch(
-    `${base}/rest/v1/assistant_jobs?owner_id=eq.${encodeURIComponent(user.id)}&select=id,title,status,created_at,updated_at,result,error,attempts&order=created_at.desc&limit=50`,
+    `${base}/rest/v1/assistant_jobs?owner_id=eq.${encodeURIComponent(user.id)}&select=id,title,status,created_at,updated_at,result,error,attempts,payload&order=created_at.desc&limit=50`,
     { headers: supabaseHeaders(accessToken, key), cache: "no-store" }
   );
   if (!response.ok) return NextResponse.json({ error: "خواندن صف دستیارها انجام نشد." }, { status: 502 });
 
   const rows = await response.json();
+  // Older successful runs may predate modelExecution metadata; they still require fresh per-job consent before requeue.
   const runs = (Array.isArray(rows) ? rows : []).map((row: any) => ({
     id: row.id,
     title: row.title,
+    canEnableModelConsent: row.status === "review_required" && row.result?.ok === true && (row.result?.modelExecution?.status === "consent_required" || row.result?.modelExecution == null) && row.payload?.allowExternalProcessing !== true,
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -102,13 +105,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "ساختار درخواست معتبر نیست." }, { status: 400 });
   }
   const input = cleanInput(body);
-  if (!input?.title) return NextResponse.json({ error: "عنوان پروژه الزامی است." }, { status: 400 });
+  if (typeof input?.title !== "string" || !input.title) return NextResponse.json({ error: "عنوان پروژه الزامی است." }, { status: 400 });
 
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return NextResponse.json({ error: "تنظیمات ذخیره‌سازی ابری کامل نیست." }, { status: 503 });
 
-  const candidateId = input.id || "";
+  const candidateId = typeof input.id === "string" ? input.id : "";
   const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidateId)
     ? candidateId
     : crypto.randomUUID();
@@ -144,6 +147,46 @@ export async function POST(request: NextRequest) {
       queueStatus: "queued",
       message: "کار با موفقیت در صف پایدار ثبت شد."
     }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "ارتباط با صف ابری برقرار نشد." }, { status: 503 });
+  }
+}
+
+
+export async function PATCH(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (origin && origin !== request.nextUrl.origin) {
+    return NextResponse.json({ error: "درخواست از مبدأ نامعتبر رد شد." }, { status: 403 });
+  }
+  const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
+  const user = await getSupabaseUser(accessToken);
+  if (!user || !accessToken) {
+    return NextResponse.json({ error: "برای تغییر رضایت پردازش ابتدا وارد حساب شو." }, { status: 401 });
+  }
+  const raw = await request.text();
+  if (raw.length > 2_000) return NextResponse.json({ error: "حجم درخواست بیش از حد مجاز است." }, { status: 413 });
+  let body: any;
+  try { body = JSON.parse(raw); } catch {
+    return NextResponse.json({ error: "ساختار درخواست معتبر نیست." }, { status: 400 });
+  }
+  const runId = typeof body?.runId === "string" ? body.runId : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(runId) || body?.confirmExternalProcessing !== true) {
+    return NextResponse.json({ error: "شناسه کار یا تأیید رضایت معتبر نیست." }, { status: 400 });
+  }
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!base || !key) return NextResponse.json({ error: "تنظیمات ذخیره‌سازی ابری کامل نیست." }, { status: 503 });
+  try {
+    const response = await fetch(`${base}/rest/v1/rpc/authorize_assistant_job_model_processing`, {
+      method: "POST",
+      headers: supabaseHeaders(accessToken, key),
+      body: JSON.stringify({ p_job_id: runId }),
+      cache: "no-store"
+    });
+    if (!response.ok) return NextResponse.json({ error: "ثبت رضایت برای این کار انجام نشد؛ ممکن است وضعیت آن تغییر کرده باشد یا مهاجرت پایگاه داده هنوز اجرا نشده باشد." }, { status: 409 });
+    const authorized = await response.json();
+    if (authorized !== true) return NextResponse.json({ error: "این کار برای فعال‌سازی رضایت واجد شرایط نیست یا قبلاً تغییر وضعیت داده است." }, { status: 409 });
+    return NextResponse.json({ ok: true, runId, queueStatus: "queued", message: "رضایت برای همین کار ثبت شد و همان کار به صف اجرا برگشت." }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "ارتباط با صف ابری برقرار نشد." }, { status: 503 });
   }
