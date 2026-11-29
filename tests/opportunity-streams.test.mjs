@@ -17,7 +17,10 @@ test("classifies requested income streams in English", () => {
     ["PTC ads and paid to click", "تبلیغات، تماشای ویدئو و گوش دادن به موسیقی"],
     ["Follow Instagram and join Telegram community task", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
     ["Discord community engagement and ambassador program", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
-    ["Paid social media promotion marketing bounty", "وظایف شبکه‌های اجتماعی و کامیونیتی"],\n    ["Remote customer support specialist", "دورکاری عمومی"],\n    ["Virtual assistant and data entry", "دورکاری عمومی"],\n    ["QA tester for a web product", "دورکاری عمومی"]
+    ["Paid social media promotion marketing bounty", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["Remote customer support specialist", "دورکاری عمومی"],
+    ["Virtual assistant and data entry", "دورکاری عمومی"],
+    ["QA tester for a web product", "دورکاری عمومی"]
   ];
   for (const [brief, expected] of examples) assert.equal(inferOpportunityStream(brief), expected);
 });
@@ -39,7 +42,8 @@ test("classifies Persian listings across the seven income streams", () => {
 
 test("returns null for unrelated tasks", () => {
   assert.equal(inferOpportunityStream("Install this mobile game"), null);
-  assert.equal(inferOpportunityStream("نصب اجباری بازی موبایل"), null);\n  assert.equal(inferOpportunityStream("Mobile game installer"), null);
+  assert.equal(inferOpportunityStream("نصب اجباری بازی موبایل"), null);
+  assert.equal(inferOpportunityStream("Mobile game installer"), null);
 });
 
 test("includes discovery keywords for the newly added streams", () => {
