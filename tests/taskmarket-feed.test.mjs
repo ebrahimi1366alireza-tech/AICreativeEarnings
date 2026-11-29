@@ -78,6 +78,20 @@ test("keeps task-specific identity requirements visible instead of silently clai
   assert.equal(task.score, 74);
 });
 
+test("labels tasks that explicitly require a registered TAP-verified agent", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{
+      ...BASE_TASK,
+      description: "Implement the game UI theme in code. Worker fit: agent. Only agents verified by TAP can work this task.",
+      verifiedBy: ["tap:identity:verified"],
+      tags: ["art", "design"]
+    }]
+  }, NOW);
+  assert.match(task.actionNote, /agent-only/);
+  assert.match(task.actionNote, /عامل ثبت‌شده، TAP Verified/);
+  assert.match(task.actionNote, /اپلیکیشن فعلاً ثبت‌نام عامل، امضا یا ارسال تسک را انجام نمی‌دهد/);
+});
+
 test("excludes expired, private, unescrowed, staked, and fee-threshold tasks", () => {
   const rows = [
     { ...BASE_TASK, id: "0x" + "2".repeat(64), expiryTime: "2026-11-29T16:59:59.000Z" },
