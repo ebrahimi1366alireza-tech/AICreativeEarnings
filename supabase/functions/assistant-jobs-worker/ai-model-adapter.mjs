@@ -1,15 +1,20 @@
 const DEFAULT_TIMEOUT_MS = 20_000;
 
 function normalizeEndpoint(baseUrl) {
-  const url = new URL(String(baseUrl || ""));
+  let raw = String(baseUrl || "").trim();
+  if (!raw) throw new Error("AI_MODEL_BASE_URL is required.");
+  // Accept a bare public host/path, but always force HTTPS. Explicit HTTP remains rejected.
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) raw = \`https://\${raw}\`;
+  const url = new URL(raw);
   if (url.protocol !== "https:") throw new Error("AI_MODEL_BASE_URL must use HTTPS.");
   if (url.username || url.password) throw new Error("Credentials must not be embedded in AI_MODEL_BASE_URL.");
-  const host = url.hostname.toLowerCase();
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   const privateIpv4 = /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
   if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || privateIpv4 || host === "::1" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80:")) {
     throw new Error("AI_MODEL_BASE_URL must use a public HTTPS host.");
   }
-  url.pathname = `${url.pathname.replace(/\/+$/, "")}/chat/completions`;
+  const path = url.pathname.replace(/\/+$/, "");
+  url.pathname = /\/chat\/completions$/i.test(path) ? path : \`\${path}/chat/completions\`;
   url.search = "";
   url.hash = "";
   return url.toString();
