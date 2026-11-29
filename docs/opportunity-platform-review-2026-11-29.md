@@ -365,3 +365,19 @@ Official references: https://gomydesk.com/ ; https://gomydesk.com/privacy-policy
 - Updated `.devcontainer/devcontainer.json` to forward port 6080 with `visibility: private`; it does not start the desktop automatically and does not change the existing development startup. CI now syntax-checks both shell scripts and parses the devcontainer JSON.
 - Intended use after a Codespace is created: run `bash scripts/start-cloud-desktop.sh`, open port 6080 from the Codespaces Ports panel (confirm it is Private), enter the one-time VNC password printed in the terminal, and run `bash scripts/stop-cloud-desktop.sh` when finished. Codespace must be stopped afterward to avoid consuming quota.
 - The scripts have been committed but not yet executed inside a real Codespace; package availability, GUI rendering, Android touch interaction, Chrome launch and port forwarding remain unverified. No Codespace has been created, so no compute quota has been consumed. Do not treat this as ready for identity verification until the live test is completed.
+
+## Android-accessible cloud desktop — GitHub Codespaces
+
+- The repository includes an optional XFCE + Google Chrome + noVNC launcher for a GitHub Codespace. It is intended to provide a desktop browser from an Android browser without installing a desktop OS on the phone.
+- The Codespaces dev-container forwards port 6080 as **private**. Keep it private; do not change the port visibility to public. The launcher creates a random temporary VNC password and a temporary Chrome profile, and the stop script removes the profile and credentials.
+- Start from the repository's Codespaces page, create a Codespace on `main`, then run `bash scripts/start-cloud-desktop.sh` in its terminal. Open the forwarded private port 6080 from the Codespaces Ports panel. Stop the desktop with `bash scripts/stop-cloud-desktop.sh`; stop the Codespace itself when finished to stop compute usage.
+- Official GitHub documentation currently lists 120 free Codespaces core-hours and 15 GB-month storage for personal GitHub Free accounts. A 2-core Codespace consumes 2 core-hours per active hour, so the compute allowance is equivalent to 60 active hours on that machine, before accounting for other Codespaces. The allowance is personal-account based, not organization-account based. Usage beyond quota is blocked if no payment method is on file; if a payment method and spending limit are configured, excess usage can be billable. Confirm the actual account's usage and billing settings before starting.
+- Codespaces instances have a maximum 12-hour lifetime. The default idle timeout is 30 minutes. Stop the Codespace explicitly when done; closing the browser tab does not stop it.
+- This is a cloud development desktop, not a secure identity-verification environment. Do not use it for passport/KYC, banking, payment accounts, wallet access, private keys, recovery phrases, or sensitive personal information. Platform signup/identity eligibility must still be checked through the user's own trusted device/session.
+- No Codespace was created or started by this review, so no compute or storage usage was incurred.
+
+Official references:
+- https://docs.github.com/en/billing/concepts/product-billing/github-codespaces
+- https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-included-usage
+- https://docs.github.com/en/codespaces/about-codespaces/understanding-the-codespace-lifecycle
+- https://docs.github.com/en/codespaces/developing-in-a-codespace/creating-a-codespace-for-a-repository
