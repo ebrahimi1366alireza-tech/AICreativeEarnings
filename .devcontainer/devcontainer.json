@@ -12,12 +12,18 @@
     }
   },
   "forwardPorts": [
-    3000
+    3000,
+    6080
   ],
   "portsAttributes": {
     "3000": {
       "label": "Next.js development server",
       "onAutoForward": "notify"
+    },
+    "6080": {
+      "label": "Private cloud desktop (noVNC)",
+      "onAutoForward": "notify",
+      "visibility": "private"
     }
   }
 }
