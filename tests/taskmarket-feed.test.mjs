@@ -74,6 +74,7 @@ test("keeps task-specific identity requirements visible instead of silently clai
     tasks: [{ ...BASE_TASK, verifiedBy: ["tap:identity:verified"] }]
   }, NOW);
   assert.match(task.actionNote, /TAP Verified/);
+  assert.match(task.actionNote, /فقط عامل دارای TAP Verified/);
   assert.match(task.actionNote, /Visa cardholder/);
   assert.equal(task.score, 74);
 });
