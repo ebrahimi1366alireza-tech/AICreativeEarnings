@@ -205,3 +205,21 @@ Official references:
 - https://joinstudyscout.com/
 - https://joinstudyscout.com/terms
 - https://joinstudyscout.com/privacy
+## Cloud desktop access review — 2026-11-29
+
+User constraint: the user works from an Android phone and does not own/use a physical laptop. Do not treat desktop-only platform onboarding (notably Preply tutor registration) as an automatic exclusion. Evaluate a cloud desktop/browser workflow that the user can control from Android.
+
+Options to investigate, free-first and without activating paid subscriptions:
+- **GitHub Codespaces:** useful for cloud development and terminal tasks, but not a full graphical desktop by itself. Do not describe it as a Chrome desktop replacement.
+- **Cloud Linux desktop with Chrome/Chromium:** potentially suitable for desktop-only registration and browser workflows if it can be accessed comfortably from Android. Check free-tier availability, session persistence, resource limits, browser compatibility, and whether the provider permits the intended use.
+- **ChatGPT Work Cloud Browser:** evaluate for supported website navigation and multi-step browser workflows. Confirm actual availability and whether the target site works; do not assume it can complete every signup or identity-verification step.
+
+Acceptance criteria before choosing a solution:
+1. Android phone can connect and operate the desktop/browser without a physical computer.
+2. Prefer free options or genuinely free allowances; no paid plan, trial conversion, or recurring subscription without explicit user approval.
+3. Do not store or transmit passport, residence, KYC, wallet, or payment secrets through an untrusted remote desktop provider. Identity verification must remain on the platform's legitimate flow and under the user's direct control.
+4. Do not use VPN, proxy, or location spoofing to bypass country restrictions or misrepresent residence.
+5. Verify that Preply's desktop registration flow actually works in the selected environment before changing Preply from conditional to practically accessible.
+6. Cloud desktop access does not change platform eligibility, identity-document acceptance, or payout restrictions.
+
+Status: investigation requested; no cloud desktop has been provisioned and no paid service has been activated.
