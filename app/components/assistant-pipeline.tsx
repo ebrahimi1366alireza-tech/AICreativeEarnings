@@ -46,6 +46,45 @@ export default function AssistantPipeline() {
   const [aiAdvice, setAiAdvice] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiStatus, setAiStatus] = useState<"checking" | "ready" | "disabled" | "login_required" | "error">("checking");
+  const [assistantConsents, setAssistantConsents] = useState<Record<string, boolean>>({});
+  const [consentLoading, setConsentLoading] = useState(true);
+  const [consentSaving, setConsentSaving] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/assistants/consents", { cache: "no-store" })
+      .then(async response => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "خواندن رضایت‌ها انجام نشد.");
+        if (!active) return;
+        const next: Record<string, boolean> = {};
+        for (const row of Array.isArray(data.consents) ? data.consents : []) {
+          if (typeof row.assistant_id === "string") next[row.assistant_id] = row.granted === true;
+        }
+        setAssistantConsents(next);
+      })
+      .catch(error => { if (active) setNotice(error instanceof Error ? error.message : "وضعیت رضایت‌ها قابل دریافت نیست."); })
+      .finally(() => { if (active) setConsentLoading(false); });
+    return () => { active = false; };
+  }, []);
+  async function updateAssistantConsent(assistantId: string, granted: boolean) {
+    if (consentSaving) return;
+    setConsentSaving(assistantId);
+    try {
+      const response = await fetch("/api/assistants/consents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assistantId, granted })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok !== true) throw new Error(data.error || "ذخیره رضایت انجام نشد.");
+      setAssistantConsents(current => ({ ...current, [assistantId]: granted }));
+      setNotice(granted ? "رضایت همین دستیار در حساب ابری ذخیره شد." : "رضایت همین دستیار لغو و در حساب ابری ثبت شد.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "ذخیره رضایت انجام نشد.");
+    } finally {
+      setConsentSaving(null);
+    }
+  }
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/assistants/status", { cache: "no-store", signal: controller.signal })
@@ -229,6 +268,17 @@ export default function AssistantPipeline() {
   }
   return <section className="panel" id="assistant-pipeline">
     <div className="panel-head"><div><span className="eyebrow">CONNECTED ASSISTANT PIPELINE</span><h2>صف پایدار اجرای پنج دستیار</h2></div><span className="free-tag">پردازش ابری قواعدمحور · بدون هزینه مدل</span></div>
+    <div className="panel" style={{marginTop:14}}>
+      <strong>رضایت‌های مستقل برای اجرای پنج دستیار</strong>
+      <p className="hub-intro">هر دستیار رضایت جداگانه دارد. وضعیت هر انتخاب در حساب کاربری ذخیره می‌شود و پس از ورود در دستگاه دیگر نیز بازیابی خواهد شد. این رضایت‌ها فقط اجازه اجرای دستیارهای داخلی را می‌دهند و به‌معنای اجازه ارسال اطلاعات به Gemini یا سرویس خارجی نیستند.</p>
+      <p className="opportunity-meta" role="status">{consentLoading ? "در حال بازیابی رضایت‌های ذخیره‌شده..." : `${assistantTasks.filter(task => assistantConsents[task.id] === true).length} از ۵ دستیار مجوز اجرا دارند.`}</p>
+      <div style={{display:"grid",gap:10}}>
+        {assistantTasks.map(task=><label key={task.id} style={{display:"flex",gap:12,alignItems:"flex-start",padding:12,border:"1px solid var(--line, #777)",borderRadius:10}}>
+          <input type="checkbox" style={{width:24,height:24,minWidth:24,marginTop:2}} checked={assistantConsents[task.id] === true} disabled={consentLoading || consentSaving !== null} onChange={event=>updateAssistantConsent(task.id,event.target.checked)} />
+          <span><strong>{task.title}</strong><br/><span>{task.description}</span><br/><small>{assistantConsents[task.id] === true ? "رضایت ثبت‌شده در حساب" : "هنوز تأیید نشده"}</small></span>
+        </label>)}
+      </div>
+    </div>
     <p className="hub-intro">اطلاعات فرم هنگام تایپ به‌صورت خودکار در همین مرورگر ذخیره می‌شود؛ با رفتن به چت یا برگشتن به صفحه، پیش‌نویس باقی می‌ماند. پس از ثبت موفق درخواست، پیش‌نویس پاک می‌شود. یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج مرحله دستیار را اجرا می‌کند. پنج مرحله قواعدمحور همیشه فعال‌اند. پس از پیکربندی امن کلید مدل در Secrets سرور، هر دستیار یک تحلیل کمکی جداگانه دریافت می‌کند؛ این تحلیل‌ها جای بررسی مستند و تأیید انسانی را نمی‌گیرند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
     <form className="opportunity-form" onSubmit={run}>
       <strong>۱. مشخصات پروژه و فرصت</strong>
