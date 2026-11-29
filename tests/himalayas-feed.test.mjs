@@ -38,7 +38,7 @@ test("keeps full-time creative roles distinct from freelance contracts", () => {
   assert.equal(result.contractType, false);
 });
 
-test("ignores unrelated and prohibited game-install listings", () => {
+test("includes legitimate general remote roles beyond creative categories", () => {\n  const [result] = normalizeHimalayasJobs({ jobs: [job({ title: "Virtual Assistant", description: "Manage schedules, email and online research.", categories: ["Administrative"] })] });\n  assert.equal(result.stream, "دورکاری عمومی");\n  assert.equal(result.sourceType, "freelance");\n});\n\ntest("ignores unrelated and prohibited game-install listings", () => {
   assert.deepEqual(normalizeHimalayasJobs({ jobs: [
     job({ title: "Sales Representative", description: "Close sales and manage pipeline.", categories: ["Sales"] }),
     job({ title: "Install mobile game and earn", description: "Game testing tasks." })
