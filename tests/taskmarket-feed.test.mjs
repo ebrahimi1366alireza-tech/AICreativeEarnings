@@ -30,18 +30,42 @@ test("normalizes a public, open, escrow-backed design task with no stake", () =>
   assert.equal(task.title, "modelXare sticker design");
   assert.equal(task.url, "https://taskmarket.dev/tasks/" + BASE_TASK.id);
   assert.equal(task.stream, "عکس و طراحی");
-  assert.equal(task.salary, "5.00 USDC");
+  assert.equal(task.salary, "5.00 USDC (کل پاداش تسک)");
   assert.match(task.paymentNote, /escrow/);
   assert.match(task.actionNote, /KYC/);
   assert.match(task.actionNote, /31 ارسال/);
+  assert.match(task.actionNote, /مهلت اعلامی/);
 });
 
 test("normalizes Tempo rewards without assuming a stablecoin priority", () => {
   const [task] = normalizeTaskmarketTasks({
     tasks: [{ ...BASE_TASK, chainId: 4217, reward: "40000000", netReward: "40000000" }]
   }, NOW);
-  assert.equal(task.salary, "40.00 OUSD");
+  assert.equal(task.salary, "40.00 OUSD (کل پاداش تسک)");
   assert.match(task.actionNote, /Tempo/);
+});
+
+test("shows an explicitly stated per-winner amount instead of the full split pool", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{
+      ...BASE_TASK,
+      chainId: 4217,
+      reward: "25000000",
+      netReward: "25000000",
+      description: "Onboarding feedback. Up to five winning entries are paid 5.00 OUSD each. The total pool is 25.00 OUSD."
+    }]
+  }, NOW);
+  assert.equal(task.salary, "5.00 OUSD / هر برنده (از 25.00 کل)");
+  assert.match(task.budgetScope, /کل بودجه تسک 25.00 OUSD/);
+});
+
+test("excludes mainnet deployment tasks even when their tags resemble a microtask", () => {
+  const rows = [{
+    ...BASE_TASK,
+    description: "Deploy a small original project on Base mainnet using gas sponsorship.",
+    tags: ["feedback"]
+  }];
+  assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
 });
 
 test("keeps task-specific identity requirements visible instead of silently claiming eligibility", () => {
