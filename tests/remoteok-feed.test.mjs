@@ -35,6 +35,18 @@ test("keeps employment roles distinct from contract roles", () => {
   assert.equal(result.contractType, false);
 });
 
+test("excludes listings explicitly restricted to another country", () => {
+  for (const location of ["US Only", "United States only", "Only UK", "Canada residents only", "Must be based in Australia"]) {
+    assert.deepEqual(normalizeRemoteOkJobs([job({ location })]), [], location);
+  }
+});
+
+test("keeps worldwide and unclear locations for manual eligibility review", () => {
+  for (const location of ["Worldwide", "Remote", "Location not specified", "Europe"]) {
+    assert.equal(normalizeRemoteOkJobs([job({ location })]).length, 1, location);
+  }
+});
+
 test("ignores unrelated, duplicate, and prohibited game-install listings", () => {
   assert.deepEqual(normalizeRemoteOkJobs([
     job({ position: "Account Manager", description: "Manage client accounts and sales." }),
