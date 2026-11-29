@@ -57,7 +57,7 @@ if [[ -f "$STATE_DIR/pids" ]]; then
   rm -f "$STATE_DIR/pids"
 fi
 
-VNC_PASSWORD="$(openssl rand -hex 4)"
+VNC_PASSWORD="$(openssl rand -hex 16)"
 x11vnc -storepasswd "$VNC_PASSWORD" "$STATE_DIR/x11vnc.pass" >/dev/null
 chmod 600 "$STATE_DIR/x11vnc.pass"
 
