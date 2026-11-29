@@ -377,7 +377,7 @@ export default function Home() {
 
         <section className="panel income-hub" id="income-hub">
           <div className="panel-head"><div><span className="eyebrow">MULTI-STREAM INCOME</span><h2>مرکز درآمد چندگانه · AI Income Hub</h2><p className="hub-intro">پروژه مستقل AI Creative Earnings؛ هیچ بخش ایردراپ یا تسک رمزارزی AIRDROP AI در این داشبورد ادغام نمی‌شود.</p></div><span className="free-tag">شروع با هزینه صفر</span></div>
-          <p className="hub-intro">هفت مسیر درآمدی: نگارش متن و مقاله، تولید موسیقی، رأی‌گیری و داوری آهنگ، نظرسنجی و تحقیقات بازار، تولید تصویر، تولید ویدئو، و میکروتسک و تست وب‌سایت در مرورگر. ماژول کاریابی جهانی نیز در همین اپلیکیشن و فقط برای حساب مالک نگهداری می‌شود. این پروژه کاملاً جدا از AIRDROP AI است؛ اطلاعات، کیف پول‌ها و گزارش‌های ایردراپ وارد این پروژه نمی‌شوند. هر فرصت پیش از شروع از نظر اعتبار، کشور مجاز، زمان، حداقل برداشت و روش پرداخت بررسی می‌شود.</p>
+          <p className="hub-intro">هفت مسیر درآمدی: نگارش متن و مقاله، تولید موسیقی، رأی‌گیری و داوری آهنگ، نظرسنجی و تحقیقات بازار، تولید تصویر، تولید ویدئو، و میکروتسک و تست وب‌سایت در مرورگر. این پروژه کاملاً جدا از AIRDROP AI است؛ اطلاعات، کیف پول‌ها و گزارش‌های ایردراپ وارد این پروژه نمی‌شوند. هر فرصت پیش از شروع از نظر اعتبار، کشور مجاز، زمان، حداقل برداشت و روش پرداخت بررسی می‌شود.</p>
           <div className="crypto-only-policy"><strong>قانون پرداخت: هیچ ارز یا روش دریافتی اولویت ندارد</strong><p>رمزارز و پرداخت فیات هر دو قابل بررسی‌اند. روش مناسب بر اساس پذیرش کشور، تابعیت و مدارک، KYC، مالکیت حساب یا کیف پول، کارمزد، حداقل برداشت، زمان تسویه و امکان دریافت واقعی انتخاب می‌شود. نوع ارز، توکن یا شبکه به‌تنهایی اولویت ایجاد نمی‌کند. سپرده، خرید، اشتراک یا هزینه اجباری برای بازکردن تسک یا آزادسازی برداشت پذیرفته نیست.</p></div>
           <div className="income-module-grid">
             <article className="income-module">
@@ -409,14 +409,21 @@ export default function Home() {
               <a href="#opportunities">ثبت نظرسنجی ←</a>
             </article>
             <article className="income-module">
-              <div className="module-icon video">▧</div><div className="module-kicker">05 · AI VISUAL CONTENT</div><h3>ساخت عکس و ویدئو</h3>
-              <p>تولید تصویر، ویدئوی کوتاه، تبلیغات محصول، محتوای شبکه‌های اجتماعی و تحویل فایل به سفارش‌دهنده یا بازار فروش محتوا.</p>
-              <ul><li>تولید تصویر و طراحی تبلیغاتی</li><li>ساخت و تدوین ویدئوهای کوتاه</li><li>کنترل واترمارک و مجوز استفاده تجاری</li></ul>
+              <div className="module-icon video">▧</div><div className="module-kicker">05 · AI IMAGE & DESIGN</div><h3>ساخت تصویر و طراحی گرافیک</h3>
+              <p>تولید تصویر محصول، طراحی تبلیغاتی، پوستر، بنر، تصویر بندانگشتی و فایل‌های گرافیکی برای سفارش‌دهنده یا بازار فروش محتوا.</p>
+              <ul><li>تصویر محصول و تبلیغات</li><li>پوستر، بنر و thumbnail</li><li>کنترل کیفیت و مجوز استفاده تجاری</li></ul>
               <span className="module-status">مرحله فعلی: ابزارها فهرست شده‌اند؛ اتصال سفارش و تحویل در حال توسعه</span>
-              <a href="#production">رفتن به میز تولید ←</a>
+              <a href="#production">رفتن به میز تولید تصویر ←</a>
             </article>
             <article className="income-module">
-              <div className="module-icon survey">⌕</div><div className="module-kicker">06 · BROWSER TASKS & WEB TESTING</div><h3>میکروتسک و تست وب‌سایت</h3>
+              <div className="module-icon video">▶</div><div className="module-kicker">06 · AI VIDEO & MOTION</div><h3>ساخت ویدئو و موشن‌گرافیک</h3>
+              <p>تولید و تدوین ویدئوی کوتاه، تبلیغات ویدئویی، زیرنویس، موشن‌گرافیک و آماده‌سازی خروجی برای سفارش‌دهنده.</p>
+              <ul><li>ویدئوی کوتاه و تبلیغاتی</li><li>تدوین، زیرنویس و موشن‌گرافیک</li><li>بررسی واترمارک و حقوق تجاری</li></ul>
+              <span className="module-status">مرحله فعلی: ابزارها فهرست شده‌اند؛ اتصال سفارش و تحویل در حال توسعه</span>
+              <a href="#production">رفتن به میز تولید ویدئو ←</a>
+            </article>
+            <article className="income-module">
+              <div className="module-icon survey">⌕</div><div className="module-kicker">07 · BROWSER TASKS & WEB TESTING</div><h3>میکروتسک و تست وب‌سایت</h3>
               <p>انجام کارهای کوتاه، ارزیابی محتوا و تست سایت‌ها و رابط‌های وب که مستقیماً در مرورگر گوشی قابل انجام باشند.</p>
               <ul><li>تست وب‌سایت و فرم‌ها در مرورگر</li><li>برچسب‌گذاری و ارزیابی داده و محتوا</li><li>حذف تسک‌های نیازمند نصب اجباری اپ یا بازی</li></ul>
               <span className="module-status">مرحله فعلی: فهرست پلتفرم‌ها موجود است؛ سازگاری مرورگر، کشور و پرداخت باید برای هر تسک تأیید شود</span>
