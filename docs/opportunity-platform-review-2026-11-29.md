@@ -232,3 +232,18 @@ Status: investigation requested; no cloud desktop has been provisioned and no pa
 - **Glass:** remote desktop viewer supports Android browsers, but it requires an existing Mac/Linux host. It does not provide free cloud compute, so it does not solve the missing-host problem by itself. Reference: https://glassdesk.dev/docs
 
 Current assessment: no verified, free, hosted, persistent Linux desktop with full Chrome has yet been established. Do not provision a paid VPS or start a paid trial. Next practical step is to compare genuinely free compute allowances and test a browser-based desktop on Android before any account/KYC workflow.
+### Cloud desktop investigation — findings and next test
+
+Research date: 2026-11-29. The options below are not yet approved as the user's working environment; no account has been created and no service has been provisioned.
+
+1. **Switchboard Cloud OS (switchboard.computer):** its site advertises browser-only access, persistent workspace, and a free tier with no credit card. However, the same product page says container-backed compute and outbound network access are on paid plans. The free tier's ability to run a real desktop Chrome browser, access arbitrary websites, and complete Preply tutor registration is not established. Treat as the first low-risk candidate to inspect, not as confirmed fit. Do not enter passport/KYC or payment data until privacy, terms, browser isolation, and free-tier capabilities are verified. References: https://switchboard.computer/ ; https://www.anywhereintelligence.ai/switchboard/legal/subprocessors
+
+2. **GitHub Codespaces:** official GitHub page says personal accounts include 120 core-hours / 60 hours on a 2-core machine and 15 GB storage monthly. Suitable for the app's cloud development, but not a full GUI desktop/Chrome replacement without extra setup. Do not exceed the free quota or enable paid overages. Reference: https://github.com/features/codespaces
+
+3. **exe.dev Linux desktop recipe:** offers persistent Xfce + Chrome + KasmVNC accessible from a browser, including phone/tablet support, but it runs on an exe.dev VM. Pricing/free compute sufficient for ongoing use has not been verified; do not deploy or start billing. Reference: https://exe.dev/deploy/linux-desktop
+
+4. **Google Colab XFCE/noVNC notebook:** a community notebook describes a temporary desktop/browser session (claimed around 12 hours) accessed through a tunnel. This is ephemeral, community-maintained, and exposes a remote desktop through a tunnel; it is unsuitable for signing into sensitive accounts or handling identity/KYC. At most, use for a disposable non-sensitive compatibility test after reviewing the notebook and tunnel provider. Reference: https://colab.research.google.com/github/M5Develop/Cloud-Desktop-Colab-kaggle/blob/main/colab_desktop.ipynb
+
+5. **Local Desktop for Android:** free open-source Arch Linux/Xfce desktop running locally on compatible ARM64 Android, with desktop Firefox/Chromium. It is not cloud-hosted, but may be a fallback if a cloud desktop cannot meet the free/security requirements. It requires several GB of phone storage and should be security/release-checked before installation. Reference: https://localdesktop.github.io/
+
+Decision: do not start paid exe.dev/VPS, do not use Colab/noVNC for personal account or KYC sessions, and do not claim Switchboard is a verified Chrome desktop. Next safe action is a non-sensitive browser/mobile compatibility check of Switchboard's free workspace and a separate review of its terms/privacy and browser capabilities. If it cannot run a real browser, retain Codespaces for development and continue seeking a genuinely free hosted desktop.
