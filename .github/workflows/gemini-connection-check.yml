@@ -26,7 +26,7 @@ jobs:
           fi
           echo "GitHub Actions can read GEMINI_API_KEY. The value is not printed."
 
-      - name: Send one minimal request to Gemini free-tier Flash-Lite endpoint
+      - name: Send one minimal request to the Gemini Flash-Lite endpoint
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         shell: bash
