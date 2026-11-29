@@ -4,17 +4,18 @@ import { readFileSync } from "node:fs";
 
 const start = readFileSync(new URL("../scripts/start-cloud-desktop.sh", import.meta.url), "utf8");
 const stop = readFileSync(new URL("../scripts/stop-cloud-desktop.sh", import.meta.url), "utf8");
-const devcontainer = JSON.parse(readFileSync(new URL("../.devcontainer/devcontainer.json", import.meta.url), "utf8"));
+const defaultDevcontainer = JSON.parse(readFileSync(new URL("../.devcontainer/devcontainer.json", import.meta.url), "utf8"));
+const desktopDevcontainer = JSON.parse(readFileSync(new URL("../.devcontainer/cloud-desktop/devcontainer.json", import.meta.url), "utf8"));
 
-test("Codespaces starts the desktop automatically without breaking the workspace on failure", () => {
-  assert.match(devcontainer.postStartCommand, /CODESPACES/);
-  assert.match(devcontainer.postStartCommand, /bash scripts\/start-cloud-desktop\.sh/);
-  assert.match(devcontainer.postStartCommand, /\|\| echo/);
+test("only the dedicated desktop Codespaces configuration auto-starts the browser desktop", () => {
+  assert.equal(defaultDevcontainer.postStartCommand, undefined);
+  assert.match(desktopDevcontainer.postStartCommand, /bash scripts\\/start-cloud-desktop\\.sh/);
+  assert.match(desktopDevcontainer.postStartCommand, /\\|\\| echo/);
 });
 
 test("Codespaces exposes the desktop only through a private forwarded port", () => {
-  assert.deepEqual(devcontainer.forwardPorts.includes(6080), true);
-  assert.equal(devcontainer.portsAttributes["6080"].visibility, "private");
+  assert.deepEqual(desktopDevcontainer.forwardPorts.includes(6080), true);
+  assert.equal(desktopDevcontainer.portsAttributes["6080"].visibility, "private");
   assert.match(start, /WEB_PORT="6080"/);
   assert.match(start, /x11vnc .*?-localhost/s);
 });
