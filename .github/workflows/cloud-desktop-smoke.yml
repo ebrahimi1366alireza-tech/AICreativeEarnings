@@ -28,9 +28,19 @@ jobs:
 
       - name: Start XFCE, VNC, noVNC and Chrome
         run: |
-          WEB_HOST=cloudshell-smoke.invalid bash scripts/start-cloud-desktop.sh > "$RUNNER_TEMP/cloud-desktop.log" 2>&1
-          grep -q "^Cloud desktop started\." "$RUNNER_TEMP/cloud-desktop.log"
-          grep -q "^Google Cloud Shell preview URL: https://6080-cloudshell-smoke.invalid$" "$RUNNER_TEMP/cloud-desktop.log"
+          if ! WEB_HOST=cloudshell-smoke.invalid bash scripts/start-cloud-desktop.sh > "$RUNNER_TEMP/cloud-desktop.log" 2>&1; then
+            sed -E 's/noVNC password:.*/noVNC password: [redacted]/' "$RUNNER_TEMP/cloud-desktop.log"
+            exit 1
+          fi
+          if ! grep -q "^Cloud desktop started\\." "$RUNNER_TEMP/cloud-desktop.log"; then
+            sed -E 's/noVNC password:.*/noVNC password: [redacted]/' "$RUNNER_TEMP/cloud-desktop.log"
+            exit 1
+          fi
+          if ! grep -q "^Google Cloud Shell preview URL: https://6080-cloudshell-smoke.invalid$" "$RUNNER_TEMP/cloud-desktop.log"; then
+            sed -E 's/noVNC password:.*/noVNC password: [redacted]/' "$RUNNER_TEMP/cloud-desktop.log"
+            exit 1
+          fi
+
 
       - name: Verify private-desktop services on the runner
         run: |
