@@ -74,13 +74,13 @@ export async function GET(request: NextRequest) {
   if (!response.ok) return NextResponse.json({ error: "خواندن صف دستیارها انجام نشد." }, { status: 502 });
 
   const rows = await response.json();
-  // Collapse repeated submissions of the same brief within one hour in the UI.
+  // Collapse repeated active submissions of the same brief in the UI, regardless of age.
   // Keep every database row intact; only the newest matching active run is shown.
   const seenBriefs = new Set<string>();
   const visibleRows = (Array.isArray(rows) ? rows : []).filter((row: any) => {
     if (!["queued", "running", "review_required"].includes(row.status)) return true;
     const createdAt = new Date(row.created_at).getTime();
-    if (!Number.isFinite(createdAt) || Date.now() - createdAt > 60 * 60_000) return true;
+    if (!Number.isFinite(createdAt)) return true;
     const key = stablePayload(row.payload || {});
     if (seenBriefs.has(key)) return false;
     seenBriefs.add(key);
@@ -134,7 +134,7 @@ export async function POST(request: NextRequest) {
     ? candidateId
     : crypto.randomUUID();
 
-  // Prevent repeat submissions of the same brief for one hour.
+  // Prevent repeat submissions while a matching active job exists, regardless of age.
   // Consent remains part of the comparison, so consented and non-consented jobs stay separate.
 
   try {
@@ -147,7 +147,6 @@ export async function POST(request: NextRequest) {
       const submittedPayload = stablePayload({ ...input, id });
       const duplicate = Array.isArray(recentJobs) ? recentJobs.find((job: any) =>
         ["queued", "running", "review_required"].includes(job.status) &&
-        Date.now() - new Date(job.created_at).getTime() <= 60 * 60_000 &&
         stablePayload(job.payload || {}) === submittedPayload
       ) : null;
       if (duplicate) {
