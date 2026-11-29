@@ -31,6 +31,6 @@ for pid in "${pids[@]}"; do
   fi
 done
 
-rm -f "$STATE_DIR/pids" "$STATE_DIR/x11vnc.pass"
+rm -f "$STATE_DIR/pids" "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
 rm -rf "$STATE_DIR"/chrome-profile.*
 echo "Cloud desktop processes stopped; temporary browser profile and VNC credentials removed."
