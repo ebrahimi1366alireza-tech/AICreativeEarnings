@@ -26,8 +26,12 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
-      - name: Check FCC installer wrapper syntax
-        run: bash -n scripts/install-fcc.sh
+      - name: Check shell scripts and Codespaces configuration
+        run: |
+          bash -n scripts/install-fcc.sh
+          bash -n scripts/start-cloud-desktop.sh
+          bash -n scripts/stop-cloud-desktop.sh
+          node -e "JSON.parse(require('fs').readFileSync('.devcontainer/devcontainer.json', 'utf8'))"
       - name: Test backup encryption
         run: npm test
       - name: Check TypeScript
