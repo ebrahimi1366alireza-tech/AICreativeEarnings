@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Optional browser-based Linux desktop for GitHub Codespaces on Android.
+# Optional browser-based Linux desktop for GitHub Codespaces or Google Cloud Shell on Android.
 # The forwarded 6080 port must remain PRIVATE in Codespaces.
 # Never use this environment for passport/KYC, banking, wallet secrets, or other sensitive data.
 
@@ -31,7 +31,7 @@ track_pid() {
 }
 
 if ! command -v sudo >/dev/null 2>&1; then
-  echo "This script expects a Codespaces Linux environment with sudo." >&2
+  echo "This script expects a supported Linux cloud shell with sudo." >&2
   exit 1
 fi
 
@@ -105,7 +105,11 @@ fi
 
 echo
 echo "Cloud desktop started."
-echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel."
+if [[ -n "${WEB_HOST:-}" ]]; then
+  echo "Google Cloud Shell preview URL: https://${WEB_PORT}-${WEB_HOST}"
+else
+  echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel."
+fi
 echo "noVNC password: $VNC_PASSWORD"
 echo "Desktop: 1440x900; browser: Google Chrome"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
