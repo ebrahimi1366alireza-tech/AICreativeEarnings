@@ -418,3 +418,10 @@ Official references:
 - Therefore, before provisioning any remote desktop, the lowest-cost compatibility check is Chrome on Android with **Desktop site** enabled. This is only a layout/user-agent compatibility hypothesis, not a confirmed working registration path. If Preply still blocks the flow or requires desktop-only browser features, use the private Codespaces desktop as the next option.
 - Do not start KYC or enter payment details during this browser compatibility check. Preply's separate identity article requires a live photo of the passport/government ID during verification and says Iranian-issued IDs are not verified; people residing in another country are encouraged to use a document issued by that country. Acceptance of any particular Armenian residence document remains unconfirmed.
 - Official references: https://help.preply.com/en/articles/4175138-register-to-teach-on-preply ; https://help.preply.com/en/articles/4175176-identity-verification-guidelines
+
+
+#### Cloud desktop smoke-test result
+
+- Added a path-filtered GitHub Actions smoke workflow that installs the same XFCE/Xvfb, x11vnc, noVNC/websockify and Chrome stack, starts the desktop, checks the noVNC page over HTTP, checks the VNC protocol banner on localhost, renders the noVNC page with headless Chrome, and then stops the services and removes the temporary VNC credential.
+- First live smoke run on the GitHub-hosted Ubuntu runner completed all start, browser-page, VNC-banner, and cleanup steps successfully (workflow run: https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/actions/runs/46297024014).
+- This proves the script and packages work on a clean Ubuntu runner. It does **not** yet prove a Codespaces instance can be created under the user's remaining quota, nor that GitHub's private port forwarding and Android touch interaction work in a real Codespace. No Codespace was created and no Codespaces quota was consumed.
