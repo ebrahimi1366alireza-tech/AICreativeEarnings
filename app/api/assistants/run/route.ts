@@ -33,11 +33,12 @@ function cleanInput(value: unknown) {
     deliveryChannel: 120, version: 40, feeAmount: 40
   };
   const input = value as Record<string, unknown>;
-  const output: Record<string, string> = {};
+  const output: Record<string, string | boolean> = {};
   for (const [key, max] of Object.entries(allowed)) {
     const field = input[key];
     if (typeof field === "string") output[key] = field.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
   }
+  if (typeof input.allowExternalProcessing === "boolean") output.allowExternalProcessing = input.allowExternalProcessing;
   return output;
 }
 
