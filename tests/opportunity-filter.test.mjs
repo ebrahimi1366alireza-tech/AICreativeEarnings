@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isDisallowedOpportunity } from "../lib/opportunity-filter.mjs";
+import { isDisallowedOpportunity, isExplicitlyCountryRestricted, isOutsideAllowedCountries } from "../lib/opportunity-filter.mjs";
 
 test("blocks game-install and game-testing reward tasks", () => {
   assert.equal(isDisallowedOpportunity("Install a mobile game and earn rewards"), true);
@@ -30,4 +30,22 @@ test("keeps legitimate paid evaluation and music voting tasks eligible for revie
 
 test("handles non-string input safely", () => {
   assert.equal(isDisallowedOpportunity(null), false);
+});
+
+
+test("detects explicit country-only restrictions but not ordinary location mentions", () => {
+  for (const value of ["US Only", "United Kingdom only", "Only Canada", "Canada residents only", "Must be based in Australia", "Applicants from Germany"]) {
+    assert.equal(isExplicitlyCountryRestricted(value), true, value);
+  }
+  for (const value of ["Worldwide", "Remote", "United Kingdom", "US, Canada and Europe", "Europe or Asia"]) {
+    assert.equal(isExplicitlyCountryRestricted(value), false, value);
+  }
+});
+
+test("treats structured country allow-lists as restrictions unless worldwide is explicit", () => {
+  assert.equal(isOutsideAllowedCountries(["United Kingdom"]), true);
+  assert.equal(isOutsideAllowedCountries(["US", "Canada"]), true);
+  assert.equal(isOutsideAllowedCountries(["Worldwide", "United Kingdom"]), false);
+  assert.equal(isOutsideAllowedCountries([], false), false);
+  assert.equal(isOutsideAllowedCountries(["United Kingdom"], true), false);
 });
