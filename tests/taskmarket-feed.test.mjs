@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeTaskmarketTasks } from "../lib/taskmarket-feed.mjs";
+
+const NOW = Date.parse("2026-11-29T17:00:00.000Z");
+const HASH = "0x" + "a".repeat(64);
+const BASE_TASK = {
+  id: "0x" + "1".repeat(64),
+  description: "## modelXare sticker design\nCreate one engaging sticker design for digital and physical use.",
+  status: "open",
+  chainId: 8453,
+  reward: "5000000",
+  netReward: "5000000",
+  escrowTxHash: HASH,
+  expiryTime: "2026-11-30T23:08:28.360Z",
+  createdAt: "2026-11-29T16:00:00.000Z",
+  taskVisibility: "public",
+  submissionWindowOpen: true,
+  submissionCount: 31,
+  stakeRequired: false,
+  identity: [],
+  verifiedBy: [],
+  mode: "bounty",
+  tags: [],
+  requesterDisplayName: "ModelXare"
+};
+
+test("normalizes a public, open, escrow-backed design task with no stake", () => {
+  const [task] = normalizeTaskmarketTasks({ tasks: [BASE_TASK] }, NOW);
+  assert.equal(task.title, "modelXare sticker design");
+  assert.equal(task.url, "https://taskmarket.dev/tasks/" + BASE_TASK.id);
+  assert.equal(task.stream, "عکس و طراحی");
+  assert.equal(task.salary, "5.00 USDC");
+  assert.match(task.paymentNote, /escrow/);
+  assert.match(task.actionNote, /KYC/);
+  assert.match(task.actionNote, /31 ارسال/);
+});
+
+test("normalizes Tempo rewards without assuming a stablecoin priority", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{ ...BASE_TASK, chainId: 4217, reward: "40000000", netReward: "40000000" }]
+  }, NOW);
+  assert.equal(task.salary, "40.00 OUSD");
+  assert.match(task.actionNote, /Tempo/);
+});
+
+test("keeps task-specific identity requirements visible instead of silently claiming eligibility", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{ ...BASE_TASK, verifiedBy: ["tap:identity:verified"] }]
+  }, NOW);
+  assert.match(task.actionNote, /tap:identity:verified/);
+  assert.equal(task.score, 74);
+});
+
+test("excludes expired, private, unescrowed, staked, and fee-threshold tasks", () => {
+  const rows = [
+    { ...BASE_TASK, id: "0x" + "2".repeat(64), expiryTime: "2026-11-29T16:59:59.000Z" },
+    { ...BASE_TASK, id: "0x" + "3".repeat(64), taskVisibility: "private" },
+    { ...BASE_TASK, id: "0x" + "4".repeat(64), escrowTxHash: null },
+    { ...BASE_TASK, id: "0x" + "5".repeat(64), stakeRequired: true },
+    { ...BASE_TASK, id: "0x" + "6".repeat(64), submissionCount: 50 },
+    { ...BASE_TASK, id: "0x" + "7".repeat(64), submissionWindowOpen: false },
+    { ...BASE_TASK, id: "0x" + "8".repeat(64), chainId: 99999 }
+  ];
+  assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
+});
+
+test("does not turn unrelated game-install or software tasks into creative opportunities", () => {
+  const rows = [
+    { ...BASE_TASK, id: "0x" + "9".repeat(64), description: "Install this mobile game and reach level 10.", tags: ["games"] },
+    { ...BASE_TASK, id: "0x" + "b".repeat(64), description: "Build a backend API in TypeScript.", tags: ["software"] }
+  ];
+  assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
+});
