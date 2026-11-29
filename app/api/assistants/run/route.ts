@@ -68,6 +68,7 @@ export async function GET(request: NextRequest) {
   if (!response.ok) return NextResponse.json({ error: "خواندن صف دستیارها انجام نشد." }, { status: 502 });
 
   const rows = await response.json();
+  // Older successful runs may predate modelExecution metadata; they still require fresh per-job consent before requeue.
   const runs = (Array.isArray(rows) ? rows : []).map((row: any) => ({
     id: row.id,
     title: row.title,
