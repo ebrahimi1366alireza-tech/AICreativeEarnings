@@ -165,7 +165,7 @@ This is real server-side module orchestration, not a claim that independent clou
 
 ## Optional LLM assistant adapter
 
-An authenticated, server-side OpenAI-compatible adapter is available at `/api/assistants/advice`. It is disabled by default, requires server-only provider configuration and explicit per-request consent, and forwards only allowlisted creative-brief fields. It returns advisory text only and cannot override deterministic safety gates. See [the adapter guide](docs/assistant-llm-adapter.md). No provider credentials, paid inference, or live external processing are configured by this repository change.
+An authenticated, server-side OpenAI-compatible adapter is available at `/api/assistants/advice`. The deployed queue worker also has a separate server-side model adapter whose configuration is currently present and enabled in Supabase Edge Function secrets. Configuration readiness has been verified without making a provider request; connectivity and actual inference remain unverified. Model calls are advisory only, forward privacy-filtered fields, require saved consent for all five assistants, and cannot override deterministic safety gates. No inference test or paid API request is made automatically. See [the adapter guide](docs/assistant-llm-adapter.md).
 
 
 ## Opportunity source integration status
@@ -179,11 +179,11 @@ Superteam Earn uses the read-only public listings endpoint `https://superteam.fu
 ### Current opportunity and assistant status (2026-11-28)
 - Opportunity discovery currently reads seven public feeds: LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, and Remote OK. The remaining catalog entries are not represented as live integrations.
 - Payout review is currency-neutral. Crypto routes require asset/network evidence; fiat and gift-card routes require provider/withdrawal-route evidence. Unknown facts remain review-required.
-- The five scheduled assistant stages are deterministic queue processors, not autonomous LLM agents. External model inference remains disabled until server-side credentials are configured securely and the user explicitly consents.
-- A successful worker invocation with no queued jobs is not an end-to-end success test. Authenticated enqueue-to-completion and cross-device history still require a real signed-in account test.
+- The five scheduled assistant stages are deterministic queue processors, not autonomous LLM agents. The deployed worker currently has its server-side model adapter enabled and all required configuration fields present; the adapter reports `providerReady=true`. This confirms configuration only, not successful provider connectivity or inference. External model calls remain limited to privacy-filtered advisory briefs and require all five saved assistant consents for that user's job.
+- A successful worker invocation with no queued jobs is not an end-to-end success test. Authenticated enqueue-to-completion and cross-device history still require a real signed-in account test. The latest database check found 27 jobs in `review_required`, no queued/running jobs, all five consent records granted for the checked account, and one active `assistant-jobs-worker` cron schedule.
 
 - The deployed `assistant-jobs-worker` Edge Function is now version 2 and uses the currency-neutral triage module; the worker pipeline forwards payout provider and withdrawal-route fields. A secured manual invocation returned HTTP 200 with zero jobs claimed, confirming worker reachability but not a real user-job completion.
 
-- The exact deployed Edge Function source (worker entrypoint, all five stage modules, currency-neutral triage, and Deno import map) is version-controlled under `supabase/functions/assistant-jobs-worker/` for reproducible future deployments.
+- The exact deployed Edge Function source (worker entrypoint, all five stage modules, currency-neutral triage, and Deno import map) is version-controlled under `supabase/functions/assistant-jobs-worker/` for reproducible future deployments. A fresh secured diagnostics request returned HTTP 200 and confirmed `AI_ASSISTANTS_ENABLED`, model API key presence, model name presence, base URL presence, and `providerReady=true`; provider connectivity was intentionally not tested, so no inference request or potential API charge was triggered.
 
 - The full-pipeline fiat test fixture uses separate newline-delimited evidence records and asserts that all five modules retain human-review safeguards.
