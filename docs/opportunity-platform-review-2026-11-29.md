@@ -460,3 +460,43 @@ Official references:
 - Codespaces idle-timeout nuance: GitHub explicitly says forwarded-port traffic alone does not reset inactivity when no terminal/editor activity is generated. For a one-hour noVNC session, set the user's personal default idle timeout to 90 minutes at https://github.com/settings/codespaces before creating the desktop Codespace, then stop it manually after use. The maximum Codespace lifetime is 12 hours. No background keepalive loop is installed, to avoid silently consuming compute.
 - The corrected launcher explicitly assigns Chrome to the Xvfb display (`DISPLAY=:1`). A fresh smoke run then passed the complete startup, noVNC HTTP page, VNC `RFB 003.008` handshake, Chrome version, password-file deletion, process shutdown, and closed-port checks (workflow run: https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/actions/runs/46298361395).
 - The final bounded smoke workflow also passed with explicit listener checks, a 15-second noVNC HTTP timeout, VNC banner validation, Chrome version validation, and cleanup (workflow run: https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/actions/runs/46298442018).
+
+## Music review and research participant candidates — 2026-11-29
+
+### Slice the Pie — catalogue only
+- Official homepage offers paid music, video, fashion, and survey reviews and advertises cash-out through PayPal, Revolut, Airtm, and gift cards in many regions.
+- Worker signup is advertised as free. The public page does not specify the exact supported-country list, Iranian-passport acceptance, Armenia cash-out availability, identity checks, minimum withdrawal, or a public task API.
+- The terms and FAQ paths tested during this review returned page-not-found responses. Marketing claims about global survey volume are not treated as guaranteed task availability.
+- Keep catalogue-only; check the actual withdrawal choices in an account before spending time on tasks.
+
+Official reference: https://www.slicethepie.com/
+
+### Playlist Push — conditional catalogue candidate
+- The official curator program pays per song review, with a stated range of USD 2.50–15 depending on reputation and playlist metrics.
+- Requires ownership of at least one Spotify playlist with 1,000+ genuine organic followers and active monthly listeners. It is not an open listening-only task service.
+- Payout is to a bank account in supported countries. The official page explicitly lists Iran among 49 countries where the curator program is unavailable because its payout provider cannot reach a bank account. Armenia is not named in that exclusion list, but Armenian bank-account support and acceptance of an Iranian passport are not established.
+- Identity verification is part of curator approval. No public task feed was found; review volume depends on playlist genre and artist demand.
+- Keep conditional/catalogue-only. Do not treat the platform as usable unless an eligible playlist and supported payout account are both confirmed.
+
+Official reference: https://playlistpush.com/spotify-curator-program
+
+### User Interviews — catalogue only
+- The platform lets participants apply to paid research studies, interviews, surveys, and product tests. Its participant page describes profile creation, applications, researcher selection, and payment after completed sessions.
+- Its official incentives page says rewards can be sent in more than 200 countries and describes Tremendous-powered options such as prepaid cards, gift cards, and charitable donations. The actual options vary by country; this is not proof that every country can register or receive every reward.
+- Armenia-specific participant signup, Iranian-passport acceptance, KYC, and locally redeemable reward choices were not confirmed. No anonymous public study feed was verified.
+- Keep catalogue-only until the participant country list and the actual Armenia redemption options are confirmed. Do not count gift-card face value as cash received.
+
+Official references:
+- https://www.userinterviews.com/hello
+- https://www.userinterviews.com/incentives
+- https://www.userinterviews.com/legal/participant-terms-and-conditions
+
+### Music Feedback Pro — not added as a paid worker source
+- The site advertises free reviewer signup and paid curator offers, but its published terms do not specify reviewer compensation, who pays reviewers, payout method, payout minimum, or geographic eligibility.
+- The £15 campaign fee applies to artists launching campaigns, not to reviewers. Do not confuse artist-side escrow/campaign fees with a guaranteed reviewer wage.
+- Do not classify this as a verified paid task source until the operator confirms reviewer compensation and payout terms in writing.
+
+Official references:
+- https://musicfeedbackpro.com/
+- https://musicfeedbackpro.com/terms
+- https://musicfeedbackpro.com/signup
