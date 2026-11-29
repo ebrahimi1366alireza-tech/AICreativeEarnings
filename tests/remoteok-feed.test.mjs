@@ -35,7 +35,7 @@ test("keeps employment roles distinct from contract roles", () => {
   assert.equal(result.contractType, false);
 });
 
-test("excludes listings explicitly restricted to another country", () => {
+test("includes legitimate general remote roles beyond creative categories", () => {\n  const [result] = normalizeRemoteOkJobs([job({ position: "Data Entry Specialist", tags: ["admin", "remote"], description: "Enter and validate records in a web dashboard." })]);\n  assert.equal(result.stream, "دورکاری عمومی");\n  assert.equal(result.sourceType, "employment");\n});\n\ntest("excludes listings explicitly restricted to another country", () => {
   for (const location of ["US Only", "United States only", "Only UK", "Canada residents only", "Must be based in Australia"]) {
     assert.deepEqual(normalizeRemoteOkJobs([job({ location })]), [], location);
   }
