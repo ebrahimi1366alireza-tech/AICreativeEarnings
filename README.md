@@ -194,6 +194,8 @@ Superteam Earn uses the read-only public listings endpoint `https://superteam.fu
 
 For desktop-only web interfaces, the repository includes an optional browser-based Linux desktop. Use the private GitHub Codespaces route for ordinary account registration; keep Cloud Shell for public-page viewing and development only.
 
+For Preply specifically, first try Chrome on Android with **Desktop site** enabled. Preply's official guide requires the desktop version of the site but does not explicitly require a physical desktop computer. If the registration flow still blocks mobile hardware, use the private Codespaces desktop below.
+
 **GitHub Codespaces (recommended for account registration):**
 
 1. Open the [preselected Codespaces creation page](https://codespaces.new/ebrahimi1366alireza-tech/AICreativeEarnings) while signed into the personal GitHub account. Select the `main` branch and the **2-core** machine (do not select a larger machine, because core-hours are multiplied by machine size).
