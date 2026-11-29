@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "@supabase/supabase-js";
 import { runAssistantPipeline } from "./assistant-pipeline.mjs";
 import { createAssistantModelClient } from "./ai-model-adapter.mjs";
+import { shouldAllowExternalProcessing } from "./assistant-consent.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -71,14 +72,6 @@ Deno.serve(async (req: Request) => {
 
   let completed = 0;
   let failed = 0;
-  const requiredAssistantConsents = [
-    "opportunity_triage",
-    "creative_production",
-    "quality_review",
-    "delivery_preparation",
-    "earnings_audit"
-  ];
-
   for (const job of jobs || []) {
     try {
       // The five in-app consent switches are persisted per user and assistant.
@@ -91,15 +84,11 @@ Deno.serve(async (req: Request) => {
 
       if (consentError) throw new Error("Could not verify saved assistant consents.");
 
-      const grants = new Map((consentRows || []).map((row: { assistant_id: string; granted: boolean }) => [row.assistant_id, row.granted]));
-      const allFiveConsentsGranted = requiredAssistantConsents.every(id => grants.get(id) === true);
       const payload = {
         ...(job.payload || {}),
-        // An explicit per-job denial always wins; otherwise all five saved
-        // assistant consents authorize only the privacy-filtered advisory briefs.
-        allowExternalProcessing: job.payload?.allowExternalProcessing === false
-          ? false
-          : allFiveConsentsGranted
+        // External model processing requires BOTH the separate explicit per-job
+        // checkbox and all five saved assistant permissions. Missing consent is denial.
+        allowExternalProcessing: shouldAllowExternalProcessing(job.payload, consentRows)
       };
 
       const result = await runAssistantPipeline(payload, { modelClient });
