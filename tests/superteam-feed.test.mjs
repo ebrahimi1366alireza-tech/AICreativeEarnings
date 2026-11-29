@@ -78,3 +78,19 @@ test("strips markup from listing descriptions before displaying them", () => {
   assert.equal(jobs[0].description, "Create a clean product image .");
   assert.doesNotMatch(jobs[0].description, /<|script|alert/);
 });
+
+
+test("excludes country-restricted Superteam listings and keeps worldwide opportunities", () => {
+  assert.deepEqual(normalizeSuperteamListings([{
+    status: "OPEN", title: "Write an article about creative work", slug: "uk-only-writing",
+    eligibility: "United Kingdom only"
+  }]), []);
+  assert.deepEqual(normalizeSuperteamListings([{
+    status: "OPEN", title: "Write an article about creative work", slug: "country-allowlist",
+    eligibleCountries: ["United Kingdom"]
+  }]), []);
+  assert.equal(normalizeSuperteamListings([{
+    status: "OPEN", title: "Write an article about creative work", slug: "worldwide-writing",
+    eligibleCountries: ["Worldwide", "United Kingdom"]
+  }]).length, 1);
+});

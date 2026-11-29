@@ -49,3 +49,10 @@ test("handles malformed API payloads without throwing", () => {
   assert.deepEqual(normalizeRemotiveJobs({ jobs: "not-an-array" }), []);
   assert.deepEqual(normalizeRemotiveJobs({ jobs: [null, {}, job({ id: null })] }), []);
 });
+
+
+test("excludes explicit country-only locations while keeping ordinary country mentions for review", () => {
+  assert.deepEqual(normalizeRemotiveJobs({ jobs: [job({ candidate_required_location: "United Kingdom only" })] }), []);
+  assert.deepEqual(normalizeRemotiveJobs({ jobs: [job({ candidate_required_location: "Only US" })] }), []);
+  assert.equal(normalizeRemotiveJobs({ jobs: [job({ candidate_required_location: "United Kingdom" })] }).length, 1);
+});
