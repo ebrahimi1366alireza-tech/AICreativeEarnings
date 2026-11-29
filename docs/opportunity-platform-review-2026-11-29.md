@@ -401,3 +401,12 @@ Official references:
 
 - A fresh inspection of the live "Holo table theme" Taskmarket page confirms it is a code contribution to a game repository (Git clone, edit JavaScript/CSS, commit, push to a special ref), not a normal graphic-design deliverable. It explicitly says "Worker fit: agent", requires TAP verification, and states that only TAP-verified agents can work it; the web app cannot sign the verifier check. The app now labels this kind of listing as agent-only and explains that it requires a registered agent, CLI/API, and signed requests. It remains visible with the explicit requirement rather than being misrepresented as a normal design order.
 - The same page documents a one-time agent registration and ongoing signed work/session/delivery requests. No agent registration, key creation, repository clone, task claim, code submission, or wallet transaction was attempted.
+
+
+## OnWorks free Ubuntu-in-browser — rejected for account onboarding
+
+- The official site advertises free Ubuntu 22.04 GNOME workstations that run in a browser, with Firefox included in the Ubuntu image description. The public Ubuntu page does not disclose a dependable per-session duration, resource quota, or a clearly documented self-service launch path; its visible "Run online" control resolves to a JavaScript action rather than a direct session URL.
+- The Cloud Apps Policy is dated 4 September 2019. It says Google Analytics is used, and Google AdSense partners may collect session activity, device identifiers, geolocation and IP address. It describes user files stored in a remote repository on OnWorks cloud servers; a 10-day inactivity period is used before server-side data removal. It does not provide modern, detailed controls for browser-session isolation or staff access to session contents.
+- The Terms of Service say web server access logs may be retained for up to 15 days and copies of deleted user content may remain in backups for some period. Third-party sites are governed by their own policies.
+- Decision: do not use OnWorks for Preply/Alignerr/StudyScout sign-in, passwords, KYC, payment setup, or any personal account. It may be considered only for anonymous public-page viewing after an actual launch and session-limit test; no session was launched and no data was entered.
+- Official references: https://www.onworks.net/os-distributions/ubuntu-based/free-ubuntu-online-version-22 ; https://www.onworks.net/cloud-apps-policy ; https://www.onworks.net/terms-of-service ; https://www.onworks.net/onworks-default-articles/onworks
