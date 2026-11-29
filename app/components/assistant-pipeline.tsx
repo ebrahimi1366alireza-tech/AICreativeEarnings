@@ -5,7 +5,11 @@ type PipelineResult = { ok: boolean; project?: { title: string }; modelExecution
 const initial = { title: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
 
-function prioritizeConsentRuns(runs: any[]) {\n  return [...runs].sort((a, b) => Number(b.canEnableModelConsent === true) - Number(a.canEnableModelConsent === true));\n}\n\nexport default function AssistantPipeline() {
+function prioritizeConsentRuns(runs: any[]) {
+  return [...runs].sort((a, b) => Number(b.canEnableModelConsent === true) - Number(a.canEnableModelConsent === true));
+}
+
+export default function AssistantPipeline() {
   const [form, setForm] = useState(initial);
   const [draftLoaded, setDraftLoaded] = useState(false);
   useEffect(() => {
