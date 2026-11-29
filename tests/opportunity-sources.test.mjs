@@ -7,12 +7,12 @@ test("keeps all 28 reviewed platforms in the source registry", () => {
   assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 28);
 });
 
-test("marks the seven implemented public feeds as connected live sources", () => {
+test("marks the eight implemented public feeds as connected live sources", () => {
   const summary = getOpportunitySourceSummary();
-  assert.equal(summary.connected, 7);
+  assert.equal(summary.connected, 8);
   assert.deepEqual(
     summary.sources.filter((source) => source.status === "connected").map((source) => source.name).sort(),
-    ["Dealwork AI", "Himalayas", "LaborX", "Remote OK", "Remotive", "Subnano", "Superteam Earn"]
+    ["Dealwork AI", "Himalayas", "LaborX", "Remote OK", "Remotive", "Subnano", "Superteam Earn", "Taskmarket"]
   );
 });
 
@@ -55,6 +55,14 @@ test("marks Himalayas public jobs API as a connected source with human review fo
   assert.match(himalayas?.note || "", /محدودیت کشور/);
 });
 
+
+test("marks Taskmarket anonymous public task API as connected with escrow and no-stake filters", () => {
+  const taskmarket = OPPORTUNITY_SOURCES.find((source) => source.name === "Taskmarket");
+  assert.equal(taskmarket?.status, "connected");
+  assert.equal(taskmarket?.integration, "public_tasks_api");
+  assert.match(taskmarket?.note || "", /escrow/);
+  assert.match(taskmarket?.note || "", /بدون stake/);
+});
 
 test("keeps Loopuman catalog-only when worker browse API requires an API key", () => {
   const loopuman = OPPORTUNITY_SOURCES.find((source) => source.name === "Loopuman");
