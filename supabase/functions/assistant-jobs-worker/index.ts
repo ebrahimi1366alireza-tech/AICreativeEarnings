@@ -71,9 +71,38 @@ Deno.serve(async (req: Request) => {
 
   let completed = 0;
   let failed = 0;
+  const requiredAssistantConsents = [
+    "opportunity_triage",
+    "creative_production",
+    "quality_review",
+    "delivery_preparation",
+    "earnings_audit"
+  ];
+
   for (const job of jobs || []) {
     try {
-      const result = await runAssistantPipeline(job.payload || {}, { modelClient });
+      // The five in-app consent switches are persisted per user and assistant.
+      // Use them as the source of truth instead of looking only for a transient
+      // allowExternalProcessing flag in the queued payload.
+      const { data: consentRows, error: consentError } = await admin
+        .from("assistant_consents")
+        .select("assistant_id, granted")
+        .eq("user_id", job.owner_id);
+
+      if (consentError) throw new Error("Could not verify saved assistant consents.");
+
+      const grants = new Map((consentRows || []).map((row: { assistant_id: string; granted: boolean }) => [row.assistant_id, row.granted]));
+      const allFiveConsentsGranted = requiredAssistantConsents.every(id => grants.get(id) === true);
+      const payload = {
+        ...(job.payload || {}),
+        // An explicit per-job denial always wins; otherwise all five saved
+        // assistant consents authorize only the privacy-filtered advisory briefs.
+        allowExternalProcessing: job.payload?.allowExternalProcessing === false
+          ? false
+          : allFiveConsentsGranted
+      };
+
+      const result = await runAssistantPipeline(payload, { modelClient });
       if (!result?.ok) throw new Error(result?.error || "Assistant pipeline returned an invalid result");
       const { error } = await admin.rpc("finish_assistant_job", {
         p_job_id: job.id,
