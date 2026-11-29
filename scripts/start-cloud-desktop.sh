@@ -110,7 +110,8 @@ CHROME_PID=$!
 track_pid "$CHROME_PID"
 sleep 2
 if ! kill -0 "$CHROME_PID" 2>/dev/null; then
-  echo "Google Chrome did not stay running. Check $STATE_DIR/chrome.log." >&2
+  echo "Google Chrome did not stay running. Recent Chrome log:" >&2
+  tail -n 40 "$STATE_DIR/chrome.log" >&2 || true
   exit 1
 fi
 
