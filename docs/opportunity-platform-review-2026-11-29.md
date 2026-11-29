@@ -336,3 +336,11 @@ Never provide passport, residence, KYC video, bank/card data, wallet secrets or 
 - The public site does not clearly publish a full desktop-session privacy policy, data retention schedule, security controls, or explicit statement that the one-hour daily trial cannot lead to charges. The free-trial form requests full name, email and phone.
 - Third-party software directory/editorial pages corroborate the advertised 1-hour/day Ubuntu free tier, but are not a substitute for provider terms.
 - Decision: DaaS remains the best lead to investigate, but do not submit the user's personal contact information or click through an order/configuration flow until the billing and session-data terms are clear. No account or trial started.
+#### GoMyDesk free hosted desktop — high-priority candidate
+
+- Official product page describes container-based full desktops (Ubuntu, Windows and macOS) streamed to any web browser, and specifically states no client installation is needed. The free plan is advertised as $0 forever, one Ubuntu cloud desktop, a 2-hour/day session limit, and no credit card. A more detailed rendered pricing snapshot lists 4 GB RAM, 10 GB disk, one user, and no persistent-storage entitlement on Free; persistent storage appears on paid Personal ($7.25/month) and higher tiers.
+- This is currently the strongest candidate for a short Preply desktop-browser compatibility test from Android, because it provides an actual hosted Ubuntu desktop rather than a browser-only shell. However, the free plan's persistence and exact daily quota behavior need confirmation in the live account; do not assume files or installed apps survive a stopped session.
+- The official site describes container-level session isolation and browser-based access. Its privacy-policy URL exists but the text could not be independently retrieved in this research pass; do not enter identity/KYC or payment data until policy, data retention, account deletion, and provider access are reviewed.
+- No account created, no trial launched, no files uploaded, and no payment details supplied.
+
+Official references: https://gomydesk.com/ ; https://gomydesk.com/privacy-policy ; https://gomydesk.com/plan
