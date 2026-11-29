@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { assessOpportunity, parseOpportunityEvidence } from "../../lib/opportunity-triage.mjs";
 
 export type DiscoveryLead = {
@@ -133,7 +133,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
     paymentAsset: effectivePaymentAsset, network, minimum, fee, kyc, evidenceByField, payoutProvider, withdrawalRoute
   }), [proofUrl, payout, countryCheck, citizenshipAcceptance, deposit, effectivePaymentAsset, network, minimum, fee, kyc, evidenceByField, payoutProvider, withdrawalRoute]);
 
-  async function discoverOpportunities() {
+  const discoverOpportunities = useCallback(async () => {
     setLiveLoading(true); setLiveError(""); setLiveNotice("");
     try {
       const response = await fetch("/api/opportunities/discover", { cache: "no-store" });
@@ -147,7 +147,9 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
     } catch (error) {
       setLiveError(error instanceof Error ? error.message : "خطای نامشخص در دریافت آگهی‌ها.");
     } finally { setLiveLoading(false); }
-  }
+  }, []);
+
+  useEffect(() => { void discoverOpportunities(); }, [discoverOpportunities]);
 
   function buildProposal() {
     const titleText = proposalTitle.trim() || "your content project";
