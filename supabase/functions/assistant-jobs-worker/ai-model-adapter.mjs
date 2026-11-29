@@ -14,7 +14,7 @@ function normalizeEndpoint(baseUrl) {
     throw new Error("AI_MODEL_BASE_URL must use a public HTTPS host.");
   }
   const path = url.pathname.replace(/\/+$/, "");
-  url.pathname = /\/chat\/completions$/i.test(path) ? path : \`\${path}/chat/completions\`;
+  url.pathname = /\/chat\/completions$/i.test(path) ? path : path + "/chat/completions";
   url.search = "";
   url.hash = "";
   return url.toString();
