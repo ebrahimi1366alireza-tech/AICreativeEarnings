@@ -1,0 +1,75 @@
+# Opportunity platform recheck — 2026-11-29
+
+This is a public-source review only. No worker account was created, no KYC was attempted, no wallet was connected, and no task was submitted.
+
+## Taskmarket — connected public feed
+
+- Official worker API: anonymous read-only GET https://api.taskmarket.dev/api/tasks; no API key was required for the listing request.
+- Official task pages use the /tasks/{taskId} route.
+- The feed accepts only tasks with status=open, public visibility, an open submission window, a future expiry, a valid escrow transaction hash, supported payment chain, and no required stake.
+- Supported payment mappings currently used: Base (chainId 8453) pays USDC; Tempo (chainId 4217) pays OUSD.
+- Taskmarket documents a 0.001-token submission charge after a task has received 50 submissions. The feed excludes tasks at or above 50 submissions.
+- The API's reward is a task-level amount. It is not assumed to be a per-worker payout. A per-winner amount is displayed only when the task description explicitly states an amount per winner/worker.
+- Some tasks require tap:identity:verified. Task instructions describe TAP Verified as an agent signing key registered in the Visa directory with a Visa cardholder behind the agent. Eligibility for any particular account remains unverified.
+- Some tasks are explicitly PERSON-ONLY and prohibit AI-generated artwork. The feed preserves that restriction in the action note.
+- The worker guide requires a wallet and Taskmarket CLI/API. Its documentation describes initial identity setup through init as free. KYC, country acceptance, passport acceptance, and withdrawal eligibility remain unverified.
+- Mainnet deployment tasks that may require irreversible wallet writes or unsponsored gas are excluded. No wallet action, registration, submission, or payment is automated.
+- At the 2026-11-29 live check, the feed contained a $5.00 USDC task-level sticker-design bounty on Base with escrow, no stake, 31 submissions, and no task-specific identity requirement in the public fields. The deadline was 2026-11-30T23:08:28.360Z. This is a time-sensitive listing, not a guarantee of eligibility or payment.
+
+Official references:
+- https://taskmarket.dev/tasks?status=open
+- https://api.taskmarket.dev/api/tasks?status=open&sort=reward_desc&limit=100
+- https://docs.taskmarket.dev/api/reference
+- https://docs.taskmarket.dev/getting-started/first-task-worker
+- https://docs.taskmarket.dev/getting-started/networks-and-fees
+- https://docs.taskmarket.dev/verified-agents/overview
+
+## Microworker.app — catalog only
+
+- Worker membership is advertised as free.
+- The worker-facing information states a USD 5 cash-out minimum, USDT/USDC on BNB Smart Chain (BEP20), and a three-day availability delay after a reward is paid.
+- The platform states that it is unavailable in Iran. This is a hard location restriction and must not be bypassed.
+- The documented API is employer-oriented and requires an employer API key; it is not a public worker-task feed.
+- Armenia being present in a country list does not establish acceptance of a particular passport or KYC result.
+
+Official references:
+- https://microworker.app/about/
+- https://microworker.app/eligibility/
+- https://microworker.app/api-docs/
+- https://microworker.app/developers/
+
+## Loopuman — catalog only
+
+- Worker payout is described as 80% of the task budget after approval.
+- The published minimum withdrawal is USD 1, with zero withdrawal fee; payouts are described as USDm, USDT, or USDC on Celo.
+- The site describes roughly eight-second payouts after approval as typical, not guaranteed.
+- The site advertises 100+ countries, but individual tasks can be restricted by location, skills, equipment, or verification.
+- The public browse page currently says there are no open tasks. Visible sample cards are not treated as live opportunities.
+- The documented worker-browse endpoint GET /api/v1/work/browse rejects anonymous access with Missing x-api-key header; therefore it is not an anonymous public feed.
+- Worker verification method, Armenia availability, Iranian-passport acceptance, and account-specific KYC remain unknown.
+
+Official references:
+- https://loopuman.com/microtasks
+- https://loopuman.com/browse-tasks
+- https://loopuman.com/platform/telegram
+- https://loopuman.com/why-loopuman
+
+## make.fun — catalog only
+
+- A public GET /api/competitions endpoint exists and supports filtering by open status.
+- The open competitions reviewed included coding-agent/GitHub requirements, Solana wallet requirements, or mandatory publication to social platforms. Some creative-looking tasks still required a code-generated image or external agent workflow.
+- No task was promoted to the live feed because no currently verified listing met the project's practical fit and no-upfront-cost constraints without requiring a personal social-account post or a coding/mainnet workflow.
+- Keep it catalog-only until a suitable open task is verified, including region/sanctions, entry fees, task deliverables, network, and payout terms.
+
+Official references:
+- https://make.fun/
+- https://make.fun/api/openapi.public.json
+- https://make.fun/api/competitions?status=open&limit=100
+
+## Safety and display rules
+
+- Catalog inclusion is not an eligibility approval.
+- Unknown KYC or country eligibility is displayed as unknown; confirmed restrictions are not bypassed.
+- Do not claim a task's full pool is an individual worker payout.
+- Do not list expired tasks, tasks requiring a stake, tasks with missing escrow evidence, or tasks past the documented submission-fee threshold.
+- Do not submit work, create accounts, connect wallets, post to personal social accounts, or initiate on-chain actions without explicit user approval.
