@@ -27,6 +27,13 @@ test("desktop browser profile and VNC credentials are temporary and removed on s
   assert.match(stop, /rm -rf "\$STATE_DIR"\/chrome-profile\.\*/);
 });
 
+test("stop script validates PIDs, requests graceful shutdown, then force-stops stragglers", () => {
+  assert.match(stop, /pid.*=~.*\^\[0-9\]\+\$/);
+  assert.match(stop, /kill -TERM/);
+  assert.match(stop, /kill -KILL/);
+  assert.ok(stop.indexOf('kill -TERM') < stop.indexOf('rm -rf'));
+});
+
 test("desktop scripts explicitly prohibit sensitive account and wallet use", () => {
   assert.match(start, /Never use this environment for passport\/KYC, banking, wallet secrets/);
   assert.match(start, /Do not enter sensitive identity, payment, or wallet data/);
