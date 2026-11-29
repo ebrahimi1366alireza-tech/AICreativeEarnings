@@ -84,7 +84,7 @@ test("model-disabled pipeline does not make calls and returns explicit disabled 
   assert.equal(result.reviews.every(review => review.status === "model_disabled"), true);
 });
 
-test("provider failures are isolated per assistant and never block rule-based workflow", async () => {
+test("transient provider failures are retried and recorded accurately", async () => {
   let count = 0;
   const result = await runFiveAssistantReviews({
     input,
@@ -97,8 +97,29 @@ test("provider failures are isolated per assistant and never block rule-based wo
       }
     }
   });
-  assert.equal(result.status, "partially_generated");
+  assert.equal(result.status, "all_advisories_generated");
   assert.equal(result.reviews.length, 5);
+  assert.equal(result.reviews[2].status, "advisory_generated");
+  assert.equal(result.reviews[2].attempts, 2);
+  assert.equal(result.externalCalls, 6);
+});
+
+test("non-retryable provider failures are recorded without repeated calls", async () => {
+  let count = 0;
+  const result = await runFiveAssistantReviews({
+    input,
+    modelClient: {
+      enabled: true,
+      async complete() {
+        count++;
+        if (count === 3) return { ok: false, skipped: false, reason: "provider_http_error", status: 402 };
+        return { ok: true, content: "پیشنهاد", model: "test-model" };
+      }
+    }
+  });
+  assert.equal(result.status, "partially_generated");
   assert.equal(result.reviews[2].status, "model_error");
-  assert.equal(result.reviews.filter(review => review.status === "advisory_generated").length, 4);
+  assert.equal(result.reviews[2].providerStatus, 402);
+  assert.equal(result.reviews[2].attempts, 1);
+  assert.equal(result.externalCalls, 5);
 });
