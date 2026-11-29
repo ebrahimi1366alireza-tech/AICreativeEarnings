@@ -14,7 +14,8 @@ test("Codespaces exposes the desktop only through a private forwarded port", () 
 });
 
 test("VNC uses a high-entropy temporary password and protected local credential file", () => {
-  assert.match(start, /openssl rand -hex 16/);
+  assert.match(start, /openssl rand -base64 24 \| tr -dc/);
+  assert.match(start, /VNC authentication uses only the first 8 characters/);
   assert.match(start, /chmod 600 "\$STATE_DIR\/x11vnc\.pass"/);
   assert.match(start, /-rfbauth "\$STATE_DIR\/x11vnc\.pass"/);
   assert.doesNotMatch(start, /-nopw|\-passwd\s+password/i);
