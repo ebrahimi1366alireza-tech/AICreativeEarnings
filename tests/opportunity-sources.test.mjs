@@ -56,6 +56,21 @@ test("marks Himalayas public jobs API as a connected source with human review fo
 });
 
 
+test("keeps unverified creator and AI-session platforms catalog-only", () => {
+  const gimi = OPPORTUNITY_SOURCES.find((source) => source.name === "GIMI");
+  const cliprush = OPPORTUNITY_SOURCES.find((source) => source.name === "ClipRush.net");
+  const publicAi = OPPORTUNITY_SOURCES.find((source) => source.name === "PublicAI Trajector");
+  const anoworks = OPPORTUNITY_SOURCES.find((source) => source.name === "Anoworks");
+  for (const source of [gimi, cliprush, publicAi, anoworks]) {
+    assert.equal(source?.status, "catalog_only");
+    assert.equal(source?.integration, "not_connected");
+  }
+  assert.match(gimi?.note || "", /برای فروش/);
+  assert.match(cliprush?.note || "", /حساب‌های TikTok/);
+  assert.match(publicAi?.note || "", /فید عمومی/);
+  assert.match(anoworks?.note || "", /TLS/);
+});
+
 test("keeps HireForHumans catalog-only while the worker board remains pre-registration", () => {
   const hireForHumans = OPPORTUNITY_SOURCES.find((source) => source.name === "HireForHumans");
   assert.equal(hireForHumans?.status, "catalog_only");
