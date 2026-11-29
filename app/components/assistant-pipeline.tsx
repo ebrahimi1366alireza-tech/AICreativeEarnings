@@ -97,31 +97,13 @@ export default function AssistantPipeline() {
     return () => controller.abort();
   }, []);
   useEffect(() => {
-    let cancelled = false;
-    function loadLocalFallback() {
-      try {
-        const history = JSON.parse(localStorage.getItem("creativeops-assistant-runs-v1") || "[]");
-        if (Array.isArray(history) && !cancelled) setRunHistory(prioritizeConsentRuns(history).slice(0, 50));
-        const saved = localStorage.getItem("creativeops-last-assistant-pipeline-v1");
-        if (saved && !cancelled) {
-          const parsed = JSON.parse(saved);
-          if (parsed?.ok === true && Array.isArray(parsed.stages)) setResult(parsed as PipelineResult);
-        }
-      } catch { /* ignore invalid local assistant history */ }
-    }
+    let active = true;
     async function loadHistory() {
       try {
         const response = await fetch("/api/assistants/run", { cache: "no-store" });
-        if (!response.ok) {
-          loadLocalFallback();
-          return;
-        }
+        if (!response.ok) return;
         const data = await response.json();
-        if (cancelled || !Array.isArray(data.runs)) {
-          if (!cancelled) loadLocalFallback();
-          return;
-        }
-        // Cloud history is authoritative. Never let an older local snapshot overwrite its order.
+        if (!active || !Array.isArray(data.runs)) return;
         setRunHistory(prioritizeConsentRuns(data.runs).slice(0, 50));
         try { localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(data.runs.slice(0, 50))); } catch { /* storage is optional */ }
         const completed = data.runs.find((item:any) => item.status === "review_required" && item.result?.ok === true);
@@ -129,37 +111,12 @@ export default function AssistantPipeline() {
           setResult(completed.result as PipelineResult);
           try { localStorage.setItem("creativeops-last-assistant-pipeline-v1", JSON.stringify(completed.result)); } catch { /* storage is optional */ }
         }
-      } catch {
-        if (!cancelled) loadLocalFallback();
-      }
+      } catch { /* retain the last server-confirmed history and retry */ }
     }
     void loadHistory();
-    return () => { cancelled = true; };
-  }, []);
-  useEffect(() => {
-    if (!runHistory.some(item => item.status === "queued" || item.status === "running")) return;
-    let active = true;
-    const poll = async () => {
-      try {
-        const response = await fetch("/api/assistants/run", { cache: "no-store" });
-        if (!response.ok) return;
-        const data = await response.json();
-        if (!active || !Array.isArray(data.runs)) return;
-        setRunHistory(prioritizeConsentRuns(data.runs).slice(0, 50));
-        localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(data.runs.slice(0, 50)));
-        const completed = data.runs.find((item:any) => item.status === "review_required" && item.result?.ok === true);
-        if (completed) {
-          setResult(completed.result as PipelineResult);
-          localStorage.setItem("creativeops-last-assistant-pipeline-v1", JSON.stringify(completed.result));
-          setNotice("اجرای پنج دستیار کامل شد؛ گزارش برای بازبینی انسانی آماده است.");
-          window.dispatchEvent(new Event("creativeops-workspace-changed"));
-        }
-      } catch { /* next poll retries without losing the durable server-side job */ }
-    };
-    const timer = window.setInterval(poll, 5000);
-    void poll();
+    const timer = window.setInterval(loadHistory, 5000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [runHistory.some(item => item.status === "queued" || item.status === "running")]);
+  }, []);
 
   const update = (key: keyof typeof initial, value: string) => setForm((current) => ({ ...current, [key]: value }));
   async function requestAiAdvice() {
