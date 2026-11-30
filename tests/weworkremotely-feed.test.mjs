@@ -51,3 +51,17 @@ test("keeps general remote support roles with region and salary metadata", () =>
   assert.equal(job.salary, "$2,000 monthly");
   assert.equal(job.sourceType, "employment");
 });
+
+test("extracts company from the RSS title when the optional company tag is absent", () => {
+  const xml = [
+    "<rss><channel><item>",
+    "<title>Acme Studio: Customer Support Representative</title>",
+    "<link>https://weworkremotely.com/remote-jobs/acme-support-representative</link>",
+    "<region>Worldwide</region><category>Customer Support</category>",
+    "<description><![CDATA[Provide customer support and email assistance.]]></description>",
+    "</item></channel></rss>"
+  ].join("");
+  const [job] = normalizeWeWorkRemotelyFeed(xml);
+  assert.equal(job?.company, "Acme Studio");
+  assert.equal(job?.title, "Customer Support Representative");
+});
