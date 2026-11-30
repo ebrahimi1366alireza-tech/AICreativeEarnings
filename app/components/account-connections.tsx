@@ -169,10 +169,10 @@ export default function AccountConnections() {
                   <option value="login">ورود به حساب موجود</option>
                 </select>
                 <label htmlFor="phone-country-code">پیش‌شماره کشور</label>
-                <select id="phone-country-code" value={phoneCountryCode} onChange={e => setPhoneCountryCode(e.target.value)}>
+                <select id="phone-country-code" value={phoneCountryCode} onChange={e => setPhoneCountryCode(e.target.value)} disabled={phoneSent || phoneBusy}>
                   {PHONE_COUNTRY_CODES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
                 </select>
-                <input type="tel" inputMode="numeric" value={phoneLocal} onChange={e => setPhoneLocal(e.target.value)} placeholder="شماره موبایل بدون صفر اول" autoComplete="tel-national" required />
+                <input type="tel" inputMode="numeric" value={phoneLocal} onChange={e => setPhoneLocal(e.target.value)} placeholder="شماره موبایل بدون صفر اول" autoComplete="tel-national" required disabled={phoneSent || phoneBusy} />
                 {phoneSent && <input inputMode="numeric" autoComplete="one-time-code" value={phoneCode} onChange={e => setPhoneCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="کد شش‌رقمی پیامک‌شده" minLength={6} maxLength={6} required />}
                 <button type="submit" disabled={phoneBusy || normalizeLocalPhone(phoneLocal).length < 6 || (phoneSent && phoneCode.length !== 6)}>
                   {phoneBusy ? "در حال انجام..." : phoneSent ? "تأیید کد و ورود" : "ارسال کد پیامکی"}
