@@ -54,7 +54,7 @@ try {
   notify("notifications/initialized");
   const listed = await request("tools/list");
   const names = (listed.tools ?? []).map((tool) => tool.name);
-  for (const required of ["browser_navigate", "browser_snapshot", "browser_fill", "browser_click", "browser_evaluate", "browser_close"]) {
+  for (const required of ["browser_navigate", "browser_snapshot", "browser_markdown", "browser_links", "browser_extract", "browser_fill", "browser_click", "browser_evaluate", "browser_close"]) {
     if (!names.includes(required)) throw new Error(`Missing MCP browser tool: ${required}`);
   }
 
@@ -82,6 +82,13 @@ try {
       throw new Error(`Page identity check failed for ${target.label}; snapshot did not contain the expected site identity`);
     }
 
+    const markdownResult = await request("tools/call", { name: "browser_markdown", arguments: { max_chars: 8000 } });
+    const markdown = readSnapshotText(markdownResult);
+    const linksResult = await request("tools/call", { name: "browser_links", arguments: { limit: 100 } });
+    const rawLinks = readSnapshotText(linksResult).split("\\n").filter(Boolean);
+    const links = rawLinks.flatMap((line) => {
+      try { return [JSON.parse(line)]; } catch { return []; }
+    });
     const linkLines = text.split("\n").filter((line) => /\brole=link\b/i.test(line));
     const opportunityTerms = [...new Set(
       (text.match(/\b(job|jobs|freelance|bount(?:y|ies)|project|grant|task|gig|work|earn|reward)\b/gi) ?? [])
