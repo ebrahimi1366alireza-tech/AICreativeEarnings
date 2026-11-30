@@ -54,7 +54,7 @@ try {
   notify("notifications/initialized");
   const listed = await request("tools/list");
   const names = (listed.tools ?? []).map((tool) => tool.name);
-  for (const required of ["browser_navigate", "browser_snapshot", "browser_markdown", "browser_links", "browser_extract", "browser_fill", "browser_click", "browser_evaluate", "browser_close"]) {
+  for (const required of ["browser_navigate", "browser_snapshot", "browser_markdown", "browser_links", "browser_extract", "browser_interactive_elements", "browser_detect_forms", "browser_fill", "browser_click", "browser_evaluate", "browser_network_requests", "browser_console_messages", "browser_close"]) {
     if (!names.includes(required)) throw new Error(`Missing MCP browser tool: ${required}`);
   }
 
@@ -80,6 +80,14 @@ try {
     }
     if (!target.identity.test(text)) {
       throw new Error(`Page identity check failed for ${target.label}; snapshot did not contain the expected site identity`);
+    }
+
+    const interactiveResult = await request("tools/call", { name: "browser_interactive_elements", arguments: {} });
+    const formsResult = await request("tools/call", { name: "browser_detect_forms", arguments: {} });
+    const interactiveText = readSnapshotText(interactiveResult);
+    const formsText = readSnapshotText(formsResult);
+    if (!interactiveResult?.content?.length || !formsResult?.content?.length) {
+      throw new Error(`Interactive-element or form detection returned no MCP content for ${target.label}`);
     }
 
     const markdownResult = await request("tools/call", { name: "browser_markdown", arguments: { max_chars: 8000 } });
@@ -191,6 +199,8 @@ try {
       linkCount: linkLines.length,
       structuredLinkCount: links.length,
       markdownChars: markdown.length,
+      interactiveElementChars: interactiveText.length,
+      formDetectionChars: formsText.length,
       opportunityLinkCount: opportunityLinks.length,
       opportunityLinkSamples: opportunityLinks.slice(0, 8),
       opportunityTerms,
@@ -198,6 +208,12 @@ try {
       listingObservation
     });
   }
+  const networkResult = await request("tools/call", { name: "browser_network_requests", arguments: {} });
+  const consoleResult = await request("tools/call", { name: "browser_console_messages", arguments: {} });
+  if (!networkResult?.content?.length || !consoleResult?.content?.length) {
+    throw new Error("Obscura network or console diagnostics returned no MCP content");
+  }
+  console.log(JSON.stringify({ diagnostics: "passed", networkChars: readSnapshotText(networkResult).length, consoleChars: readSnapshotText(consoleResult).length }));
   await request("tools/call", { name: "browser_close", arguments: {} });
   for (const observation of observations) console.log(JSON.stringify(observation));
   console.log("Obscura extraction test passed: four public homepages returned readable text and structured links; discovered public job/bounty pages were opened read-only and checked for headings, detail links, and visible budget signals; no login or account actions performed.");
