@@ -144,6 +144,42 @@ try {
         budgetSignals
       };
       if (listingText.length < 250) throw new Error(`Listing page returned insufficient readable content for ${target.label}`);
+
+      const detailCandidate = detailLinks.find((link) => {
+        if (!link.href || !link.text?.trim()) return false;
+        const path = new URL(link.href).pathname;
+        if (target.label === "Superteam Earn") return path.includes("/earn/listing/");
+        if (target.label === "CryptoTask") return /\\/tasks\\/.+\\/\\d+$/i.test(path);
+        if (target.label === "Worqen") return /\\/jobs\\/[0-9a-f-]{20,}$/i.test(path);
+        return /\\/gigs\\/.+/i.test(path) && !/\\/gigs\\/(?:blockchain-and-crypto|development|design-and-creative|nft|sales-and-marketing|writing|engineering-and-architecture)$/i.test(path);
+      });
+      let detailObservation = null;
+      if (detailCandidate) {
+        await request("tools/call", { name: "browser_navigate", arguments: { url: detailCandidate.href, waitUntil: "load" } });
+        const detailSnapshotResult = await request("tools/call", { name: "browser_snapshot", arguments: { max_chars: 10000 } });
+        const detailText = readSnapshotText(detailSnapshotResult);
+        const detailMarkdownResult = await request("tools/call", { name: "browser_markdown", arguments: { max_chars: 10000 } });
+        const detailMarkdown = readSnapshotText(detailMarkdownResult);
+        const detailExtractResult = await request("tools/call", {
+          name: "browser_extract",
+          arguments: { schema: { "headings[]": "h1,h2,h3", "buttons[]": "button", "links[]": "a[href]" } }
+        });
+        const detailExtractText = readSnapshotText(detailExtractResult);
+        let detailExtract = {};
+        try { detailExtract = JSON.parse(detailExtractText); } catch { throw new Error(`Detail-page extraction returned invalid JSON for ${target.label}`); }
+        detailObservation = {
+          url: (detailText.match(/^URL: (.+)$/m) ?? [])[1] ?? detailCandidate.href,
+          title: (detailText.match(/^Title: (.+)$/m) ?? [])[1] ?? "unknown",
+          readableChars: detailText.length,
+          markdownChars: detailMarkdown.length,
+          headingSamples: (detailExtract.headings ?? []).slice(0, 8),
+          visiblePaymentSignals: [...new Set((detailText.match(/(?:\\$|USDC|USDT|USD|SOL|ETH|DAI|€|£)\\s?\\d[\\d,.]*|\\d[\\d,.]*\\s?(?:USDC|USDT|USD|SOL|ETH|DAI)/gi) ?? []))].slice(0, 8),
+          actionLabels: (detailExtract.buttons ?? []).slice(0, 12),
+          linkCount: (detailExtract.links ?? []).length
+        };
+        if (detailText.length < 250) throw new Error(`Detail page returned insufficient readable content for ${target.label}`);
+      }
+      listingObservation.detailObservation = detailObservation;
     }
 
     observations.push({
