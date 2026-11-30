@@ -248,6 +248,15 @@ export default function AccountConnections() {
             {saved && <small>آدرس در همین مرورگر ذخیره شد.</small>}
           </div>
         </div>
+        <div className="connection-card" aria-label="PayPal payout status">
+          <div className="connection-icon">P</div>
+          <div className="connection-body">
+            <strong>برداشت از طریق PayPal</strong>
+            <p>روش برداشت PayPal در اپلیکیشن پیش‌بینی شده، اما هنوز حساب PayPal به نام خودت دریافت و تأیید نشده است.</p>
+            <button type="button" disabled aria-disabled="true">قفل است · منتظر اعلام تأیید حساب</button>
+            <small role="status">تا اعلام صریح تو، هیچ پروژه یا سفارشی با پرداخت PayPal وارد مسیر اجرا نمی‌شود. این گزینه نه حسابی متصل می‌کند و نه پرداختی انجام می‌دهد.</small>
+          </div>
+        </div>
       </div>
       <p className="connection-actions" role="status">{notice || (checking ? "در حال بررسی..." : "رمز عبور و کدهای یک‌بارمصرف در برنامه ذخیره نمی‌شوند؛ نشست ورود در کوکی امن نگهداری می‌شود.")}</p>
       <p className="connection-safety">امنیت: کد یک‌بارمصرف فقط توسط خودت وارد می‌شود. پیامک از طریق ارائه‌دهنده SMS متصل به Supabase ارسال خواهد شد. هیچ هزینه‌ای بدون تأیید تو فعال نمی‌شود.</p>
