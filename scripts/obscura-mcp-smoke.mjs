@@ -82,9 +82,9 @@ try {
       throw new Error(`Page identity check failed for ${target.label}; snapshot did not contain the expected site identity`);
     }
 
-    const linkLines = text.split("\n").filter((line) => /\\brole=link\\b/i.test(line));
+    const linkLines = text.split("\n").filter((line) => /\brole=link\b/i.test(line));
     const opportunityTerms = [...new Set(
-      (text.match(/\\b(job|jobs|freelance|bount(?:y|ies)|project|grant|task|gig|work|earn|reward)\\b/gi) ?? [])
+      (text.match(/\b(job|jobs|freelance|bount(?:y|ies)|project|grant|task|gig|work|earn|reward)\b/gi) ?? [])
         .map((term) => term.toLowerCase())
     )];
     if (linkLines.length < 4) {
