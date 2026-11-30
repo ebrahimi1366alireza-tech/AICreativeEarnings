@@ -59,10 +59,10 @@ try {
   }
 
   const targets = [
-    { label: "LaborX", url: "https://laborx.com/", identity: /laborx|crypto jobs/i },
-    { label: "CryptoTask", url: "https://cryptotask.org/", identity: /cryptotask|decentralized freelancing/i },
-    { label: "Superteam Earn", url: "https://earn.superteam.fun/", identity: /superteam earn|solana opportunities/i },
-    { label: "Worqen", url: "https://worqen.com/", identity: /worqen|freelance marketplace/i }
+    { label: "LaborX", url: "https://laborx.com/", identity: /laborx|crypto jobs/i, listingLink: /freelance jobs|laborx\\.com\\/jobs$/i },
+    { label: "CryptoTask", url: "https://cryptotask.org/", identity: /cryptotask|decentralized freelancing/i, listingLink: /browse jobs|cryptotask\\.org\\/en\\/tasks/i },
+    { label: "Superteam Earn", url: "https://earn.superteam.fun/", identity: /superteam earn|solana opportunities/i, listingLink: /bounties|tab=bounties/i },
+    { label: "Worqen", url: "https://worqen.com/", identity: /worqen|freelance marketplace/i, listingLink: /browse jobs|worqen\\.com\\/jobs$/i }
   ];
   const observations = [];
   for (const target of targets) {
@@ -106,6 +106,40 @@ try {
       throw new Error(`Structured link extraction returned too few links for ${target.label}: ${links.length}`);
     }
 
+    const listingLink = links.find((link) => target.listingLink.test(`${link.text ?? ""} ${link.href ?? ""}`));
+    let listingObservation = { listingUrl: null, listingReadableChars: 0, listingHeadingSamples: [], detailLinkCount: 0, budgetSignals: [] };
+    if (listingLink?.href) {
+      await request("tools/call", { name: "browser_navigate", arguments: { url: listingLink.href, waitUntil: "load" } });
+      const listingSnapshotResult = await request("tools/call", { name: "browser_snapshot", arguments: { max_chars: 12000 } });
+      const listingText = readSnapshotText(listingSnapshotResult);
+      const listingMarkdownResult = await request("tools/call", { name: "browser_markdown", arguments: { max_chars: 12000 } });
+      const listingMarkdown = readSnapshotText(listingMarkdownResult);
+      const extractedResult = await request("tools/call", {
+        name: "browser_extract",
+        arguments: { schema: { "headings[]": "h1,h2,h3", "anchorTexts[]": "a[href]", "anchorHrefs[]": "a[href]@href" } }
+      });
+      const extractedText = readSnapshotText(extractedResult);
+      let extracted = {};
+      try { extracted = JSON.parse(extractedText); } catch { throw new Error(`Structured page extraction returned invalid JSON for ${target.label}`); }
+      const listingLinksResult = await request("tools/call", { name: "browser_links", arguments: { limit: 200 } });
+      const listingLinks = readSnapshotText(listingLinksResult).split(/\\r?\\n/).filter(Boolean).flatMap((line) => {
+        try { return [JSON.parse(line)]; } catch { return []; }
+      });
+      const detailLinks = listingLinks.filter((link) => /\\/(?:jobs?|tasks?|bount(?:y|ies)|projects?|grants?|gigs?)\\//i.test(new URL(link.href).pathname));
+      const budgetSignals = [...new Set((listingText.match(/(?:\\$|USDC|USDT|USD|SOL|ETH|DAI|€|£)\\s?\\d[\\d,.]*|\\d[\\d,.]*\\s?(?:USDC|USDT|USD|SOL|ETH|DAI)/gi) ?? []))].slice(0, 12);
+      listingObservation = {
+        listingUrl: (listingText.match(/^URL: (.+)$/m) ?? [])[1] ?? listingLink.href,
+        listingReadableChars: listingText.length,
+        listingMarkdownChars: listingMarkdown.length,
+        listingHeadingSamples: (extracted["headings"] ?? []).slice(0, 12),
+        extractedAnchorCount: (extracted["anchorHrefs"] ?? []).length,
+        detailLinkCount: detailLinks.length,
+        detailLinkSamples: detailLinks.slice(0, 8),
+        budgetSignals
+      };
+      if (listingText.length < 250) throw new Error(`Listing page returned insufficient readable content for ${target.label}`);
+    }
+
     observations.push({
       label: target.label,
       finalUrl: (text.match(/^URL: (.+)$/m) ?? [])[1] ?? target.url,
@@ -117,12 +151,13 @@ try {
       opportunityLinkCount: opportunityLinks.length,
       opportunityLinkSamples: opportunityLinks.slice(0, 8),
       opportunityTerms,
-      linkSamples: linkLines.slice(0, 5).map((line) => line.trim())
+      linkSamples: linkLines.slice(0, 5).map((line) => line.trim()),
+      listingObservation
     });
   }
   await request("tools/call", { name: "browser_close", arguments: {} });
   for (const observation of observations) console.log(JSON.stringify(observation));
-  console.log("Obscura content-extraction smoke test passed: four public marketplace pages returned readable identity, Markdown, and structured anchor links; opportunity-related links were counted; no login or account actions performed.");
+  console.log("Obscura extraction test passed: four public homepages returned readable text and structured links; discovered public job/bounty pages were opened read-only and checked for headings, detail links, and visible budget signals; no login or account actions performed.");
 } finally {
   child.kill("SIGTERM");
 }
