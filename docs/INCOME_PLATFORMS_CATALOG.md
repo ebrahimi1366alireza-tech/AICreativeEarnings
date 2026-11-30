@@ -73,3 +73,24 @@ These candidates were added after the user supplied their official domains. They
 | Microworkers | https://www.microworkers.com/ | Microtasks and small online jobs | Official API documentation exposes authenticated worker endpoints `GET /worker/b_tasks` and `GET /worker/hg_tasks`, requiring a personal `MicroworkersApiKey`. The documented examples return a worker's task records/history, not a public anonymous feed of open tasks. Do not connect it as a live discovery feed or request/store an API key until a safe worker-side open-task endpoint and current country/payout eligibility are verified. Source: https://www.microworkers.com/api.php?Id=55 and https://www.microworkers.com/api.php?Id=56 |
 
 | We Work Remotely | https://weworkremotely.com/remote-jobs | Remote employment and contract roles | Official public RSS is available at https://weworkremotely.com/remote-jobs.rss. Its terms permit use with attribution/link-back. The integration keeps the original listing URL and treats region, country eligibility, KYC, and payment as unverified until checked on the original listing. |
+
+
+## User-submitted platforms — Alignerr, Preply, StudyScout (2026-11-30)
+
+These entries are saved as research candidates only. Free application does not establish country eligibility, successful identity verification, available work, or a usable payout route.
+
+| Platform | Official site | Work type | Application cost / initial assessment | User-specific checks still required |
+|---|---|---|---|---|
+| Alignerr | https://www.alignerr.com/ | AI data work, response evaluation, writing, language and subject-matter assessments | Application and assessment are described as free; do not pay to apply or unlock tasks. | Confirm whether an Iranian passport with current residence in Armenia is accepted by its identity-verification provider (Persona); verify Armenia program availability, actual task supply, contract terms, and a payout method accessible without an Armenian bank account. Publicly described payout options include PayPal / Stripe Connect, but availability is country- and account-dependent. |
+| Preply | https://preply.com/ | Online tutoring | Tutor profile/application is free. The platform charges commission: the first trial lesson with each new student is 100% commission, and subsequent lesson commission starts at 33%. | Preply's identity-verification guidance says it cannot verify identity documents issued in Iran; people residing elsewhere may be able to verify with a document issued by their country of residence. The user has stated they do not hold an Armenian residence permit, so acceptance of an Iranian passport is not established. Tutor registration is currently described as desktop-only, which is a practical barrier for an Android-only workflow. Confirm current rules before any attempt. |
+| StudyScout / JoinStudyScout | https://www.joinstudyscout.com/ | Discovery/matching for paid research studies, surveys, interviews and focus groups | Distinguish free account/application from optional paid features or subscriptions. Do not pay for access to opportunities. | Publicly described paid-study availability is US-focused; Armenia eligibility is not established. Verify exact operator, study sponsor, location rules, compensation, and payout method for each study. This is not a guaranteed task marketplace. |
+| StudyScout AI | https://studyscout.ai/ | Study planning / learning assistance software | Subscription product; not a paid-task application. | Not an income opportunity for this catalog. Keep separate from JoinStudyScout to avoid confusing similarly named services. |
+
+### Initial triage and status
+
+- **Alignerr:** retain as a promising candidate; application is free, but passport/country/payment compatibility remains unverified.
+- **Preply:** retain with a strong identity and device-compatibility warning; free application does not remove commissions or KYC restrictions.
+- **JoinStudyScout:** retain only as a research-study lead, not a generally actionable income platform; current country availability for Armenia is unconfirmed and likely US-limited.
+- **StudyScout AI:** exclude from income opportunities; it is a paid study-support product, not a platform paying workers.
+
+**Safety / cost rule:** no deposits, paid memberships, paid application fees, purchases, or paid unlocks. Any paid feature is excluded unless the user explicitly approves it. No account signup, identity submission, or application was performed as part of this catalog update.
