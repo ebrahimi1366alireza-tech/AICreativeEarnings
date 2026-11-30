@@ -64,3 +64,10 @@ These candidates were added after the user supplied their official domains. They
 4. Never imply guaranteed income. Clearly label each lead as **verified actionable**, **needs verification**, or **blocked/unavailable**.
 5. Do not automate account creation, identity verification, CAPTCHA, OTP, wallet signatures, bids, publishing, or financial transactions without the user's explicit approval at the relevant step.
 6. Add new sites only after checking their official domain and basic legitimacy. Keep evidence/date checked in project research notes.
+
+
+## Additional source research (2026-11-30)
+
+| Platform | Official site | Work type | API / eligibility finding |
+|---|---|---|---|
+| Microworkers | https://www.microworkers.com/ | Microtasks and small online jobs | Official API documentation exposes authenticated worker endpoints `GET /worker/b_tasks` and `GET /worker/hg_tasks`, requiring a personal `MicroworkersApiKey`. The documented examples return a worker's task records/history, not a public anonymous feed of open tasks. Do not connect it as a live discovery feed or request/store an API key until a safe worker-side open-task endpoint and current country/payout eligibility are verified. Source: https://www.microworkers.com/api.php?Id=55 and https://www.microworkers.com/api.php?Id=56 |
