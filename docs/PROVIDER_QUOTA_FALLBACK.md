@@ -15,7 +15,7 @@ Status: **policy module and unit tests only; not yet wired to the Edge Function 
 
 ## Implemented foundation
 
-`lib/provider-quota-policy.mjs` evaluates a server-owned quota snapshot and selects the next eligible free API provider. It deliberately refuses incomplete quota data and paid routes. Unit tests cover monthly quota exhaustion/reset, unknown quota, manual-only providers, and fallback selection.
+`lib/provider-quota-policy.mjs` evaluates a server-owned quota snapshot and selects the next eligible free API provider. It deliberately refuses incomplete quota data and paid routes. Unit tests cover monthly quota exhaustion/reset, missing/unknown/stale/future-dated quota snapshots, manual-only providers, and fallback selection.
 
 ## Not implemented yet
 
