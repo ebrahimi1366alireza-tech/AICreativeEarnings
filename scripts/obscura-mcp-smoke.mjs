@@ -128,7 +128,7 @@ try {
       const detailLinks = listingLinks.filter((link) => {
         const path = new URL(link.href).pathname;
         const segments = path.split("/").filter(Boolean);
-        return /\\/(?:jobs?|tasks?|bount(?:y|ies)|projects?|grants?|gigs?)\\//i.test(path)
+        return /\/(?:jobs?|tasks?|bount(?:y|ies)|projects?|grants?|gigs?)\//i.test(path)
           || (path.startsWith("/earn/") && segments.length >= 2 && !["all", "grants", "pro", "feed", "hackathon"].includes(segments[1]));
       });
       const budgetSignals = [...new Set((listingText.match(/(?:\$|USDC|USDT|USD|SOL|ETH|DAI|€|£)\s?\d[\d,.]*|\d[\d,.]*\s?(?:USDC|USDT|USD|SOL|ETH|DAI)/gi) ?? []))].slice(0, 12);
