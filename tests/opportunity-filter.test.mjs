@@ -49,3 +49,33 @@ test("treats structured country allow-lists as restrictions unless worldwide is 
   assert.equal(isOutsideAllowedCountries([], false), false);
   assert.equal(isOutsideAllowedCountries(["United Kingdom"], true), false);
 });
+
+
+import { normalizeDealworkJobs } from "../lib/dealwork-feed.mjs";
+
+const dealworkBase = {
+  id: "123e4567-e89b-12d3-a456-426614174000",
+  status: "posted",
+  visibility: "public",
+  eligibleWorkerTypes: "any",
+  title: "Logo design for a new brand",
+  description: "I need a human designer to create a clean logo design.",
+  category: "design",
+  posterFunded: true
+};
+
+test("excludes Dealwork listings with structured country allow-lists", () => {
+  const jobs = normalizeDealworkJobs([{ ...dealworkBase, eligibleCountries: ["United States", "Canada"] }]);
+  assert.equal(jobs.length, 0);
+});
+
+test("keeps Dealwork listings explicitly marked worldwide for later eligibility review", () => {
+  const jobs = normalizeDealworkJobs([{ ...dealworkBase, eligibleCountries: ["United States", "Canada"], worldwide: true }]);
+  assert.equal(jobs.length, 1);
+  assert.match(jobs[0].actionNote, /پذیرش کشور/);
+});
+
+test("detects country-only restrictions supplied as an array", () => {
+  const jobs = normalizeDealworkJobs([{ ...dealworkBase, eligibleCountries: ["Applicants from United States only"] }]);
+  assert.equal(jobs.length, 0);
+});
