@@ -8,7 +8,7 @@ The selected scope is **both**:
 1. Cryptocurrency wallet security (software wallets, browser extensions, mobile apps, APIs, transaction/signing flows, and authorized hardware-wallet integrations).
 2. Smart-contract and DeFi security (initially EVM-compatible networks, with other ecosystems considered after the first release).
 
-This project is a separate module inside the AI Creative Earnings repository. Its development priority is **after the core AI Creative Earnings project is completed**.
+This module lives inside the AI Creative Earnings repository. Crypto-related earning opportunities, bounty discovery, payout eligibility, and wallet-payment research are developed **in parallel** with the core income engine. The deeper automated security-analysis lab (scanners, isolated PoC execution, and advanced wallet/contract testing) is a later implementation track and must not delay the shared opportunity, eligibility, or payout capabilities.
 
 ## Product objective
 
