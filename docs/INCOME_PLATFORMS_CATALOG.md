@@ -28,9 +28,36 @@ This is a starting catalog for AI Creative Earnings and future income-oriented p
 |---|---|---|---|
 | OSINT4ALL | https://osint4all.com/ | Discover OSINT tools for researching Web3 projects, checking domains/links, and gathering public information | It is a directory/resource, not an earning platform; a listed tool is not automatically safe or trustworthy |
 
+## Newly submitted candidate platforms (2026-11-30)
+
+These candidates were added after the user supplied their official domains. They are catalogued for review, not marked as eligible or connected. The initial public-source pass found the following useful distinctions:
+
+| Platform | Official site | Work type | Initial finding and required verification |
+|---|---|---|---|
+| Arise | https://arise.com/ | Remote customer support / service-provider opportunities | Business opportunity model; verify current country availability, provider setup, client program requirements, fees, and payout before treating as a task marketplace. |
+| KellyConnect | https://kellyconnect.com/ | Remote customer support employment | Employment/recruitment route rather than open microtasks; verify current vacancies, hiring countries, work authorization, equipment, and payroll. |
+| Gaggle | https://www.gaggle.net/ | Education / moderation and student-safety services | Not yet confirmed as an open individual earning marketplace; verify whether it hires remote contractors and eligible countries. |
+| Paidwork | https://paidwork.com/ | Surveys, offers, and microtasks | Verify task availability in Armenia, identity rules, withdrawal rails, minimums, and whether any offers require purchases or deposits. |
+| Toptal | https://www.toptal.com/ | Selective freelance professional network | Screening-based freelance marketplace; verify accepted country, screening requirements, client categories, fees, and payout route. |
+| TranscriptionHub | https://transcriptionhub.com/ | Transcription work | Verify whether the service is currently accepting workers, country eligibility, language tests, rates, and payment terms. |
+| Preply | https://preply.com/ | Online tutoring | Tutor marketplace; verify tutor onboarding, supported residence/citizenship, commission, lesson scheduling, and withdrawal provider. |
+| Omni Interactions | https://omniinteractions.com/ | Independent-contractor customer support / BPO | Official homepage currently names workforce locations as United States, Canada, Philippines, Guatemala, and Mexico. Armenia is not among the listed locations; keep as **country eligibility unconfirmed / likely unavailable unless officially confirmed**. Source: https://omniinteractions.com/ |
+| Rev | https://www.rev.com/ | Transcription, captions, subtitles | Verify current freelancer application status, accepted countries, language availability, assessment, and payout method. |
+| Taskrabbit | https://www.taskrabbit.com/ | Local in-person services | Primarily location-based, in-person task work. Not a strong Android/cloud-first fit; verify city coverage, identity checks, and local tasker requirements before prioritizing. |
+| Swagbucks | https://www.swagbucks.com/ | Surveys, rewards, and offer tasks | Verify country availability and reward redemption options; exclude any offer requiring a purchase, subscription, deposit, or misleading engagement. |
+| NexRep | https://nexrep.com/ | Remote customer experience / contractor programs | Verify active program geography, contractor onboarding, equipment/software requirements, fees, and payment terms. |
+| Clickworker | https://www.clickworker.com/ | Microtasks, text, image/audio annotation, surveys | Official homepage describes a workforce in 136 countries and per-task payment, but this is not proof that registration or payouts are available in Armenia. Verify account-country support, current task supply, KYC, and payout methods. Source: https://www.clickworker.com/ |
+
+### Initial triage
+
+- **Potentially relevant for remote/cloud work:** Paidwork, Toptal, TranscriptionHub, Preply, Rev, Swagbucks, Clickworker, Arise, KellyConnect, NexRep, and possibly Gaggle. None is marked eligible until official country and payout checks are complete.
+- **Location-dependent / lower priority:** Taskrabbit, because tasks are generally performed in person and availability depends on supported cities.
+- **Country-location warning:** Omni Interactions' public homepage lists five workforce countries and does not list Armenia. Do not present it as available to the user without written confirmation.
+- **Do not confuse business hiring pages with worker marketplaces:** Arise and Omni Interactions may operate through contractor/program onboarding; Gaggle is not yet confirmed as a public individual task marketplace.
+
 ## Operating rules
 
-0. **Crypto-only withdrawals:** accept only cryptocurrency payouts that reach the user's own wallet, either directly or through a smart-contract/escrow release to that wallet. No coin or token has priority. Accept any asset only when the platform explicitly supports direct wallet delivery and its exact asset, network, fees, minimum withdrawal, country access, and payout conditions are verified from authoritative sources. Reject PayPal, Payoneer, Wise, bank transfers, cards, gift cards, exchange-account-only balances, and fiat payouts.
+0. **Payment-neutral policy:** no currency, token, or payout rail has priority. Evaluate fiat and cryptocurrency options equally. Record the exact payout method, provider, asset/network where relevant, fees, minimum withdrawal, country access, and whether funds can reach an account or wallet controlled by the user. Never treat an internal platform balance as a confirmed withdrawal route.
 1. The user's preference is genuinely free entry: no mandatory deposit, no paid signup, no refundable-fee trick, and no required purchase to unlock work.
 2. Prioritize AI-assisted creative work and services that can be completed from an Android phone/cloud workspace where practical.
 3. Before listing a lead as actionable, verify official terms for the user's current country, KYC, payment rails, fees, minimum withdrawal, and whether a client/task is real.
