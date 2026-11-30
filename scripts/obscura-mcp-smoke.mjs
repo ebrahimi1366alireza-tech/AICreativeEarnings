@@ -85,7 +85,7 @@ try {
     const markdownResult = await request("tools/call", { name: "browser_markdown", arguments: { max_chars: 8000 } });
     const markdown = readSnapshotText(markdownResult);
     const linksResult = await request("tools/call", { name: "browser_links", arguments: { limit: 100 } });
-    const rawLinks = readSnapshotText(linksResult).split("\\n").filter(Boolean);
+    const rawLinks = readSnapshotText(linksResult).split(/\r?\n/).filter(Boolean);
     const links = rawLinks.flatMap((line) => {
       try { return [JSON.parse(line)]; } catch { return []; }
     });
@@ -101,19 +101,28 @@ try {
       throw new Error(`Opportunity vocabulary was not detected for ${target.label}`);
     }
 
+    const opportunityLinks = links.filter((link) => /job|bount|project|grant|task|freelanc|gig|work|earn/i.test(`${link.text ?? ""} ${link.href ?? ""}`));
+    if (links.length < 5) {
+      throw new Error(`Structured link extraction returned too few links for ${target.label}: ${links.length}`);
+    }
+
     observations.push({
       label: target.label,
       finalUrl: (text.match(/^URL: (.+)$/m) ?? [])[1] ?? target.url,
       title: (text.match(/^Title: (.+)$/m) ?? [])[1] ?? "unknown",
       readableChars: text.length,
       linkCount: linkLines.length,
+      structuredLinkCount: links.length,
+      markdownChars: markdown.length,
+      opportunityLinkCount: opportunityLinks.length,
+      opportunityLinkSamples: opportunityLinks.slice(0, 8),
       opportunityTerms,
       linkSamples: linkLines.slice(0, 5).map((line) => line.trim())
     });
   }
   await request("tools/call", { name: "browser_close", arguments: {} });
   for (const observation of observations) console.log(JSON.stringify(observation));
-  console.log("Obscura content-extraction smoke test passed: four public marketplace pages returned readable identity, opportunity vocabulary, and link references; no login or account actions performed.");
+  console.log("Obscura content-extraction smoke test passed: four public marketplace pages returned readable identity, Markdown, and structured anchor links; opportunity-related links were counted; no login or account actions performed.");
 } finally {
   child.kill("SIGTERM");
 }
