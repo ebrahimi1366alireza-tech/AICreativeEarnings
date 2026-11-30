@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
   const accessToken = request.cookies.get("creativeops_supabase_access")?.value;
   const user = await getSupabaseUser(accessToken);
   const ownerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL?.trim().toLowerCase();
-  const isOwner = Boolean(user && ownerEmail && user.email.toLowerCase() === ownerEmail);
+  const isOwner = Boolean(user?.email && ownerEmail && user.email.toLowerCase() === ownerEmail);
 
   return NextResponse.json(
     { authenticated: Boolean(user), enabled: isOwner },
