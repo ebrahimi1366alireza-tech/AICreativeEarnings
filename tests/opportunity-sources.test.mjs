@@ -2,9 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getOpportunitySourceSummary, OPPORTUNITY_SOURCES } from "../lib/opportunity-sources.mjs";
 
-test("keeps all 28 reviewed platforms in the source registry", () => {
-  assert.equal(OPPORTUNITY_SOURCES.length, 28);
-  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 28);
+test("keeps all 48 reviewed platforms and live sources in the source registry", () => {
+  assert.equal(OPPORTUNITY_SOURCES.length, 48);
+  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 48);
+});
+
+test("includes the latest 20 reviewed candidates in the source registry without connecting unverified feeds", () => {
+  const expected = ["Preply", "Alignerr", "StudyScout", "Slice the Pie", "Playlist Push", "User Interviews", "Respondent", "Arise", "KellyConnect", "Gaggle", "Paidwork", "Toptal", "TranscriptionHub", "Omni Interactions", "Rev", "Taskrabbit", "Swagbucks", "NexRep", "Clickworker", "Prolific"];
+  for (const name of expected) {
+    const source = OPPORTUNITY_SOURCES.find((item) => item.name === name);
+    assert.equal(source?.status, "catalog_only", name);
+    assert.equal(source?.integration, "not_connected", name);
+  }
 });
 
 test("marks the eight implemented public feeds as connected live sources", () => {
