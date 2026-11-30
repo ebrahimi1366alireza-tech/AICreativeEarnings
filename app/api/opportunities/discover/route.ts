@@ -261,7 +261,7 @@ async function fetchWeWorkRemotely(warnings: string[]): Promise<DiscoveredItem[]
       next: { revalidate: 3600 },
       signal: AbortSignal.timeout(12000)
     });
-    if (!response.ok) throw new Error(\`HTTP \${response.status}\`);
+    if (!response.ok) throw new Error("HTTP " + response.status);
     return normalizeWeWorkRemotelyFeed(await response.text()) as DiscoveredItem[];
   } catch {
     warnings.push("فید عمومی We Work Remotely موقتاً دریافت نشد.");
