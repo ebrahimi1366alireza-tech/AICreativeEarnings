@@ -120,7 +120,7 @@ export default function AssistantPipeline() {
               : 60_000;
           }
         } else {
-          nextDelay = 30_000;
+          nextDelay = response.status === 401 ? 60_000 : 30_000;
         }
       } catch {
         // Keep the last server-confirmed history and retry less aggressively.
@@ -129,10 +129,16 @@ export default function AssistantPipeline() {
         if (active) timer = window.setTimeout(loadHistory, nextDelay);
       }
     }
+    const handleAuthChanged = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      void loadHistory();
+    };
+    window.addEventListener("creativeops-auth-changed", handleAuthChanged);
     void loadHistory();
     return () => {
       active = false;
       if (timer !== undefined) window.clearTimeout(timer);
+      window.removeEventListener("creativeops-auth-changed", handleAuthChanged);
     };
   }, []);
 
