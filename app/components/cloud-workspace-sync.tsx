@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type AuthStatus = { connected: boolean; profile: { email: string; name?: string } | null };
+type AuthStatus = { connected: boolean; profile: { id: string; email?: string | null; phone?: string | null; identifier?: string | null; name?: string } | null };
 type Workspace = {
   opportunities: unknown[];
   assistantRuns?: unknown[];
@@ -66,7 +66,7 @@ export default function CloudWorkspaceSync() {
     let stopped = false;
     setHasRestoreBackup(Boolean(localStorage.getItem(RESTORE_BACKUP_KEY)));
 
-    function preserveLocalBeforeRestore(email: string) {
+    function preserveLocalBeforeRestore(identifier: string) {
       const local = readLocal();
       const hasLocal = local.opportunities.length > 0 || (local.assistantRuns?.length ?? 0) > 0 || local.deliveries.length > 0 || local.income.length > 0 || Boolean(local.wallet.address) || (local.kycRecords?.length ?? 0) > 0 || local.kycResidence !== "AM" || local.kycCitizenship !== "IR" || local.kycBankCountry !== "AM";
       if (!hasLocal) return;
@@ -74,7 +74,7 @@ export default function CloudWorkspaceSync() {
         app: "AI Creative Earnings",
         schemaVersion: 1,
         exportedAt: new Date().toISOString(),
-        account: email,
+        account: identifier,
         ...local
       }));
       setHasRestoreBackup(true);
@@ -83,13 +83,13 @@ export default function CloudWorkspaceSync() {
     async function pushLocal(): Promise<boolean> {
       const authResponse = await fetch("/api/auth/status", { cache: "no-store" });
       const auth = await authResponse.json() as AuthStatus;
-      if (!auth.connected || !auth.profile?.email) {
+      if (!auth.connected || !auth.profile?.id) {
         setStatus("برای ذخیره ابری و همگام‌سازی بین دستگاه‌ها وارد حساب کاربری شو.");
         return false;
       }
-      const email = auth.profile.email.toLowerCase();
-      const owner = localStorage.getItem(OWNER_KEY);
-      if (owner && owner !== email) {
+      const accountId = auth.profile.id;
+      const previousOwner = localStorage.getItem(OWNER_KEY);
+      if (previousOwner && previousOwner !== accountId && previousOwner !== auth.profile.email && previousOwner !== auth.profile.phone) {
         setStatus("این مرورگر قبلاً برای حساب دیگری استفاده شده است. برای جلوگیری از انتقال یا بازنویسی اطلاعات بین حساب‌ها، همگام‌سازی خودکار متوقف شد؛ ابتدا از اطلاعات محلی فایل پشتیبان بگیر.");
         return false;
       }
@@ -98,7 +98,7 @@ export default function CloudWorkspaceSync() {
         body: JSON.stringify(readLocal())
       });
       if (!response.ok) throw new Error("ذخیره ابری انجام نشد.");
-      localStorage.setItem(OWNER_KEY, email);
+      localStorage.setItem(OWNER_KEY, accountId);
       return true;
     }
 
@@ -108,13 +108,14 @@ export default function CloudWorkspaceSync() {
       try {
         const authResponse = await fetch("/api/auth/status", { cache: "no-store" });
         const auth = await authResponse.json() as AuthStatus;
-        if (!auth.connected || !auth.profile?.email) {
+        if (!auth.connected || !auth.profile?.id) {
           setStatus("برای همگام‌سازی بین دستگاه‌ها وارد حساب کاربری شو.");
           return;
         }
-        const email = auth.profile.email.toLowerCase();
+        const identifier = auth.profile.identifier || auth.profile.email || auth.profile.phone || auth.profile.id;
+        const accountId = auth.profile.id;
         const owner = localStorage.getItem(OWNER_KEY);
-        if (owner && owner !== email) {
+        if (owner && owner !== accountId && owner !== auth.profile.email && owner !== auth.profile.phone) {
           setStatus("این مرورگر قبلاً برای حساب دیگری استفاده شده است. برای جلوگیری از انتقال یا بازنویسی اطلاعات، همگام‌سازی متوقف شد؛ ابتدا از اطلاعات حساب قبلی پشتیبان بگیر و فضای محلی را جداگانه مدیریت کن.");
           return;
         }
@@ -138,21 +139,19 @@ export default function CloudWorkspaceSync() {
           const data = candidate as Workspace;
           const marker = remote.updatedAt || "remote";
           if (localStorage.getItem("creativeops-cloud-version-v1") !== marker) {
-            preserveLocalBeforeRestore(email);
-            writeLocal(data!);
+            preserveLocalBeforeRestore(identifier);
+            writeLocal(data);
             localStorage.setItem("creativeops-cloud-version-v1", marker);
-            localStorage.setItem(OWNER_KEY, email);
+            localStorage.setItem(OWNER_KEY, accountId);
             setStatus("اطلاعات حساب از فضای ابری بازیابی شد.");
             window.location.reload();
             return;
           }
-          localStorage.setItem(OWNER_KEY, email);
+          localStorage.setItem(OWNER_KEY, accountId);
           setStatus("اطلاعات این حساب با فضای ابری همگام است.");
         } else {
           const saved = await pushLocal();
-          if (saved) {
-            setStatus("اطلاعات این دستگاه در فضای ابری ذخیره شد.");
-          }
+          if (saved) setStatus("اطلاعات این دستگاه در فضای ابری ذخیره شد.");
         }
       } catch (error) {
         setStatus(error instanceof Error ? error.message : "خطا در همگام‌سازی.");
