@@ -28,6 +28,13 @@ test("does not guess quota when limit, usage, or period is unknown", () => {
   assert.equal(evaluateProviderAvailability({ ...base, period: "unknown" }).status, "quota_unknown");
 });
 
+test("blocks recurring quota snapshots without an authoritative reset time", () => {
+  const result = evaluateProviderAvailability({ ...base, resetAt: null });
+  assert.equal(result.available, false);
+  assert.equal(result.status, "quota_unknown");
+  assert.equal(result.reason, "reset_time_missing");
+});
+
 test("marks exhausted monthly quota unavailable until its reset", () => {
   const result = evaluateProviderAvailability({ ...base, quotaUsed: 1000 }, Date.parse("2026-11-30T12:00:00Z"));
   assert.equal(result.available, false);
