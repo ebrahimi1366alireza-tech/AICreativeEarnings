@@ -117,9 +117,14 @@ function readiness(item: KycRecord, residence: string, citizenship: string) {
   // No-KYC and selfie/liveness-only flows must not be rejected for an unused passport check.
   if ((item.kyc === "id" && passportAcceptance === "rejected") || countryAccess === "blocked" ||
       item.cost === "fee" || item.cost === "deposit") return "blocked";
+  const payoutDetailsComplete = item.payout === "direct-crypto"
+    ? Boolean(item.asset.trim() && item.network.trim())
+    : item.payout === "fiat"
+      ? Boolean(item.asset.trim())
+      : false;
   if (["none", "selfie"].includes(item.kyc) && countryAccess === "allowed" &&
-      ["direct-crypto", "fiat"].includes(item.payout) && item.cost === "free" && item.asset.trim() &&
-      item.network.trim() && item.minimum.trim() && item.fee.trim() && item.evidenceUrl.startsWith("https://")) return "ready";
+      payoutDetailsComplete && item.cost === "free" && item.minimum.trim() &&
+      item.fee.trim() && item.evidenceUrl.startsWith("https://")) return "ready";
   return "review";
 }
 
@@ -253,7 +258,7 @@ export default function KycPaymentIntelligence() {
               <label>روش برداشت<select value={item.payout} onChange={e=>update(item.id,{payout:e.target.value as KycRecord["payout"]})}>{Object.entries(labels.payout).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
               <label>هزینه ورود<select value={item.cost} onChange={e=>update(item.id,{cost:e.target.value as KycRecord["cost"]})}>{Object.entries(labels.cost).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
               <label>ارز پرداخت<input value={item.asset} onChange={e=>update(item.id,{asset:e.target.value})} placeholder="هر توکن پشتیبانی‌شده، مثلاً ETH یا SOL"/></label>
-              <label>شبکه<input value={item.network} onChange={e=>update(item.id,{network:e.target.value})} placeholder="مثلاً Polygon"/></label>
+              <label>{item.payout === "fiat" ? "سامانه / مسیر پرداخت" : "شبکه رمزارز"}<input value={item.network} onChange={e=>update(item.id,{network:e.target.value})} placeholder={item.payout === "fiat" ? "مثلاً SEPA، SWIFT، PayPal" : "مثلاً Polygon، Ethereum"}/></label>
               <label>حداقل برداشت<input value={item.minimum} onChange={e=>update(item.id,{minimum:e.target.value})} placeholder="مقدار و واحد"/></label>
               <label>کارمزد<input value={item.fee} onChange={e=>update(item.id,{fee:e.target.value})} placeholder="مقدار / درصد"/></label>
               <label className="wide">لینک مدرک رسمی<input value={item.evidenceUrl} onChange={e=>update(item.id,{evidenceUrl:e.target.value})} placeholder="https://... (شرایط KYC، کشور یا برداشت)"/></label>
