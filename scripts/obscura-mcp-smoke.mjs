@@ -37,6 +37,14 @@ function notify(method, params = {}) {
   child.stdin.write(JSON.stringify({ jsonrpc: "2.0", method, params }) + "\n");
 }
 
+function readSnapshotText(result) {
+  const blocks = result?.content ?? [];
+  return blocks
+    .filter((block) => block.type === "text" && typeof block.text === "string")
+    .map((block) => block.text)
+    .join("\n");
+}
+
 try {
   await request("initialize", {
     protocolVersion: "2024-11-05",
@@ -51,30 +59,54 @@ try {
   }
 
   const targets = [
-    ["LaborX", "https://laborx.com/"],
-    ["CryptoTask", "https://cryptotask.org/"],
-    ["Superteam Earn", "https://earn.superteam.fun/"],
-    ["Worqen", "https://worqen.com/"]
+    { label: "LaborX", url: "https://laborx.com/", identity: /laborx|crypto jobs/i },
+    { label: "CryptoTask", url: "https://cryptotask.org/", identity: /cryptotask|decentralized freelancing/i },
+    { label: "Superteam Earn", url: "https://earn.superteam.fun/", identity: /superteam earn|solana opportunities/i },
+    { label: "Worqen", url: "https://worqen.com/", identity: /worqen|freelance marketplace/i }
   ];
   const observations = [];
-  for (const [label, url] of targets) {
+  for (const target of targets) {
     await request("tools/call", {
       name: "browser_navigate",
-      arguments: { url, waitUntil: "load" }
+      arguments: { url: target.url, waitUntil: "load" }
     });
     const snapshot = await request("tools/call", {
       name: "browser_snapshot",
       arguments: {}
     });
-    const snapshotText = JSON.stringify(snapshot);
-    if (snapshotText.length < 80) {
-      throw new Error(`Obscura returned an empty or unusually short snapshot for ${label}`);
+    const text = readSnapshotText(snapshot);
+    if (text.length < 300) {
+      throw new Error(`Obscura returned insufficient readable page text for ${target.label}: ${text.length} chars`);
     }
-    observations.push({ label, url, snapshotLength: snapshotText.length, sample: snapshotText.slice(0, 500) });
+    if (!target.identity.test(text)) {
+      throw new Error(`Page identity check failed for ${target.label}; snapshot did not contain the expected site identity`);
+    }
+
+    const linkLines = text.split("\n").filter((line) => /\\brole=link\\b/i.test(line));
+    const opportunityTerms = [...new Set(
+      (text.match(/\\b(job|jobs|freelance|bount(?:y|ies)|project|grant|task|gig|work|earn|reward)\\b/gi) ?? [])
+        .map((term) => term.toLowerCase())
+    )];
+    if (linkLines.length < 4) {
+      throw new Error(`Too few readable navigation/listing links for ${target.label}: ${linkLines.length}`);
+    }
+    if (opportunityTerms.length < 2) {
+      throw new Error(`Opportunity vocabulary was not detected for ${target.label}`);
+    }
+
+    observations.push({
+      label: target.label,
+      finalUrl: (text.match(/^URL: (.+)$/m) ?? [])[1] ?? target.url,
+      title: (text.match(/^Title: (.+)$/m) ?? [])[1] ?? "unknown",
+      readableChars: text.length,
+      linkCount: linkLines.length,
+      opportunityTerms,
+      linkSamples: linkLines.slice(0, 5).map((line) => line.trim())
+    });
   }
   await request("tools/call", { name: "browser_close", arguments: {} });
   for (const observation of observations) console.log(JSON.stringify(observation));
-  console.log("Obscura real-site public-page test passed: four public opportunity platforms navigated and snapshots captured; no login or account actions performed.");
+  console.log("Obscura content-extraction smoke test passed: four public marketplace pages returned readable identity, opportunity vocabulary, and link references; no login or account actions performed.");
 } finally {
   child.kill("SIGTERM");
 }
