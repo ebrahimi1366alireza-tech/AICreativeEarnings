@@ -40,7 +40,7 @@ export type DiscoveryLead = {
 
 type Props = { onAdd: (lead: DiscoveryLead) => void };
 type SourceRegistry = { total: number; connected: number; catalogOnly: number; restricted: number; sources: { name: string; url: string; status: "connected" | "catalog_only" | "restricted"; note: string }[] };
-type LiveOpportunity = { id: string; title: string; company: string; url: string; sourceUrl?: string; location: string; types: string[]; salary: string; description: string; postedAt: string | null; score: number; contractType: boolean; source: string; stream?: string };
+type LiveOpportunity = { id: string; title: string; company: string; url: string; sourceUrl?: string; location: string; types: string[]; salary: string; description: string; postedAt: string | null; score: number; contractType: boolean; source: string; stream?: string; paymentNote?: string; actionNote?: string };
 type DiscoveredOpportunity = LiveOpportunity & {
   sourceType?: "employment" | "freelance" | "request";
   budgetScope?: string;
