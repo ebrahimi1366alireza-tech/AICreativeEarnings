@@ -37,12 +37,6 @@ export default function AccountConnections() {
   const [phoneBusy, setPhoneBusy] = useState(false);
   const [phoneNotice, setPhoneNotice] = useState("");
 
-  const [changeCountryCode, setChangeCountryCode] = useState("+374");
-  const [changePhoneLocal, setChangePhoneLocal] = useState("");
-  const [changeCode, setChangeCode] = useState("");
-  const [changeSent, setChangeSent] = useState(false);
-  const [changeBusy, setChangeBusy] = useState(false);
-  const [changeNotice, setChangeNotice] = useState("");
 
   async function refreshAuth() {
     setChecking(true);
@@ -118,41 +112,6 @@ export default function AccountConnections() {
     finally { setPhoneBusy(false); }
   }
 
-  async function sendPhoneChangeCode(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const phone = changeCountryCode + normalizeLocalPhone(changePhoneLocal);
-    setChangeBusy(true); setChangeNotice("");
-    try {
-      const response = await fetch("/api/auth/phone/change/send", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone })
-      });
-      const data = await response.json() as { error?: string; message?: string };
-      if (!response.ok) throw new Error(data.error || "ارسال کد تغییر شماره انجام نشد.");
-      setChangeSent(true);
-      setChangeNotice(data.message || "کد تغییر شماره ارسال شد.");
-    } catch (error) { setChangeNotice(error instanceof Error ? error.message : "خطای نامشخص"); }
-    finally { setChangeBusy(false); }
-  }
-
-  async function verifyPhoneChangeCode(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const phone = changeCountryCode + normalizeLocalPhone(changePhoneLocal);
-    setChangeBusy(true); setChangeNotice("");
-    try {
-      const response = await fetch("/api/auth/phone/change/verify", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone, token: changeCode })
-      });
-      const data = await response.json() as { error?: string; message?: string };
-      if (!response.ok) throw new Error(data.error || "تأیید شماره جدید انجام نشد.");
-      setChangeNotice(data.message || "شماره جدید تأیید شد.");
-      setChangeCode("");
-      setChangeSent(false);
-      setChangePhoneLocal("");
-      await refreshAuth();
-    } catch (error) { setChangeNotice(error instanceof Error ? error.message : "خطای نامشخص"); }
-    finally { setChangeBusy(false); }
-  }
-
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     await refreshAuth();
@@ -200,20 +159,8 @@ export default function AccountConnections() {
           <div className="connection-body">
             <strong>{auth.connected ? "شماره تلفن حساب" : "ثبت‌نام و ورود با شماره تلفن"}</strong>
             {auth.connected ? <>
-              <p>شماره تأییدشده فعلی: {auth.profile?.phone || "هنوز به حساب متصل نشده است."}</p>
-              <form onSubmit={changeSent ? verifyPhoneChangeCode : sendPhoneChangeCode}>
-                <label htmlFor="change-phone-country">پیش‌شماره کشور</label>
-                <select id="change-phone-country" value={changeCountryCode} onChange={e => setChangeCountryCode(e.target.value)}>
-                  {PHONE_COUNTRY_CODES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-                </select>
-                <input type="tel" inputMode="numeric" value={changePhoneLocal} onChange={e => setChangePhoneLocal(e.target.value)} placeholder="شماره موبایل بدون صفر اول" autoComplete="tel-national" required />
-                {changeSent && <input inputMode="numeric" autoComplete="one-time-code" value={changeCode} onChange={e => setChangeCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="کد شش‌رقمی پیامک‌شده" minLength={6} maxLength={6} required />}
-                <button type="submit" disabled={changeBusy || normalizeLocalPhone(changePhoneLocal).length < 6 || (changeSent && changeCode.length !== 6)}>
-                  {changeBusy ? "در حال انجام..." : changeSent ? "تأیید شماره جدید" : "ارسال کد برای اتصال یا تغییر شماره"}
-                </button>
-              </form>
-              {changeSent && <button type="button" className="text-action" onClick={() => { setChangeSent(false); setChangeCode(""); }}>ویرایش شماره</button>}
-              <small role="status">{changeNotice || "تغییر شماره فقط پس از تأیید کد انجام می‌شود و شناسه حساب تغییر نمی‌کند."}</small>
+              <p>حساب فعال: {auth.profile?.phone || auth.profile?.email || "حساب تأییدشده"}</p>
+              <small>ورود و ثبت‌نام تلفنی برای حساب‌های جدید فعال می‌شود؛ تغییر شماره متصل به حساب فعلاً در این نسخه ارائه نمی‌شود.</small>
             </> : <>
               <form onSubmit={phoneSent ? verifyPhoneCode : sendPhoneCode}>
                 <label htmlFor="phone-auth-mode">نوع عملیات</label>
