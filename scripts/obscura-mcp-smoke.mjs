@@ -146,12 +146,12 @@ try {
       if (listingText.length < 250) throw new Error(`Listing page returned insufficient readable content for ${target.label}`);
 
       const detailCandidate = detailLinks.find((link) => {
-        if (!link.href || !link.text?.trim()) return false;
+        if (!link.href || (target.label !== "Worqen" && !link.text?.trim())) return false;
         const path = new URL(link.href).pathname;
         if (target.label === "Superteam Earn") return path.includes("/earn/listing/");
         if (target.label === "CryptoTask") return /\/tasks\/.+\/\d+$/i.test(path);
         if (target.label === "Worqen") return /\/jobs\/[0-9a-f-]{20,}$/i.test(path);
-        return /\/gigs\/.+/i.test(path) && !/\/gigs\/(?:blockchain-and-crypto|development|design-and-creative|nft|sales-and-marketing|writing|engineering-and-architecture)$/i.test(path);
+        return path.startsWith("/gigs/") && segments.length >= 3;
       });
       let detailObservation = null;
       if (detailCandidate) {
