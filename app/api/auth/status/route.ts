@@ -19,8 +19,9 @@ export async function GET(request: NextRequest) {
 
   const response = NextResponse.json({
     connected: Boolean(user),
-    profile: user ? { email: user.email, name: user.name } : null,
-    emailAuthConfigured: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
+    profile: user ? { id: user.id, email: user.email, phone: user.phone, name: user.name, identifier: user.email || user.phone } : null,
+    emailAuthConfigured: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
+    phoneAuthUiEnabled: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
   }, { headers: { "Cache-Control": "no-store" } });
 
   if (session) setSupabaseSessionCookies(response, session);

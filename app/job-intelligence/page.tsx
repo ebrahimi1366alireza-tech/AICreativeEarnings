@@ -10,7 +10,7 @@ export default async function JobIntelligencePage() {
   const user = await getSupabaseUser(accessToken);
   const ownerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL?.trim().toLowerCase();
 
-  if (!user || !ownerEmail || user.email.toLowerCase() !== ownerEmail) {
+  if (!user?.email || !ownerEmail || user.email.toLowerCase() !== ownerEmail) {
     return (
       <main className="app-shell" dir="rtl">
         <section className="panel">

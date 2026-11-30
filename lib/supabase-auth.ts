@@ -3,12 +3,22 @@ import { NextResponse } from "next/server";
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-export type SupabaseSession = { access_token?: string; refresh_token?: string; expires_in?: number; user?: { id?: string; email?: string; user_metadata?: { full_name?: string; name?: string } } };
+export type SupabaseSession = {
+  access_token?: string;
+  refresh_token?: string;
+  expires_in?: number;
+  user?: { id?: string; email?: string; phone?: string; user_metadata?: { full_name?: string; name?: string } };
+};
 
-export async function supabaseAuthRequest(path: string, body?: unknown, accessToken?: string) {
+export async function supabaseAuthRequest(
+  path: string,
+  body?: unknown,
+  accessToken?: string,
+  method?: "GET" | "POST" | "PUT" | "DELETE"
+) {
   if (!URL || !KEY) throw new Error("Supabase Auth is not configured");
   const response = await fetch(`${URL}/auth/v1/${path}`, {
-    method: body === undefined ? "GET" : "POST",
+    method: method || (body === undefined ? "GET" : "POST"),
     headers: {
       apikey: KEY,
       "Content-Type": "application/json",
@@ -39,6 +49,11 @@ export function clearSupabaseSessionCookies(response: NextResponse) {
 export async function getSupabaseUser(accessToken?: string) {
   if (!accessToken) return null;
   const result = await supabaseAuthRequest("user", undefined, accessToken).catch(() => null);
-  if (!result?.ok || !result.data?.id || !result.data?.email) return null;
-  return { id: String(result.data.id), email: String(result.data.email), name: String(result.data.user_metadata?.full_name || result.data.user_metadata?.name || "") };
+  if (!result?.ok || !result.data?.id || (!result.data?.email && !result.data?.phone)) return null;
+  return {
+    id: String(result.data.id),
+    email: result.data.email ? String(result.data.email) : null,
+    phone: result.data.phone ? String(result.data.phone) : null,
+    name: String(result.data.user_metadata?.full_name || result.data.user_metadata?.name || "")
+  };
 }
