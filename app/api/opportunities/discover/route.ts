@@ -237,7 +237,7 @@ async function fetchRemoteOk(warnings: string[]): Promise<DiscoveredItem[]> {
 
 async function fetchJobicy(warnings: string[]): Promise<DiscoveredItem[]> {
   try {
-    const response = await fetch("https://jobicy.com/api/jobs?count=100&geo=anywhere", {
+    const response = await fetch("https://jobicy.com/api/jobs?count=100", {
       headers: { Accept: "application/json" },
       // Jobicy's public API asks consumers to synchronize no more than hourly.
       next: { revalidate: 3600 },
