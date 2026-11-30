@@ -71,3 +71,5 @@ These candidates were added after the user supplied their official domains. They
 | Platform | Official site | Work type | API / eligibility finding |
 |---|---|---|---|
 | Microworkers | https://www.microworkers.com/ | Microtasks and small online jobs | Official API documentation exposes authenticated worker endpoints `GET /worker/b_tasks` and `GET /worker/hg_tasks`, requiring a personal `MicroworkersApiKey`. The documented examples return a worker's task records/history, not a public anonymous feed of open tasks. Do not connect it as a live discovery feed or request/store an API key until a safe worker-side open-task endpoint and current country/payout eligibility are verified. Source: https://www.microworkers.com/api.php?Id=55 and https://www.microworkers.com/api.php?Id=56 |
+
+| We Work Remotely | https://weworkremotely.com/remote-jobs | Remote employment and contract roles | Official public RSS is available at https://weworkremotely.com/remote-jobs.rss. Its terms permit use with attribution/link-back. The integration keeps the original listing URL and treats region, country eligibility, KYC, and payment as unverified until checked on the original listing. |
