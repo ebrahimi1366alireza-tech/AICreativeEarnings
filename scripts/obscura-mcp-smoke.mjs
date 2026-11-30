@@ -149,9 +149,9 @@ try {
         if (!link.href || !link.text?.trim()) return false;
         const path = new URL(link.href).pathname;
         if (target.label === "Superteam Earn") return path.includes("/earn/listing/");
-        if (target.label === "CryptoTask") return /\\/tasks\\/.+\\/\\d+$/i.test(path);
-        if (target.label === "Worqen") return /\\/jobs\\/[0-9a-f-]{20,}$/i.test(path);
-        return /\\/gigs\\/.+/i.test(path) && !/\\/gigs\\/(?:blockchain-and-crypto|development|design-and-creative|nft|sales-and-marketing|writing|engineering-and-architecture)$/i.test(path);
+        if (target.label === "CryptoTask") return /\/tasks\/.+\/\d+$/i.test(path);
+        if (target.label === "Worqen") return /\/jobs\/[0-9a-f-]{20,}$/i.test(path);
+        return /\/gigs\/.+/i.test(path) && !/\/gigs\/(?:blockchain-and-crypto|development|design-and-creative|nft|sales-and-marketing|writing|engineering-and-architecture)$/i.test(path);
       });
       let detailObservation = null;
       if (detailCandidate) {
@@ -173,7 +173,7 @@ try {
           readableChars: detailText.length,
           markdownChars: detailMarkdown.length,
           headingSamples: (detailExtract.headings ?? []).slice(0, 8),
-          visiblePaymentSignals: [...new Set((detailText.match(/(?:\\$|USDC|USDT|USD|SOL|ETH|DAI|€|£)\\s?\\d[\\d,.]*|\\d[\\d,.]*\\s?(?:USDC|USDT|USD|SOL|ETH|DAI)/gi) ?? []))].slice(0, 8),
+          visiblePaymentSignals: [...new Set((detailText.match(/(?:\$|USDC|USDT|USD|SOL|ETH|DAI|€|£)\s?\d[\d,.]*|\d[\d,.]*\s?(?:USDC|USDT|USD|SOL|ETH|DAI)/gi) ?? []))].slice(0, 8),
           actionLabels: (detailExtract.buttons ?? []).slice(0, 12),
           linkCount: (detailExtract.links ?? []).length
         };
