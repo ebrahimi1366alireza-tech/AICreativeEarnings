@@ -148,6 +148,7 @@ try {
       const detailCandidate = detailLinks.find((link) => {
         if (!link.href || (target.label !== "Worqen" && !link.text?.trim())) return false;
         const path = new URL(link.href).pathname;
+        const segments = path.split("/").filter(Boolean);
         if (target.label === "Superteam Earn") return path.includes("/earn/listing/");
         if (target.label === "CryptoTask") return /\/tasks\/.+\/\d+$/i.test(path);
         if (target.label === "Worqen") return /\/jobs\/[0-9a-f-]{20,}$/i.test(path);
