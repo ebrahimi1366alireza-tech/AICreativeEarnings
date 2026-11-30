@@ -2,7 +2,7 @@ name: App quality checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, test/obscura-agent-browser-smoke]
   pull_request:
     branches: [main]
 
@@ -62,7 +62,7 @@ jobs:
         run: |
           ./obscura --version
           title="$(./obscura fetch https://example.com --eval "document.title" --timeout 30 --quiet)"
-          printf 'Page title: %s\\n' "$title"
+          echo "Page title: $title"
           echo "$title" | grep -F "Example Domain"
           ./obscura fetch https://example.com --dump links --timeout 30 --quiet | grep -F "iana.org"
           ./obscura fetch https://example.com --screenshot /tmp/obscura-example.png --timeout 30 --quiet
