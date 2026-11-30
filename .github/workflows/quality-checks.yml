@@ -2,7 +2,7 @@ name: App quality checks
 
 on:
   push:
-    branches: [main, test/obscura-agent-browser-smoke]
+    branches: [main]
   pull_request:
     branches: [main]
 
