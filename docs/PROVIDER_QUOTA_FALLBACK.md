@@ -7,7 +7,7 @@ Status: **policy module and unit tests only; not yet wired to the Edge Function 
 - Use a provider only when it is enabled, API-routable, explicitly verified as free for the intended account/region/use, and explicitly marked `paid: false`.
 - Record the provider's actual quota period (`daily`, `weekly`, `monthly`, `rolling`, or `lifetime`), limit, usage, and next reset timestamp from an authoritative provider source or a clearly labeled manual observation.
 - Do not infer that a free web allowance is a free API allowance.
-- If quota is unknown, stale, exhausted, or provider access is unavailable, skip that provider.
+- Every quota snapshot must include `observedAt`. Snapshots older than 24 hours are stale by default (a provider may set a stricter `maxSnapshotAgeMs`); timestamps more than five minutes in the future are invalid. Missing, stale, future-dated, unknown, exhausted, or inaccessible snapshots skip that provider.
 - Try the next eligible free provider. If none remains, leave the job queued or paused.
 - Never fall back to a paid route, overage, card-backed trial, or automatic credit purchase.
 - Persist a reservation before each external call and reconcile actual usage after the response. Release reservations only when the request is known not to have been accepted.
