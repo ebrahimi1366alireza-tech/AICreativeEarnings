@@ -59,7 +59,7 @@ try {
   }
 
   const targets = [
-    { label: "LaborX", url: "https://laborx.com/", identity: /laborx|crypto jobs/i, listingLink: /freelance jobs|laborx\.com\/jobs$/i },
+    { label: "LaborX", url: "https://laborx.com/", identity: /laborx|crypto jobs/i, listingLink: /browse gigs|laborx\.com\/gigs$/i },
     { label: "CryptoTask", url: "https://cryptotask.org/", identity: /cryptotask|decentralized freelancing/i, listingLink: /browse jobs|cryptotask\.org\/en\/tasks/i },
     { label: "Superteam Earn", url: "https://earn.superteam.fun/", identity: /superteam earn|solana opportunities/i, listingLink: /bounties|tab=bounties/i },
     { label: "Worqen", url: "https://worqen.com/", identity: /worqen|freelance marketplace/i, listingLink: /browse jobs|worqen\.com\/jobs$/i }
@@ -125,7 +125,12 @@ try {
       const listingLinks = readSnapshotText(listingLinksResult).split(/\r?\n/).filter(Boolean).flatMap((line) => {
         try { return [JSON.parse(line)]; } catch { return []; }
       });
-      const detailLinks = listingLinks.filter((link) => /\/(?:jobs?|tasks?|bount(?:y|ies)|projects?|grants?|gigs?)\//i.test(new URL(link.href).pathname));
+      const detailLinks = listingLinks.filter((link) => {
+        const path = new URL(link.href).pathname;
+        const segments = path.split("/").filter(Boolean);
+        return /\\/(?:jobs?|tasks?|bount(?:y|ies)|projects?|grants?|gigs?)\\//i.test(path)
+          || (path.startsWith("/earn/") && segments.length >= 2 && !["all", "grants", "pro", "feed", "hackathon"].includes(segments[1]));
+      });
       const budgetSignals = [...new Set((listingText.match(/(?:\$|USDC|USDT|USD|SOL|ETH|DAI|€|£)\s?\d[\d,.]*|\d[\d,.]*\s?(?:USDC|USDT|USD|SOL|ETH|DAI)/gi) ?? []))].slice(0, 12);
       listingObservation = {
         listingUrl: (listingText.match(/^URL: (.+)$/m) ?? [])[1] ?? listingLink.href,
@@ -135,6 +140,7 @@ try {
         extractedAnchorCount: (extracted["anchorHrefs"] ?? []).length,
         detailLinkCount: detailLinks.length,
         detailLinkSamples: detailLinks.slice(0, 8),
+        listingLinkSamples: listingLinks.slice(0, 15),
         budgetSignals
       };
       if (listingText.length < 250) throw new Error(`Listing page returned insufficient readable content for ${target.label}`);
