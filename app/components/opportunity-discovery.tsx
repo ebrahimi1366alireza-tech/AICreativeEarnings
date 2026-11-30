@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { assessOpportunity, parseOpportunityEvidence } from "../../lib/opportunity-triage.mjs";
+import { canAcceptOpportunityWithPayout } from "../../lib/payout-policy.mjs";
 
 export type DiscoveryLead = {
   id: string;
@@ -132,6 +133,8 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
     sourceUrl: proofUrl, payout, countryCheck, citizenshipAcceptance, deposit,
     paymentAsset: effectivePaymentAsset, network, minimum, fee, kyc, evidenceByField, payoutProvider, withdrawalRoute
   }), [proofUrl, payout, countryCheck, citizenshipAcceptance, deposit, effectivePaymentAsset, network, minimum, fee, kyc, evidenceByField, payoutProvider, withdrawalRoute]);
+  const payoutGate = canAcceptOpportunityWithPayout({ payout, payoutProvider, withdrawalRoute });
+  const payoutHoldReason = payoutGate.allowed ? "" : payoutGate.reason;
 
   const discoverOpportunities = useCallback(async () => {
     setLiveLoading(true); setLiveError(""); setLiveNotice("");
@@ -169,6 +172,11 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
   }
 
   function addLiveJob(job: LiveOpportunity) {
+    const payoutGate = canAcceptOpportunityWithPayout({ payout: job.paymentNote || "", withdrawalRoute: job.actionNote || "" });
+    if (!payoutGate.allowed) {
+      setLiveNotice(payoutGate.reason);
+      return;
+    }
     onAdd({
       id: crypto.randomUUID(), title: job.title, platform: job.source, pay: job.salary,
       status: "نیازمند بررسی", stream: job.stream || "نامشخص",
@@ -188,6 +196,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!title.trim() || !proofUrl.trim()) return;
+    if (!payoutGate.allowed) return;
     onAdd({
       id: crypto.randomUUID(),
       title: title.trim(),
@@ -365,7 +374,8 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
         <textarea value={evidenceText} onChange={e => setEvidenceText(e.target.value)} rows={5} placeholder={"برای هر مورد یک لینک رسمی وارد کن، هر مورد در یک خط به شکل field=https://... ؛ فیلدها: country, citizenship, kyc, payout, asset, network, provider, withdrawalRoute, minimum, fee, entryCost"} aria-label="مدارک رسمی هر شرط" />
         <small>برای هر شرط لینک منبع رسمی جداگانه وارد کن. توجه: سیستم فعلاً فقط قالب HTTPS لینک را بررسی می‌کند؛ محتوای صفحه، رسمی‌بودن دامنه و اثبات ادعا را هنوز تأیید نمی‌کند.</small>
         <input value={proofUrl} onChange={e => setProofUrl(e.target.value)} type="url" required placeholder="لینک مستقیم همان سفارش یا منبع رسمی" aria-label="لینک مستقیم سفارش"/>
-        <button type="submit">ثبت در رادار فرصت‌ها</button>
+        {!payoutGate.allowed && <p className="backup-notice" role="alert">{payoutHoldReason} تا وقتی خودت اعلام نکنی حساب PayPal آماده است، این فرصت ثبت یا وارد اجرا نمی‌شود.</p>}
+        <button type="submit" disabled={!payoutGate.allowed}>ثبت در رادار فرصت‌ها</button>
       </form>
       <div className="discovery-assessment" role="status">
         <strong>امتیاز فعلی: {assessment.score}/100 · {assessment.decision}</strong>
