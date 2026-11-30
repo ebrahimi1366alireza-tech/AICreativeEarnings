@@ -132,7 +132,7 @@ export default function AccountConnections() {
         <div><span className="eyebrow">ACCOUNT ACCESS</span><h2>حساب کاربری</h2></div>
         <span className="free-tag">رایگان برای شروع</span>
       </div>
-      <p className="connection-intro">ورود با ایمیل و رمز عبور یا شماره تلفن و کد یک‌بارمصرف پیامکی. شماره تلفن می‌تواند بعداً تغییر کند و شناسه ثابت حساب، سوابق و اطلاعات ابری را حفظ می‌کند.</p>
+      <p className="connection-intro">ورود با ایمیل و رمز عبور یا شماره تلفن و کد یک‌بارمصرف پیامکی. شناسه ثابت حساب، سوابق و اطلاعات ابری را حفظ می‌کند؛ تغییر شماره متصل به حساب فعلاً در این نسخه ارائه نمی‌شود.</p>
 
       <div className="connection-grid">
         <div className="connection-card">
