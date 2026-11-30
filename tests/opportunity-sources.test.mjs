@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getOpportunitySourceSummary, OPPORTUNITY_SOURCES } from "../lib/opportunity-sources.mjs";
 
-test("keeps all 48 reviewed platforms and live sources in the source registry", () => {
-  assert.equal(OPPORTUNITY_SOURCES.length, 48);
-  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 48);
+test("keeps all 49 reviewed platforms and live sources in the source registry", () => {
+  assert.equal(OPPORTUNITY_SOURCES.length, 49);
+  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 49);
 });
 
 test("includes the latest 20 reviewed candidates in the source registry without connecting unverified feeds", () => {
@@ -16,12 +16,12 @@ test("includes the latest 20 reviewed candidates in the source registry without 
   }
 });
 
-test("marks the eight implemented public feeds as connected live sources", () => {
+test("marks the nine implemented public feeds as connected live sources", () => {
   const summary = getOpportunitySourceSummary();
-  assert.equal(summary.connected, 8);
+  assert.equal(summary.connected, 9);
   assert.deepEqual(
     summary.sources.filter((source) => source.status === "connected").map((source) => source.name).sort(),
-    ["Dealwork AI", "Himalayas", "LaborX", "Remote OK", "Remotive", "Subnano", "Superteam Earn", "Taskmarket"]
+    ["Dealwork AI", "Himalayas", "Jobicy", "LaborX", "Remote OK", "Remotive", "Subnano", "Superteam Earn", "Taskmarket"]
   );
 });
 
@@ -118,4 +118,13 @@ test("marks Remote OK public jobs API as a connected source with attribution", (
   assert.equal(remoteOk?.status, "connected");
   assert.equal(remoteOk?.integration, "public_jobs_api");
   assert.match(remoteOk?.note || "", /لینک مستقیم/);
+});
+
+
+test("marks Jobicy's free public remote jobs API as connected with hourly sync and attribution", () => {
+  const jobicy = OPPORTUNITY_SOURCES.find((source) => source.name === "Jobicy");
+  assert.equal(jobicy?.status, "connected");
+  assert.equal(jobicy?.integration, "free_public_jobs_api");
+  assert.match(jobicy?.note || "", /حداکثر هر یک ساعت/);
+  assert.match(jobicy?.note || "", /لینک Jobicy/);
 });
