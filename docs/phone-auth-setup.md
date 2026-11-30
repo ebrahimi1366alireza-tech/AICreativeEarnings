@@ -1,0 +1,45 @@
+# Phone authentication setup
+
+AI Creative Earnings now includes application routes and UI for:
+
+- Email/password authentication (existing flow).
+- Phone signup and login using Supabase SMS OTP.
+- Attaching a phone number to an existing signed-in account.
+- Changing an attached phone number after verifying the new number.
+- Iran (+98) and Armenia (+374) country-code choices in the account UI.
+
+Phone-only accounts are identified by the stable Supabase Auth user ID. Workspace sync uses that ID rather than an email address, so a phone-only account can sync across devices and changing its phone number does not change its workspace owner.
+
+## Required hosted Supabase setup
+
+The application code does not itself activate SMS delivery. Before real phone signup/login can work:
+
+1. Open the hosted Supabase project **AI-Creative-Earnings**.
+2. Go to **Authentication → Sign In / Providers → Phone** and enable phone authentication.
+3. Configure an SMS provider supported by Supabase Auth, such as Twilio, Vonage, or MessageBird. Provider credentials must be entered in the Supabase dashboard, never committed to Git or exposed to the browser.
+4. Review provider pricing, destination-country coverage, sender registration requirements, and per-message charges before enabling paid SMS. No SMS provider or paid SMS plan is selected by this code change.
+5. Configure Auth rate limits and CAPTCHA protections for production.
+6. Add Supabase test phone numbers with fixed OTPs for non-billable development checks, then test real SMS delivery only after the provider and its costs are approved.
+
+Supabase's default OTP request interval is rate-limited (currently documented as one request per 60 seconds); the OTP validity is controlled by the project's Auth settings. Do not assume every SMS provider can deliver to every Iranian or Armenian mobile number.
+
+## User flows
+
+### New phone account or phone login
+
+The UI sends the E.164 number to `/api/auth/phone/send`. Signup uses Supabase's `create_user: true`; login uses `create_user: false`. The six-digit code is verified through `/api/auth/phone/verify`. Session tokens remain in HTTP-only cookies.
+
+### Attach or change phone on an existing account
+
+A signed-in user submits the new number to `/api/auth/phone/change/send`. The server calls Supabase Auth's authenticated user-update endpoint, then verifies the SMS code using OTP type `phone_change` through `/api/auth/phone/change/verify`. The existing Supabase user ID remains the workspace owner.
+
+### Supported input
+
+The UI currently offers +374 (Armenia) and +98 (Iran). The API validates E.164 international numbers and does not hard-code a restriction to those two countries.
+
+## Not claimed as complete
+
+- SMS provider configuration and actual SMS delivery are not enabled or verified by this code change.
+- No phone number, OTP, provider credential, or SMS secret is stored in the repository.
+- The application cannot make external platforms accept an Iranian or Armenian phone number; each platform applies its own country and verification rules.
+- Real-account end-to-end tests still require the user to enter their own OTP. Never ask the user to share an OTP in chat.
