@@ -116,9 +116,9 @@ function readiness(item: KycRecord, residence: string, citizenship: string) {
   // Passport acceptance is relevant only when the platform actually requires an identity document.
   // No-KYC and selfie/liveness-only flows must not be rejected for an unused passport check.
   if ((item.kyc === "id" && passportAcceptance === "rejected") || countryAccess === "blocked" ||
-      item.payout === "fiat" || item.cost === "fee" || item.cost === "deposit") return "blocked";
+      item.cost === "fee" || item.cost === "deposit") return "blocked";
   if (["none", "selfie"].includes(item.kyc) && countryAccess === "allowed" &&
-      item.payout === "direct-crypto" && item.cost === "free" && item.asset.trim() &&
+      ["direct-crypto", "fiat"].includes(item.payout) && item.cost === "free" && item.asset.trim() &&
       item.network.trim() && item.minimum.trim() && item.fee.trim() && item.evidenceUrl.startsWith("https://")) return "ready";
   return "review";
 }
