@@ -59,10 +59,10 @@ try {
   }
 
   const targets = [
-    { label: "LaborX", url: "https://laborx.com/", identity: /laborx|crypto jobs/i, listingLink: /freelance jobs|laborx\\.com\\/jobs$/i },
-    { label: "CryptoTask", url: "https://cryptotask.org/", identity: /cryptotask|decentralized freelancing/i, listingLink: /browse jobs|cryptotask\\.org\\/en\\/tasks/i },
+    { label: "LaborX", url: "https://laborx.com/", identity: /laborx|crypto jobs/i, listingLink: /freelance jobs|laborx\.com\/jobs$/i },
+    { label: "CryptoTask", url: "https://cryptotask.org/", identity: /cryptotask|decentralized freelancing/i, listingLink: /browse jobs|cryptotask\.org\/en\/tasks/i },
     { label: "Superteam Earn", url: "https://earn.superteam.fun/", identity: /superteam earn|solana opportunities/i, listingLink: /bounties|tab=bounties/i },
-    { label: "Worqen", url: "https://worqen.com/", identity: /worqen|freelance marketplace/i, listingLink: /browse jobs|worqen\\.com\\/jobs$/i }
+    { label: "Worqen", url: "https://worqen.com/", identity: /worqen|freelance marketplace/i, listingLink: /browse jobs|worqen\.com\/jobs$/i }
   ];
   const observations = [];
   for (const target of targets) {
@@ -122,11 +122,11 @@ try {
       let extracted = {};
       try { extracted = JSON.parse(extractedText); } catch { throw new Error(`Structured page extraction returned invalid JSON for ${target.label}`); }
       const listingLinksResult = await request("tools/call", { name: "browser_links", arguments: { limit: 200 } });
-      const listingLinks = readSnapshotText(listingLinksResult).split(/\\r?\\n/).filter(Boolean).flatMap((line) => {
+      const listingLinks = readSnapshotText(listingLinksResult).split(/\r?\n/).filter(Boolean).flatMap((line) => {
         try { return [JSON.parse(line)]; } catch { return []; }
       });
-      const detailLinks = listingLinks.filter((link) => /\\/(?:jobs?|tasks?|bount(?:y|ies)|projects?|grants?|gigs?)\\//i.test(new URL(link.href).pathname));
-      const budgetSignals = [...new Set((listingText.match(/(?:\\$|USDC|USDT|USD|SOL|ETH|DAI|€|£)\\s?\\d[\\d,.]*|\\d[\\d,.]*\\s?(?:USDC|USDT|USD|SOL|ETH|DAI)/gi) ?? []))].slice(0, 12);
+      const detailLinks = listingLinks.filter((link) => /\/(?:jobs?|tasks?|bount(?:y|ies)|projects?|grants?|gigs?)\//i.test(new URL(link.href).pathname));
+      const budgetSignals = [...new Set((listingText.match(/(?:\$|USDC|USDT|USD|SOL|ETH|DAI|€|£)\s?\d[\d,.]*|\d[\d,.]*\s?(?:USDC|USDT|USD|SOL|ETH|DAI)/gi) ?? []))].slice(0, 12);
       listingObservation = {
         listingUrl: (listingText.match(/^URL: (.+)$/m) ?? [])[1] ?? listingLink.href,
         listingReadableChars: listingText.length,
