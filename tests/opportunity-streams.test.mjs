@@ -22,7 +22,9 @@ test("classifies requested income streams in English", () => {
     ["Paid social media promotion marketing bounty", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
     ["Remote customer support specialist", "دورکاری عمومی"],
     ["Virtual assistant and data entry", "دورکاری عمومی"],
-    ["QA tester for a web product", "دورکاری عمومی"],\n    ["Web3 security researcher for a crypto bug bounty", "امنیت سایبری و باگ‌بانتی"],\n    ["Smart contract audit and DeFi vulnerability disclosure", "امنیت سایبری و باگ‌بانتی"]
+    ["QA tester for a web product", "دورکاری عمومی"],
+    ["Web3 security researcher for a crypto bug bounty", "امنیت سایبری و باگ‌بانتی"],
+    ["Smart contract audit and DeFi vulnerability disclosure", "امنیت سایبری و باگ‌بانتی"]
   ];
   for (const [brief, expected] of examples) assert.equal(inferOpportunityStream(brief), expected);
 });
@@ -37,7 +39,8 @@ test("classifies Persian listings across the seven income streams", () => {
     ["شرکت در نظرسنجی پولی و تحقیقات بازار", "نظرسنجی و تحقیقات بازار"],
     ["تست وب‌سایت و برچسب‌گذاری داده", "میکروتسک و ارزیابی وب"],
     ["تماشای تبلیغات و گوش دادن به موسیقی با درآمد", "تبلیغات، تماشای ویدئو و گوش دادن به موسیقی"],
-    ["عضویت در تلگرام و کمپین سفیر برند", "وظایف شبکه‌های اجتماعی و کامیونیتی"],\n    ["باگ‌بانتی و ممیزی قرارداد هوشمند", "امنیت سایبری و باگ‌بانتی"]
+    ["عضویت در تلگرام و کمپین سفیر برند", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["باگ‌بانتی و ممیزی قرارداد هوشمند", "امنیت سایبری و باگ‌بانتی"]
   ];
   for (const [brief, expected] of examples) assert.equal(inferOpportunityStream(brief), expected);
 });
