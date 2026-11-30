@@ -53,7 +53,7 @@ The `/job-intelligence` route is part of this application but is private to the 
 - Vercel project: `ai-creative-earnings`
 - Supabase project: `AI-Creative-Earnings` (`eu-central-1`)
 - Supabase public tables: `profiles`, `opportunities`, `production_orders`, `assets`, `earnings`, `workspace_state`, `verification_devices`, `verification_handoffs`, and `creative_daily_usage`. RLS is enabled on all nine tables.
-- The latest production deployment completed successfully. Supabase Auth currently contains one user record, but an authenticated end-to-end login and cross-device workspace-sync test has not yet been completed from a real browser session.
+- Production deployment status must be checked in Vercel before being described as successful; this README does not treat a previous deployment result as proof that the current production build is healthy. Supabase Auth currently contains one user record, but an authenticated end-to-end login and cross-device workspace-sync test has not yet been completed from a real browser session.
 - Supabase Auth's leaked-password protection is currently disabled. Supabase documentation states this feature is available on Pro plan and above; this organization is currently on the Free plan. Do not upgrade or incur a subscription without the owner's explicit budget approval. Review the setting under [Supabase Auth password security](https://supabase.com/dashboard/project/hkbyijbvkymwnsgyoqmm/auth/providers?provider=Email) if the plan is later upgraded.
 
 ## Current earning-channel review
@@ -175,14 +175,14 @@ An authenticated, server-side OpenAI-compatible adapter is available at `/api/as
 
 ## Opportunity source integration status
 
-The discovery UI reads the explicit 28-source integration registry from `lib/opportunity-sources.mjs`: eight public feeds are marked connected (LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, Remote OK, and Taskmarket), 19 sources are catalog-only, and Worqen is marked restricted for this target profile. Tests in `tests/opportunity-sources.test.mjs`, `tests/opportunity-streams.test.mjs`, `tests/opportunity-filter.test.mjs`, and `tests/taskmarket-feed.test.mjs` prevent catalog entries from being mistaken for live feeds and cover Taskmarket escrow, stake, expiry, fee-threshold, reward-pool, and task-type filters.
+The discovery UI reads the explicit 50-entry source registry from `lib/opportunity-sources.mjs`: ten public feeds are marked connected (LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, Remote OK, Taskmarket, Jobicy, and We Work Remotely), 39 sources are catalog-only, and Worqen is marked restricted for this target profile. Tests in `tests/opportunity-sources.test.mjs`, `tests/opportunity-streams.test.mjs`, `tests/opportunity-filter.test.mjs`, and `tests/taskmarket-feed.test.mjs` prevent catalog entries from being mistaken for live feeds and cover Taskmarket escrow, stake, expiry, fee-threshold, reward-pool, and task-type filters.
 
 
 Superteam Earn uses the read-only public listings endpoint `https://superteam.fun/api/listings?take=100&status=open`. The integration keeps open, not-yet-awarded listings whose titles match the creative stream classifier; it records the token as stated by the API and never assumes the network, eligibility, KYC, or payment guarantee. Apply/submit remains a manual user action.
 
 
 ### Current opportunity and assistant status (2026-11-28)
-- Opportunity discovery currently reads eight public feeds: LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, Remote OK, and Taskmarket. The remaining catalog entries are not represented as live integrations.
+- The source registry marks ten public feeds as connected: LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, Remote OK, Taskmarket, Jobicy, and We Work Remotely. The remaining catalogue entries are not represented as live integrations.
 - Payout review is currency-neutral. Crypto routes require asset/network evidence; fiat and gift-card routes require provider/withdrawal-route evidence. Unknown facts remain review-required.
 - The five scheduled assistant stages are deterministic queue processors, not autonomous LLM agents. The deployed worker currently has its server-side model adapter enabled and all required configuration fields present; the adapter reports `providerReady=true`. This confirms configuration only, not successful provider connectivity or inference. External model calls are made only when all five saved assistant permissions are granted AND the user separately checks the explicit external-processing consent for that specific job; the five persistent switches alone do not authorize external processing.
 - A successful worker invocation with no queued jobs is not an end-to-end success test. Authenticated enqueue-to-completion and cross-device history still require a real signed-in account test. The latest database check found 27 jobs in `review_required`, no queued/running jobs, all five consent records granted for the checked account, and one active `assistant-jobs-worker` cron schedule.
