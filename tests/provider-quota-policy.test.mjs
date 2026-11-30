@@ -5,7 +5,7 @@ import { evaluateProviderAvailability, selectNextFreeProvider } from "../lib/pro
 const base = {
   id: "provider-a", enabled: true, mode: "api", verifiedFreeTier: true,
   paid: false, period: "monthly", quotaLimit: 1000, quotaUsed: 250,
-  resetAt: "2026-12-01T00:00:00.000Z", priority: 1, model: "free-model",
+  resetAt: "2026-12-01T00:00:00.000Z", observedAt: "2026-11-30T06:00:00.000Z", priority: 1, model: "free-model",
   baseUrl: "https://api.example.test/v1"
 };
 
@@ -26,6 +26,14 @@ test("does not guess quota when limit, usage, or period is unknown", () => {
   assert.equal(evaluateProviderAvailability({ ...base, quotaLimit: null }).status, "quota_unknown");
   assert.equal(evaluateProviderAvailability({ ...base, quotaUsed: undefined }).status, "quota_unknown");
   assert.equal(evaluateProviderAvailability({ ...base, period: "unknown" }).status, "quota_unknown");
+});
+
+test("blocks missing, stale, and implausibly future quota snapshots", () => {
+  assert.equal(evaluateProviderAvailability({ ...base, observedAt: null }).reason, "snapshot_timestamp_missing");
+  const stale = evaluateProviderAvailability({ ...base, observedAt: "2026-11-28T00:00:00Z" }, Date.parse("2026-11-30T12:00:00Z"));
+  assert.equal(stale.status, "quota_stale");
+  const future = evaluateProviderAvailability({ ...base, observedAt: "2026-12-02T00:00:00Z" }, Date.parse("2026-11-30T12:00:00Z"));
+  assert.equal(future.reason, "snapshot_timestamp_in_future");
 });
 
 test("blocks recurring quota snapshots without an authoritative reset time", () => {
