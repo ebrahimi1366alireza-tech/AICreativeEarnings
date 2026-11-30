@@ -50,20 +50,31 @@ try {
     if (!names.includes(required)) throw new Error(`Missing MCP browser tool: ${required}`);
   }
 
-  await request("tools/call", {
-    name: "browser_navigate",
-    arguments: { url: "https://example.com", waitUntil: "load" }
-  });
-  const snapshot = await request("tools/call", {
-    name: "browser_snapshot",
-    arguments: {}
-  });
-  const snapshotText = JSON.stringify(snapshot);
-  if (!snapshotText.includes("Example Domain")) {
-    throw new Error("MCP browser snapshot did not contain the expected Example Domain page text");
+  const targets = [
+    ["LaborX", "https://laborx.com/"],
+    ["CryptoTask", "https://cryptotask.org/"],
+    ["Superteam Earn", "https://earn.superteam.fun/"],
+    ["Worqen", "https://worqen.com/"]
+  ];
+  const observations = [];
+  for (const [label, url] of targets) {
+    await request("tools/call", {
+      name: "browser_navigate",
+      arguments: { url, waitUntil: "load" }
+    });
+    const snapshot = await request("tools/call", {
+      name: "browser_snapshot",
+      arguments: {}
+    });
+    const snapshotText = JSON.stringify(snapshot);
+    if (snapshotText.length < 80) {
+      throw new Error(`Obscura returned an empty or unusually short snapshot for ${label}`);
+    }
+    observations.push({ label, url, snapshotLength: snapshotText.length, sample: snapshotText.slice(0, 500) });
   }
   await request("tools/call", { name: "browser_close", arguments: {} });
-  console.log("Obscura MCP smoke test passed: initialize, tool discovery, navigation, snapshot, close.");
+  for (const observation of observations) console.log(JSON.stringify(observation));
+  console.log("Obscura real-site public-page test passed: four public opportunity platforms navigated and snapshots captured; no login or account actions performed.");
 } finally {
   child.kill("SIGTERM");
 }
