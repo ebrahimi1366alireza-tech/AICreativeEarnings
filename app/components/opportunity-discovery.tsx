@@ -172,7 +172,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
   }
 
   function addLiveJob(job: LiveOpportunity) {
-    const payoutGate = canAcceptOpportunityWithPayout({ payout: job.paymentNote || "", withdrawalRoute: job.actionNote || "" });
+    const payoutGate = canAcceptOpportunityWithPayout({ payout: [job.paymentNote, job.description].filter(Boolean).join(" "), withdrawalRoute: job.actionNote || "" });
     if (!payoutGate.allowed) {
       setLiveNotice(payoutGate.reason);
       return;
