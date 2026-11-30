@@ -98,24 +98,42 @@ export default function AssistantPipeline() {
   }, []);
   useEffect(() => {
     let active = true;
+    let timer: number | undefined;
     async function loadHistory() {
+      let nextDelay = 60_000;
       try {
         const response = await fetch("/api/assistants/run", { cache: "no-store" });
-        if (!response.ok) return;
-        const data = await response.json();
-        if (!active || !Array.isArray(data.runs)) return;
-        setRunHistory(prioritizeConsentRuns(data.runs).slice(0, 50));
-        try { localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(data.runs.slice(0, 50))); } catch { /* storage is optional */ }
-        const completed = data.runs.find((item:any) => item.status === "review_required" && item.result?.ok === true);
-        if (completed) {
-          setResult(completed.result as PipelineResult);
-          try { localStorage.setItem("creativeops-last-assistant-pipeline-v1", JSON.stringify(completed.result)); } catch { /* storage is optional */ }
+        if (response.ok) {
+          const data = await response.json();
+          if (active && Array.isArray(data.runs)) {
+            setRunHistory(prioritizeConsentRuns(data.runs).slice(0, 50));
+            try { localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(data.runs.slice(0, 50))); } catch { /* storage is optional */ }
+            const completed = data.runs.find((item:any) => item.status === "review_required" && item.result?.ok === true);
+            if (completed) {
+              setResult(completed.result as PipelineResult);
+              try { localStorage.setItem("creativeops-last-assistant-pipeline-v1", JSON.stringify(completed.result)); } catch { /* storage is optional */ }
+            }
+            // Poll more often only while work is active. Idle pages still refresh
+            // occasionally so jobs queued on another device appear without a reload.
+            nextDelay = data.runs.some((item:any) => ["queued", "running"].includes(item.status))
+              ? 15_000
+              : 60_000;
+          }
+        } else {
+          nextDelay = 30_000;
         }
-      } catch { /* retain the last server-confirmed history and retry */ }
+      } catch {
+        // Keep the last server-confirmed history and retry less aggressively.
+        nextDelay = 30_000;
+      } finally {
+        if (active) timer = window.setTimeout(loadHistory, nextDelay);
+      }
     }
     void loadHistory();
-    const timer = window.setInterval(loadHistory, 5000);
-    return () => { active = false; window.clearInterval(timer); };
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, []);
 
   const update = (key: keyof typeof initial, value: string) => setForm((current) => ({ ...current, [key]: value }));
