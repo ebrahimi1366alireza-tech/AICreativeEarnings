@@ -85,3 +85,20 @@ These four repositories were reviewed as cross-project engineering references. T
 - **Decision:** Worth a controlled trial, but not approved as production infrastructure. Start with a disposable test repository/workspace, least-privilege permissions, and non-sensitive sample data. Review every command and file change before accepting it.
 - **License note:** Apache-2.0 applies to the Freebuff repository's software; it does not automatically grant commercial rights to third-party models, hosted services, generated media, or external dependencies.
 - **Status:** Candidate reference saved only. No installation, account connection, deployment, security audit, or code integration has been performed.
+
+## AI YouTube Shorts Generator — 2026-11-30
+
+| Repository | Potential use | Initial priority | Important checks / decision |
+|---|---|---:|---|
+| [AI-Youtube-Shorts-Generator](https://github.com/Anil-matcha/AI-Youtube-Shorts-Generator) | Turn long YouTube videos into ranked short clips, transcribe speech, detect highlights, and crop clips to vertical formats for Shorts/Reels/TikTok. Potential reusable pipeline for the app's video-production orders. | High / evaluate for video workflow | Public MIT-licensed Python repository. Upstream README describes two modes: API mode depends on MuAPI and a MuAPI key; local mode uses yt-dlp, faster-whisper, ffmpeg/OpenCV, but still requires an OpenAI or Gemini API key for highlight ranking. "Free/open source" describes the code and local processing components, not unlimited free end-to-end inference. Verify current provider quotas, YouTube download terms, model/API costs, commercial rights, security, and hosting/GPU requirements before integration. |
+
+### Evaluation notes
+
+- Repository owner: Anil-matcha; default branch: `main`.
+- Upstream metadata checked 2026-11-30: public, not archived, MIT license, Python, latest push reported 2026-11-24.
+- API mode is not an approved free route: it requires MuAPI credentials and uses hosted download/transcription/highlight/cropping endpoints. Do not enable it or incur charges without explicit approval.
+- Local mode is the more promising candidate for cost control: yt-dlp + faster-whisper + ffmpeg/OpenCV can run locally/on a suitable server, but highlight ranking still calls OpenAI or Gemini in the documented implementation. A genuinely zero-paid path would require a separately evaluated local LLM replacement and suitable compute.
+- This is a long-video repurposing tool, not a general text-to-video or image-to-video generator.
+- User is Android-only; do not plan on running the full Python/FFmpeg/Whisper stack directly on the phone. Evaluate cloud execution only if it fits existing free compute limits, or use a controlled self-hosted worker with no automatic paid GPU.
+- Before processing any customer or third-party video, verify source rights, YouTube terms, consent/privacy, and commercial-use permissions for models and output.
+- **Status:** Saved as a candidate reference only. Not installed, connected, run, security-audited, or integrated. No API key or paid credits were added.
