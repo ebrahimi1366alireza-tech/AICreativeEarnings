@@ -21,6 +21,10 @@ The application code does not itself activate SMS delivery. Phone-number changes
 
 Supabase's default OTP request interval is rate-limited (currently documented as one request per 60 seconds); the OTP validity is controlled by the project's Auth settings. Do not assume every SMS provider can deliver to every Iranian or Armenian mobile number.
 
+## Account identity and duplicate-account warning
+
+Email/password signup and phone OTP signup are separate Supabase identity paths. If the owner already has an email account, they should continue signing in with that account rather than creating a second phone-only account. Account merging and attaching/changing a phone number on an existing account are not part of this release. Workspace data is scoped to the immutable Supabase user ID, so two separate auth users do not share the same cloud workspace.
+
 ## User flows
 
 ### New phone account or phone login
