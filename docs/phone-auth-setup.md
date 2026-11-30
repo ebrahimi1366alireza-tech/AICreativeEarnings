@@ -43,3 +43,7 @@ The UI currently offers +374 (Armenia) and +98 (Iran). The API validates E.164 i
 - No phone number, OTP, provider credential, or SMS secret is stored in the repository.
 - The application cannot make external platforms accept an Iranian or Armenian phone number; each platform applies its own country and verification rules.
 - Real-account end-to-end tests still require the user to enter their own OTP. Never ask the user to share an OTP in chat.
+
+## PayPal payout hold (user-controlled)
+
+PayPal is listed in the account payout area as a planned method, but it is intentionally locked. The app must not accept or activate an opportunity whose payout, payout provider, or withdrawal route identifies PayPal until the account owner explicitly confirms that their own PayPal account is ready. This is a user instruction, not a statement that PayPal is unavailable in general. Do not connect an account, collect PayPal credentials, or start a PayPal payout flow while the hold is active. Other payout methods continue to be assessed under the normal country, citizenship, KYC, fee, and withdrawal checks.
