@@ -4,15 +4,13 @@ AI Creative Earnings now includes application routes and UI for:
 
 - Email/password authentication (existing flow).
 - Phone signup and login using Supabase SMS OTP.
-- Attaching a phone number to an existing signed-in account.
-- Changing an attached phone number after verifying the new number.
 - Iran (+98) and Armenia (+374) country-code choices in the account UI.
 
 Phone-only accounts are identified by the stable Supabase Auth user ID. Workspace sync uses that ID rather than an email address, so a phone-only account can sync across devices and changing its phone number does not change its workspace owner.
 
 ## Required hosted Supabase setup
 
-The application code does not itself activate SMS delivery. Before real phone signup/login can work:
+The application code does not itself activate SMS delivery. Phone-number changes on an existing account are intentionally not included in this release: Supabase has documented a race involving stale, unconfirmed `phone_change` values that can associate a verified number with the wrong user record. This flow should remain disabled until a safe, server-side stale-pending-change cleanup and uniqueness strategy is implemented and verified. Before real phone signup/login can work:
 
 1. Open the hosted Supabase project **AI-Creative-Earnings**.
 2. Go to **Authentication → Sign In / Providers → Phone** and enable phone authentication.
@@ -31,7 +29,7 @@ The UI sends the E.164 number to `/api/auth/phone/send`. Signup uses Supabase's 
 
 ### Attach or change phone on an existing account
 
-A signed-in user submits the new number to `/api/auth/phone/change/send`. The server calls Supabase Auth's authenticated user-update endpoint, then verifies the SMS code using OTP type `phone_change` through `/api/auth/phone/change/verify`. The existing Supabase user ID remains the workspace owner.
+An existing signed-in account can continue using its current email or phone identifier. Changing the phone number attached to an existing account is intentionally deferred due to the documented pending-phone verification race; do not add a client-side workaround or use privileged access to `auth.users` without a reviewed migration and cleanup design.
 
 ### Supported input
 
