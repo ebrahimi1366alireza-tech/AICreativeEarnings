@@ -22,7 +22,7 @@ test("classifies requested income streams in English", () => {
     ["Paid social media promotion marketing bounty", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
     ["Remote customer support specialist", "دورکاری عمومی"],
     ["Virtual assistant and data entry", "دورکاری عمومی"],
-    ["QA tester for a web product", "دورکاری عمومی"]
+    ["QA tester for a web product", "دورکاری عمومی"],\n    ["Web3 security researcher for a crypto bug bounty", "امنیت سایبری و باگ‌بانتی"],\n    ["Smart contract audit and DeFi vulnerability disclosure", "امنیت سایبری و باگ‌بانتی"]
   ];
   for (const [brief, expected] of examples) assert.equal(inferOpportunityStream(brief), expected);
 });
@@ -37,7 +37,7 @@ test("classifies Persian listings across the seven income streams", () => {
     ["شرکت در نظرسنجی پولی و تحقیقات بازار", "نظرسنجی و تحقیقات بازار"],
     ["تست وب‌سایت و برچسب‌گذاری داده", "میکروتسک و ارزیابی وب"],
     ["تماشای تبلیغات و گوش دادن به موسیقی با درآمد", "تبلیغات، تماشای ویدئو و گوش دادن به موسیقی"],
-    ["عضویت در تلگرام و کمپین سفیر برند", "وظایف شبکه‌های اجتماعی و کامیونیتی"]
+    ["عضویت در تلگرام و کمپین سفیر برند", "وظایف شبکه‌های اجتماعی و کامیونیتی"],\n    ["باگ‌بانتی و ممیزی قرارداد هوشمند", "امنیت سایبری و باگ‌بانتی"]
   ];
   for (const [brief, expected] of examples) assert.equal(inferOpportunityStream(brief), expected);
 });
@@ -49,7 +49,7 @@ test("returns null for unrelated tasks", () => {
 });
 
 test("includes discovery keywords for the newly added streams", () => {
-  for (const tag of ["paid surveys", "music evaluation", "website testing", "paid to watch ads", "paid to listen to music", "social media tasks", "ambassador program", "تدوین ویدئو", "نظرسنجی پولی", "تماشای تبلیغات"]) {
+  for (const tag of ["paid surveys", "music evaluation", "website testing", "paid to watch ads", "paid to listen to music", "social media tasks", "ambassador program", "crypto bug bounty", "smart contract audit", "تدوین ویدئو", "نظرسنجی پولی", "تماشای تبلیغات"]) {
     assert.ok(OPPORTUNITY_SEARCH_TAGS.includes(tag));
   }
 });
