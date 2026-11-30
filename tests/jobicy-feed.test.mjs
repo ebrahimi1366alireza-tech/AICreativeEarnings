@@ -13,8 +13,8 @@ test("normalizes eligible worldwide Jobicy roles and preserves source attributio
     jobIndustry: ["Writing"],
     jobDescription: "Create clear product articles and editorial content.",
     pubDate: "2026-11-29T10:00:00Z",
-    jobSalaryMin: 500,
-    jobSalaryMax: 900,
+    salaryMin: 500,
+    salaryMax: 900,
     jobSalaryCurrency: "USD",
     jobSalaryPeriod: "month"
   }] });
