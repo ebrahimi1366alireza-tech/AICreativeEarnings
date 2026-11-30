@@ -52,9 +52,7 @@ jobs:
           node-version: 20
       - name: Download pinned Obscura release
         run: |
-          curl --fail --location --retry 3 \\
-            https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.7/obscura-x86_64-linux.tar.gz \\
-            --output /tmp/obscura.tar.gz
+          curl --fail --location --retry 3 https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.7/obscura-x86_64-linux.tar.gz --output /tmp/obscura.tar.gz
           tar -xzf /tmp/obscura.tar.gz -C /tmp
           test -x /tmp/obscura
           install -m 0755 /tmp/obscura ./obscura
