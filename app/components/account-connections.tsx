@@ -162,6 +162,7 @@ export default function AccountConnections() {
               <p>حساب فعال: {auth.profile?.phone || auth.profile?.email || "حساب تأییدشده"}</p>
               <small>ورود و ثبت‌نام تلفنی برای حساب‌های جدید فعال می‌شود؛ تغییر شماره متصل به حساب فعلاً در این نسخه ارائه نمی‌شود.</small>
             </> : <>
+              {phoneMode === "signup" && <small>اگر از قبل حساب ایمیلی داری، فعلاً با همان ایمیل وارد شو. ثبت‌نام تلفنی یک حساب جداگانه می‌سازد و ادغام دو حساب در این نسخه پشتیبانی نمی‌شود.</small>}
               <form onSubmit={phoneSent ? verifyPhoneCode : sendPhoneCode}>
                 <label htmlFor="phone-auth-mode">نوع عملیات</label>
                 <select id="phone-auth-mode" value={phoneMode} onChange={e => { setPhoneMode(e.target.value as "login" | "signup"); setPhoneSent(false); setPhoneCode(""); setPhoneNotice(""); }}>
