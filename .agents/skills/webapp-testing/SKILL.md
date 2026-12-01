@@ -25,7 +25,7 @@ Use this skill when you need to:
 
 - Node.js installed on the system
 - A locally running web application (or accessible URL)
-- Playwright will be installed automatically if not present
+- Playwright must already be available in the approved test environment. Do not install packages or change project dependencies without explicit approval.
 
 ## Core Capabilities
 
