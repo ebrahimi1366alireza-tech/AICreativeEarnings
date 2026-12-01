@@ -311,3 +311,94 @@ button:not(:disabled):hover{filter:brightness(1.13)}
  .hero:before,.art-core{animation:none!important}
  *,*:before,*:after{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* SELENE x AURORA inspired depth pass: original layered space-glass treatment */
+.hero{
+  min-height:310px;
+  border-radius:28px;
+  transform-style:preserve-3d;
+  background:
+    radial-gradient(ellipse at 78% 48%,rgba(93,220,255,.32),transparent 24%),
+    radial-gradient(ellipse at 74% 55%,rgba(165,103,255,.32),transparent 43%),
+    radial-gradient(ellipse at 16% 110%,rgba(37,232,207,.19),transparent 42%),
+    linear-gradient(118deg,#0a1832 0%,#171b46 54%,#241342 100%);
+}
+.hero-copy{transform:translateZ(34px)}
+.hero-art{
+  width:350px;height:260px;
+  transform:perspective(900px) rotateY(-13deg) rotateX(7deg);
+  isolation:isolate;
+}
+.hero-art:before{
+  content:"";position:absolute;inset:4% 2%;z-index:-2;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(73,212,255,.22),rgba(137,90,255,.13) 42%,transparent 70%);
+  filter:blur(13px);transform:translateZ(-45px) scale(1.18);
+}
+.hero-art:after{
+  content:"";position:absolute;inset:12% 8%;z-index:-1;border:1px solid rgba(117,220,255,.2);
+  border-radius:50%;transform:rotate(-24deg) rotateX(66deg) translateZ(-24px);
+  box-shadow:0 0 32px rgba(91,202,255,.12),inset 0 0 25px rgba(153,111,255,.1);
+}
+.orbit-one{width:310px;height:150px;border-width:1.5px;transform:translate(-50%,-50%) rotate(-25deg) rotateX(34deg) translateZ(24px)}
+.orbit-two{width:220px;height:250px;border-width:1.5px;transform:translate(-50%,-50%) rotate(49deg) rotateY(38deg) translateZ(12px)}
+.art-core{
+  width:104px;height:104px;border-radius:32px;font-size:42px;
+  transform:translate(-50%,-50%) rotateX(24deg) rotateY(-28deg) rotateZ(12deg) translateZ(52px);
+  animation:core-float 6s ease-in-out infinite,core-glow 5s ease-in-out infinite;
+}
+.float-card{z-index:3;padding:10px 15px;border-radius:13px;font-size:11px;backdrop-filter:blur(18px);transform:perspective(550px) rotateY(-17deg) rotateX(10deg) translateZ(44px)}
+.card-a{top:12px;right:0}
+.card-b{bottom:18px;right:12px;transform:perspective(550px) rotateY(17deg) rotateX(-9deg) translateZ(58px)}
+.card-c{top:112px;left:-3px;transform:perspective(550px) rotateY(-12deg) rotateX(8deg) translateZ(70px)}
+.panel,.stat-card,.income-module,.lead-card,.tool-card,.connection-card,.saved-opportunity{
+  position:relative;isolation:isolate;overflow:hidden;
+}
+.panel:before,.stat-card:before,.income-module:before,.lead-card:before,.tool-card:before,.connection-card:before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(135deg,rgba(178,226,255,.11),transparent 26%,transparent 72%,rgba(180,116,255,.09));
+}
+.panel{border-radius:19px;box-shadow:0 18px 42px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.09)}
+.stat-card{border-radius:17px;transform:translateZ(0)}
+.income-module,.lead-card,.tool-card,.connection-card{
+  border-radius:16px;transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease;
+}
+.income-module:hover,.lead-card:hover,.tool-card:hover,.connection-card:hover{
+  transform:translateY(-4px) perspective(850px) rotateX(1.5deg);
+  border-color:rgba(112,218,255,.48);
+  box-shadow:0 20px 40px rgba(18,61,139,.2),inset 0 1px 0 rgba(255,255,255,.1);
+}
+.stat-icon,.module-icon,.tool-mark,.connection-icon{
+  box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.section-heading{position:relative}
+.section-heading:after{
+  content:"";height:1px;flex:1;margin:0 16px;
+  background:linear-gradient(90deg,rgba(111,210,255,.3),rgba(160,113,255,.2),transparent);
+}
+.workflow-row{border-color:rgba(127,165,230,.15)}
+.step-number{background:linear-gradient(145deg,rgba(73,190,236,.18),rgba(141,94,236,.22));border:1px solid rgba(136,190,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.goal-panel{position:relative;overflow:hidden}
+.goal-panel:after{
+  content:"";position:absolute;width:210px;height:210px;left:-95px;top:-105px;border-radius:50%;
+  border:1px solid rgba(124,208,255,.22);box-shadow:0 0 0 18px rgba(124,208,255,.025),0 0 0 38px rgba(169,117,255,.025),0 0 45px rgba(102,196,255,.12);
+  pointer-events:none;
+}
+.mobile-bottom-nav{border-radius:18px 18px 0 0}
+.mobile-bottom-nav button.active{transform:translateY(-3px)}
+@keyframes core-glow{0%,100%{filter:saturate(1) brightness(1)}50%{filter:saturate(1.25) brightness(1.13)}}
+@media(max-width:720px){
+  .hero{min-height:290px;padding:23px 19px 28px;border-radius:22px}
+  .hero-art{width:220px;height:190px;left:-24px;bottom:-54px;opacity:.58;transform:scale(.84) perspective(700px) rotateY(-16deg) rotateX(8deg)}
+  .hero-art:after{inset:13% 8%}
+  .orbit-one{width:210px;height:108px}
+  .orbit-two{width:145px;height:180px}
+  .art-core{width:76px;height:76px;font-size:31px;border-radius:24px}
+  .float-card{font-size:9px;padding:7px 10px}
+  .card-a{top:12px;right:-5px}
+  .card-b{bottom:9px;right:8px}
+  .card-c{top:78px;left:-8px}
+  .section-heading:after{display:none}
+  .income-module:hover,.lead-card:hover,.tool-card:hover,.connection-card:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){.art-core{animation:none!important}}
