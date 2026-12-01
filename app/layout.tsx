@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./cheerful-background.css";
 
 export const metadata: Metadata = {
   title: "AI Creative Earnings | مدیریت پروژه‌های تولید محتوا",
