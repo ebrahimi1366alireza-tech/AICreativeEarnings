@@ -1,0 +1,81 @@
+name: Gemini coding agent - approved execution
+
+on:
+  workflow_call:
+    inputs:
+      additional_context:
+        type: string
+        description: Approval command metadata; not used as the approved plan
+        required: false
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: gemini-approved-execution-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  plan-execute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # actions/checkout v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Prepare routing metadata only
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          IS_PULL_REQUEST: ${{ !!(github.event.pull_request || github.event.issue.pull_request) }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p .gemini
+          jq -n \
+            --arg event "$EVENT_NAME" \
+            --arg is_pull_request "$IS_PULL_REQUEST" \
+            --arg issue_number "$ISSUE_NUMBER" \
+            --arg repository "$REPOSITORY" \
+            '{event_name:$event, is_pull_request:$is_pull_request, issue_number:$issue_number, repository:$repository}' \
+            > .gemini/context.json
+
+      - name: Run Gemini CLI against the verified approval artifact
+        uses: google-github-actions/run-gemini-cli@c8bfcfc10cf7ec12752cbb35395598f2f2eb920a # pinned upstream security-reviewed commit
+        env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true'
+          GITHUB_TOKEN: ${{ github.token }}
+          EXPECTED_PLAN_AUTHOR: github-actions[bot]
+        with:
+          gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          gemini_model: gemini-3.5-flash-lite
+          gemini_cli_version: latest
+          workflow_name: gemini-plan-execute
+          github_pr_number: ${{ github.event.pull_request.number }}
+          github_issue_number: ${{ github.event.issue.number }}
+          settings: |-
+            {
+              "model": { "maxSessionTurns": 20 },
+              "telemetry": { "enabled": false },
+              "mcpServers": {
+                "github": {
+                  "command": "docker",
+                  "args": ["run", "-i", "--rm", "-e", "GITHUB_PERSONAL_ACCESS_TOKEN", "ghcr.io/github/github-mcp-server:v0.27.0"],
+                  "includeTools": [
+                    "add_issue_comment", "pull_request_read", "list_pull_requests",
+                    "search_pull_requests", "create_branch", "create_or_update_file",
+                    "create_pull_request", "get_commit", "get_file_contents",
+                    "list_commits", "search_code"
+                  ],
+                  "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}" }
+                }
+              },
+              "tools": { "core": [] }
+            }
+          prompt: /gemini-plan-execute
