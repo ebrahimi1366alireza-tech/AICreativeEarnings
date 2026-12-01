@@ -1,7 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import DashboardUIKitMenu from "./components/dashboard-uikit-menu";
+
+const DashboardUIKitMenu = dynamic(() => import("./components/dashboard-uikit-menu"), { ssr: false });
 import AccountConnections from "./components/account-connections";
 import CloudWorkspaceSync from "./components/cloud-workspace-sync";
 import OpportunityDiscovery from "./components/opportunity-discovery";
