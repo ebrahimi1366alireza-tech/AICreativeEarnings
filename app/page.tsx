@@ -460,7 +460,12 @@ export default function Home() {
         <AssistantPipeline />
         <OrchestrationManager />
 
-        <PlatformReviewCatalog />
+        <PlatformReviewCatalog
+          existingPlatforms={opportunities.map(item => item.platform)}
+          onAdd={(lead) => setOpportunities(current =>
+            current.some(item => item.id === lead.id) ? current : [{ ...lead }, ...current]
+          )}
+        />
 
         <section className="panel vetted-opportunities" id="verified-opportunities">
           <div className="panel-head"><div><span className="eyebrow">PAYMENT EVIDENCE</span><h2>نمونه پلتفرم‌های دارای مستندات رسمی پرداخت</h2></div><span className="free-tag">بدون سپرده اولیه</span></div>
