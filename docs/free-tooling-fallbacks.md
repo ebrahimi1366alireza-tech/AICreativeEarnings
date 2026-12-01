@@ -26,7 +26,7 @@ Install policy:
 - Keep tests independent of real payment, wallet signing, external LLM calls, and real account creation.
 - Do not install browser binaries into the production deployment.
 
-Status: selected for the first implementation pass; dependency and workflow are not yet installed.
+Status: `@playwright/test` 1.65.1 is pinned as a development dependency, with Chromium smoke tests configured in GitHub Actions. The CI run must pass before treating the setup as verified.
 
 ### Search: SearXNG
 
