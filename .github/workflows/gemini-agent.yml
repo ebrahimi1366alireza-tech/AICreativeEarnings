@@ -1,0 +1,33 @@
+name: Gemini coding agent
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  plan:
+    if: >-
+      github.event.sender.login == 'ebrahimi1366alireza-tech' &&
+      startsWith(github.event.comment.body, '@gemini-cli') &&
+      !startsWith(github.event.comment.body, '@gemini-cli /approve')
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/gemini-invoke.yml
+    with:
+      additional_context: ${{ github.event.comment.body }}
+    secrets: inherit
+
+  execute-approved-plan:
+    if: >-
+      github.event.sender.login == 'ebrahimi1366alireza-tech' &&
+      startsWith(github.event.comment.body, '@gemini-cli /approve')
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/gemini-plan-execute.yml
+    with:
+      additional_context: ''
+    secrets: inherit
