@@ -12,6 +12,7 @@ import OrchestrationManager from "./components/orchestration-manager";
 import AssistantPipeline from "./components/assistant-pipeline";
 import KycPaymentIntelligence from "./components/kyc-payment-intelligence";
 import PlatformReviewCatalog from "./components/platform-review-catalog";
+import { addOpportunityWithoutTaskmarketDuplicate, dedupeTaskmarketOpportunities } from "../lib/opportunity-dedupe.mjs";
 
 const workflow = [
   { number: "۰۱", title: "کشف فرصت‌ها", detail: "جست‌وجوی زنده در فیدهای عمومی جهانی؛ آگهی‌ها هنوز سفارش تأییدشده نیستند", state: "فعال · بررسی اولیه" },
@@ -84,10 +85,10 @@ export default function Home() {
       const saved = localStorage.getItem("creativeops-opportunities-v1");
       const seededMarker = localStorage.getItem("creativeops-initial-leads-seeded-v1");
       if (saved) {
-        const existing = JSON.parse(saved) as Opportunity[];
+        const existing = dedupeTaskmarketOpportunities(JSON.parse(saved) as Opportunity[]);
         if (!seededMarker) {
           const existingIds = new Set(existing.map(item => item.id));
-          setOpportunities([...existing, ...INITIAL_OPPORTUNITIES.filter(item => !existingIds.has(item.id))]);
+          setOpportunities(dedupeTaskmarketOpportunities([...existing, ...INITIAL_OPPORTUNITIES.filter(item => !existingIds.has(item.id))]));
           localStorage.setItem("creativeops-initial-leads-seeded-v1", "1");
         } else {
           setOpportunities(existing);
@@ -452,7 +453,7 @@ export default function Home() {
 
 
 
-        <OpportunityDiscovery onAdd={(lead) => setOpportunities(current => [{ ...lead }, ...current])} />
+        <OpportunityDiscovery onAdd={(lead) => setOpportunities(current => addOpportunityWithoutTaskmarketDuplicate(current, lead))} />
         <CreativeProducer />
         <QualityReviewer />
         <DeliveryAssistant />
