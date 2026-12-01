@@ -484,3 +484,120 @@ body{font-size:16px}
   .stat-card strong{font-size:23px}
   .income-module h3{font-size:13px}
 }
+
+
+/* Cheerful Aurora palette: brighter accents while keeping the premium glass depth */
+:root{
+  --bg:#0b1024;
+  --panel:rgba(23,31,62,.88);
+  --panel2:rgba(31,42,78,.94);
+  --line:rgba(151,174,255,.3);
+  --text:#fbfaff;
+  --muted:#c0c8e4;
+  --purple:#d0a4ff;
+  --blue:#79e7ff;
+  --green:#83f5c5;
+  --amber:#ffe08a;
+}
+body{
+ background:
+  radial-gradient(ellipse at 8% 8%,rgba(255,105,180,.19),transparent 31%),
+  radial-gradient(ellipse at 92% 12%,rgba(255,190,85,.16),transparent 29%),
+  radial-gradient(ellipse at 75% 72%,rgba(103,232,249,.18),transparent 35%),
+  radial-gradient(ellipse at 18% 88%,rgba(167,139,250,.2),transparent 34%),
+  linear-gradient(145deg,#101630 0%,#121936 48%,#17132f 100%);
+}
+.sidebar{
+ background:linear-gradient(165deg,rgba(25,35,76,.97),rgba(24,20,57,.96));
+ border-color:rgba(170,153,255,.34);
+}
+.brand-icon{
+ background:linear-gradient(135deg,#67e8f9 0%,#a78bfa 48%,#fb8acb 100%);
+ box-shadow:0 0 28px rgba(103,232,249,.32),0 0 42px rgba(251,138,203,.18),inset 0 1px 0 #fff;
+}
+.nav-item{color:#d0d8f2}
+.nav-item.active{
+ background:linear-gradient(105deg,rgba(56,216,239,.23),rgba(167,139,250,.27),rgba(251,146,190,.2));
+ border:1px solid rgba(155,213,255,.55);
+ color:#fff;
+ box-shadow:0 9px 26px rgba(95,115,255,.2),inset 0 1px 0 rgba(255,255,255,.15);
+}
+.nav-item:hover{background:linear-gradient(100deg,rgba(103,232,249,.18),rgba(244,114,182,.16))}
+.topbar h1{
+ background:linear-gradient(90deg,#fff 0%,#8be9ff 34%,#d3a6ff 68%,#ffacd5 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.live-dot{color:#a7ffdc;background:rgba(52,211,153,.16);border-color:rgba(110,255,198,.4)}
+.date-chip{color:#e8eaff;background:rgba(52,65,112,.45);border-color:rgba(163,180,255,.35)}
+.hero{
+ background:
+  radial-gradient(ellipse at 80% 32%,rgba(255,133,196,.3),transparent 27%),
+  radial-gradient(ellipse at 72% 62%,rgba(111,231,255,.34),transparent 38%),
+  radial-gradient(ellipse at 18% 90%,rgba(117,245,197,.22),transparent 38%),
+  linear-gradient(115deg,#173d67 0%,#3b2a78 52%,#672d70 100%);
+ border-color:rgba(183,192,255,.58);
+ box-shadow:0 24px 70px rgba(5,10,35,.42),0 0 34px rgba(111,231,255,.12),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.hero h2 em{
+ background:linear-gradient(90deg,#7df4ff,#d7b4ff 52%,#ffb4d9);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero p{color:#e0e8ff}
+.hero-link{color:#aaf4ff}
+.pill,.free-tag{
+ color:#fff;background:linear-gradient(100deg,rgba(34,211,238,.28),rgba(192,132,252,.3),rgba(244,114,182,.24));
+ border-color:rgba(173,225,255,.5);
+}
+.stat-card,.panel{
+ background:linear-gradient(145deg,rgba(35,47,91,.9),rgba(22,29,62,.94));
+ border-color:rgba(151,174,255,.3);
+}
+.stat-card:nth-child(1){border-top-color:#d8a5ff}
+.stat-card:nth-child(2){border-top-color:#75e8ff}
+.stat-card:nth-child(3){border-top-color:#79f2bd}
+.stat-card:nth-child(4){border-top-color:#ffd37d}
+.stat-icon.purple{background:linear-gradient(135deg,#a855f7,#713bd1);color:#fff}
+.stat-icon.blue{background:linear-gradient(135deg,#22c6e8,#3478db);color:#fff}
+.stat-icon.green{background:linear-gradient(135deg,#18b98d,#168b9b);color:#fff}
+.stat-icon.amber{background:linear-gradient(135deg,#f59e0b,#ed7b54);color:#fff}
+.goal-panel{
+ background:radial-gradient(ellipse at 100% 0%,rgba(244,114,182,.23),transparent 48%),linear-gradient(145deg,rgba(54,43,112,.96),rgba(24,42,79,.96));
+ border-color:rgba(204,159,255,.4);
+}
+.goal-value{background:linear-gradient(90deg,#77f1ff,#d4a6ff 58%,#ffadd4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.progress-track span{background:linear-gradient(90deg,#5eead4,#67e8f9,#c4a1ff,#fb9bc9)}
+.tool-card,.income-module,.lead-card,.saved-opportunity,.connection-card{
+ background:linear-gradient(145deg,rgba(39,54,99,.9),rgba(24,34,72,.94));
+ border-color:rgba(145,179,255,.28);
+}
+.tool-mark,.connection-icon{
+ background:linear-gradient(135deg,#22c6e8,#7557d9 58%,#e879b5);
+ color:#fff;
+}
+.module-icon.writing{background:linear-gradient(135deg,#a855f7,#713bd1);color:#fff}
+.module-icon.music{background:linear-gradient(135deg,#ec4899,#a855f7);color:#fff}
+.module-icon.survey{background:linear-gradient(135deg,#06b6d4,#3b82f6);color:#fff}
+.module-icon.tasks{background:linear-gradient(135deg,#10b981,#0d9488);color:#fff}
+.step-number{background:linear-gradient(135deg,rgba(34,211,238,.28),rgba(168,85,247,.3));color:#eafaff;border-color:rgba(160,218,255,.35)}
+.counter{color:#f2d9ff;background:rgba(168,85,247,.25)}
+.goal-note b{color:#86f7c9}
+.empty-state>span{color:#80eaff}
+button,.backup-actions button,.backup-import,.opportunity-form button,.income-form button,.connection-actions button,.kpi-add button{
+ background-image:linear-gradient(110deg,#22c6e8 0%,#8b5cf6 55%,#ec78b7 100%);
+ color:#fff;border-color:rgba(255,255,255,.22);
+ box-shadow:0 8px 22px rgba(103,112,255,.2),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.mobile-bottom-nav{
+ background:rgba(18,25,57,.96)!important;
+ border-top:1px solid rgba(154,190,255,.42)!important;
+}
+.mobile-bottom-nav button.active{
+ color:#fff;background:linear-gradient(135deg,rgba(34,211,238,.24),rgba(139,92,246,.3),rgba(236,120,183,.22));
+}
+@media(max-width:720px){
+ .sidebar{background:linear-gradient(165deg,rgba(25,35,76,.97),rgba(24,20,57,.96))}
+ .hero{background:
+  radial-gradient(ellipse at 78% 38%,rgba(255,133,196,.28),transparent 30%),
+  radial-gradient(ellipse at 68% 65%,rgba(111,231,255,.3),transparent 40%),
+  linear-gradient(115deg,#173d67 0%,#3b2a78 52%,#672d70 100%)}
+}
