@@ -15,7 +15,7 @@ test("deduplicates the same Taskmarket task by its canonical task URL", () => {
 });
 
 test("preserves distinct Taskmarket tasks even when their titles match", () => {
-  const result = dedupeTaskmarketOpportunities([task("one", URL), task("two", URL.replace(/a/g, "b"))]);
+  const result = dedupeTaskmarketOpportunities([task("one", URL), task("two", "https://taskmarket.dev/tasks/0x" + "b".repeat(64))]);
   assert.equal(result.length, 2);
 });
 
