@@ -46,6 +46,69 @@ jobs:
             '{event_name:$event, is_pull_request:$is_pull_request, issue_number:$issue_number, repository:$repository}' \
             > .gemini/context.json
 
+      - name: Verify exact approved plan comment
+        id: verify-plan
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # actions/github-script v8
+        env:
+          APPROVAL_TEXT: ${{ github.event.comment.body }}
+          APPROVAL_CREATED_AT: ${{ github.event.comment.created_at }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPOSITORY: ${{ github.repository }}
+        with:
+          script: |
+            const text = process.env.APPROVAL_TEXT || "";
+            const match = text.match(/^@gemini-cli\\s+\\/approve\\s+(\\d+|https:\\/\\/github\\.com\\/[^\\s]+\\/issues\\/\\d+#issuecomment-(\\d+))\\s*$/);
+            if (!match) {
+              core.setFailed("Approval must reference one exact plan comment ID or URL.");
+              return;
+            }
+            const commentId = Number(match[2] || match[1]);
+            if (!Number.isSafeInteger(commentId) || commentId <= 0) {
+              core.setFailed("Invalid plan comment ID.");
+              return;
+            }
+            const { owner, repo } = context.repo;
+            const issueNumber = Number(process.env.ISSUE_NUMBER);
+            const approvalTime = Date.parse(process.env.APPROVAL_CREATED_AT || "");
+            if (!Number.isSafeInteger(issueNumber) || !Number.isFinite(approvalTime)) {
+              core.setFailed("Missing approval event metadata.");
+              return;
+            }
+            const response = await github.rest.issues.getComment({
+              owner, repo, comment_id: commentId
+            });
+            const plan = response.data;
+            if (plan.issue_url !== `https://api.github.com/repos/${owner}/${repo}/issues/${issueNumber}`) {
+              core.setFailed("The referenced plan comment belongs to a different issue or pull request.");
+              return;
+            }
+            if (plan.user?.login !== "github-actions[bot]") {
+              core.setFailed("Only a plan comment posted by github-actions[bot] can be approved.");
+              return;
+            }
+            if (Date.parse(plan.created_at) >= approvalTime || plan.updated_at !== plan.created_at) {
+              core.setFailed("The plan must be unchanged and must predate the approval comment.");
+              return;
+            }
+            if (!plan.body?.includes("## 🤖 AI Assistant: Plan of Action") ||
+                !plan.body.includes("**Proposed Steps:**") ||
+                !/^- \\[ \\]/m.test(plan.body)) {
+              core.setFailed("The referenced comment is not a recognized Gemini plan.");
+              return;
+            }
+            const fs = require("fs");
+            fs.mkdirSync(".gemini", { recursive: true });
+            fs.writeFileSync(".gemini/approved_plan.json", JSON.stringify({
+              verified: true,
+              plan: plan.body,
+              plan_comment_id: plan.id,
+              issue_number: issueNumber,
+              repository: process.env.REPOSITORY,
+              approved_by: context.actor,
+              approved_at: process.env.APPROVAL_CREATED_AT
+            }, null, 2));
+            core.info(`Verified approved plan comment #${plan.id} for issue #${issueNumber}.`);
+
       - name: Run Gemini CLI against the verified approval artifact
         uses: google-github-actions/run-gemini-cli@c8bfcfc10cf7ec12752cbb35395598f2f2eb920a # pinned upstream security-reviewed commit
         env:
