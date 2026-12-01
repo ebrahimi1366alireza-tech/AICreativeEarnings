@@ -143,6 +143,51 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       if (!response.ok) throw new Error(payload?.error || "دریافت آگهی‌ها ناموفق بود.");
       const discoveredJobs: DiscoveredOpportunity[] = Array.isArray(payload.jobs) ? payload.jobs : [];
       setLiveJobs(discoveredJobs);
+
+      // Automatically queue a small, bounded batch of paid freelance/request leads
+      // for the deterministic five-assistant review. Employment listings stay out of
+      // this income workflow; external-model processing is explicitly disabled.
+      let queuedReviews = 0;
+      const reviewCandidates = [...discoveredJobs]
+        .filter(job => job.sourceType !== "employment")
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
+      for (const job of reviewCandidates) {
+        try {
+          const reviewResponse = await fetch("/api/assistants/run", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: crypto.randomUUID(),
+              title: job.title,
+              taskType: "opportunity",
+              sourceUrl: job.url,
+              countryCheck: "هنوز بررسی نشده",
+              citizenshipAcceptance: "هنوز بررسی نشده",
+              payout: "روش پرداخت و مسیر برداشت هنوز تأیید نشده",
+              payoutProvider: "نامشخص",
+              withdrawalRoute: "نامشخص",
+              deposit: "هنوز بررسی نشده",
+              paymentAsset: "نامشخص",
+              network: "نامشخص",
+              minimum: "نامشخص",
+              fee: "نامشخص",
+              kyc: "نامشخص",
+              evidenceText: "",
+              platform: job.source,
+              message: job.description || job.title,
+              allowExternalProcessing: false
+            })
+          });
+          if (reviewResponse.ok) {
+            const reviewResult = await reviewResponse.json().catch(() => ({}));
+            if (reviewResult.ok === true) queuedReviews += 1;
+          }
+        } catch {
+          // The lead remains in the radar if the durable assistant queue is unavailable.
+        }
+      }
+
       // Automatically add every relevant, non-prohibited public listing to the user's radar.
       // Unknown KYC/country/payout details stay clearly marked as unverified, not discarded.
       for (const job of discoveredJobs) {
@@ -180,7 +225,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       }
       if (payload.sourceRegistry && Array.isArray(payload.sourceRegistry.sources)) setSourceRegistry(payload.sourceRegistry as SourceRegistry);
       setLiveFetchedAt(payload.fetchedAt || new Date().toISOString());
-      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط به‌صورت خودکار وارد رادار شد؛ موارد تکراری نادیده گرفته می‌شوند و KYC/کشور نامشخص با برچسب بررسی باقی می‌مانند.`);
+      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط وارد رادار شد؛ ${queuedReviews} فرصت فریلنسری/سفارشی برای بررسی خودکار پنج دستیار در صف پایدار قرار گرفت. فرصت‌های استخدامی وارد مسیر درآمد پروژه نمی‌شوند و اطلاعات نامشخص همچنان تأییدنشده می‌مانند.`);
       if (payload.warnings?.length) setLiveError(payload.warnings.join(" "));
     } catch (error) {
       setLiveError(error instanceof Error ? error.message : "خطای نامشخص در دریافت آگهی‌ها.");
