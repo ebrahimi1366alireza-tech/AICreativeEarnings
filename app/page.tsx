@@ -61,6 +61,7 @@ export default function Home() {
   const [isOwner, setIsOwner] = useState(false);
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
+  const [menuOpen, setMenuOpen] = useState(false);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
   const [walletAddress, setWalletAddress] = useState(DEFAULT_WALLET_ADDRESS);
@@ -340,27 +341,24 @@ export default function Home() {
   }
   return (
     <main className="shell">
-      <aside className="sidebar">
-        <div className="brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
-<div className="side-label">منوی اصلی</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => setActiveTab("home")}><span>⌂</span> خانه</button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => setActiveTab("opportunities")}><span>⌕</span> فرصت‌های درآمد</button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => setActiveTab("production")}><span>▧</span> تولید و سفارش‌ها</button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => setActiveTab("assistants")}><span>✳</span> دستیارها</button>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => setActiveTab("account")}><span>◎</span> حساب من</button>
+      {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
+      <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`}>
+        <div className="drawer-mobile-head">
+          <div className="brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+          <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
+        </div>
+        <div className="brand desktop-brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+        <div className="side-label">منوی اصلی</div>
+        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span>⌂</span> خانه</button>
+        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span>⌕</span> فرصت‌های درآمد</button>
+        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span>▧</span> تولید و سفارش‌ها</button>
+        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span>✳</span> دستیارها</button>
+        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span>◎</span> حساب من</button>
         <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
       </aside>
 
-<nav className="mobile-bottom-nav" aria-label="منوی اصلی موبایل">
-        <button type="button" className={activeTab === "home" ? "active" : ""} onClick={() => setActiveTab("home")}><span>⌂</span><small>خانه</small></button>
-        <button type="button" className={activeTab === "opportunities" ? "active" : ""} onClick={() => setActiveTab("opportunities")}><span>⌕</span><small>فرصت‌ها</small></button>
-        <button type="button" className={activeTab === "production" ? "active" : ""} onClick={() => setActiveTab("production")}><span>▧</span><small>تولید</small></button>
-        <button type="button" className={activeTab === "assistants" ? "active" : ""} onClick={() => setActiveTab("assistants")}><span>✳</span><small>دستیارها</small></button>
-        <button type="button" className={activeTab === "account" ? "active" : ""} onClick={() => setActiveTab("account")}><span>◎</span><small>حساب من</small></button>
-      </nav>
-
       <section className="main" id="overview">
-        <header className="topbar"><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
+        <header className="topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰ <span>منو</span></button><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
 
         <section className="hero" hidden={activeTab !== "home"}>
           <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
