@@ -104,3 +104,21 @@ footer{display:flex;justify-content:space-between;color:#657187;font-size:9px;pa
   section[id],div[id]{scroll-margin-top:14px}
   footer{padding-bottom:8px}
 }
+
+
+/* Compact, owner-aware app panels */
+.compact-section{margin:12px 0;border:1px solid var(--line);border-radius:13px;background:var(--panel);overflow:hidden}
+.compact-section>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:13px 16px;color:var(--text);font-size:13px;font-weight:700;cursor:pointer;list-style:none}
+.compact-section>summary::-webkit-details-marker{display:none}
+.compact-section>summary::after{content:"＋";display:grid;place-items:center;width:26px;height:26px;flex-shrink:0;border-radius:8px;background:#292440;color:#c5b4ff;font-size:16px}
+.compact-section[open]>summary::after{content:"−"}
+.compact-section[open]>summary{border-bottom:1px solid var(--line);background:#171e2b}
+.compact-section>.panel{border:0;border-radius:0;margin:0}
+.compact-section>.tools-panel,.compact-section>.income-hub{padding:14px}
+.top-actions .secondary-button{font:inherit;cursor:pointer}
+@media(max-width:720px){
+ .compact-section{margin:9px 0;border-radius:11px}
+ .compact-section>summary{min-height:48px;padding:11px 13px;font-size:12px}
+ .compact-section .panel{padding:12px}
+ .top-actions .secondary-button{font-size:9px;padding:7px 9px}
+}
