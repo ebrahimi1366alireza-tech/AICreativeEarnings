@@ -1,76 +1,49 @@
 "use client";
-
 import { useState } from "react";
 import "./preview.css";
 
+const menu = [
+  ["💼","فرصت‌ها","bag"],["🛒","مارکت","cart"],["👛","کیف پول","wallet"],
+  ["💬","پیام‌ها","chat"],["🔔","اعلان‌ها","bell"],["⚙️","تنظیمات","gear"]
+];
 const assistants = [
-  { icon: "⌕", name: "فرصت‌یاب هوشمند", detail: "کشف و غربال فرصت‌های درآمدی", color: "cyan", state: "پیکربندی‌شده" },
-  { icon: "✦", name: "تولیدکننده خلاق", detail: "متن، تصویر، ویدئو و موسیقی", color: "pink", state: "در انتظار اتصال ابزار" },
-  { icon: "✓", name: "کنترل کیفیت", detail: "بررسی خروجی پیش از تحویل", color: "violet", state: "پیکربندی‌شده" },
-  { icon: "⇧", name: "دستیار تحویل", detail: "پیگیری سفارش و تحویل کار", color: "mint", state: "در انتظار سفارش" },
-  { icon: "◈", name: "حسابرسی درآمد", detail: "ثبت درآمد و بررسی پرداخت", color: "gold", state: "در انتظار داده" },
+  ["🔎","فرصت‌یاب هوشمند","کشف و غربال فرصت‌های درآمدی","آماده"],
+  ["✨","تولیدکننده خلاق","متن، تصویر، ویدئو و موسیقی","آماده‌سازی"],
+  ["🛡️","کنترل کیفیت","بررسی خروجی پیش از تحویل","آماده"],
+  ["📦","دستیار تحویل","مدیریت سفارش و تحویل کار","آماده‌سازی"],
+  ["💰","حسابرسی درآمد","ثبت و بررسی پرداخت‌ها","آماده‌سازی"]
 ];
-
-const activities = [
-  { icon: "⌕", title: "بخش فرصت‌یابی در داشبورد", detail: "اتصال و بررسی زنده در نسخه عملیاتی", time: "آماده‌سازی", color: "cyan" },
-  { icon: "✦", title: "پنج دستیار در چیدمان اصلی", detail: "وضعیت اجرا در نسخه عملیاتی بررسی می‌شود", time: "پیش‌نمایش", color: "pink" },
-  { icon: "◈", title: "درآمد تأییدشده‌ای ثبت نشده", detail: "مبالغ نمایشی نیستند", time: "—", color: "gold" },
-];
-
-export default function DashboardPreview() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [active, setActive] = useState("خانه");
-  const nav = ["خانه", "فرصت‌های درآمدی", "تولید محتوا", "دستیارهای هوشمند", "حساب کاربری"];
-  return (
-    <main className="preview-shell" dir="rtl">
-      <div className={`preview-backdrop ${menuOpen ? "show" : ""}`} onClick={() => setMenuOpen(false)} />
-      <aside className={`preview-drawer ${menuOpen ? "open" : ""}`}>
-        <div className="drawer-brand"><span className="brand-mark">✦</span><div><b>AI CREATIVE</b><small>EARNINGS</small></div><button className="drawer-x" onClick={() => setMenuOpen(false)}>×</button></div>
-        <div className="drawer-caption">فضای کاری</div>
-        {nav.map((item, i) => <button key={item} className={`drawer-link ${active === item ? "selected" : ""}`} onClick={() => { setActive(item); setMenuOpen(false); }}><span>{["⌂","⌕","✧","✦","◉"][i]}</span>{item}</button>)}
-        <div className="drawer-foot"><span className="online-dot"/> فضای کاری ابری <small>نسخه پیش‌نمایش</small></div>
-      </aside>
-
-      <div className="preview-content">
-        <header className="preview-topbar">
-          <button className="menu-trigger" onClick={() => setMenuOpen(true)}><span>☰</span> منو</button>
-          <div className="top-brand"><span className="brand-mark">✦</span><div><b>AI Creative Earnings</b><small>داشبورد هوشمند درآمد</small></div></div>
-          <div className="top-actions"><span className="live-pill"><i/> آنلاین</span><span className="avatar">A</span></div>
-        </header>
-
-        <section className="welcome-row"><div><div className="eyebrow"><span/> فضای کاری شخصی</div><h1>سلام، خوش اومدی <em>✦</em></h1><p>همه مسیرهای ساخت، مدیریت و پیگیری درآمدت یک‌جا.</p></div><div className="date-chip">امروز · فضای کاری</div></section>
-
-        <section className="income-hero">
-          <div className="hero-orb orb-one"/><div className="hero-orb orb-two"/>
-          <div className="hero-copy"><span className="hero-kicker">مجموع درآمد تأییدشده</span><div className="hero-amount">$0.00 <small>USD</small></div><p>هنوز پرداختی تأییدشده‌ای ثبت نشده است.</p><div className="hero-actions"><button onClick={() => {setActive("فرصت‌های درآمدی"); window.scrollTo({top:0,behavior:"smooth"});}}>مشاهده فرصت‌ها <span>←</span></button><span className="secure-note">◈ فقط مبالغ واقعی</span></div></div>
-          <div className="hero-visual"><div className="visual-ring ring-a"/><div className="visual-ring ring-b"/><div className="visual-core">✦</div><span className="float-chip chip-a">AI</span><span className="float-chip chip-b">✧</span></div>
-        </section>
-
-        <section className="metric-grid">
-          <article className="metric-card metric-purple"><div className="metric-head"><span className="metric-icon">⌕</span><span className="metric-trend">LIVE</span></div><strong>۰</strong><b>فرصت تأییدشده</b><small>نیازمند بررسی شرایط</small></article>
-          <article className="metric-card metric-cyan"><div className="metric-head"><span className="metric-icon">✦</span><span className="metric-trend">AI</span></div><strong>۵</strong><b>دستیار در طراحی</b><small>وضعیت اجرا جداگانه بررسی می‌شود</small></article>
-          <article className="metric-card metric-pink"><div className="metric-head"><span className="metric-icon">⇧</span><span className="metric-trend">WORK</span></div><strong>۰</strong><b>سفارش در حال انجام</b><small>پس از ثبت سفارش به‌روزرسانی می‌شود</small></article>
-          <article className="metric-card metric-gold"><div className="metric-head"><span className="metric-icon">◈</span><span className="metric-trend">USD</span></div><strong>$0</strong><b>موجودی دریافتی</b><small>فقط پرداخت ثبت‌شده</small></article>
-        </section>
-
-        <section className="dashboard-grid">
-          <article className="glass-panel chart-panel">
-            <div className="panel-heading"><div><span className="section-kicker">نمای کلی</span><h2>روند درآمد</h2></div><span className="period-chip">۷ روز اخیر</span></div>
-            <div className="chart-empty"><div className="chart-lines"><i/><i/><i/><i/></div><svg viewBox="0 0 560 150" preserveAspectRatio="none" aria-label="نمودار درآمد خالی"><defs><linearGradient id="chartStroke" x1="0" x2="1"><stop offset="0" stopColor="#55e8ef"/><stop offset="1" stopColor="#d78cff"/></linearGradient></defs><path d="M0 124 C65 124 65 124 120 124 S190 124 240 124 S310 124 360 124 S430 124 480 124 S530 124 560 124" fill="none" stroke="url(#chartStroke)" strokeWidth="3" strokeDasharray="5 8" opacity=".8"/></svg><div className="chart-center"><span>✧</span><b>هنوز داده‌ای برای نمودار نیست</b><small>پس از ثبت اولین درآمد، این بخش به‌روزرسانی می‌شود.</small></div></div>
-            <div className="chart-labels"><span>شنبه</span><span>یکشنبه</span><span>دوشنبه</span><span>سه‌شنبه</span><span>چهارشنبه</span><span>پنجشنبه</span><span>جمعه</span></div>
-          </article>
-          <article className="glass-panel quick-panel"><div className="panel-heading"><div><span className="section-kicker">شروع سریع</span><h2>دسترسی سریع</h2></div><span className="sparkle">✦</span></div>
-            <button className="quick-link" onClick={() => setActive("فرصت‌های درآمدی")}><span className="quick-icon q-cyan">⌕</span><span><b>کشف فرصت درآمدی</b><small>فرصت‌های تازه را بررسی کن</small></span><i>←</i></button>
-            <button className="quick-link" onClick={() => setActive("تولید محتوا")}><span className="quick-icon q-pink">✧</span><span><b>ساخت محتوای خلاق</b><small>متن، تصویر و ویدئو</small></span><i>←</i></button>
-            <button className="quick-link" onClick={() => setActive("دستیارهای هوشمند")}><span className="quick-icon q-violet">✦</span><span><b>مدیریت دستیارها</b><small>مشاهده پنج دستیار</small></span><i>←</i></button>
-          </article>
-        </section>
-
-        <section className="glass-panel assistants-panel"><div className="panel-heading"><div><span className="section-kicker">موتور هوشمند</span><h2>دستیارهای تو</h2></div><span className="count-chip">۵ دستیار</span></div><div className="assistant-grid">{assistants.map((a) => <article className="assistant-card" key={a.name}><div className={`assistant-icon ${a.color}`}>{a.icon}</div><div className="assistant-info"><b>{a.name}</b><small>{a.detail}</small></div><span className="assistant-state">{a.state}</span></article>)}</div></section>
-
-        <section className="glass-panel activity-panel"><div className="panel-heading"><div><span className="section-kicker">آخرین رویدادها</span><h2>فعالیت اخیر</h2></div><span className="activity-live"><i/> به‌روز</span></div>{activities.map((a) => <div className="activity-row" key={a.title}><span className={`activity-icon ${a.color}`}>{a.icon}</span><div><b>{a.title}</b><small>{a.detail}</small></div><time>{a.time}</time></div>)}</section>
-        <footer className="preview-footer"><span>AI CREATIVE EARNINGS</span><span>پیش‌نمایش طراحی · داده‌ها نمایشی نیستند</span></footer>
-      </div>
-    </main>
-  );
+export default function DashboardPreview(){
+ const [open,setOpen]=useState(false); const [active,setActive]=useState("خانه");
+ return <main className="ace" dir="rtl">
+  <div className={`ace-shade ${open?"visible":""}`} onClick={()=>setOpen(false)}/>
+  <aside className={`ace-drawer ${open?"opened":""}`}>
+   <div className="ace-brand"><span className="brand-gem">✦</span><div><b>AI CREATIVE</b><small>EARNINGS</small></div><button onClick={()=>setOpen(false)}>×</button></div>
+   <label>منوی اصلی</label>
+   <button className={active==="خانه"?"selected":""} onClick={()=>{setActive("خانه");setOpen(false)}}><span className="nav-3d">🏠</span>خانه</button>
+   {menu.map(([ico,name,cls])=><button key={name} className={active===name?"selected":""} onClick={()=>{setActive(name);setOpen(false)}}><span className={`nav-3d ${cls}`}>{ico}</span>{name}</button>)}
+   <div className="drawer-foot"><i/> فضای کاری ابری <small>همیشه در دسترس</small></div>
+  </aside>
+  <div className="ace-content">
+   <header className="ace-top"><button className="menu-btn" onClick={()=>setOpen(true)}>☰ <span>منو</span></button><div className="ace-brand"><span className="brand-gem">✦</span><div><b>AI Creative Earnings</b><small>مرکز هوشمند درآمد تو</small></div></div><div className="top-right"><span className="online"><i/> آنلاین</span><span className="top-bell">🔔</span><span className="avatar">A</span></div></header>
+   <section className="ace-welcome"><div><small>✦ فضای کاری شخصی</small><h1>سلام، خوش اومدی</h1><p>فرصت‌ها، ابزارهای خلاق و درآمدت را یک‌جا مدیریت کن.</p></div><span className="welcome-tag">داشبورد اصلی　✦</span></section>
+   <section className="hero"><div className="hero-copy"><small>مجموع درآمد تأییدشده</small><strong>$0.00 <em>USD</em></strong><p>فقط درآمد و پرداخت‌های تأییدشده نمایش داده می‌شوند.</p><button onClick={()=>setActive("فرصت‌ها")}>مشاهده فرصت‌ها　↗</button></div><div className="wallet-art" aria-label="کیف پول سه‌بعدی با سکه‌های طلایی"><span className="coin c1">$</span><span className="coin c2">✦</span><span className="coin c3">$</span><span className="wallet-back"/><span className="wallet-front"><i/><b/></span><span className="wallet-star">✦</span></div><span className="hero-orbit orbit-a"/><span className="hero-orbit orbit-b"/></section>
+   <section className="stats">
+    <article className="stat violet"><span>💼</span><small>فرصت‌های نیازمند بررسی</small><b>۱۲۵</b><em>فرصت‌های شناسایی‌شده</em></article>
+    <article className="stat cyan"><span>✨</span><small>دستیارهای هوشمند</small><b>۵</b><em>پنج نقش تخصصی</em></article>
+    <article className="stat pink"><span>🎬</span><small>سفارش‌های فعال</small><b>۰</b><em>سفارش در حال انجام</em></article>
+    <article className="stat gold"><span>👛</span><small>موجودی دریافتی</small><b>$0</b><em>پرداخت ثبت‌شده</em></article>
+   </section>
+   <section className="two-col">
+    <article className="panel"><div className="panel-head"><div><small>شروع درآمد</small><h2>دسترسی سریع</h2></div><span className="pill">LIVE</span></div>
+     <div className="quick"><span className="quick-icon">💼</span><div><b>فرصت‌های درآمدی</b><small>بررسی فرصت‌ها و شرایط دریافت پول</small></div><button onClick={()=>setActive("فرصت‌ها")}>ورود　↗</button></div>
+     <div className="quick"><span className="quick-icon pink-icon">🎨</span><div><b>مارکت تولید محتوا</b><small>سفارش تصویر، ویدئو، متن و موسیقی</small></div><button onClick={()=>setActive("مارکت")}>ورود　↗</button></div>
+     <div className="quick"><span className="quick-icon gold-icon">📊</span><div><b>گزارش درآمد</b><small>پیگیری سفارش‌ها و پرداخت‌ها</small></div><button onClick={()=>setActive("کیف پول")}>ورود　↗</button></div>
+    </article>
+    <article className="panel income"><div className="panel-head"><div><small>نمای کلی</small><h2>وضعیت درآمد</h2></div><span className="sparkle">✦</span></div><div className="chart"><div className="chart-lines"/><svg viewBox="0 0 400 130" preserveAspectRatio="none"><path d="M0 104 C55 104 65 104 105 104 S165 104 205 104 S270 104 310 104 S360 104 400 104" fill="none" stroke="#76e9f3" strokeWidth="3" strokeDasharray="5 7"/></svg><div><b>$0.00</b><small>هنوز درآمدی ثبت نشده است</small></div></div><footer><span>۷ روز اخیر</span><span>درآمد تأییدشده</span></footer></article>
+   </section>
+   <section className="panel assistants"><div className="panel-head"><div><small>موتور هوشمند</small><h2>پنج دستیار تخصصی</h2></div><span className="pill">۵ دستیار</span></div><div className="assistant-grid">{assistants.map(([ico,title,desc,status],i)=><article className="assistant" key={title}><span className={`assistant-icon a${i}`}>{ico}</span><b>{title}</b><small>{desc}</small><em>{status}</em></article>)}</div></section>
+   <footer className="ace-footer"><b>✦ AI CREATIVE EARNINGS</b><span>پیش‌نمایش طراحی داشبورد</span></footer>
+  </div>
+ </main>;
 }
