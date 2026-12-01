@@ -635,3 +635,128 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
   .main{padding:17px 13px 24px}
   .mobile-bottom-nav{display:none!important}
 }
+
+
+/* Approved AI Creative Earnings colorful glass dashboard */
+:root{
+  --bg:#10152d;
+  --panel:rgba(23,38,83,.9);
+  --panel2:rgba(28,48,100,.94);
+  --line:rgba(139,210,255,.34);
+  --text:#ffffff;
+  --muted:#d0ddf5;
+  --purple:#d7a5ff;
+  --blue:#79efff;
+  --green:#7cf5c4;
+  --amber:#ffdc7c;
+}
+html{background:#10152d}
+body{
+  background:
+    radial-gradient(ellipse at 4% 20%,rgba(0,220,220,.34),transparent 34%),
+    radial-gradient(ellipse at 96% 8%,rgba(130,76,255,.38),transparent 34%),
+    radial-gradient(ellipse at 78% 86%,rgba(227,63,190,.25),transparent 36%),
+    radial-gradient(ellipse at 30% 72%,rgba(32,139,255,.24),transparent 38%),
+    linear-gradient(140deg,#101a3d 0%,#14275a 48%,#28164f 100%);
+  background-attachment:fixed;
+}
+body:before{opacity:.16}
+.sidebar{
+  background:linear-gradient(165deg,rgba(20,57,113,.98),rgba(43,37,112,.98),rgba(91,36,112,.98));
+  border-color:rgba(159,224,255,.48);
+}
+.brand-icon{
+  background:linear-gradient(135deg,#26e5ed,#7a75ff 52%,#ff80c8);
+  color:#fff;
+  box-shadow:0 0 28px rgba(38,229,237,.35),0 0 38px rgba(255,128,200,.2),inset 0 1px 0 #fff;
+}
+.topbar h1{
+  background:linear-gradient(90deg,#fff 0%,#8df6ff 35%,#d2a5ff 70%,#ffacd8 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero{
+  background:
+    radial-gradient(ellipse at 80% 28%,rgba(255,130,204,.36),transparent 28%),
+    radial-gradient(ellipse at 70% 70%,rgba(95,232,255,.38),transparent 40%),
+    radial-gradient(ellipse at 12% 100%,rgba(73,255,205,.27),transparent 38%),
+    linear-gradient(118deg,#087e9e 0%,#185db2 42%,#542b9f 75%,#772d87 100%);
+  border:1px solid rgba(186,239,255,.65);
+  box-shadow:0 24px 65px rgba(2,12,48,.42),0 0 30px rgba(77,218,255,.2),inset 0 1px 0 rgba(255,255,255,.3);
+}
+.hero h2 em{
+  background:linear-gradient(90deg,#ffe56f,#fff1b0 45%,#8ff8ff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero p{color:#effaff}
+.hero-link{color:#b9fbff}
+.pill{
+  color:#fff;
+  background:linear-gradient(100deg,rgba(0,222,220,.35),rgba(135,104,255,.4),rgba(255,113,190,.3));
+  border-color:rgba(208,246,255,.65);
+}
+.stat-card{
+  border:1px solid rgba(208,232,255,.44);
+  box-shadow:0 14px 30px rgba(4,10,38,.26),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.stat-card:nth-child(1){background:linear-gradient(145deg,rgba(139,64,230,.96),rgba(75,45,163,.96))}
+.stat-card:nth-child(2){background:linear-gradient(145deg,rgba(17,194,132,.96),rgba(8,119,133,.96))}
+.stat-card:nth-child(3){background:linear-gradient(145deg,rgba(19,170,224,.96),rgba(38,82,184,.96))}
+.stat-card:nth-child(4){background:linear-gradient(145deg,rgba(239,153,25,.97),rgba(188,73,104,.97))}
+.stat-card strong,.stat-card .stat-label,.stat-card small{color:#fff}
+.stat-icon{background:rgba(255,255,255,.2)!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)}
+.panel,.compact-section{
+  background:linear-gradient(145deg,rgba(27,47,100,.94),rgba(28,31,82,.95));
+  border-color:rgba(149,209,255,.34);
+  box-shadow:0 16px 38px rgba(4,10,35,.22),inset 0 1px 0 rgba(255,255,255,.12);
+}
+.goal-panel{
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(255,117,193,.27),transparent 48%),
+    linear-gradient(145deg,rgba(13,115,150,.97),rgba(55,43,139,.97),rgba(86,38,125,.97));
+}
+.workflow-row{border-color:rgba(181,219,255,.2)}
+.step-number{
+  color:#fff;
+  background:linear-gradient(135deg,#10c9d8,#7657e9 65%,#e66cb9);
+  border-color:rgba(255,255,255,.35);
+}
+.status,.counter,.free-tag{
+  color:#fff;
+  background:linear-gradient(100deg,rgba(0,197,206,.28),rgba(146,94,239,.34),rgba(234,100,175,.26));
+  border-color:rgba(189,225,255,.35);
+}
+.income-module,.tool-card,.lead-card,.saved-opportunity,.connection-card{
+  background:linear-gradient(145deg,rgba(31,64,123,.94),rgba(44,39,112,.96));
+  border-color:rgba(154,213,255,.3);
+}
+button,.backup-actions button,.backup-import,.opportunity-form button,.income-form button,.connection-actions button,.kpi-add button{
+  background-image:linear-gradient(110deg,#10cbd4 0%,#526de9 48%,#c04fc0 100%);
+  color:#fff;border-color:rgba(255,255,255,.3);
+  box-shadow:0 9px 24px rgba(75,113,235,.27),inset 0 1px 0 rgba(255,255,255,.25);
+}
+.drawer-trigger{
+  background:linear-gradient(110deg,#10cbd4,#526de9 52%,#c04fc0)!important;
+  border-color:rgba(255,255,255,.45);
+}
+.drawer-close{background:rgba(255,255,255,.15);color:#fff}
+.drawer-backdrop{background:rgba(4,9,35,.66)}
+.mobile-bottom-nav{
+  background:rgba(17,29,69,.97)!important;
+  border-top:1px solid rgba(141,219,255,.42)!important;
+}
+.mobile-bottom-nav button.active{
+  color:#fff;
+  background:linear-gradient(135deg,rgba(0,205,219,.28),rgba(119,89,240,.35),rgba(233,92,180,.25));
+}
+@media(max-width:720px){
+  .hero{min-height:270px;padding:22px 18px;border-radius:22px}
+  .hero h2{font-size:27px;line-height:1.5}
+  .hero p{font-size:13px;line-height:1.9}
+  .stats{gap:9px}
+  .stat-card{min-height:112px;border-radius:16px;padding:12px}
+  .stat-card strong{font-size:24px}
+  .stat-label{font-size:12px}
+  .stat-card small{font-size:10px}
+  .panel{border-radius:17px}
+  .sidebar{background:linear-gradient(155deg,rgba(10,133,159,.99),rgba(55,57,163,.99),rgba(137,43,137,.99))!important}
+}
