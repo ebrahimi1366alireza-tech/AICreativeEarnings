@@ -48,7 +48,50 @@ const platforms = [
   { name: "Prolific", stream: "مطالعات پولی، نظرسنجی و ارزیابی هوش مصنوعی", payout: "PayPal؛ حداقل برداشت ۶ دلار/پوند", kycStatus: "تأیید هویت و مدرک معتبر کشور محل اقامت؛ پذیرش پاسپورت ایرانی فقط در صورت اقامت در کشور پشتیبانی‌شده با مدرک همان کشور", displayStatus: "برای اقامت فعلی در ارمنستان پشتیبانی نمی‌شود؛ ارمنستان در فهرست کشورهای مجاز نیست", fit: "فهرست رسمی کشورهای مجاز شامل ارمنستان نیست؛ waitlist برای کشورهای پشتیبانی‌نشده تضمین دعوت یا دسترسی نیست", url: "https://participant-help.prolific.com/en/articles/445007-who-can-participate-in-studies-on-prolific", note: "مطالعات پولی و پرداخت نقدی از طریق PayPal دارد؛ حداقل برداشت ۶ دلار/پوند اعلام شده. اگر محل اقامت در آینده به کشور پشتیبانی‌شده تغییر کند، باید مدرک هویتی معتبر صادرشده از همان کشور ارائه شود. برای وضعیت فعلی در فید یا فرصت‌های قابل‌اجرا قرار نگیرد." },
 ]; 
 
-export default function PlatformReviewCatalog() {
+type PlatformLead = {
+  id: string;
+  title: string;
+  platform: string;
+  pay: string;
+  status: string;
+  stream: string;
+  country: string;
+  payout: string;
+  payoutProvider: string;
+  withdrawalRoute: string;
+  network: string;
+  minimum: string;
+  fee: string;
+  kyc: string;
+  proofUrl: string;
+};
+
+type Props = {
+  existingPlatforms: string[];
+  onAdd: (lead: PlatformLead) => void;
+};
+
+export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Props) {
+  function addPlatform(item: (typeof platforms)[number]) {
+    const slug = item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    onAdd({
+      id: "platform-catalog-" + slug,
+      title: "بررسی فرصت‌های درآمدی در " + item.name,
+      platform: item.name,
+      pay: "نامشخص؛ مبلغ هر فرصت باید از آگهی رسمی بررسی شود",
+      status: "نیازمند بررسی",
+      stream: item.stream,
+      country: item.fit,
+      payout: item.payout,
+      payoutProvider: "نیازمند بررسی",
+      withdrawalRoute: "نیازمند بررسی",
+      network: "نیازمند بررسی",
+      minimum: "نیازمند بررسی",
+      fee: "نیازمند بررسی",
+      kyc: item.kycStatus ?? "نامشخص؛ نیازمند تأیید",
+      proofUrl: item.url
+    });
+  }
   return (
     <section className="panel vetted-opportunities" id="platform-review-catalog">
       <div className="panel-head"><div><span className="eyebrow">PLATFORM COMPATIBILITY REVIEW</span><h2>فهرست سایت‌های بررسی‌شده برای شرایط حساب</h2></div><span className="free-tag">{platforms.length} پلتفرم · بررسی اولیه</span></div>
@@ -57,7 +100,12 @@ export default function PlatformReviewCatalog() {
         {platforms.map((item) => (
           <article className="saved-opportunity" key={item.name}>
             <div><strong>{item.name} · {item.stream}</strong><p>{item.payout}</p><p className="opportunity-meta">{item.fit}</p><p>{item.note}</p><a href={item.url} target="_blank" rel="noreferrer">منبع و شرایط رسمی ↗</a></div>
-            <span className="status">{item.displayStatus ?? `KYC: ${item.kycStatus ?? "نامشخص · نیازمند تأیید"}`}</span>
+            <div>
+              <span className="status">{item.displayStatus ?? `KYC: ${item.kycStatus ?? "نامشخص · نیازمند تأیید"}`}</span>
+              <button type="button" onClick={() => addPlatform(item)} disabled={existingPlatforms.includes(item.name)}>
+                {existingPlatforms.includes(item.name) ? "قبلاً اضافه شده" : "اضافه کردن به فرصت‌ها"}
+              </button>
+            </div>
           </article>
         ))}
       </div>
