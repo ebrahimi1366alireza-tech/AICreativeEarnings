@@ -139,15 +139,51 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       const response = await fetch("/api/opportunities/discover", { cache: "no-store" });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload?.error || "دریافت آگهی‌ها ناموفق بود.");
-      setLiveJobs(Array.isArray(payload.jobs) ? payload.jobs : []);
+      const discoveredJobs: DiscoveredOpportunity[] = Array.isArray(payload.jobs) ? payload.jobs : [];
+      setLiveJobs(discoveredJobs);
+      // Automatically add every relevant, non-prohibited public listing to the user's radar.
+      // Unknown KYC/country/payout details stay clearly marked as unverified, not discarded.
+      for (const job of discoveredJobs) {
+        onAdd({
+          id: job.id || crypto.randomUUID(),
+          title: job.title,
+          platform: job.source,
+          pay: job.salary || "مبلغ نامشخص",
+          status: "نیازمند بررسی",
+          stream: job.stream || "نامشخص",
+          country: `محدوده آگهی: ${job.location}. پذیرش کشور محل اقامت هنوز تأیید نشده است.`,
+          payout: "روش پرداخت و مسیر برداشت هنوز برای این حساب تأیید نشده",
+          network: "نامشخص",
+          minimum: "نامشخص",
+          fee: "نامشخص",
+          kyc: "نامشخص · نیازمند بررسی",
+          proofUrl: job.url,
+          deposit: "هنوز بررسی نشده",
+          escrow: "نامشخص",
+          countryCheck: "هنوز بررسی نشده",
+          paymentAsset: "نامشخص",
+          payoutProvider: "نامشخص",
+          withdrawalRoute: "نامشخص",
+          score: job.score,
+          citizenshipAcceptance: "هنوز بررسی نشده",
+          triageStatus: "review_required",
+          missingEvidence: ["country", "citizenship", "kyc", "payout", "withdrawalRoute", "minimum", "fee", "entryCost"],
+          decision: "منتخب خودکار بر اساس نوع کار؛ شرایط حساب و پرداخت هنوز راستی‌آزمایی نشده",
+          ...(job.stream === "نوشتن و مقاله" ? { writingType: "آگهی نوشتاری دورکاری", contentLanguage: "طبق آگهی اصلی" } : {}),
+          wordCount: "در آگهی مشخص نشده",
+          deadline: "طبق آگهی اصلی",
+          seoRequired: "طبق آگهی اصلی",
+          commercialRights: "باید در قرارداد بررسی شود"
+        });
+      }
       if (payload.sourceRegistry && Array.isArray(payload.sourceRegistry.sources)) setSourceRegistry(payload.sourceRegistry as SourceRegistry);
       setLiveFetchedAt(payload.fetchedAt || new Date().toISOString());
-      setLiveNotice(payload.notice || "اطلاعات از منابع عمومی دریافت شد.");
+      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط به‌صورت خودکار وارد رادار شد؛ موارد تکراری نادیده گرفته می‌شوند و KYC/کشور نامشخص با برچسب بررسی باقی می‌مانند.`);
       if (payload.warnings?.length) setLiveError(payload.warnings.join(" "));
     } catch (error) {
       setLiveError(error instanceof Error ? error.message : "خطای نامشخص در دریافت آگهی‌ها.");
     } finally { setLiveLoading(false); }
-  }, []);
+  }, [onAdd]);
 
   useEffect(() => { void discoverOpportunities(); }, [discoverOpportunities]);
 
@@ -168,22 +204,6 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
     );
   }
 
-  function addLiveJob(job: LiveOpportunity) {
-    onAdd({
-      id: crypto.randomUUID(), title: job.title, platform: job.source, pay: job.salary,
-      status: "نیازمند بررسی", stream: job.stream || "نامشخص",
-      country: `محدوده آگهی: ${job.location}. پذیرش کشور محل اقامت هنوز تأیید نشده است.`,
-      payout: "روش پرداخت باید در آگهی و قرارداد بررسی شود", network: "نامشخص",
-      minimum: "نامشخص", fee: "نامشخص", kyc: "نامشخص", proofUrl: job.url,
-      deposit: "هنوز بررسی نشده", escrow: "نامشخص", countryCheck: "هنوز بررسی نشده",
-      paymentAsset: "نامشخص", payoutProvider: "نامشخص", withdrawalRoute: "نامشخص", score: job.score, citizenshipAcceptance: "هنوز بررسی نشده", triageStatus: "review_required", missingEvidence: ["country", "citizenship", "kyc", "payout", "provider", "withdrawalRoute", "minimum", "fee", "entryCost"],
-      decision: job.contractType ? "تطابق موضوعی و نوع قرارداد، نیازمند بررسی شرایط" : "آگهی دورکاری؛ نوع استخدام باید بررسی شود",
-      ...(job.stream === "نوشتن و مقاله" ? { writingType: "آگهی نوشتاری دورکاری", contentLanguage: "طبق آگهی اصلی" } : {}),
-      wordCount: "در آگهی مشخص نشده", deadline: "طبق آگهی اصلی",
-      seoRequired: "طبق آگهی اصلی", commercialRights: "باید در قرارداد بررسی شود"
-    });
-    setLiveNotice("آگهی به فهرست فرصت‌ها اضافه شد؛ هنوز کشور، پرداخت و شرایط قرارداد تأیید نشده‌اند.");
-  }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -294,7 +314,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
         {liveJobs.length > 0 && <div className="lead-grid">
           {liveJobs.map(job => <article className="saved-opportunity" key={job.url}>
             <div><strong>{job.title}</strong><p>{job.company} · {job.location}</p><p>{job.description || "توضیحات در صفحه اصلی آگهی"}</p><p className="opportunity-meta">بودجه/حقوق اعلام‌شده: {job.salary} · نوع: {job.sourceType === "freelance" ? "پروژه فریلنسری" : job.sourceType === "request" ? "درخواست عمومی" : "استخدام دورکاری"} · امتیاز تطابق موضوعی: {job.score}/100</p><p className="discovery-assessment">وضعیت انطباق: <strong>تأییدنشده، فعلاً واجد شرایط نیست</strong> · وضعیت KYC، کشور مجاز، روش برداشت، کارمزد و سپرده باید از منبع رسمی بررسی شوند.</p>{job.budgetScope && <small>دامنه بودجه: {job.budgetScope}</small>}{job.postedAt && <small>تاریخ انتشار: {new Date(job.postedAt).toLocaleDateString("fa-IR")}</small>}{job.paymentNote && <p>{job.paymentNote}</p>}{job.actionNote && <p>{job.actionNote}</p>}<p><a href={job.url} target="_blank" rel="noreferrer">مشاهده صفحه اقدام یا آگهی ↗</a>{job.sourceUrl && job.sourceUrl !== job.url && <> · <a href={job.sourceUrl} target="_blank" rel="noreferrer">منبع اصلی {job.source} ↗</a></>}</p></div>
-            <button type="button" onClick={() => addLiveJob(job)}>افزودن به فرصت‌ها</button>
+            <span className="free-tag">ذخیره خودکار در رادار فرصت‌ها</span>
           </article>)}
         </div>}
       </div>
