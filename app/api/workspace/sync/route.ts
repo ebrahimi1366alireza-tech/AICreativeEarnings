@@ -11,6 +11,36 @@ async function authenticatedUser(request: NextRequest) {
   return { id: String(result.data.id), access };
 }
 
+const EARNINGS_AUDIT_STATUSES = new Set([
+  "pending_payment", "review_required", "disputed", "refunded",
+  "amount_mismatch", "received_reference_recorded", "received_unreferenced"
+]);
+const CURRENCY_PATTERN = /^[A-Z0-9._-]{2,20}$/;
+const AUDIT_TEXT_FIELDS = [
+  "source", "orderId", "currency", "expectedAmount", "receivedAmount", "feeAmount",
+  "netReceivedAmount", "difference", "paymentStatus", "evidenceReference",
+  "transactionReference", "referenceVerification", "paymentVerification",
+  "paymentDate", "notes", "followUpDraft"
+];
+function isValidEarningsAuditRecord(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const item = value as Record<string, unknown>;
+  if (typeof item.source !== "string" || !item.source.trim() || item.source.length > 500 ||
+      typeof item.currency !== "string" || !CURRENCY_PATTERN.test(item.currency) ||
+      typeof item.expectedAmount !== "string" || item.expectedAmount.length > 100 ||
+      typeof item.status !== "string" || !EARNINGS_AUDIT_STATUSES.has(item.status) ||
+      item.paymentVerification !== "user_attested_only") return false;
+  if (AUDIT_TEXT_FIELDS.some(field => item[field] !== undefined && (typeof item[field] !== "string" || (item[field] as string).length > 10000))) return false;
+  if (item.referenceRecorded !== undefined && typeof item.referenceRecorded !== "boolean") return false;
+  if (item.paymentClaimAcceptedAsVerified !== undefined && item.paymentClaimAcceptedAsVerified !== false) return false;
+  if (item.walletAccessPerformed !== undefined && item.walletAccessPerformed !== false) return false;
+  if (item.blockchainLookupPerformed !== undefined && item.blockchainLookupPerformed !== false) return false;
+  if (item.externalMessageSent !== undefined && item.externalMessageSent !== false) return false;
+  if (item.missing !== undefined && (!Array.isArray(item.missing) || item.missing.length > 20 || item.missing.some(entry => typeof entry !== "string" || entry.length > 100))) return false;
+  if (item.limitations !== undefined && (!Array.isArray(item.limitations) || item.limitations.length > 20 || item.limitations.some(entry => typeof entry !== "string" || entry.length > 1000))) return false;
+  return JSON.stringify(item).length <= 50000;
+}
+
 function supabaseHeaders(access: string) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!key) throw new Error("Supabase is not configured");
@@ -44,7 +74,7 @@ export async function PUT(request: NextRequest) {
       !Array.isArray(data.opportunities) || !Array.isArray(data.deliveries) ||
       (data.assistantRuns !== undefined && (!Array.isArray(data.assistantRuns) || data.assistantRuns.length > 50 || data.assistantRuns.some(item => !item || typeof item !== "object" || JSON.stringify(item).length > 500000))) ||
       !Array.isArray(data.income) ||
-      (data.earningsAudit !== undefined && (!Array.isArray(data.earningsAudit) || data.earningsAudit.length > 1000 || data.earningsAudit.some(item => !item || typeof item !== "object" || Array.isArray(item) || JSON.stringify(item).length > 50000))) ||
+      (data.earningsAudit !== undefined && (!Array.isArray(data.earningsAudit) || data.earningsAudit.length > 1000 || !data.earningsAudit.every(isValidEarningsAuditRecord))) ||
       !data.wallet || typeof data.wallet !== "object" || Array.isArray(data.wallet) ||
       (data.kycRecords !== undefined && !Array.isArray(data.kycRecords)) ||
       (data.kycResidence !== undefined && typeof data.kycResidence !== "string") ||
