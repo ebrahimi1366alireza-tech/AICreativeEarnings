@@ -251,9 +251,9 @@ export default function AssistantPipeline() {
       <textarea rows={3} value={form.evidenceText} onChange={e=>update("evidenceText",e.target.value)} placeholder={"مدارک رسمی، هر خط به شکل field=https://...\nمثال: country=https://example.com/country"} aria-label="مدارک رسمی"/>
       <strong>۲. بریف تولید محتوا</strong>
       <select value={form.contentType} onChange={e=>update("contentType",e.target.value)} aria-label="نوع محتوا"><option value="image">تصویر</option><option value="video">ویدئو</option><option value="audio">صوت</option><option value="text">متن</option></select>
-      <input required value={form.platform} onChange={e=>update("platform",e.target.value)} placeholder="پلتفرم مقصد" aria-label="پلتفرم مقصد" required={form.taskType !== "project_ops"}/>
-      <input required value={form.product} onChange={e=>update("product",e.target.value)} placeholder="محصول یا خدمت" aria-label="محصول" required={form.taskType !== "project_ops"}/>
-      <input required value={form.audience} onChange={e=>update("audience",e.target.value)} placeholder="مخاطب هدف" aria-label="مخاطب" required={form.taskType !== "project_ops"}/>
+      <input value={form.platform} onChange={e=>update("platform",e.target.value)} placeholder="پلتفرم مقصد" aria-label="پلتفرم مقصد" required={form.taskType !== "project_ops"}/>
+      <input value={form.product} onChange={e=>update("product",e.target.value)} placeholder="محصول یا خدمت" aria-label="محصول" required={form.taskType !== "project_ops"}/>
+      <input value={form.audience} onChange={e=>update("audience",e.target.value)} placeholder="مخاطب هدف" aria-label="مخاطب" required={form.taskType !== "project_ops"}/>
       <textarea required rows={3} value={form.message} onChange={e=>update("message",e.target.value)} placeholder={form.taskType === "project_ops" ? "هدف اجرایی: مثلاً راه‌اندازی عامل کدنویسی و اتصال آن به GitHub" : "شرح سفارش و پیام اصلی"} aria-label="شرح سفارش یا هدف اجرایی"/>
       <textarea rows={2} value={form.specifications} onChange={e=>update("specifications",e.target.value)} placeholder="ابعاد، فرمت، زبان و محدودیت‌ها" aria-label="مشخصات"/>
       <input value={form.existingAssets} onChange={e=>update("existingAssets",e.target.value)} placeholder="دارایی‌های موجود، هر مورد در یک خط" aria-label="دارایی‌های موجود"/>
