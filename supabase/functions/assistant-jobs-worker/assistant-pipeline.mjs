@@ -5,12 +5,14 @@ import { reviewCreativeDeliverable } from "./quality-reviewer.mjs";
 import { prepareDeliveryPack } from "./delivery-assistant.mjs";
 import { auditEarning } from "./earnings-auditor.mjs";
 import { runFiveAssistantReviews } from "./five-assistant-model-reviews.mjs";
+import { runProjectOpsAssistant } from "./project-ops-assistant.mjs";
 
 const splitLines = (value) => String(value || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
 
 export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
   const title = String(input.title || "").trim();
   if (!title) return { ok: false, error: "عنوان پروژه الزامی است." };
+  if (input.taskType === "project_ops") return runProjectOpsAssistant(input);
 
   const evidenceByField = parseOpportunityEvidence(input.evidenceText || "");
   const opportunity = assessOpportunity({
