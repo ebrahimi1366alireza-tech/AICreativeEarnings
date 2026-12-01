@@ -58,6 +58,35 @@ try {
     if (!names.includes(required)) throw new Error(`Missing MCP browser tool: ${required}`);
   }
 
+  // Exercise fill and click only on Selenium's public demo form. Never submit it.
+  await request("tools/call", {
+    name: "browser_navigate",
+    arguments: { url: "https://www.selenium.dev/selenium/web/web-form.html", waitUntil: "load" }
+  });
+  await request("tools/call", {
+    name: "browser_fill",
+    arguments: { selector: "#my-text-id", value: "Obscura safe interaction smoke test" }
+  });
+  const filledSnapshot = readSnapshotText(await request("tools/call", {
+    name: "browser_snapshot",
+    arguments: {}
+  }));
+  if (!filledSnapshot.includes("Obscura safe interaction smoke test")) {
+    throw new Error("browser_fill did not leave the expected value in the public demo text field");
+  }
+  await request("tools/call", {
+    name: "browser_click",
+    arguments: { selector: 'a[href*="index.html"]' }
+  });
+  const clickedSnapshot = readSnapshotText(await request("tools/call", {
+    name: "browser_snapshot",
+    arguments: {}
+  }));
+  if (!/\/selenium\/web\/index\.html/i.test(clickedSnapshot)) {
+    throw new Error("browser_click did not navigate through the harmless Return to index link");
+  }
+  console.log(JSON.stringify({ interactionSmoke: "passed", fillVerified: true, clickVerified: true, formSubmitted: false }));
+
   const targets = [
     { label: "LaborX", url: "https://laborx.com/", identity: /laborx|crypto jobs/i, listingLink: /browse gigs|laborx\.com\/gigs$/i },
     { label: "CryptoTask", url: "https://cryptotask.org/", identity: /cryptotask|decentralized freelancing/i, listingLink: /browse jobs|cryptotask\.org\/en\/tasks/i },
