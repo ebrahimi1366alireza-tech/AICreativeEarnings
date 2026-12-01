@@ -24,7 +24,7 @@ function isLimited(userId: string) {
 function cleanInput(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const allowed: Record<string, number> = {
-    id: 100, title: 180, sourceUrl: 1000, countryCheck: 500, citizenshipAcceptance: 500,
+    id: 100, title: 180, taskType: 40, projectGoal: 2400, projectConstraints: 2000, repoContext: 4000, sourceUrl: 1000, countryCheck: 500, citizenshipAcceptance: 500,
     payout: 500, payoutProvider: 180, withdrawalRoute: 500, deposit: 300, paymentAsset: 80, network: 100, minimum: 120, fee: 120,
     kyc: 300, evidenceText: 5000, contentType: 40, platform: 120, product: 180,
     audience: 300, message: 2000, specifications: 2000, existingAssets: 1000,
