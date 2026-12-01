@@ -24,3 +24,11 @@ test("project operations task produces five actionable, non-production stages", 
 test("project operations task rejects empty goals", () => {
   assert.equal(runProjectOpsAssistant({ title: " " }).ok, false);
 });
+
+test("strips control characters from project task inputs", () => {
+  const result = runProjectOpsAssistant({
+    title: "عنوان امن",
+    message: "شروع\u0000 ادامه\u001F پایان"
+  });
+  assert.equal(result.stages[0].output.objective, "شروع  ادامه  پایان");
+});
