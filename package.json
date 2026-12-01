@@ -13,7 +13,8 @@
     "test:quality-reviewer": "node --test tests/quality-reviewer.test.mjs",
     "test:earnings-auditor": "node --test tests/earnings-auditor.test.mjs",
     "test:assistant-pipeline": "node --test tests/assistant-pipeline.test.mjs",
-    "prebuild": "npm test"
+    "prebuild": "npm test",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "next": "15.5.29",
@@ -24,6 +25,7 @@
     "@types/node": "22.19.1",
     "@types/react": "19.1.16",
     "@types/react-dom": "19.1.9",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@playwright/test": "1.65.1"
   }
 }
