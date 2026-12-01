@@ -61,6 +61,7 @@ export default function Home() {
   const [jobIntelligenceEnabled, setJobIntelligenceEnabled] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [adminMode, setAdminMode] = useState(false);
+  const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
   const [walletAddress, setWalletAddress] = useState(DEFAULT_WALLET_ADDRESS);
@@ -342,54 +343,50 @@ export default function Home() {
     <main className="shell">
       <aside className="sidebar">
         <div className="brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
-        <div className="side-label">فضای کاری</div>
-        <a className="nav-item active" href="#overview"><span>▦</span> نمای کلی</a>
-        <a className="nav-item" href="#opportunities"><span>⌕</span> فرصت‌های درآمدی</a>
-        <a className="nav-item" href="#production"><span>▧</span> استودیو تولید</a>
-        <a className="nav-item" href="#income-hub"><span>✳</span> مرکز درآمد چندگانه</a>
-        <a className="nav-item" href="#tools"><span>◈</span> ابزارهای هوش مصنوعی</a>
-        <a className="nav-item" href="#accounts"><span>◎</span> اتصال حساب‌ها</a>
-        <a className="nav-item" href="#kyc-intelligence"><span>◇</span> احراز هویت و برداشت</a>
-        <a className="nav-item" href="#deliveries"><span>⇧</span> تحویل‌ها</a>
-        <a className="nav-item" href="#finance"><span>＄</span> درآمدها</a>
+<div className="side-label">منوی اصلی</div>
+        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => setActiveTab("home")}><span>⌂</span> خانه</button>
+        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => setActiveTab("opportunities")}><span>⌕</span> فرصت‌های درآمد</button>
+        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => setActiveTab("production")}><span>▧</span> تولید و سفارش‌ها</button>
+        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => setActiveTab("assistants")}><span>✳</span> دستیارها</button>
+        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => setActiveTab("account")}><span>◎</span> حساب من</button>
         <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>مدیریت پروژه</strong><small>نسخه آزمایشی شخصی</small></div></div>
       </aside>
 
-      <nav className="mobile-bottom-nav" aria-label="منوی اصلی موبایل">
-        <a href="#overview"><span>⌂</span><small>خانه</small></a>
-        <a href="#opportunities"><span>⌕</span><small>فرصت‌ها</small></a>
-        <a href="#production"><span>▧</span><small>تولید</small></a>
-        <a href="#assistant-pipeline"><span>✳</span><small>دستیارها</small></a>
-        <a href="#accounts"><span>◎</span><small>حساب‌ها</small></a>
+<nav className="mobile-bottom-nav" aria-label="منوی اصلی موبایل">
+        <button type="button" className={activeTab === "home" ? "active" : ""} onClick={() => setActiveTab("home")}><span>⌂</span><small>خانه</small></button>
+        <button type="button" className={activeTab === "opportunities" ? "active" : ""} onClick={() => setActiveTab("opportunities")}><span>⌕</span><small>فرصت‌ها</small></button>
+        <button type="button" className={activeTab === "production" ? "active" : ""} onClick={() => setActiveTab("production")}><span>▧</span><small>تولید</small></button>
+        <button type="button" className={activeTab === "assistants" ? "active" : ""} onClick={() => setActiveTab("assistants")}><span>✳</span><small>دستیارها</small></button>
+        <button type="button" className={activeTab === "account" ? "active" : ""} onClick={() => setActiveTab("account")}><span>◎</span><small>حساب من</small></button>
       </nav>
 
       <section className="main" id="overview">
         <header className="topbar"><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}{jobIntelligenceEnabled && <a className="secondary-button" href="/job-intelligence">دستیار خصوصی کاریابی</a>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
 
-        <section className="hero">
+        <section className="hero" hidden={activeTab !== "home"}>
           <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
           <div className="hero-art"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="art-core">✳<small>AI</small></div><div className="float-card card-a">✦ تصویر</div><div className="float-card card-b">▶ ویدئو</div><div className="float-card card-c">↗ درآمد</div></div>
         </section>
 
-        <div className="section-heading"><div><span className="eyebrow">PERFORMANCE</span><h2>نمای کلی عملکرد</h2></div><span className="muted">هنوز سفارش یا درآمدی ثبت نشده است</span></div>
-        <section className="stats">
+        <div className="section-heading" hidden={activeTab !== "home"}><div><span className="eyebrow">PERFORMANCE</span><h2>نمای کلی عملکرد</h2></div><span className="muted">هنوز سفارش یا درآمدی ثبت نشده است</span></div>
+        <section className="stats" hidden={activeTab !== "home"}>
           <article className="stat-card"><span className="stat-icon purple">⌕</span><span className="stat-label">فرصت‌های ثبت‌شده</span><strong>{opportunities.length}</strong><small>فرصت‌های ذخیره‌شده در این مرورگر</small></article>
           <article className="stat-card"><span className="stat-icon blue">▧</span><span className="stat-label">سفارش‌های تولید ثبت‌شده</span><strong>{deliveries.length}</strong><small>سفارش‌های ثبت‌شده برای تولید</small></article>
           <article className="stat-card"><span className="stat-icon green">⇧</span><span className="stat-label">تحویل‌های موفق</span><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><small>تحویل‌های ثبت‌شده</small></article>
           <article className="stat-card"><span className="stat-icon amber">¤</span><span className="stat-label">درآمد واقعی دریافت‌شده</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" نوع ارز/دارایی" : "۰"}</strong><small>{receivedSummary}</small></article>
         </section>
 
-        <section className="content-grid" id="workflow">
+        <section className="content-grid" id="workflow" hidden={activeTab !== "home"}>
           <div className="panel workflow-panel"><div className="panel-head"><div><span className="eyebrow">PIPELINE</span><h2>مراحل اجرای سفارش</h2></div><span className="counter">۰ از ۵</span></div><div className="workflow-list">{workflow.map((item) => <div className="workflow-row" key={item.number}><div className="step-number">{item.number}</div><div className="step-copy"><strong>{item.title}</strong><p>{item.detail}</p></div><span className="status">{item.state}</span></div>)}</div></div>
           <div className="panel goal-panel" id="finance"><span className="eyebrow">INCOME TRACKING</span><h2>دریافتی واقعی به تفکیک ارز و دارایی</h2><div className="goal-value">{Object.keys(receivedByAsset).length} نوع</div><p>هیچ ارز یا دارایی‌ای اولویت ندارد. هر نماد جداگانه ثبت می‌شود و ارزها یا دارایی‌های متفاوت بدون نرخ تبدیل تأییدشده با هم جمع نمی‌شوند.</p><div className="goal-foot"><span>مبالغ دریافت‌شده</span><strong>{receivedSummary}</strong></div><div className="goal-note">فقط پرداختی که واقعاً به کیف پول رسیده ثبت می‌شود.</div></div>
         </section>
 
-        <details className="compact-section" id="tools"><summary>ابزارهای هوش مصنوعی و دسترسی‌ها</summary><section className="panel tools-panel"><div className="panel-head"><div><span className="eyebrow">PROJECT CREATIVE TOOLKIT</span><h2>ابزارهای پروژه و دسترسی‌ها</h2></div><span className="free-tag">اولویت با رایگان‌ها</span></div><div className="tool-grid">{tools.map((tool) => <article className="tool-card" key={tool.mark}><div className="tool-mark">{tool.mark}</div><div><strong>{tool.name}</strong><p>{tool.note}</p><small>{tool.status}</small><a href={tool.url} target="_blank" rel="noreferrer" style={{display:"inline-block",marginTop:7,color:"#b9a4ff",fontSize:10,textDecoration:"none"}}>بازکردن ابزار ↗</a></div></article>)}</div><p className="footnote">این ابزارها سرویس‌های جداگانه‌اند و بر اساس دسترسی حساب کاربر استفاده می‌شوند؛ نمایش آن‌ها به معنی اتصال مستقیم API به اپ یا بازار سفارش نیست. سهمیه، دسترسی منطقه‌ای، واترمارک و مجوز تجاری را پیش از استفاده بررسی کن.</p></section></details>
+        <details className="compact-section" id="tools" hidden={activeTab !== "account"}><summary>ابزارهای هوش مصنوعی و دسترسی‌ها</summary><section className="panel tools-panel"><div className="panel-head"><div><span className="eyebrow">PROJECT CREATIVE TOOLKIT</span><h2>ابزارهای پروژه و دسترسی‌ها</h2></div><span className="free-tag">اولویت با رایگان‌ها</span></div><div className="tool-grid">{tools.map((tool) => <article className="tool-card" key={tool.mark}><div className="tool-mark">{tool.mark}</div><div><strong>{tool.name}</strong><p>{tool.note}</p><small>{tool.status}</small><a href={tool.url} target="_blank" rel="noreferrer" style={{display:"inline-block",marginTop:7,color:"#b9a4ff",fontSize:10,textDecoration:"none"}}>بازکردن ابزار ↗</a></div></article>)}</div><p className="footnote">این ابزارها سرویس‌های جداگانه‌اند و بر اساس دسترسی حساب کاربر استفاده می‌شوند؛ نمایش آن‌ها به معنی اتصال مستقیم API به اپ یا بازار سفارش نیست. سهمیه، دسترسی منطقه‌ای، واترمارک و مجوز تجاری را پیش از استفاده بررسی کن.</p></section></details>
 
-        <details className="compact-section" id="accounts"><summary>حساب کاربری و همگام‌سازی ابری</summary><AccountConnections /><CloudWorkspaceSync /></details>
-        {isOwner && adminMode && <KycPaymentIntelligence />}
+        <details className="compact-section" id="accounts" hidden={activeTab !== "account"}><summary>حساب کاربری و همگام‌سازی ابری</summary><AccountConnections /><CloudWorkspaceSync /></details>
+        {isOwner && adminMode && activeTab === "account" && <KycPaymentIntelligence />}
 
-        <details className="compact-section" id="income-hub"><summary>مسیرهای درآمدی و امکانات پروژه</summary><section className="panel income-hub">
+        <details className="compact-section" id="income-hub" hidden={activeTab !== "account"}><summary>مسیرهای درآمدی و امکانات پروژه</summary><section className="panel income-hub">
           <div className="panel-head"><div><span className="eyebrow">MULTI-STREAM INCOME</span><h2>مرکز درآمد چندگانه · AI Income Hub</h2><p className="hub-intro">پروژه مستقل AI Creative Earnings؛ هیچ بخش ایردراپ یا تسک رمزارزی AIRDROP AI در این داشبورد ادغام نمی‌شود.</p></div><span className="free-tag">شروع با هزینه صفر</span></div>
           <p className="hub-intro">هفت مسیر درآمدی: نگارش متن و مقاله، تولید موسیقی، رأی‌گیری و داوری آهنگ، نظرسنجی و تحقیقات بازار، تولید تصویر، تولید ویدئو، و میکروتسک و تست وب‌سایت در مرورگر. این پروژه کاملاً جدا از AIRDROP AI است؛ اطلاعات، کیف پول‌ها و گزارش‌های ایردراپ وارد این پروژه نمی‌شوند. هر فرصت پیش از شروع از نظر اعتبار، کشور مجاز، زمان، حداقل برداشت و روش پرداخت بررسی می‌شود.</p>
           <div className="crypto-only-policy"><strong>قانون پرداخت: هیچ ارز یا روش دریافتی اولویت ندارد</strong><p>رمزارز و پرداخت فیات هر دو قابل بررسی‌اند. روش مناسب بر اساس پذیرش کشور، تابعیت و مدارک، KYC، مالکیت حساب یا کیف پول، کارمزد، حداقل برداشت، زمان تسویه و امکان دریافت واقعی انتخاب می‌شود. نوع ارز، توکن یا شبکه به‌تنهایی اولویت ایجاد نمی‌کند. سپرده، خرید، اشتراک یا هزینه اجباری برای بازکردن تسک یا آزادسازی برداشت پذیرفته نیست.</p></div>
@@ -451,25 +448,22 @@ export default function Home() {
           <p className="hub-footnote">فید زنده فعلی هشت منبع عمومی دارد: LaborX، Subnano، Superteam Earn، Dealwork AI، Remotive، Himalayas، Remote OK و Taskmarket. سه تابلوی شغلی استخدامی به معنی سفارش فریلنسری یا پرداخت تضمین‌شده نیستند؛ ۱۹ منبع دیگر فقط در کاتالوگ بررسی‌اند و یک منبع به دلیل محدودیت قطعی رد شده است. برای نظرسنجی و داوری موسیقی هنوز همه زیرشاخه‌ها فید اختصاصی متصل ندارند. هیچ درآمدی تضمین‌شده نیست؛ ثبت‌نام، احراز هویت، ارسال سفارش و تأییدهای مالی فقط با تأیید کاربر انجام می‌شود.</p>
         </section></details>
 
-        <OpportunityDiscovery onAdd={(lead) => setOpportunities(current =>
+        <div hidden={activeTab !== "opportunities"}><OpportunityDiscovery onAdd={(lead) => setOpportunities(current =>
           current.some(item => item.id === lead.id || (item.proofUrl && item.proofUrl === lead.proofUrl))
             ? current
             : [{ ...lead }, ...current]
-        )} />
-        <CreativeProducer />
-        <QualityReviewer />
-        <DeliveryAssistant />
-        <EarningsAuditor />
-        {isOwner && adminMode && <><AssistantPipeline /><OrchestrationManager /></>}
+)} /></div>
+        <div hidden={activeTab !== "production"}><CreativeProducer /><QualityReviewer /><DeliveryAssistant /></div>
+        <div hidden={activeTab !== "assistants"}><EarningsAuditor />{isOwner && adminMode && <><AssistantPipeline /><OrchestrationManager /></>}</div>
 
-        {isOwner && adminMode && <PlatformReviewCatalog
+        {isOwner && adminMode && activeTab === "opportunities" && <PlatformReviewCatalog
           existingPlatforms={opportunities.map(item => item.platform)}
           onAdd={(lead) => setOpportunities(current =>
             current.some(item => item.id === lead.id) ? current : [{ ...lead }, ...current]
           )}
         />}
 
-        {isOwner && adminMode && <section className="panel vetted-opportunities" id="verified-opportunities">
+        {isOwner && adminMode && activeTab === "opportunities" && <section className="panel vetted-opportunities" id="verified-opportunities">
           <div className="panel-head"><div><span className="eyebrow">PAYMENT EVIDENCE</span><h2>نمونه پلتفرم‌های دارای مستندات رسمی پرداخت</h2></div><span className="free-tag">بدون سپرده اولیه</span></div>
           <p className="hub-intro">این نمونه‌ها فرصت قطعی یا درآمد تضمین‌شده نیستند؛ فقط برخی شرایط پرداخت و کارمزدشان در منبع رسمی مستند شده است. مسیرهای فیات و رمزارزی بدون اولویت و بر اساس دسترسی واقعی کشور، احراز هویت، هزینه و امکان برداشت بررسی می‌شوند.</p>
           <div className="lead-grid">
@@ -479,7 +473,7 @@ export default function Home() {
           <p className="hub-footnote">هیچ روش پرداختی از پیش برتری یا ممنوعیت عمومی ندارد؛ PayPal، Payoneer، Wise، کارت و برداشت بانکی هم مانند رمزارز فقط پس از بررسی دسترسی کشور، KYC، مالکیت حساب، کارمزد و حداقل برداشت ارزیابی می‌شوند. هیچ Deposit، خرید یا اشتراک اجباری پذیرفته نیست و هیچ محدودیت کشوری را با VPN یا اطلاعات نادرست دور نمی‌زنیم.</p>
         </section>}
 
-        <section className="bottom-grid"><div className="panel" id="opportunities"><span className="eyebrow">OPPORTUNITY RADAR</span><h2>فرصت‌های درآمدی</h2><form onSubmit={addOpportunity} className="opportunity-form">
+        <section className="bottom-grid" hidden={activeTab !== "opportunities" && activeTab !== "production"}><div className="panel" id="opportunities" hidden={activeTab !== "opportunities"}><span className="eyebrow">OPPORTUNITY RADAR</span><h2>فرصت‌های درآمدی</h2><form onSubmit={addOpportunity} className="opportunity-form">
               <input name="title" required placeholder="عنوان فرصت / سفارش" aria-label="عنوان فرصت"/>
               <input name="platform" placeholder="نام پلتفرم / کارفرما" aria-label="پلتفرم"/>
               <input name="pay" placeholder="مبلغ و واحد پاداش" aria-label="مبلغ و پاداش"/>
@@ -502,16 +496,16 @@ export default function Home() {
                   <option>نیازمند بررسی</option><option>در حال بررسی</option><option>رد شد</option><option>درخواست ارسال شد</option><option>پذیرفته شد</option><option>تحویل شد</option><option>پرداخت شد</option>
                 </select>
                 <button type="button" className="remove-opportunity" onClick={() => removeOpportunity(item.id)} aria-label="حذف فرصت">×</button>
-              </article>)}</div>}</div><div className="panel" id="production"><span className="eyebrow">CREATION DESK</span><h2>میز تولید و پیگیری تحویل</h2>
+              </article>)}</div>}</div><div className="panel" id="production" hidden={activeTab !== "production"}><span className="eyebrow">CREATION DESK</span><h2>میز تولید و پیگیری تحویل</h2>
           <form className="opportunity-form" onSubmit={addDelivery}><input name="deliveryTitle" required placeholder="عنوان سفارش / نوع محتوا" aria-label="عنوان سفارش"/><input name="client" placeholder="مشتری یا پلتفرم" aria-label="مشتری"/><input name="due" type="date" aria-label="مهلت تحویل"/><button type="submit">+ ثبت سفارش تولید</button></form>
           {deliveries.length === 0 ? <div className="empty-state"><span>✧</span><strong>هنوز سفارش تولیدی ثبت نشده</strong><p>سفارش پذیرفته‌شده را دستی ثبت و تا تحویل پیگیری کن؛ اطلاعات پس از ورود و فعال‌بودن همگام‌سازی در فضای ابری نیز نگهداری می‌شود.</p></div> : <div className="saved-opportunities">{deliveries.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.title}</strong><p>{item.client}{item.due ? " · مهلت: "+item.due : ""}</p></div><select aria-label="وضعیت تحویل" value={item.status} onChange={e => setDeliveries(rows => rows.map(row => row.id === item.id ? {...row,status:e.target.value} : row))}><option>در حال آماده‌سازی</option><option>در انتظار بازبینی</option><option>آماده تحویل</option><option>تحویل شد</option><option>لغو شد</option></select><button type="button" className="remove-opportunity" onClick={() => setDeliveries(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف سفارش">×</button></article>)}</div>}
         </div></section>
-        <section className="panel income-log"><div className="panel-head"><div><span className="eyebrow">PAYMENT TRACKER</span><h2>ثبت درآمد و پرداخت‌ها</h2></div><span className="free-tag">ثبت دستی و شفاف</span></div><p className="hub-intro">پرداخت فیات یا رمزارزی را فقط پس از دریافت واقعی ثبت کن؛ مبلغ مورد انتظار یا پرداخت در انتظار، درآمد دریافتی محسوب نمی‌شود. اطلاعات این دفتر ابتدا در همین دستگاه ذخیره و پس از ورود، طبق وضعیت همگام‌سازی حساب به فضای ابری منتقل می‌شود.</p>
+        <section className="panel income-log" hidden={activeTab !== "account"}><div className="panel-head"><div><span className="eyebrow">PAYMENT TRACKER</span><h2>ثبت درآمد و پرداخت‌ها</h2></div><span className="free-tag">ثبت دستی و شفاف</span></div><p className="hub-intro">پرداخت فیات یا رمزارزی را فقط پس از دریافت واقعی ثبت کن؛ مبلغ مورد انتظار یا پرداخت در انتظار، درآمد دریافتی محسوب نمی‌شود. اطلاعات این دفتر ابتدا در همین دستگاه ذخیره و پس از ورود، طبق وضعیت همگام‌سازی حساب به فضای ابری منتقل می‌شود.</p>
           <form className="income-form" onSubmit={addIncome}><input name="incomeSource" required placeholder="منبع درآمد / سفارش" aria-label="منبع درآمد"/><input name="amount" type="number" min="0.01" step="0.01" required placeholder="مبلغ" aria-label="مبلغ"/><input name="currency" required maxLength={20} pattern="[A-Za-z0-9._-]{2,20}" placeholder="نماد ارز یا توکن، مثلاً USD، EUR یا USDT" aria-label="نماد ارز یا توکن"/><label className="received-check"><input name="received" type="checkbox"/> واقعاً دریافت شده</label><button type="submit">+ ثبت درآمد</button></form>
           {income.length === 0 ? <div className="empty-state"><span>¤</span><strong>هنوز پرداختی ثبت نشده</strong><p>درآمد واقعی را پس از دریافت ثبت کن.</p></div> : <div className="saved-opportunities">{income.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.source}</strong><p>{item.date} · {item.amount.toFixed(2)} {item.currency}</p></div><label className="received-check"><input type="checkbox" checked={item.received} onChange={e => setIncome(rows => rows.map(row => row.id === item.id ? {...row,received:e.target.checked} : row))}/>{item.received ? "دریافت شده" : "در انتظار دریافت"}</label><button type="button" className="remove-opportunity" onClick={() => setIncome(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف درآمد">×</button></article>)}</div>}
         </section>
 
-        <details className="compact-section" id="wallet"><summary>کیف پول و تنظیمات دریافت</summary><section className="panel wallet-panel">
+        <details className="compact-section" id="wallet" hidden={activeTab !== "account"}><summary>کیف پول و تنظیمات دریافت</summary><section className="panel wallet-panel">
           <div className="panel-head"><div><span className="eyebrow">PAYOUT DESTINATION</span><h2>کیف پول دریافت درآمد</h2></div><span className="free-tag">ذخیره محلی</span></div>
           <p className="hub-intro">این بخش فقط مقصد دریافت را نگه می‌دارد و خودش پرداخت یا اتصال کیف پول انجام نمی‌دهد. آدرس و شبکه باید دقیقاً با توکن و روش برداشت پلتفرم یکی باشد. برای شبکه‌ها یا دارایی‌های مختلف، آدرس و شبکه متناظر را جداگانه بررسی کن؛ این بخش فقط یک مقصد عمومی را ذخیره می‌کند و پس از ورود، طبق وضعیت همگام‌سازی حساب به فضای ابری نیز منتقل می‌شود.</p>
           <form className="opportunity-form" onSubmit={saveWallet}>
@@ -523,7 +517,7 @@ export default function Home() {
           <p className="backup-notice" role="status">{walletNotice || "هشدار: ذخیره آدرس به معنی تأیید AML، پشتیبانی همه توکن‌ها یا امن‌بودن شبکه نیست. پیش از دریافت وجه، شبکه و وضعیت آدرس را در سرویس پرداخت بررسی کن."}</p>
         </section>
 
-        <section className="panel backup-panel" id="backup">
+        <section className="panel backup-panel" id="backup" hidden={activeTab !== "account"}>
           <div className="panel-head"><div><span className="eyebrow">DATA SAFETY</span><h2>پشتیبان‌گیری و بازیابی اطلاعات</h2></div><span className="free-tag">بدون هزینه</span></div>
           <p className="hub-intro">از فرصت‌ها، سفارش‌های تولید، درآمدها، مقصد کیف پول و فهرست بررسی KYC/کشور یک فایل پشتیبان JSON رمزگذاری‌شده بساز. همگام‌سازی ابری پس از ورود از بخش جداگانه فضای کاری انجام می‌شود؛ فایل پشتیبان برای بازیابی اضطراری و انتقال دستی است.</p>
           <div className="backup-actions">
