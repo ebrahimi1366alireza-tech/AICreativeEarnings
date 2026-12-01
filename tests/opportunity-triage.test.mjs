@@ -44,3 +44,16 @@ test("evidence URLs reject embedded credentials and local-only hosts", () => {
 test("source URL with embedded credentials is not accepted", () => {
  const r=assessOpportunity({...eligibleForReview,sourceUrl:"https://user:secret@market.example/listing/123"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source"));
 });
+
+test("descriptive Persian unknown labels do not satisfy KYC evidence", () => {
+ const r=assessOpportunity({...eligibleForReview,kyc:"نامشخص؛ نیازمند تأیید",evidenceByField:evidence});
+ assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("kyc"));
+});
+test("descriptive Persian unknown payout does not select a payout rail", () => {
+ const r=assessOpportunity({...eligibleForReview,payout:"نامشخص؛ نیازمند بررسی"});
+ assert.equal(r.payoutType,"unknown"); assert.ok(r.missingEvidence.includes("payout"));
+});
+test("English unverified and pending labels remain unknown", () => {
+ const r=assessOpportunity({...eligibleForReview,kyc:"Unverified - pending review"});
+ assert.ok(r.missingEvidence.includes("kyc"));
+});
