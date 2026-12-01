@@ -122,3 +122,16 @@ footer{display:flex;justify-content:space-between;color:#657187;font-size:9px;pa
  .compact-section .panel{padding:12px}
  .top-actions .secondary-button{font-size:9px;padding:7px 9px}
 }
+
+
+/* Real tab navigation controls */
+[hidden]{display:none!important}
+button.nav-item{width:100%;border:0;background:transparent;text-align:right;font:inherit;cursor:pointer}
+.mobile-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;border:0;background:transparent;color:#aab5c6;font:inherit;text-decoration:none;border-radius:9px;cursor:pointer}
+.mobile-bottom-nav button.active,.mobile-bottom-nav button:focus-visible{background:#25213a;color:#d1c3ff;outline:none}
+.mobile-bottom-nav button span{font-size:18px;line-height:1.2}
+.mobile-bottom-nav button small{font-size:8px}
+@media(max-width:720px){
+ .sidebar>.nav-item{display:none!important}
+ .mobile-bottom-nav button{min-width:0;padding:4px 2px}
+}
