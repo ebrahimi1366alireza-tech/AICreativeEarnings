@@ -10,9 +10,9 @@ const admin = createClient(url, serviceKey, { auth: { persistSession: false, aut
 
 const modelClient = createAssistantModelClient({
   enabled: Deno.env.get("AI_ASSISTANTS_ENABLED") === "true",
-  apiKey: Deno.env.get("AI_MODEL_API_KEY") || "",
-  model: Deno.env.get("AI_MODEL_NAME") || "",
-  baseUrl: Deno.env.get("AI_MODEL_BASE_URL") || "",
+  apiKey: Deno.env.get("AI_MODEL_API_KEY") || Deno.env.get("AI_ASSISTANT_API_KEY") || "",
+  model: Deno.env.get("AI_MODEL_NAME") || Deno.env.get("AI_ASSISTANT_MODEL") || "",
+  baseUrl: Deno.env.get("AI_MODEL_BASE_URL") || Deno.env.get("AI_ASSISTANT_BASE_URL") || "",
   timeoutMs: 20_000
 });
 
@@ -34,9 +34,9 @@ Deno.serve(async (req: Request) => {
   const requestBody = await req.json().catch(() => ({}));
   if (requestBody?.action === "diagnostics") {
     const enabledConfigured = Deno.env.get("AI_ASSISTANTS_ENABLED") === "true";
-    const apiKeyConfigured = Boolean(Deno.env.get("AI_MODEL_API_KEY")?.trim());
-    const modelConfigured = Boolean(Deno.env.get("AI_MODEL_NAME")?.trim());
-    const baseUrlConfigured = Boolean(Deno.env.get("AI_MODEL_BASE_URL")?.trim());
+    const apiKeyConfigured = Boolean((Deno.env.get("AI_MODEL_API_KEY") || Deno.env.get("AI_ASSISTANT_API_KEY"))?.trim());
+    const modelConfigured = Boolean((Deno.env.get("AI_MODEL_NAME") || Deno.env.get("AI_ASSISTANT_MODEL"))?.trim());
+    const baseUrlConfigured = Boolean((Deno.env.get("AI_MODEL_BASE_URL") || Deno.env.get("AI_ASSISTANT_BASE_URL"))?.trim());
     const providerReady = enabledConfigured && apiKeyConfigured && modelConfigured && baseUrlConfigured && modelClient.status === "ready";
     let providerConnectivity = "not_tested";
     let providerHttpStatus: number | null = null;
