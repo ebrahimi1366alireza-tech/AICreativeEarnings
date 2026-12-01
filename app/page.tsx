@@ -59,6 +59,8 @@ export default function Home() {
   const [loaded, setLoaded] = useState(false);
   const [todayLabel, setTodayLabel] = useState("");
   const [jobIntelligenceEnabled, setJobIntelligenceEnabled] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [adminMode, setAdminMode] = useState(false);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
   const [walletAddress, setWalletAddress] = useState(DEFAULT_WALLET_ADDRESS);
@@ -72,7 +74,7 @@ export default function Home() {
       .then(async response => {
         if (!response.ok) return;
         const data = await response.json().catch(() => ({}));
-        if (active && data.enabled === true) setJobIntelligenceEnabled(true);
+        if (active && data.enabled === true) { setJobIntelligenceEnabled(true); setIsOwner(true); }
       })
       .catch(() => { /* keep the private module hidden if status cannot be verified */ });
     return () => { active = false; };
@@ -362,7 +364,7 @@ export default function Home() {
       </nav>
 
       <section className="main" id="overview">
-        <header className="topbar"><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{jobIntelligenceEnabled && <a className="secondary-button" href="/job-intelligence">دستیار خصوصی کاریابی</a>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
+        <header className="topbar"><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}{jobIntelligenceEnabled && <a className="secondary-button" href="/job-intelligence">دستیار خصوصی کاریابی</a>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
 
         <section className="hero">
           <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
@@ -384,9 +386,8 @@ export default function Home() {
 
         <section className="panel tools-panel" id="tools"><div className="panel-head"><div><span className="eyebrow">PROJECT CREATIVE TOOLKIT</span><h2>ابزارهای پروژه و دسترسی‌ها</h2></div><span className="free-tag">اولویت با رایگان‌ها</span></div><div className="tool-grid">{tools.map((tool) => <article className="tool-card" key={tool.mark}><div className="tool-mark">{tool.mark}</div><div><strong>{tool.name}</strong><p>{tool.note}</p><small>{tool.status}</small><a href={tool.url} target="_blank" rel="noreferrer" style={{display:"inline-block",marginTop:7,color:"#b9a4ff",fontSize:10,textDecoration:"none"}}>بازکردن ابزار ↗</a></div></article>)}</div><p className="footnote">این ابزارها سرویس‌های جداگانه‌اند و بر اساس دسترسی حساب کاربر استفاده می‌شوند؛ نمایش آن‌ها به معنی اتصال مستقیم API به اپ یا بازار سفارش نیست. سهمیه، دسترسی منطقه‌ای، واترمارک و مجوز تجاری را پیش از استفاده بررسی کن.</p></section>
 
-        <AccountConnections />
-        <CloudWorkspaceSync />
-        <KycPaymentIntelligence />
+        <details className="compact-section" id="accounts"><summary>حساب کاربری و همگام‌سازی ابری</summary><AccountConnections /><CloudWorkspaceSync /></details>
+        {isOwner && adminMode && <KycPaymentIntelligence />}
 
         <section className="panel income-hub" id="income-hub">
           <div className="panel-head"><div><span className="eyebrow">MULTI-STREAM INCOME</span><h2>مرکز درآمد چندگانه · AI Income Hub</h2><p className="hub-intro">پروژه مستقل AI Creative Earnings؛ هیچ بخش ایردراپ یا تسک رمزارزی AIRDROP AI در این داشبورد ادغام نمی‌شود.</p></div><span className="free-tag">شروع با هزینه صفر</span></div>
@@ -461,17 +462,16 @@ export default function Home() {
         <QualityReviewer />
         <DeliveryAssistant />
         <EarningsAuditor />
-        <AssistantPipeline />
-        <OrchestrationManager />
+        {isOwner && adminMode && <><AssistantPipeline /><OrchestrationManager /></>}
 
-        <PlatformReviewCatalog
+        {isOwner && adminMode && <PlatformReviewCatalog
           existingPlatforms={opportunities.map(item => item.platform)}
           onAdd={(lead) => setOpportunities(current =>
             current.some(item => item.id === lead.id) ? current : [{ ...lead }, ...current]
           )}
-        />
+        />}
 
-        <section className="panel vetted-opportunities" id="verified-opportunities">
+        {isOwner && adminMode && <section className="panel vetted-opportunities" id="verified-opportunities">
           <div className="panel-head"><div><span className="eyebrow">PAYMENT EVIDENCE</span><h2>نمونه پلتفرم‌های دارای مستندات رسمی پرداخت</h2></div><span className="free-tag">بدون سپرده اولیه</span></div>
           <p className="hub-intro">این نمونه‌ها فرصت قطعی یا درآمد تضمین‌شده نیستند؛ فقط برخی شرایط پرداخت و کارمزدشان در منبع رسمی مستند شده است. مسیرهای فیات و رمزارزی بدون اولویت و بر اساس دسترسی واقعی کشور، احراز هویت، هزینه و امکان برداشت بررسی می‌شوند.</p>
           <div className="lead-grid">
@@ -479,7 +479,7 @@ export default function Home() {
             <article className="saved-opportunity"><div><strong>LaborX · سفارش‌های فریلنسری</strong><p>پرداخت رمزارزی از طریق قراردادهای پلتفرم؛ Ethereum و BNB Chain و استیبل‌کوین‌هایی مانند USDT و USDC پشتیبانی می‌شوند.</p><p className="opportunity-meta">کارمزد پایه فریلنسر: ۱۰٪ · کشور، KYC و جزئیات برداشت: نیازمند بررسی حساب</p><a href="https://laborx.com/vacancies/crypto" target="_blank" rel="noreferrer">صفحه رسمی پرداخت‌های رمزارزی ↗</a></div><span className="status">نیازمند بررسی حساب</span></article>
           </div>
           <p className="hub-footnote">هیچ روش پرداختی از پیش برتری یا ممنوعیت عمومی ندارد؛ PayPal، Payoneer، Wise، کارت و برداشت بانکی هم مانند رمزارز فقط پس از بررسی دسترسی کشور، KYC، مالکیت حساب، کارمزد و حداقل برداشت ارزیابی می‌شوند. هیچ Deposit، خرید یا اشتراک اجباری پذیرفته نیست و هیچ محدودیت کشوری را با VPN یا اطلاعات نادرست دور نمی‌زنیم.</p>
-        </section>
+        </section>}
 
         <section className="bottom-grid"><div className="panel" id="opportunities"><span className="eyebrow">OPPORTUNITY RADAR</span><h2>فرصت‌های درآمدی</h2><form onSubmit={addOpportunity} className="opportunity-form">
               <input name="title" required placeholder="عنوان فرصت / سفارش" aria-label="عنوان فرصت"/>
@@ -513,7 +513,7 @@ export default function Home() {
           {income.length === 0 ? <div className="empty-state"><span>¤</span><strong>هنوز پرداختی ثبت نشده</strong><p>درآمد واقعی را پس از دریافت ثبت کن.</p></div> : <div className="saved-opportunities">{income.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.source}</strong><p>{item.date} · {item.amount.toFixed(2)} {item.currency}</p></div><label className="received-check"><input type="checkbox" checked={item.received} onChange={e => setIncome(rows => rows.map(row => row.id === item.id ? {...row,received:e.target.checked} : row))}/>{item.received ? "دریافت شده" : "در انتظار دریافت"}</label><button type="button" className="remove-opportunity" onClick={() => setIncome(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف درآمد">×</button></article>)}</div>}
         </section>
 
-        <section className="panel wallet-panel" id="wallet">
+        <details className="compact-section" id="wallet"><summary>کیف پول و تنظیمات دریافت</summary><section className="panel wallet-panel">
           <div className="panel-head"><div><span className="eyebrow">PAYOUT DESTINATION</span><h2>کیف پول دریافت درآمد</h2></div><span className="free-tag">ذخیره محلی</span></div>
           <p className="hub-intro">این بخش فقط مقصد دریافت را نگه می‌دارد و خودش پرداخت یا اتصال کیف پول انجام نمی‌دهد. آدرس و شبکه باید دقیقاً با توکن و روش برداشت پلتفرم یکی باشد. برای شبکه‌ها یا دارایی‌های مختلف، آدرس و شبکه متناظر را جداگانه بررسی کن؛ این بخش فقط یک مقصد عمومی را ذخیره می‌کند و پس از ورود، طبق وضعیت همگام‌سازی حساب به فضای ابری نیز منتقل می‌شود.</p>
           <form className="opportunity-form" onSubmit={saveWallet}>
@@ -540,6 +540,8 @@ export default function Home() {
           </div>
           <p className="backup-notice" role="status">{backupNotice || "پشتیبان جدید با AES-256-GCM و کلید مشتق‌شده PBKDF2 رمزگذاری می‌شود. رمز را در جای امن و جدا از فایل نگه دار. فایل‌های قدیمی فقط با هشدار قابل بازیابی‌اند."}</p>
         </section>
+
+        </details>
 
         <footer id="deliveries"><span>CREATIVEOPS · نسخه ۰.۲.۰</span><span>ساخته‌شده برای گردش‌کار کم‌هزینه و شفاف</span></footer>
       </section>
