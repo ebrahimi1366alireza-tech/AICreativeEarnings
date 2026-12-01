@@ -1,4 +1,4 @@
-const clean = (value, max = 2400) => String(value ?? "").replace(/[\\u0000-\\u001F\\u007F]/g, " ").trim().slice(0, max);
+const clean = (value, max = 2400) => String(value ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").trim().slice(0, max);
 
 const STAGES = [
   {
