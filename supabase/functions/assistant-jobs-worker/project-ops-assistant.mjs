@@ -68,6 +68,7 @@ export function runProjectOpsAssistant(input = {}) {
     assistant: stage.assistant,
     status: "ready_for_execution",
     output: { title: stage.title, ...stage.build(context) },
+    handoff: "خروجی این مرحله برای مرحله بعدی ثبت شد؛ اقدام خارجی انجام نشده است.",
     externalActionPerformed: false
   }));
   return {
@@ -75,6 +76,8 @@ export function runProjectOpsAssistant(input = {}) {
     taskType: "project_ops",
     project: { title, status: "execution_plan_ready", externalActionsPerformed: false },
     stages,
+    modelExecution: { status: "not_applicable", providerConfigured: false, externalCalls: 0, privacy: "این گردش‌کار قواعدمحور است و هیچ داده‌ای به مدل خارجی ارسال نمی‌کند." },
+    limitations: ["این گردش‌کار برنامه و معیارهای اجرا می‌سازد؛ عامل کدنویسی متصل به GitHub باید تغییرات واقعی را انجام دهد.", "بدون merge، deploy، خرید یا فعال‌سازی سرویس پولی."],
     executionBoundary: "این گردش‌کار برنامه اجرایی می‌سازد؛ خودش به GitHub دسترسی نوشتن، اجرای کد، merge یا deploy ندارد. اجرای واقعی باید توسط عامل کدنویسی متصل به مخزن انجام و با شواهد CI ثبت شود."
   };
 }
