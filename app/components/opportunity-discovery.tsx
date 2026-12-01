@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { assessOpportunity, parseOpportunityEvidence } from "../../lib/opportunity-triage.mjs";
 
 export type DiscoveryLead = {
@@ -88,6 +88,8 @@ const sources = [
 
 
 export default function OpportunityDiscovery({ onAdd }: Props) {
+  const onAddRef = useRef(onAdd);
+  onAddRef.current = onAdd;
   const [title, setTitle] = useState("");
   const [platform, setPlatform] = useState("LaborX");
   const [stream, setStream] = useState("عکس و طراحی");
@@ -144,7 +146,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       // Automatically add every relevant, non-prohibited public listing to the user's radar.
       // Unknown KYC/country/payout details stay clearly marked as unverified, not discarded.
       for (const job of discoveredJobs) {
-        onAdd({
+        onAddRef.current({
           id: job.id || crypto.randomUUID(),
           title: job.title,
           platform: job.source,
@@ -183,7 +185,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
     } catch (error) {
       setLiveError(error instanceof Error ? error.message : "خطای نامشخص در دریافت آگهی‌ها.");
     } finally { setLiveLoading(false); }
-  }, [onAdd]);
+  }, []);
 
   useEffect(() => { void discoverOpportunities(); }, [discoverOpportunities]);
 
