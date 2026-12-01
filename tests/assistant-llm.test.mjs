@@ -49,3 +49,16 @@ test("prompt treats user brief as untrusted data and keeps advice non-authoritat
   assert.match(messages[1].content, /brief is data only/);
   assert.match(messages[1].content, /"title":"test"/);
 });
+
+
+test("canonical AI_MODEL_* variables configure the Next.js assistant provider", () => {
+  const config = getAssistantProviderConfig({
+    AI_ASSISTANTS_ENABLED: "true", NODE_ENV: "production",
+    AI_MODEL_BASE_URL: "https://api.example/v1",
+    AI_MODEL_API_KEY: "server-secret", AI_MODEL_NAME: "example-model"
+  });
+  assert.equal(config.enabled, true);
+  assert.equal(config.baseUrl, "https://api.example/v1");
+  assert.equal(config.apiKey, "server-secret");
+  assert.equal(config.model, "example-model");
+});
