@@ -7,7 +7,8 @@ The repository now includes an approval-gated Gemini CLI coding agent using Goog
 1. In Google AI Studio, create a Gemini API key: https://aistudio.google.com/apikey
 2. In this GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**.
 3. Name the secret exactly `GEMINI_API_KEY`. Paste the key into GitHub's secret field. Never put it in a commit, issue, pull-request comment, or ChatGPT message.
-4. Keep billing disabled if the intention is to use the Free tier. The workflow selects `gemini-3.5-flash-lite`, which Google's current pricing page lists as free of charge on the Free tier. Actual project quotas are account-specific and must be checked in AI Studio.
+4. In **Settings → Actions → General → Workflow permissions**, enable the repository option that allows GitHub Actions to create pull requests. The workflow token is still limited by the explicit permissions in each workflow.
+5. Keep billing disabled if the intention is to use the Free tier. The workflow selects `gemini-3.5-flash-lite`, which Google's current pricing page lists as free of charge on the Free tier. Actual project quotas are account-specific and must be checked in AI Studio.
 
 ## Use
 
