@@ -1,6 +1,10 @@
 # Gemini coding agent
 
-The repository now includes an approval-gated Gemini CLI coding agent using Google's official GitHub Action.
+The repository now includes an approval-gated Gemini CLI coding agent using Google's official GitHub Action. This is the separate GitHub/repository development agent. It does not replace the five in-app assistants, which continue to run their own deterministic opportunity, production, quality, delivery, and earnings stages.
+
+## Activation boundary
+
+These workflow files are on this pull-request branch. They become available only after the pull request is reviewed and merged into the default branch. They also require the one-time `GEMINI_API_KEY` secret below. Neither this branch nor the workflow changes have been deployed to the live app.
 
 ## One-time setup
 
