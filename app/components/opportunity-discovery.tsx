@@ -17,6 +17,8 @@ export type DiscoveryLead = {
   fee: string;
   kyc: string;
   proofUrl: string;
+  sourceCheckedAt?: string;
+  sourcePostedAt?: string;
   deposit: string;
   escrow: string;
   countryCheck: string;
@@ -205,6 +207,8 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
           fee: "نامشخص",
           kyc: "نامشخص · نیازمند بررسی",
           proofUrl: job.url,
+          sourceCheckedAt: payload.fetchedAt || new Date().toISOString(),
+          sourcePostedAt: job.postedAt || undefined,
           deposit: "هنوز بررسی نشده",
           escrow: "نامشخص",
           countryCheck: "هنوز بررسی نشده",
@@ -337,13 +341,13 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
           <div><span className="eyebrow">LIVE PUBLIC LISTINGS</span><h3>جست‌وجوی زنده فرصت‌های درآمدی</h3></div>
           <button type="button" onClick={discoverOpportunities} disabled={liveLoading}>{liveLoading ? "در حال جست‌وجو..." : "جست‌وجوی فرصت‌های جدید"}</button>
         </div>
-        <p className="hub-intro">وضعیت اتصال تمام منابع کاتالوگ جداگانه نمایش داده می‌شود. فیدهای عمومی متصل شامل LaborX، Subnano، Superteam Earn، Dealwork AI و منابع دورکاری Remotive، Himalayas و Remote OK هستند؛ سایر سایت‌ها تا زمان اتصال و تست واقعی، صرفاً در کاتالوگ بررسی باقی می‌مانند. دسته‌بندی‌ها شامل تصویر، ویدئو، نویسندگی، موسیقی، داوری مشروع، نظرسنجی و میکروتسک است. هیچ نتیجه‌ای تا زمان بررسی مستند نوع KYC، پذیرش پاسپورت ایرانی و کشور محل اقامت، مسیر واقعی برداشت متناسب با روش پرداخت، نبود سپرده و کارمزد، واجد شرایط محسوب نمی‌شود.</p>
+        <p className="hub-intro">منابع زنده از کاتالوگ پلتفرم‌ها جدا هستند. {sourceRegistry ? `اکنون ${sourceRegistry.connected} منبع زنده از مجموع ${sourceRegistry.total} منبع ثبت‌شده متصل است؛ ${sourceRegistry.catalogOnly} منبع فقط در کاتالوگ بررسی و ${sourceRegistry.restricted} منبع محدودشده است.` : "وضعیت منابع در حال دریافت است."} دسته‌بندی‌ها شامل تصویر، ویدئو، نویسندگی، موسیقی، داوری مشروع، نظرسنجی و میکروتسک است. هیچ نتیجه‌ای تا زمان بررسی مستند KYC، پذیرش پاسپورت ایرانی و کشور محل اقامت، مسیر برداشت، کارمزد و نبود سپرده، واجد شرایط محسوب نمی‌شود.</p>
         {sourceRegistry && <section className="saved-opportunity" aria-label="وضعیت اتصال منابع">
           <div>
             <strong>وضعیت منابع فرصت‌یابی: {sourceRegistry.connected} از {sourceRegistry.total} متصل</strong>
             <p>در کاتالوگ: {sourceRegistry.catalogOnly} · محدودشده برای این پروفایل: {sourceRegistry.restricted}</p>
             <details>
-              <summary>نمایش وضعیت هر ۲۵ پلتفرم</summary>
+              <summary>نمایش وضعیت همه {sourceRegistry.total} منبع</summary>
               <ul>
                 {sourceRegistry.sources.map(source => <li key={source.name}>
                   <a href={source.url} target="_blank" rel="noreferrer">{source.name}</a>
