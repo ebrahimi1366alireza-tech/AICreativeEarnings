@@ -1,6 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+
+const Dashboard3DScene = dynamic(() => import("./components/dashboard-3d-scene"), { ssr: false, loading: () => <div className="dashboard-3d-scene scene-loading" aria-label="در حال بارگذاری مدل سه‌بعدی" /> });
 import AccountConnections from "./components/account-connections";
 import CloudWorkspaceSync from "./components/cloud-workspace-sync";
 import OpportunityDiscovery from "./components/opportunity-discovery";
@@ -362,7 +365,7 @@ export default function Home() {
 
         <section className="hero" hidden={activeTab !== "home"}>
           <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
-          <div className="hero-art"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="art-core">✳<small>AI</small></div><div className="float-card card-a">✦ تصویر</div><div className="float-card card-b">▶ ویدئو</div><div className="float-card card-c">↗ درآمد</div></div>
+          <div className="hero-art"><Dashboard3DScene /></div>
         </section>
 
         <div className="section-heading" hidden={activeTab !== "home"}><div><span className="eyebrow">PERFORMANCE</span><h2>نمای کلی عملکرد</h2></div><span className="muted">هنوز سفارش یا درآمدی ثبت نشده است</span></div>
