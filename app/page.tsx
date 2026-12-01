@@ -452,7 +452,11 @@ export default function Home() {
 
 
 
-        <OpportunityDiscovery onAdd={(lead) => setOpportunities(current => [{ ...lead }, ...current])} />
+        <OpportunityDiscovery onAdd={(lead) => setOpportunities(current =>
+          current.some(item => item.id === lead.id || (item.proofUrl && item.proofUrl === lead.proofUrl))
+            ? current
+            : [{ ...lead }, ...current]
+        )} />
         <CreativeProducer />
         <QualityReviewer />
         <DeliveryAssistant />
