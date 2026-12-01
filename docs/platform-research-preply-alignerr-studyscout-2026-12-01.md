@@ -73,3 +73,12 @@ For each platform or individual study, capture dated evidence for:
 8. Evidence URL, checked date, and confidence level.
 
 **Important:** These are preliminary research notes dated 2026-12-01. Recheck official policies before presenting any platform as currently available or eligible.
+
+## Follow-up verification note (2026-12-01)
+
+A current third-party research page reviewed on 2026-12-01 reports a potentially decisive Alignerr restriction: Persona document acceptance may be limited to US-issued documents, and Iran may be among blocked work locations. This conflicts with the broad "worldwide" wording on general onboarding material, which does not itself establish country or document eligibility.
+
+- Official Alignerr onboarding page confirms Persona identity verification and says payout setup depends on location via Stripe Connect or PayPal, but does not publish a complete accepted-country/document matrix: https://www.alignerr.com/process
+- Secondary research summary (not authoritative; verify directly with Alignerr support before relying on it): https://aitrainingjobs.app/platforms/alignerr/how-to-apply
+
+**Updated handling:** Keep Alignerr as a research candidate, but treat Iranian nationality / Iranian passport / Armenia residence eligibility as **high-risk and unverified**. Do not ask the user to spend time on an application until the exact Persona accepted-document list and location restrictions are confirmed from Alignerr itself. Never attempt to bypass location or identity controls.
