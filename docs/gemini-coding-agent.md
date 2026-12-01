@@ -24,13 +24,13 @@ On an issue or pull request, post a comment:
 
 The agent runs in planning mode only. It can read the repository and post a plan, but it cannot change files in this stage.
 
-After reviewing the exact plan comment, approve only that comment by replying:
+After reviewing the exact plan comment posted by `github-actions[bot]`, approve only that unchanged comment by replying with its numeric comment ID or its exact GitHub comment URL:
 
 ```text
 @gemini-cli /approve <exact-plan-comment-URL-or-ID>
 ```
 
-The action verifies the plan comment's author, issue/PR binding, immutability, and timestamp before execution. Approved code changes are made on a new branch and submitted as a pull request. The workflow does not merge or deploy.
+Before the model receives write-capable tools, a separate workflow step verifies that the referenced comment was posted by `github-actions[bot]`, belongs to this exact issue/PR, predates the approval, has not been edited, and contains the expected plan structure. The verified comment is written to a runner-local approval artifact. Missing, malformed, edited, or mismatched plans stop the workflow. Approved code changes are made on a new branch and submitted as a pull request. The workflow does not merge or deploy.
 
 Only comments authored by the repository owner account are accepted by the workflow. Other users cannot trigger this agent.
 
