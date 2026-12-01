@@ -57,7 +57,7 @@ jobs:
         with:
           script: |
             const text = process.env.APPROVAL_TEXT || "";
-            const match = text.match(/^@gemini-cli\\s+\\/approve\\s+(\\d+|https:\\/\\/github\\.com\\/[^\\s]+\\/issues\\/\\d+#issuecomment-(\\d+))\\s*$/);
+            const match = text.match(/^@gemini-cli\s+\/approve\s+(\\d+|https:\/\/github\.com\/[^\s]+\/issues\/\\d+#issuecomment-(\\d+))\s*$/);
             if (!match) {
               core.setFailed("Approval must reference one exact plan comment ID or URL.");
               return;
@@ -92,7 +92,7 @@ jobs:
             }
             if (!plan.body?.includes("## 🤖 AI Assistant: Plan of Action") ||
                 !plan.body.includes("**Proposed Steps:**") ||
-                !/^- \\[ \\]/m.test(plan.body)) {
+                !/^- \[ \]/m.test(plan.body)) {
               core.setFailed("The referenced comment is not a recognized Gemini plan.");
               return;
             }
