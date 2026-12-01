@@ -14,7 +14,7 @@ These skills are project-scoped under `.agents/skills/` and are intended for Ope
 
 - Skills do not receive secrets by default and must never print environment variables, tokens, cookies, or private keys.
 - Do not run a skill's scripts automatically. Review the exact command and target first.
-- The supply-chain auditor uses Python standard-library scripts and makes outbound requests to package registries, OSV and GitHub metadata; it does not install project dependencies or read dependency source. It may invoke `gh` for authenticated GitHub metadata. Run it only as an explicit audit task and store reports outside the repository unless requested.
+- The supply-chain auditor uses Python standard-library scripts and makes outbound requests to package registries, OSV and GitHub metadata; it does not install project dependencies or read dependency source. It may invoke `gh` for authenticated GitHub metadata and `pip-audit` when Python requirements are present; neither tool is installed automatically. Run it only as an explicit audit task and store reports outside the repository unless requested.
 - Browser testing must use a local/test environment and synthetic accounts. Do not run destructive actions or real payments.
 - Supabase guidance does not authorize schema changes, migrations, production writes, or policy changes without separate approval.
 - These files do not install Playwright, Python, uv, or any runtime package. Missing prerequisites must be reported rather than silently added.
