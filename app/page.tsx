@@ -58,7 +58,6 @@ export default function Home() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [todayLabel, setTodayLabel] = useState("");
-  const [jobIntelligenceEnabled, setJobIntelligenceEnabled] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
@@ -75,7 +74,7 @@ export default function Home() {
       .then(async response => {
         if (!response.ok) return;
         const data = await response.json().catch(() => ({}));
-        if (active && data.enabled === true) { setJobIntelligenceEnabled(true); setIsOwner(true); }
+        if (active && data.enabled === true) setIsOwner(true);
       })
       .catch(() => { /* keep the private module hidden if status cannot be verified */ });
     return () => { active = false; };
@@ -349,7 +348,7 @@ export default function Home() {
         <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => setActiveTab("production")}><span>▧</span> تولید و سفارش‌ها</button>
         <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => setActiveTab("assistants")}><span>✳</span> دستیارها</button>
         <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => setActiveTab("account")}><span>◎</span> حساب من</button>
-        <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>مدیریت پروژه</strong><small>نسخه آزمایشی شخصی</small></div></div>
+        <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
       </aside>
 
 <nav className="mobile-bottom-nav" aria-label="منوی اصلی موبایل">
@@ -361,7 +360,7 @@ export default function Home() {
       </nav>
 
       <section className="main" id="overview">
-        <header className="topbar"><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}{jobIntelligenceEnabled && <a className="secondary-button" href="/job-intelligence">دستیار خصوصی کاریابی</a>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
+        <header className="topbar"><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
 
         <section className="hero" hidden={activeTab !== "home"}>
           <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
