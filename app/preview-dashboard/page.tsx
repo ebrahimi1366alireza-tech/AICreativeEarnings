@@ -4,16 +4,16 @@ import { useState } from "react";
 import "./preview.css";
 
 const assistants = [
-  { icon: "⌕", name: "فرصت‌یاب هوشمند", detail: "کشف و غربال فرصت‌های درآمدی", color: "cyan", state: "فعال" },
-  { icon: "✦", name: "تولیدکننده خلاق", detail: "متن، تصویر، ویدئو و موسیقی", color: "pink", state: "آماده اجرا" },
-  { icon: "✓", name: "کنترل کیفیت", detail: "بررسی خروجی پیش از تحویل", color: "violet", state: "آماده بازبینی" },
-  { icon: "⇧", name: "دستیار تحویل", detail: "پیگیری سفارش و تحویل کار", color: "mint", state: "آماده اجرا" },
+  { icon: "⌕", name: "فرصت‌یاب هوشمند", detail: "کشف و غربال فرصت‌های درآمدی", color: "cyan", state: "پیکربندی‌شده" },
+  { icon: "✦", name: "تولیدکننده خلاق", detail: "متن، تصویر، ویدئو و موسیقی", color: "pink", state: "در انتظار اتصال ابزار" },
+  { icon: "✓", name: "کنترل کیفیت", detail: "بررسی خروجی پیش از تحویل", color: "violet", state: "پیکربندی‌شده" },
+  { icon: "⇧", name: "دستیار تحویل", detail: "پیگیری سفارش و تحویل کار", color: "mint", state: "در انتظار سفارش" },
   { icon: "◈", name: "حسابرسی درآمد", detail: "ثبت درآمد و بررسی پرداخت", color: "gold", state: "در انتظار داده" },
 ];
 
 const activities = [
-  { icon: "⌕", title: "فرصت‌های تازه بررسی شدند", detail: "غربالگری خودکار منابع عمومی", time: "امروز", color: "cyan" },
-  { icon: "✦", title: "دستیارهای خلاق آماده‌اند", detail: "۵ دستیار در فضای کاری", time: "آماده", color: "pink" },
+  { icon: "⌕", title: "بخش فرصت‌یابی در داشبورد", detail: "اتصال و بررسی زنده در نسخه عملیاتی", time: "آماده‌سازی", color: "cyan" },
+  { icon: "✦", title: "پنج دستیار در چیدمان اصلی", detail: "وضعیت اجرا در نسخه عملیاتی بررسی می‌شود", time: "پیش‌نمایش", color: "pink" },
   { icon: "◈", title: "درآمد تأییدشده‌ای ثبت نشده", detail: "مبالغ نمایشی نیستند", time: "—", color: "gold" },
 ];
 
@@ -48,7 +48,7 @@ export default function DashboardPreview() {
 
         <section className="metric-grid">
           <article className="metric-card metric-purple"><div className="metric-head"><span className="metric-icon">⌕</span><span className="metric-trend">LIVE</span></div><strong>۰</strong><b>فرصت تأییدشده</b><small>نیازمند بررسی شرایط</small></article>
-          <article className="metric-card metric-cyan"><div className="metric-head"><span className="metric-icon">✦</span><span className="metric-trend">AI</span></div><strong>۵</strong><b>دستیار هوشمند</b><small>در صف آماده‌سازی</small></article>
+          <article className="metric-card metric-cyan"><div className="metric-head"><span className="metric-icon">✦</span><span className="metric-trend">AI</span></div><strong>۵</strong><b>دستیار در طراحی</b><small>وضعیت اجرا جداگانه بررسی می‌شود</small></article>
           <article className="metric-card metric-pink"><div className="metric-head"><span className="metric-icon">⇧</span><span className="metric-trend">WORK</span></div><strong>۰</strong><b>سفارش در حال انجام</b><small>پس از ثبت سفارش به‌روزرسانی می‌شود</small></article>
           <article className="metric-card metric-gold"><div className="metric-head"><span className="metric-icon">◈</span><span className="metric-trend">USD</span></div><strong>$0</strong><b>موجودی دریافتی</b><small>فقط پرداخت ثبت‌شده</small></article>
         </section>
