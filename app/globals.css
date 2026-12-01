@@ -402,3 +402,85 @@ button:not(:disabled):hover{filter:brightness(1.13)}
   .income-module:hover,.lead-card:hover,.tool-card:hover,.connection-card:hover{transform:none}
 }
 @media(prefers-reduced-motion:reduce){.art-core{animation:none!important}}
+
+
+/* Readability pass: larger, clearer typography across desktop and mobile */
+body{font-size:16px}
+.topbar h1{font-size:30px}
+.topbar p,.muted{font-size:14px;line-height:1.8}
+.side-label,.eyebrow{font-size:12px}
+.brand strong{font-size:18px}
+.brand small{font-size:11px}
+.nav-item{font-size:15px}
+.hero h2{font-size:35px;line-height:1.5}
+.hero p{font-size:15px;line-height:2}
+.hero-link{font-size:15px}
+.pill,.free-tag{font-size:12px}
+.section-heading h2,.panel h2{font-size:19px}
+.stat-label{font-size:13px}
+.stat-card strong{font-size:28px}
+.stat-card small{font-size:11px}
+.step-copy strong{font-size:14px}
+.step-copy p{font-size:12px;line-height:1.8}
+.status{font-size:11px}
+.goal-panel>p,.goal-note{font-size:13px}
+.goal-foot{font-size:12px}
+.tool-card strong,.connection-body strong{font-size:14px}
+.tool-card p,.connection-body p{font-size:12px;line-height:1.85}
+.tool-card small,.connection-body a{font-size:11px}
+.empty-state strong{font-size:14px}
+.empty-state p{font-size:12px;line-height:1.9}
+.compact-section>summary{font-size:15px}
+.income-module h3{font-size:17px}
+.income-module p,.income-module ul{font-size:12px;line-height:1.9}
+.module-status{font-size:11px}
+.lead-card h3{font-size:17px}
+.lead-card p{font-size:12px;line-height:1.9}
+.lead-meta span{font-size:11px}
+.lead-card>a{font-size:12px}
+.connection-intro,.hub-intro{font-size:13px;line-height:1.9}
+.kpi-toolbar label,.kpi-fields label{font-size:12px}
+.kpi-card-head strong{font-size:15px}
+.kpi-card-foot{font-size:11px}
+@media(max-width:720px){
+  .main{padding:22px 15px}
+  .topbar h1{font-size:27px}
+  .topbar p,.muted{font-size:13px}
+  .hero h2{font-size:28px;line-height:1.55;max-width:100%}
+  .hero p{font-size:14px;line-height:1.95}
+  .hero-link{font-size:14px}
+  .section-heading h2,.panel h2{font-size:18px}
+  .stat-label{font-size:12px}
+  .stat-card strong{font-size:25px}
+  .stat-card small{font-size:10px}
+  .step-copy strong{font-size:13px}
+  .step-copy p{font-size:11px;line-height:1.8}
+  .status{font-size:10px}
+  .goal-value{font-size:39px}
+  .goal-panel>p,.goal-note{font-size:12px}
+  .goal-foot{font-size:11px}
+  .tool-card strong,.connection-body strong{font-size:13px}
+  .tool-card p,.connection-body p{font-size:11px;line-height:1.8}
+  .tool-card small,.connection-body a{font-size:10px}
+  .income-module h3{font-size:14px}
+  .income-module p,.income-module ul{font-size:11px;line-height:1.8}
+  .module-status{font-size:10px}
+  .lead-card h3{font-size:15px}
+  .lead-card p{font-size:11px;line-height:1.85}
+  .lead-meta span{font-size:10px}
+  .lead-card>a{font-size:11px}
+  .compact-section>summary{font-size:14px;min-height:52px}
+  .mobile-bottom-nav button small{font-size:10px}
+  .mobile-bottom-nav button span{font-size:20px}
+  .opportunity-form input,.opportunity-form select,.income-form input,.income-form select,
+  .kpi-toolbar select,.kpi-fields input,.kpi-fields select{font-size:13px}
+  .connection-body input{font-size:13px}
+  .backup-actions button,.backup-import{font-size:12px}
+}
+@media(max-width:380px){
+  .main{padding-left:12px;padding-right:12px}
+  .hero h2{font-size:26px}
+  .stat-card{padding:11px}
+  .stat-card strong{font-size:23px}
+  .income-module h3{font-size:13px}
+}
