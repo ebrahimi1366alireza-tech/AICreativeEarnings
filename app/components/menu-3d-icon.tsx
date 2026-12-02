@@ -105,7 +105,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
 
       group.rotation.x = -0.12;
       group.rotation.y = -0.28;
-      const render = () => { if (!disposed && renderer) renderer.render(scene, camera); };
+      const render = () => { if (!disposed && renderer) renderer.render(scene!, camera); };
       const animate = () => {
         if (disposed || !renderer) return;
         group.rotation.y += 0.004;
