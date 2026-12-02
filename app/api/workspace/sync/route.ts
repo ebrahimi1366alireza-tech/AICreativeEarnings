@@ -50,12 +50,13 @@ export async function PUT(request: NextRequest) {
       (data.kycBankCountry !== undefined && typeof data.kycBankCountry !== "string")) {
     return NextResponse.json({ error: "ساختار اطلاعات فضای کاری کامل نیست." }, { status: 400 });
   }
+  const updatedAt = new Date().toISOString();
   const response = await fetch(`${base}/rest/v1/workspace_state?on_conflict=owner_id`, {
     method: "POST",
     headers: { ...supabaseHeaders(user.access), Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({ owner_id: user.id, data, updated_at: new Date().toISOString() }),
+    body: JSON.stringify({ owner_id: user.id, data, updated_at: updatedAt }),
     cache: "no-store"
   });
   if (!response.ok) return NextResponse.json({ error: "ذخیره اطلاعات ابری ناموفق بود." }, { status: 502 });
-  return NextResponse.json({ saved: true, updatedAt: new Date().toISOString() });
+  return NextResponse.json({ saved: true, updatedAt });
 }
