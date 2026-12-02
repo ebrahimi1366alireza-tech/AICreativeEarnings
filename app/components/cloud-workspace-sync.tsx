@@ -98,6 +98,8 @@ export default function CloudWorkspaceSync() {
         body: JSON.stringify(readLocal())
       });
       if (!response.ok) throw new Error("ذخیره ابری انجام نشد.");
+      const saved = await response.json() as { updatedAt?: string };
+      if (saved.updatedAt) localStorage.setItem("creativeops-cloud-version-v1", saved.updatedAt);
       localStorage.setItem(OWNER_KEY, email);
       return true;
     }
