@@ -15,12 +15,24 @@ import PlatformReviewCatalog from "./components/platform-review-catalog";
 
 
 type MainNavIcon = "grid" | "compass" | "layers" | "bot" | "wallet" | "user" | "shield";
-function MainGlassIcon({ name, size = 28 }: { name: MainNavIcon; size?: number }) {
-  return <span className={`main-glass-icon main-glass-icon--${name}`} style={{ width: size, height: size }} aria-hidden="true">
-    <span className="main-glass-icon__body" />
-    <span className="main-glass-icon__symbol" />
-    <span className="main-glass-icon__glint" />
-  </span>;
+function MainGlassIcon({ name, size = 42 }: { name: MainNavIcon; size?: number }) {
+  const paths: Record<MainNavIcon, React.ReactNode> = {
+    grid: <><rect x="7" y="7" width="14" height="14" rx="3"/><rect x="27" y="7" width="14" height="14" rx="3"/><rect x="7" y="27" width="14" height="14" rx="3"/><rect x="27" y="27" width="14" height="14" rx="3"/></>,
+    compass: <><circle cx="24" cy="24" r="17"/><path d="m31 16-5 12-12 5 5-12z"/><circle cx="24" cy="24" r="2"/></>,
+    layers: <><path d="m24 5 19 10-19 10L5 15z"/><path d="m7 23 17 9 17-9"/><path d="m7 31 17 9 17-9"/></>,
+    bot: <><rect x="9" y="13" width="30" height="25" rx="8"/><path d="M24 5v8M18 25h.1M30 25h.1M18 32h12"/><path d="M5 22v8M43 22v8"/></>,
+    wallet: <><rect x="6" y="11" width="36" height="27" rx="6"/><path d="M7 17h29a6 6 0 0 1 6 6v2H29a5 5 0 0 0 0 10h13"/><circle cx="31" cy="30" r="1.8"/></>,
+    user: <><circle cx="24" cy="17" r="9"/><path d="M8 42c1-9 7-14 16-14s15 5 16 14z"/></>,
+    shield: <><path d="M24 5 40 11v12c0 10-7 17-16 21C15 40 8 33 8 23V11z"/><path d="m16 24 6 6 11-13"/></>
+  };
+  return <svg className="main-glass-icon" width={size} height={size} viewBox="0 0 48 48" role="img" aria-hidden="true">
+    <defs><linearGradient id="glassFace" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ffffff"/><stop offset=".2" stopColor="#8cf4ff"/><stop offset=".58" stopColor="#258bdc"/><stop offset="1" stopColor="#5540b5"/></linearGradient><linearGradient id="glassEdge" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#ffffff"/><stop offset=".45" stopColor="#68dfff"/><stop offset="1" stopColor="#283b92"/></linearGradient></defs>
+    <rect x="3" y="4" width="42" height="42" rx="12" fill="#111b48" opacity=".85"/>
+    <rect x="3" y="2" width="42" height="42" rx="12" fill="url(#glassFace)" stroke="#e8ffff" strokeWidth="1.3"/>
+    <path d="M7 12Q9 4 19 5h17Q42 6 42 13v4Q30 10 7 18z" fill="#fff" opacity=".42"/>
+    <g fill="none" stroke="#f4ffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</g>
+    <path d="M7 34Q22 43 41 33" fill="none" stroke="#fff" strokeWidth="1.2" opacity=".55"/>
+  </svg>;
 }
 const MAIN_NAV = [
   { id: "home" as const, label: "مرکز فرماندهی", hint: "نمای کلی و وضعیت عملیات", icon: "grid" as const },
@@ -372,20 +384,20 @@ export default function Home() {
           </div>
           <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
         </div>
-        <div className="drawer-caption">مرکز کنترل پروژه</div>
+        <div className="drawer-caption">فضای فرماندهی هوشمند <small>انتخاب یک بخش برای ورود به عملیات</small></div>
         <div className="drawer-nav-list">
           {MAIN_NAV.map(item => <button key={item.id} type="button" className={`nav-item ${activeTab === item.id ? "active" : ""}`} onClick={() => { setActiveTab(item.id); setMenuOpen(false); }}>
-            <span className="nav-icon"><MainGlassIcon name={item.icon} size={31}/></span>
+            <span className="nav-icon"><MainGlassIcon name={item.icon} size={54}/></span>
             <span className="nav-copy"><strong>{item.label}</strong><small>{item.hint}</small></span>
             <span className="nav-chevron">‹</span>
           </button>)}
         </div>
         <button type="button" className="drawer-finance-link" onClick={() => { setActiveTab("home"); setMenuOpen(false); window.setTimeout(() => document.getElementById("finance")?.scrollIntoView({behavior:"smooth",block:"center"}), 80); }}>
-          <MainGlassIcon name="wallet" size={27}/>
+          <MainGlassIcon name="wallet" size={46}/>
           <span><strong>مرکز مالی</strong><small>درآمد واقعی و تسویه‌ها</small></span>
         </button>
         <div className="drawer-security">
-          <MainGlassIcon name="shield" size={29}/>
+          <MainGlassIcon name="shield" size={46}/>
           <span><strong>کنترل دسترسی امن</strong><small>اقدام حساس فقط با تأیید شما انجام می‌شود.</small></span>
         </div>
         <div className="sidebar-bottom command-sidebar-bottom">
