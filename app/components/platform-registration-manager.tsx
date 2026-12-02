@@ -37,10 +37,10 @@ export default function PlatformRegistrationManager() {
     try { const raw = localStorage.getItem(key); if (raw) setStages(JSON.parse(raw) as Record<string, Stage>); } catch {}
     setReady(true);
   }, []);
-  useEffect(() => { if (ready) localStorage.setItem(key, JSON.stringify(stages)); }, [stages, ready]);
+  useEffect(() => { if (ready) { localStorage.setItem(key, JSON.stringify(stages)); window.dispatchEvent(new Event("creativeops-registration-changed")); } }, [stages, ready]);
   const counts = useMemo(() => platforms.reduce((a, p) => { const s = stages[p.name] || (p.signup ? "not_started" : "blocked"); a[s]++; return a; }, { not_started: 0, started: 0, submitted: 0, verified: 0, blocked: 0 } as Record<Stage, number>), [stages]);
   const active = platforms[activeIndex];
-  function setStage(name: string, stage: Stage) { setStages(current => ({ ...current, [name]: stage })); window.dispatchEvent(new Event("creativeops-registration-changed")); }
+  function setStage(name: string, stage: Stage) { setStages(current => ({ ...current, [name]: stage })); }
   function nextSignup() {
     const start = activeIndex + 1;
     const next = platforms.findIndex((p, i) => i >= start && p.signup && (stages[p.name] || "not_started") === "not_started");
