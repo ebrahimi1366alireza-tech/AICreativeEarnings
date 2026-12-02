@@ -35,7 +35,7 @@ test("opportunity jobs stop after eligibility triage and never run order assista
   });
 
   assert.equal(result.ok, true);
-  assert.equal(result.taskType, "opportunity");
+  assert.equal(result.taskType, "opportunity_scan");
   assert.equal(result.project.status, "review_required");
   assert.deepEqual(result.stages.map((stage) => stage.id), ["opportunity_triage"]);
   assert.equal(result.stages[0].status, "review_required");
