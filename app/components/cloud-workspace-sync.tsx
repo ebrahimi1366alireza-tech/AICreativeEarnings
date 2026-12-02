@@ -13,6 +13,7 @@ type Workspace = {
   kycResidence?: string;
   kycCitizenship?: string;
   kycBankCountry?: string;
+  jobProfile?: Record<string, unknown>;
 };
 
 const OWNER_KEY = "creativeops-cloud-owner-v1";
@@ -40,7 +41,8 @@ function readLocal(): Workspace {
     kycRecords: read("creativeops-kyc-intelligence-v1") ?? [],
     kycResidence: readText("creativeops-kyc-residence-v2", "AM"),
     kycCitizenship: readText("creativeops-kyc-citizenship-v1", "IR"),
-    kycBankCountry: readText("creativeops-kyc-bank-country-v1", "AM")
+    kycBankCountry: readText("creativeops-kyc-bank-country-v1", "AM"),
+    ...(read("creativeops-private-job-profile-v1") && typeof read("creativeops-private-job-profile-v1") === "object" ? { jobProfile: read("creativeops-private-job-profile-v1") } : {})
   };
 }
 
@@ -54,6 +56,7 @@ function writeLocal(data: Workspace) {
   if (typeof data.kycResidence === "string") localStorage.setItem("creativeops-kyc-residence-v2", data.kycResidence);
   if (typeof data.kycCitizenship === "string") localStorage.setItem("creativeops-kyc-citizenship-v1", data.kycCitizenship);
   if (typeof data.kycBankCountry === "string") localStorage.setItem("creativeops-kyc-bank-country-v1", data.kycBankCountry);
+  if (data.jobProfile && typeof data.jobProfile === "object") localStorage.setItem("creativeops-private-job-profile-v1", JSON.stringify(data.jobProfile));
 }
 
 export default function CloudWorkspaceSync() {
@@ -68,7 +71,7 @@ export default function CloudWorkspaceSync() {
 
     function preserveLocalBeforeRestore(email: string) {
       const local = readLocal();
-      const hasLocal = local.opportunities.length > 0 || (local.assistantRuns?.length ?? 0) > 0 || local.deliveries.length > 0 || local.income.length > 0 || Boolean(local.wallet.address) || (local.kycRecords?.length ?? 0) > 0 || local.kycResidence !== "AM" || local.kycCitizenship !== "IR" || local.kycBankCountry !== "AM";
+      const hasLocal = local.opportunities.length > 0 || (local.assistantRuns?.length ?? 0) > 0 || local.deliveries.length > 0 || local.income.length > 0 || Boolean(local.wallet.address) || (local.kycRecords?.length ?? 0) > 0 || local.kycResidence !== "AM" || local.kycCitizenship !== "IR" || local.kycBankCountry !== "AM" || Boolean(local.jobProfile);
       if (!hasLocal) return;
       localStorage.setItem(RESTORE_BACKUP_KEY, JSON.stringify({
         app: "AI Creative Earnings",

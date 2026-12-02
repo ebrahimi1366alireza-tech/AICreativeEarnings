@@ -10,7 +10,7 @@
 
 ## Initial scope
 - Private career profile: headline, experience, skills, languages, target roles and countries, work mode, visa support, salary expectation and notes.
-- Current prototype saves this profile in the current browser's local storage only.
+- The profile is stored locally first and included in the existing `workspace_state` cloud snapshot for the owner account after sign-in. The job page mounts the cloud-sync component so changes are synced from that route too.
 - No LinkedIn or Indeed account connection, scraping of authenticated pages, CV upload, external AI processing, or application submission is implemented.
 - Do not store passwords, identity documents, passport numbers, private keys or account recovery codes.
 
