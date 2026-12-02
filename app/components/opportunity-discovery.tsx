@@ -160,7 +160,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
             body: JSON.stringify({
               id: crypto.randomUUID(),
               title: job.title,
-              taskType: "opportunity",
+              taskType: "opportunity_scan",
               sourceUrl: job.url,
               countryCheck: "هنوز بررسی نشده",
               citizenshipAcceptance: "هنوز بررسی نشده",
