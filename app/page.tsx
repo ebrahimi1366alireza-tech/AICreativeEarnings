@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import AccountConnections from "./components/account-connections";
 import CloudWorkspaceSync from "./components/cloud-workspace-sync";
 import OpportunityDiscovery from "./components/opportunity-discovery";
@@ -57,27 +57,33 @@ import { encryptBackupPayload, decryptBackupPayload } from "../lib/backup-crypto
 
 type NavIconName = "home" | "search" | "briefcase" | "bot" | "wallet" | "settings" | "spark";
 function NavIcon({ name, className = "" }: { name: NavIconName; className?: string }) {
+  const uid = useId().replace(/:/g, "");
+  const face = `nav-face-${uid}`;
+  const edge = `nav-edge-${uid}`;
+  const side = `nav-side-${uid}`;
+  const glow = `nav-glow-${uid}`;
   const paths: Record<NavIconName, React.ReactNode> = {
-    home: <><path d="M7 20v-8.2L16 4l9 7.8V20h-6v-6h-6v6z" /><path d="M4 11.5 16 2l12 9.5" fill="none" stroke="url(#edge)" strokeWidth="2.5" strokeLinecap="round" /></>,
-    search: <><circle cx="13" cy="12" r="8" /><path d="m19 18 7 7" fill="none" stroke="url(#edge)" strokeWidth="4" strokeLinecap="round" /></>,
-    briefcase: <><rect x="4" y="9" width="24" height="16" rx="3" /><path d="M11 9V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M4 15h24M14 15v3h4v-3" fill="none" stroke="url(#edge)" strokeWidth="2.5" strokeLinejoin="round" /></>,
-    bot: <><rect x="5" y="9" width="22" height="17" rx="6" /><path d="M16 4v5M13 4h6M10 16h2m8 0h2M12 22h8" fill="none" stroke="url(#edge)" strokeWidth="2.5" strokeLinecap="round" /><circle cx="16" cy="4" r="2" /></>,
-    wallet: <><path d="M5 8h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 2-3l15-3 2 4-15 3" /><path d="M20 14h8v6h-8a3 3 0 0 1 0-6Z" fill="none" stroke="url(#edge)" strokeWidth="2.5" /><circle cx="21" cy="17" r="1" fill="#ffe28a" /></>,
-    settings: <><path d="m16 3 2 2.5 3.2-.2 1.3 3 2.8 1.7-.8 3.1.8 3.1-2.8 1.7-1.3 3-3.2-.2-2 2.5-2-2.5-3.2.2-1.3-3-2.8-1.7.8-3.1-.8-3.1 2.8-1.7 1.3-3 3.2.2z" /><circle cx="16" cy="13.5" r="4" fill="#142d70" stroke="url(#edge)" strokeWidth="2" /></>,
+    home: <><path d="M7 20v-8.2L16 4l9 7.8V20h-6v-6h-6v6z" /><path d="M4 11.5 16 2l12 9.5" fill="none" stroke={`url(#${edge})`} strokeWidth="2.5" strokeLinecap="round" /></>,
+    search: <><circle cx="13" cy="12" r="8" /><path d="m19 18 7 7" fill="none" stroke={`url(#${edge})`} strokeWidth="4" strokeLinecap="round" /></>,
+    briefcase: <><rect x="4" y="9" width="24" height="16" rx="3" /><path d="M11 9V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M4 15h24M14 15v3h4v-3" fill="none" stroke={`url(#${edge})`} strokeWidth="2.5" strokeLinejoin="round" /></>,
+    bot: <><rect x="5" y="9" width="22" height="17" rx="6" /><path d="M16 4v5M13 4h6M10 16h2m8 0h2M12 22h8" fill="none" stroke={`url(#${edge})`} strokeWidth="2.5" strokeLinecap="round" /><circle cx="16" cy="4" r="2" /></>,
+    wallet: <><path d="M5 8h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 2-3l15-3 2 4-15 3" /><path d="M20 14h8v6h-8a3 3 0 0 1 0-6Z" fill="none" stroke={`url(#${edge})`} strokeWidth="2.5" /><circle cx="21" cy="17" r="1" fill="#ffe28a" /></>,
+    settings: <><path d="m16 3 2 2.5 3.2-.2 1.3 3 2.8 1.7-.8 3.1.8 3.1-2.8 1.7-1.3 3-3.2-.2-2 2.5-2-2.5-3.2.2-1.3-3-2.8-1.7.8-3.1-.8-3.1 2.8-1.7 1.3-3 3.2.2z" /><circle cx="16" cy="13.5" r="4" fill="#142d70" stroke={`url(#${edge})`} strokeWidth="2" /></>,
     spark: <><path d="m16 2 3.2 9.2L28 15l-8.8 3.8L16 28l-3.2-9.2L4 15l8.8-3.8z" /><path d="m26 2 1.2 3.3L30 6.5l-2.8 1.2L26 11l-1.2-3.3L22 6.5l2.8-1.2z" /></>
   };
   return <svg className={`nav-object ${className}`} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
     <defs>
-      <linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#8fffff"/><stop offset=".38" stopColor="#20bfff"/><stop offset=".72" stopColor="#5369f5"/><stop offset="1" stopColor="#a65aff"/></linearGradient>
-      <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#f4ffff"/><stop offset=".48" stopColor="#70edff"/><stop offset="1" stopColor="#9b72ff"/></linearGradient>
-      <linearGradient id="side" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#1b7edb"/><stop offset="1" stopColor="#332b9c"/></linearGradient>
-      <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <linearGradient id={face} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#b9ffff"/><stop offset=".34" stopColor="#21c5f5"/><stop offset=".7" stopColor="#5269f4"/><stop offset="1" stopColor="#bd68ff"/></linearGradient>
+      <linearGradient id={edge} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#ffffff"/><stop offset=".5" stopColor="#8cf6ff"/><stop offset="1" stopColor="#9b72ff"/></linearGradient>
+      <linearGradient id={side} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#1262b7"/><stop offset="1" stopColor="#20165f"/></linearGradient>
+      <filter id={glow} x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="1.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
     </defs>
-    <g filter="url(#glow)" stroke="#b7f8ff" strokeWidth="1.1" strokeLinejoin="round" paintOrder="stroke">
-      <g transform="translate(0 2)" fill="url(#side)">{paths[name]}</g>
-      <g fill="url(#face)" transform="translate(0 -1)">{paths[name]}</g>
+    <g filter={`url(#${glow})`} stroke="#c5fbff" strokeWidth="1.05" strokeLinejoin="round" paintOrder="stroke">
+      <g fill={`url(#${side})`} transform="translate(0 4.2)">{paths[name]}</g>
+      <g fill={`url(#${side})`} transform="translate(0 2.8)">{paths[name]}</g>
+      <g fill={`url(#${face})`} transform="translate(0 .5)">{paths[name]}</g>
     </g>
-    <path d="M7 8 12 4" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" opacity=".85"/>
+    <path d="M7 8 12 4" stroke="#fff" strokeWidth="1.25" strokeLinecap="round" opacity=".9"/>
   </svg>;
 }
 
