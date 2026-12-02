@@ -23,6 +23,50 @@ export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
     minimum: input.minimum, fee: input.fee, kyc: input.kyc, evidenceByField
   });
 
+  // Discovery jobs are not accepted client orders. Stop after eligibility triage:
+  // production, QC, delivery and earnings stages start only for a real order brief.
+  if (input.taskType === "opportunity") {
+    const stage = {
+      id: "opportunity_triage",
+      assistant: "Opportunity Triage",
+      status: opportunity.status,
+      output: opportunity,
+      handoff: "شرایط کشور، تابعیت، KYC، پرداخت و هزینه ورود بررسی شد؛ تولید محتوا فقط پس از پذیرش سفارش واقعی آغاز می‌شود."
+    };
+    return {
+      ok: true,
+      taskType: "opportunity",
+      project: {
+        id: String(input.id || ""),
+        title,
+        createdAt: new Date().toISOString(),
+        currentStage: "opportunity_triage",
+        status: opportunity.status,
+        externalActionsPerformed: false
+      },
+      stages: [stage],
+      modelExecution: {
+        status: "not_applicable",
+        providerConfigured: false,
+        externalCalls: 0,
+        privacy: "بررسی فرصت فقط با قواعد داخلی انجام شد؛ هیچ داده‌ای به مدل خارجی ارسال نشد."
+      },
+      eventLog: [{
+        event: "assistant_executed",
+        assistant: stage.assistant,
+        stage: stage.id,
+        status: stage.status,
+        modelReviewStatus: "not_run",
+        at: new Date().toISOString()
+      }],
+      limitations: [
+        "این مرحله فقط اطلاعات و مدارک ثبت‌شده را ارزیابی می‌کند؛ لینک‌ها و محتوای منبع مستقلاً راستی‌آزمایی نشده‌اند.",
+        "تا زمان تأیید انسانی کشور، تابعیت، KYC، روش برداشت، کارمزد و نبود هزینه اجباری، فرصت واجد شرایط محسوب نمی‌شود.",
+        "هیچ ثبت‌نام، درخواست پیشنهاد، تولید محتوا، اتصال کیف پول یا اقدام مالی انجام نشده است."
+      ]
+    };
+  }
+
   const production = buildCreativeProductionPlan({
     contentType: input.contentType, platform: input.platform, product: input.product,
     audience: input.audience, message: input.message, specifications: input.specifications,
@@ -68,7 +112,7 @@ export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
 
   const stages = [
     { id: "opportunity_triage", assistant: "Opportunity Triage", status: opportunity.status, output: opportunity, handoff: "اطلاعات کشور، تابعیت، KYC، پرداخت و مدارک به پرونده پروژه منتقل شد." },
-    { id: "creative_production", assistant: "Creative Producer", status: production.ready ? "plan_created" : "needs_input", output: production, handoff: "بریف و محدودیت‌های تولید برای بازبینی کیفیت ارسال شد." },
+    { id: "creative_production", assistant: "Creative Producer", status: production.ready ? "plan_created" : "needs_input", output: production, handoff: "بریف و محدودیت‌های تولید برای بازبینی کیفیت ارسال شد؛ تولید رسانه به ابزار متصل نیاز دارد." },
     { id: "quality_review", assistant: "Quality Reviewer", status: quality.status, output: quality, handoff: "چک‌لیست ناقص به آماده‌سازی تحویل منتقل شد؛ فایل رسانه‌ای مستقلاً بررسی نشده است." },
     { id: "delivery_preparation", assistant: "Delivery Assistant", status: delivery.status, output: delivery, handoff: "بسته تحویل ساخته شد؛ ارسال و آپلود غیرفعال است." },
     { id: "earnings_audit", assistant: "Earnings Auditor", status: earnings.status, output: earnings, handoff: "دفتر درآمد به‌صورت پیش‌نویس در انتظار پرداخت ساخته شد." }
