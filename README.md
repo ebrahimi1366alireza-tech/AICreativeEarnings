@@ -16,6 +16,14 @@ The seven streams are product scope, not proof that matching live opportunities 
 
 ## Operating rules
 
+## Opportunity retention and KYC review policy
+
+- Never remove a public opportunity merely because its country eligibility, Iranian passport acceptance, residence-document rules, or KYC requirements are unknown or not yet verified.
+- Keep such opportunities visible in the opportunity list with the explicit status `نیازمند بررسی` / `review_required` and the label `احراز هویت یا صلاحیت نامشخص؛ نیازمند بررسی`.
+- Unknown is not approval: do not mark the opportunity eligible, verified, or ready to apply. Preserve the source URL, missing evidence fields, and review reason.
+- Check residence-country eligibility separately from citizenship/passport acceptance, and check each identity-document/KYC requirement against official evidence.
+- Exclude an opportunity only for a confirmed, documented hard restriction or a prohibited mandatory upfront cost. Do not convert missing information into a rejection.
+
 - Start with free tools and free quotas. No registration fees, deposits, required purchases, or subscriptions to unlock tasks.
 - No currency, token, or payout rail has priority. Evaluate both crypto and fiat payout options on equal terms, based on whether the user can actually receive them, country restrictions, identity/KYC requirements, fees, minimum withdrawal, settlement time, and account ownership. For crypto, verify the exact asset, network, wallet compatibility, and on-chain fees. For fiat, verify the provider, supported country, withdrawal route, and any bank/card requirements. Never claim a payout route is available until verified.
 - Never claim revenue until payment has actually arrived.

@@ -19,8 +19,8 @@ test("gift-card payout uses fiat-style provider and withdrawal evidence", () => 
 test("unknown payout remains unresolved", () => {
  const r=assessOpportunity({...eligibleForReview,payout:"نامشخص"}); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"unknown"); assert.ok(r.missingEvidence.includes("payout"));
 });
-test("missing country or citizenship proof remains review-required", () => {
- const r=assessOpportunity({...eligibleForReview,countryCheck:"هنوز بررسی نشده",evidenceByField:{...evidence,country:""}}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("country"));
+test("missing country or citizenship proof remains review-required and retained", () => {
+ const r=assessOpportunity({...eligibleForReview,countryCheck:"هنوز بررسی نشده",evidenceByField:{...evidence,country:""}}); assert.equal(r.status,"review_required"); assert.equal(r.catalogDisposition,"retain_for_review"); assert.ok(r.missingEvidence.includes("country"));
 });
 test("a deposit is an automatic rejection", () => { const r=assessOpportunity({...eligibleForReview,deposit:"سپرده یا خرید اجباری دارد"}); assert.equal(r.status,"ineligible"); assert.equal(r.score,0); });
 test("passport KYC remains reviewable, not auto-approved", () => {
@@ -29,7 +29,7 @@ test("passport KYC remains reviewable, not auto-approved", () => {
 test("address and tax-document KYC remains reviewable", () => {
  const r=assessOpportunity({...eligibleForReview,kyc:"مدرک آدرس/مالیات"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("content_verification"));
 });
-test("unknown KYC requirements remain unresolved", () => { const r=assessOpportunity({...eligibleForReview,kyc:"نامشخص"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("kyc")); });
+test("unknown KYC requirements remain visible for review and are not rejected", () => { const r=assessOpportunity({...eligibleForReview,kyc:"نامشخص"}); assert.equal(r.status,"review_required"); assert.equal(r.catalogDisposition,"retain_for_review"); assert.equal(r.visibilityLabel,"احراز هویت یا صلاحیت نامشخص؛ نیازمند بررسی"); assert.ok(r.missingEvidence.includes("kyc")); assert.notEqual(r.status,"ineligible"); });
 test("non-HTTPS evidence cannot satisfy a requirement", () => {
  const r=assessOpportunity({...eligibleForReview,evidenceByField:{...evidence,payout:"http://insecure.example/payout"}}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("payout"));
 });

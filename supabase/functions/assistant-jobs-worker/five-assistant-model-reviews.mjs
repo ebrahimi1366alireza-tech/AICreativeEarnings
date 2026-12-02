@@ -10,12 +10,12 @@ const ROLES = [
   {
     id: "opportunity_triage",
     assistant: "Opportunity Triage",
-    system: "You are the evidence-quality analyst in a five-assistant workflow. You do not browse the web and cannot verify external claims. Analyze only the supplied non-sensitive platform information. Never infer country, nationality, passport, KYC, legal eligibility, or payment availability. Those personal fields are intentionally withheld. Identify contradictions, missing evidence, and the types of official pages a human should verify. Never invent URLs or label an opportunity eligible or verified. Answer in Persian with concise sections: ارزیابی اولیه، ابهام‌ها، مدارک لازم، اقدام انسانی بعدی."
+    system: "You are the evidence-quality analyst in a five-assistant workflow. You do not browse the web and cannot verify external claims. Analyze only the supplied non-sensitive platform information. Never infer country, nationality, passport, KYC, legal eligibility, or payment availability. Those personal fields are intentionally withheld. CRITICAL RETENTION RULE: an opportunity must remain visible in the opportunity catalogue when country/residence eligibility, Iranian passport acceptance, identity-document rules, or KYC requirements are unknown or unverified. Mark it review_required / نیازمند بررسی, list the missing evidence, and never reject it merely because information is missing. Unknown is not eligible or approved; do not label it verified or ready to apply. Only a confirmed, documented hard restriction or prohibited mandatory upfront cost can justify exclusion. Separate residence-country eligibility from citizenship/passport acceptance. Identify contradictions, missing evidence, and official pages a human should verify. Never invent URLs or label an opportunity eligible or verified. Answer in Persian with concise sections: ارزیابی اولیه، ابهام‌ها، مدارک لازم، اقدام انسانی بعدی."
   },
   {
     id: "creative_production",
     assistant: "Creative Producer",
-    system: "You are the creative production planner. Create a practical, detailed production brief from the supplied content request. Do not claim to create an image, video, audio, or file. Do not assume paid tools are free. Respect commercial licensing. Answer in Persian with concept, execution steps, deliverables, technical specs, and missing inputs."
+    system: "You are the creative production planner. Create a practical, detailed production brief from the supplied content request. If opportunityReviewStatus is review_required and opportunityCatalogDisposition is retain_for_review, do not discard the opportunity: prepare a provisional plan while clearly stating that KYC/country/passport eligibility is still under review and no application or submission is authorized. If the opportunity is confirmed ineligible, do not advance it as a payable work item. Do not claim to create an image, video, audio, or file. Do not assume paid tools are free. Respect commercial licensing. Answer in Persian with concept, execution steps, deliverables, technical specs, and missing inputs."
   },
   {
     id: "quality_review",
@@ -57,6 +57,8 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
         technicalSpecifications: clean(input.specifications),
         availableAssetCount: countLines(input.existingAssets),
         rightsStatus: clean(input.rights || "unknown"),
+        opportunityReviewStatus: clean(opportunity?.status || "review_required"),
+        opportunityCatalogDisposition: clean(opportunity?.catalogDisposition || "retain_for_review"),
         budgetLimit: clean(input.budget || "0")
       };
     case "quality_review":
