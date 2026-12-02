@@ -95,6 +95,7 @@ export default function Home() {
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "income" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
   const [walletAddress, setWalletAddress] = useState(DEFAULT_WALLET_ADDRESS);
@@ -397,7 +398,16 @@ export default function Home() {
         <header className="reference-topbar">
           <button type="button" className="drawer-trigger" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span className="hamburger-3d">☰</span></button>
           <div className="reference-brand"><span className="reference-logo">AI</span><span><strong>AI Creative<br/>Earnings</strong></span></div>
-          <div className="reference-header-actions"><span className="reference-notification" aria-label="اعلان‌ها">🔔<i>۳</i></span><span className="reference-avatar">AE</span></div>
+          <div className="reference-header-actions">
+            <button type="button" className="reference-notification" aria-label="اعلان‌ها" aria-expanded={notificationOpen} onClick={() => setNotificationOpen(value => !value)}>🔔<i>{opportunities.length + deliveries.length}</i></button>
+            <span className="reference-avatar">AE</span>
+            {notificationOpen && <div role="dialog" aria-label="اعلان‌های فضای کاری" style={{position:"absolute",top:58,left:12,zIndex:80,width:"min(300px,calc(100vw - 32px))",padding:14,border:"1px solid rgba(100,210,255,.45)",borderRadius:14,background:"#101b3d",boxShadow:"0 12px 36px rgba(0,0,0,.4)",color:"#eef6ff"}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><strong>اعلان‌های فضای کاری</strong><button type="button" aria-label="بستن اعلان‌ها" onClick={() => setNotificationOpen(false)} style={{background:"transparent",border:0,color:"inherit",fontSize:20}}>×</button></div>
+              <p style={{fontSize:13,lineHeight:1.8,margin:"10px 0"}}>{opportunities.length ? `${opportunities.length} فرصت در فهرست بررسی داری.` : "فرصت ثبت‌شده‌ای در فهرست نیست."}</p>
+              <p style={{fontSize:13,lineHeight:1.8,margin:"10px 0"}}>{deliveries.length ? `${deliveries.length} سفارش تولید برای پیگیری ثبت شده.` : "سفارش تولیدی برای پیگیری ثبت نشده."}</p>
+              <p style={{fontSize:11,opacity:.75,marginBottom:0}}>این اعلان‌ها از اطلاعات همین دستگاه ساخته می‌شوند؛ اعلان سروری یا پوش نوتیفیکیشن هنوز فعال نیست.</p>
+            </div>}
+          </div>
           {isOwner && <button type="button" className="secondary-button owner-toggle" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن مدیریت" : "مدیریت"}</button>}
         </header>
         <section className="reference-welcome" hidden={activeTab !== "home"}>
