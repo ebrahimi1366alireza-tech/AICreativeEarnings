@@ -20,7 +20,7 @@ try {
   await drawer.waitFor({ state: "visible", timeout: 10000 });
   await page.waitForFunction(() => document.querySelector(".navigation-drawer")?.getAttribute("aria-hidden") === "false", null, { timeout: 10000 });
   await page.screenshot({ path: `${outputDir}/02-drawer-open.png`, fullPage: true, timeout: 30000 });
-  const menuItems = drawer.locator(".nav-item");
+  const menuItems = drawer.locator(".nav-featured, .nav-tile");
   const count = await menuItems.count();
   if (count !== 5) throw new Error(`Expected 5 navigation items, found ${count}`);
   await menuItems.nth(1).click();
