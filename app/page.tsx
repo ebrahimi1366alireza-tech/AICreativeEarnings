@@ -13,6 +13,23 @@ import AssistantPipeline from "./components/assistant-pipeline";
 import KycPaymentIntelligence from "./components/kyc-payment-intelligence";
 import PlatformReviewCatalog from "./components/platform-review-catalog";
 
+
+type MainNavIcon = "grid" | "compass" | "layers" | "bot" | "wallet" | "user" | "shield";
+function MainGlassIcon({ name, size = 28 }: { name: MainNavIcon; size?: number }) {
+  return <span className={`main-glass-icon main-glass-icon--${name}`} style={{ width: size, height: size }} aria-hidden="true">
+    <span className="main-glass-icon__body" />
+    <span className="main-glass-icon__symbol" />
+    <span className="main-glass-icon__glint" />
+  </span>;
+}
+const MAIN_NAV = [
+  { id: "home" as const, label: "مرکز فرماندهی", hint: "نمای کلی و وضعیت عملیات", icon: "grid" as const },
+  { id: "opportunities" as const, label: "کشف فرصت‌های درآمد", hint: "فرصت‌ها و بررسی شرایط کشور", icon: "compass" as const },
+  { id: "production" as const, label: "اتاق اجرای سفارش", hint: "تولید، کنترل کیفیت و تحویل", icon: "layers" as const },
+  { id: "assistants" as const, label: "ناوگان دستیارها", hint: "هماهنگی و صف پردازش", icon: "bot" as const },
+  { id: "account" as const, label: "حساب و اتصال‌ها", hint: "کیف پول، ابزارها و همگام‌سازی", icon: "user" as const }
+];
+
 const workflow = [
   { number: "۰۱", title: "کشف فرصت‌ها", detail: "جست‌وجوی زنده در فیدهای عمومی جهانی؛ آگهی‌ها هنوز سفارش تأییدشده نیستند", state: "فعال · بررسی اولیه" },
   { number: "۰۲", title: "غربالگری و تطبیق شرایط", detail: "دستیار آگهی‌های مرتبط را خودکار انتخاب می‌کند؛ وضعیت نامشخص KYC، کشور، پرداخت و هزینه را برچسب می‌زند. تأیید تک‌تک فرصت‌ها لازم نیست.", state: "انتخاب خودکار · اقدام نهایی فقط با اجازه کاربر" },
@@ -345,25 +362,39 @@ export default function Home() {
     }
   }
   return (
-    <main className="shell">
+    <main className={`shell ${menuOpen ? "menu-is-open" : ""}`}>
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
-      <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`}>
+      <aside className={`sidebar command-drawer ${menuOpen ? "drawer-open" : ""}`} aria-label="ناوبری اصلی">
         <div className="drawer-mobile-head">
-          <div className="brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+          <div className="brand command-brand">
+            <span className="brand-icon"><MainGlassIcon name="grid" size={28}/></span>
+            <div><strong>AI Creative Earnings</strong><small>CREATIVE OPERATIONS</small></div>
+          </div>
           <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
         </div>
-        <div className="brand desktop-brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
-        <div className="side-label">منوی اصلی</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span>⌂</span> خانه</button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span>⌕</span> فرصت‌های درآمد</button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span>▧</span> تولید و سفارش‌ها</button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span>✳</span> دستیارها</button>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span>◎</span> حساب من</button>
-        <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
+        <div className="drawer-caption">مرکز کنترل پروژه</div>
+        <div className="drawer-nav-list">
+          {MAIN_NAV.map(item => <button key={item.id} type="button" className={`nav-item ${activeTab === item.id ? "active" : ""}`} onClick={() => { setActiveTab(item.id); setMenuOpen(false); }}>
+            <span className="nav-icon"><MainGlassIcon name={item.icon} size={31}/></span>
+            <span className="nav-copy"><strong>{item.label}</strong><small>{item.hint}</small></span>
+            <span className="nav-chevron">‹</span>
+          </button>)}
+        </div>
+        <button type="button" className="drawer-finance-link" onClick={() => { setActiveTab("home"); setMenuOpen(false); window.setTimeout(() => document.getElementById("finance")?.scrollIntoView({behavior:"smooth",block:"center"}), 80); }}>
+          <MainGlassIcon name="wallet" size={27}/>
+          <span><strong>مرکز مالی</strong><small>درآمد واقعی و تسویه‌ها</small></span>
+        </button>
+        <div className="drawer-security">
+          <MainGlassIcon name="shield" size={29}/>
+          <span><strong>کنترل دسترسی امن</strong><small>اقدام حساس فقط با تأیید شما انجام می‌شود.</small></span>
+        </div>
+        <div className="sidebar-bottom command-sidebar-bottom">
+          <div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div>
+        </div>
       </aside>
 
       <section className="main" id="overview">
-        <header className="topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰ <span>منو</span></button><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
+        <header className="topbar command-topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span></span><span></span><span></span></button><div className="command-heading"><div className="eyebrow">AI CREATIVE EARNINGS / COMMAND CENTER</div><h1>مرکز فرماندهی درآمد خلاق</h1><p>از کشف فرصت تا تولید، تحویل و ثبت درآمد واقعی.</p></div><div className="top-actions"><span className="live-dot">● فضای کاری</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
 
         <section className="hero" hidden={activeTab !== "home"}>
           <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
@@ -372,10 +403,10 @@ export default function Home() {
 
         <div className="section-heading" hidden={activeTab !== "home"}><div><span className="eyebrow">PERFORMANCE</span><h2>نمای کلی عملکرد</h2></div><span className="muted">هنوز سفارش یا درآمدی ثبت نشده است</span></div>
         <section className="stats" hidden={activeTab !== "home"}>
-          <article className="stat-card"><span className="stat-icon purple">⌕</span><span className="stat-label">فرصت‌های ثبت‌شده</span><strong>{opportunities.length}</strong><small>فرصت‌های ذخیره‌شده در این مرورگر</small></article>
-          <article className="stat-card"><span className="stat-icon blue">▧</span><span className="stat-label">سفارش‌های تولید ثبت‌شده</span><strong>{deliveries.length}</strong><small>سفارش‌های ثبت‌شده برای تولید</small></article>
-          <article className="stat-card"><span className="stat-icon green">⇧</span><span className="stat-label">تحویل‌های موفق</span><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><small>تحویل‌های ثبت‌شده</small></article>
-          <article className="stat-card"><span className="stat-icon amber">¤</span><span className="stat-label">درآمد واقعی دریافت‌شده</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" نوع ارز/دارایی" : "۰"}</strong><small>{receivedSummary}</small></article>
+          <article className="stat-card"><span className="stat-icon purple"><MainGlassIcon name="compass" size={27}/></span><span className="stat-label">فرصت‌های ثبت‌شده</span><strong>{opportunities.length}</strong><small>فرصت‌های ذخیره‌شده در این مرورگر</small></article>
+          <article className="stat-card"><span className="stat-icon blue"><MainGlassIcon name="layers" size={27}/></span><span className="stat-label">سفارش‌های تولید ثبت‌شده</span><strong>{deliveries.length}</strong><small>سفارش‌های ثبت‌شده برای تولید</small></article>
+          <article className="stat-card"><span className="stat-icon green"><MainGlassIcon name="bot" size={27}/></span><span className="stat-label">تحویل‌های موفق</span><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><small>تحویل‌های ثبت‌شده</small></article>
+          <article className="stat-card"><span className="stat-icon amber"><MainGlassIcon name="wallet" size={27}/></span><span className="stat-label">درآمد واقعی دریافت‌شده</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" نوع ارز/دارایی" : "۰"}</strong><small>{receivedSummary}</small></article>
         </section>
 
         <section className="content-grid" id="workflow" hidden={activeTab !== "home"}>
