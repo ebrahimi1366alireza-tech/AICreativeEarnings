@@ -347,19 +347,23 @@ export default function Home() {
   return (
     <main className="shell">
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
-      <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`}>
-        <div className="drawer-mobile-head">
-          <div className="brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
-          <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
-        </div>
-        <div className="brand desktop-brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+      <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`} aria-label="منوی اصلی">
+        <div className="drawer-mobile-head"><div className="brand"><span className="brand-icon">✦</span><div><strong>AI Creative</strong><small>EARNINGS STUDIO</small></div></div><button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button></div>
+        <div className="drawer-profile"><div className="drawer-avatar">✦</div><strong>AI Creative Earnings</strong><span>فضای کاری شخصی</span><small className="drawer-member">✧ حساب کاربری</small></div>
         <div className="side-label">منوی اصلی</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span>⌂</span> خانه</button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span>⌕</span> فرصت‌های درآمد</button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span>▧</span> تولید و سفارش‌ها</button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span>✳</span> دستیارها</button>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span>◎</span> حساب من</button>
-        <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
+        <nav className="drawer-nav">
+          <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span className="nav-icon">🏠</span><b>داشبورد</b><i>‹</i></button>
+          <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span className="nav-icon">💼</span><b>فرصت‌های درآمدی</b><i>‹</i></button>
+          <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span className="nav-icon">🛒</span><b>سفارش‌های من</b><i>‹</i></button>
+          <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-icon">💳</span><b>درآمد و تراکنش‌ها</b><i>‹</i></button>
+          <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span className="nav-icon">🤖</span><b>دستیار هوشمند AI</b><i>‹</i></button>
+          <button type="button" className="nav-item" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-icon">👤</span><b>پروفایل و حساب کاربری</b><i>‹</i></button>
+          <button type="button" className="nav-item" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-icon">⚙️</span><b>تنظیمات و حریم خصوصی</b><i>‹</i></button>
+          <button type="button" className="nav-item" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-icon">🎧</span><b>راهنما و پشتیبانی</b><i>‹</i></button>
+          <button type="button" className="nav-item" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-icon">ℹ️</span><b>درباره ما</b><i>‹</i></button>
+        </nav>
+        <button type="button" className="drawer-logout" onClick={() => { setMenuOpen(false); setActiveTab("account"); }}>خروج از حساب <span>⇥</span></button>
+        <div className="drawer-security"><span>🛡️</span><div><strong>امنیت و اعتماد</strong><small>اطلاعات فضای کاری شما محافظت می‌شود</small></div></div>
       </aside>
 
       <section className="main" id="overview">
