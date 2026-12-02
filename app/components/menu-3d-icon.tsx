@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { BufferGeometry, Material } from "three";
 
 type IconName = "home" | "search" | "production" | "assistant" | "account";
 
@@ -49,14 +50,14 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       const dark = new THREE.MeshStandardMaterial({ color: 0x172b55, metalness: 0.72, roughness: 0.25 });
       const white = new THREE.MeshStandardMaterial({ color: 0xe9fbff, metalness: 0.42, roughness: 0.18 });
 
-      const add = (geometry: THREE.BufferGeometry, material: THREE.Material, position: [number, number, number], scale?: [number, number, number]) => {
+      const add = (geometry: BufferGeometry, material: Material, position: [number, number, number], scale?: [number, number, number]) => {
         const mesh = new THREE.Mesh(geometry, material);
         mesh.position.set(...position);
         if (scale) mesh.scale.set(...scale);
         group.add(mesh);
         return mesh;
       };
-      const sphere = (material: THREE.Material, position: [number, number, number], scale: [number, number, number]) =>
+      const sphere = (material: Material, position: [number, number, number], scale: [number, number, number]) =>
         add(new THREE.SphereGeometry(0.5, 28, 20), material, position, scale);
       const cylinder = (material: THREE.Material, position: [number, number, number], radiusTop: number, radiusBottom: number, height: number) =>
         add(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 24), material, position);
