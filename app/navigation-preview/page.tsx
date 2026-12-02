@@ -19,22 +19,10 @@ const services = [
   { id: "earnings" as Section, title: "مرکز مالی", sub: "درآمد تأییدشده، تسویه و کیف پول", icon: "wallet" as IconName, tone: "gold", state: "بدون دریافتی ثبت‌شده" },
 ];
 function Icon3D({ name, size = 34 }: { name: IconName; size?: number }) {
-  const paths: Record<IconName, React.ReactNode> = {
-    compass: <><circle cx="24" cy="24" r="15" /><path d="m31 16-5 12-12 5 5-12z" /><circle cx="24" cy="24" r="2" /></>,
-    layers: <><path d="m24 8 16 9-16 9-16-9z" /><path d="m8 24 16 9 16-9M8 31l16 9 16-9" /></>,
-    bot: <><rect x="10" y="15" width="28" height="23" rx="7" /><path d="M24 8v7M18 25h.1M30 25h.1M18 32h12M7 22v10M41 22v10" /></>,
-    wallet: <><rect x="8" y="13" width="32" height="25" rx="6" /><path d="M8 19h32M29 27h11v7H29a3.5 3.5 0 0 1 0-7z" /><circle cx="32" cy="30.5" r="1" /></>,
-    grid: <><rect x="8" y="8" width="14" height="14" rx="4" /><rect x="26" y="8" width="14" height="14" rx="4" /><rect x="8" y="26" width="14" height="14" rx="4" /><rect x="26" y="26" width="14" height="14" rx="4" /></>,
-    user: <><circle cx="24" cy="17" r="8" /><path d="M9 40c1-8 6-12 15-12s14 4 15 12" /></>,
-    shield: <><path d="M24 6 39 12v11c0 10-6 16-15 20C15 39 9 33 9 23V12z" /><path d="m17 24 5 5 10-11" /></>,
-    arrow: <><path d="M12 24h24M26 14l10 10-10 10" /></>,
-  };
-  return <span className="glass-icon" style={{ width: size, height: size }} aria-hidden="true">
-    <span className="glass-icon__back" />
-    <span className="glass-icon__shine" />
-    <svg width={size * .72} height={size * .72} viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <g>{paths[name]}</g>
-    </svg>
+  return <span className={`glass-icon glass-icon--${name}`} style={{ width: size, height: size }} aria-hidden="true">
+    <span className="glass-icon__body"><i/><i/><i/><i/></span>
+    <span className="glass-icon__glint"/>
+    <span className="glass-icon__symbol"/>
   </span>;
 }
 export default function NavigationPreview() {
@@ -110,17 +98,34 @@ export default function NavigationPreview() {
       .scrim{position:fixed;inset:0;z-index:20;background:#020713c7;backdrop-filter:blur(6px);display:flex;justify-content:flex-start}.drawer{width:min(355px,89vw);height:100%;overflow-y:auto;background:linear-gradient(160deg,#142b46,#091426 78%);border-left:1px solid #426486;padding:22px 17px;box-shadow:18px 0 55px #000b;animation:enter .2s ease-out}.drawer-brand{display:flex;align-items:center;gap:11px;padding-bottom:22px;border-bottom:1px solid #2a4561}.drawer-brand b,.drawer-brand small{display:block}.drawer-brand b{font-size:12px}.drawer-brand small{font-size:9px;color:#8ba8c2;margin-top:4px}.close{margin-right:auto;background:transparent;border:0;color:#b7d9ed;font-size:27px}.drawer-caption{font-size:9px;color:#6f91af;margin:23px 8px 11px}.nav-item{width:100%;display:flex;align-items:center;gap:12px;padding:10px;border:1px solid transparent;border-radius:13px;background:transparent;color:#a9c2d9;text-align:right;margin:5px 0}.nav-icon{width:43px;height:43px;border-radius:14px;background:linear-gradient(145deg,#294c70,#142742);display:grid;place-items:center;box-shadow:inset 0 2px 4px #fff3,0 5px 10px #0006}.nav-copy{flex:1}.nav-copy b,.nav-copy small{display:block}.nav-copy b{font-size:10px}.nav-copy small{font-size:8px;color:#7795b2;margin-top:4px}.chevron{font-size:22px;color:#6388a8}.nav-item.active{border-color:#4384a9;background:linear-gradient(100deg,#1a405a,#25294d);color:#effbff}.drawer-security{position:absolute;bottom:20px;display:flex;align-items:center;gap:10px;width:calc(min(355px,89vw) - 34px);padding:13px;border:1px solid #294b62;border-radius:13px;background:#10243a;color:#8beaff}.drawer-security b,.drawer-security small{display:block}.drawer-security b{font-size:9px}.drawer-security small{font-size:8px;color:#89a5be;margin-top:4px}@keyframes enter{from{transform:translateX(-25px);opacity:.6}to{transform:translateX(0);opacity:1}}
       @media(max-width:850px){.control-visual{left:-65px;opacity:.6}.status-grid,.systems-grid{grid-template-columns:repeat(2,1fr)}.command-hero{padding-right:28px}.pipeline{overflow-x:auto;grid-template-columns:repeat(5,minmax(105px,1fr));padding-bottom:13px}}
       @media(max-width:520px){.topbar{height:68px;padding:0 12px;gap:9px}.brand-cube{width:36px;height:36px}.identity b{font-size:8px}.identity small{font-size:6px}.preview-state{font-size:7px;padding:7px}.top-actions{gap:7px}.content{width:calc(100% - 22px);margin:13px auto}.command-hero{min-height:310px;padding:25px 19px 66px;border-radius:21px}.hero-copy h1{font-size:29px}.hero-copy p{max-width:245px;font-size:9px}.control-visual{transform:scale(.7);transform-origin:left center;left:-145px;top:10px;opacity:.35}.hero-foot{gap:10px;padding:12px 13px;font-size:7px;justify-content:space-between}.section-heading{align-items:flex-start;gap:8px}.section-heading h2,.detail-panel h2{font-size:14px}.muted{font-size:7px;text-align:left;max-width:105px}.status-grid,.systems-grid{gap:8px}.status-card{padding:12px}.status-card small{font-size:8px}.status-card b{font-size:22px}.system-card{padding:13px;min-height:180px}.system-icon{width:52px;height:52px}.system-card>b{font-size:10px}.system-card p{font-size:8px}.pipeline{gap:5px}.production-area{padding:14px}.lower-grid{grid-template-columns:1fr}.account-panel{flex-wrap:wrap;align-items:flex-start}.account-panel div{min-width:calc(100% - 65px)}.account-panel button{margin-right:58px}footer{font-size:7px;gap:8px}.drawer-security{position:static;width:auto;margin-top:25px}}
-          :global(.glass-icon){--glass-a:#bffaff;--glass-b:#63dfff;--glass-c:#a78bfa;position:relative;isolation:isolate;display:inline-grid;place-items:center;flex:0 0 auto;border-radius:29%;perspective:260px;transform-style:preserve-3d;transform:rotateX(8deg) rotateY(-10deg);color:#eaffff;filter:drop-shadow(0 5px 5px #0008) drop-shadow(0 0 9px #59dfff35)}
-      :global(.glass-icon__back){position:absolute;inset:4%;border-radius:inherit;z-index:-2;background:linear-gradient(145deg,#d8ffffd9 0%,#4acdfc9c 25%,#3676dba8 62%,#8d6af2c9 100%);border:1px solid #e7ffffb8;box-shadow:inset 0 2px 2px #fff, inset 0 -5px 9px #172d6d88,0 3px 0 #263d85,0 7px 12px #0008;transform:translateZ(-5px)}
-      :global(.glass-icon__back):before{content:"";position:absolute;inset:3px;border-radius:inherit;border:1px solid #bdf8ff77;box-shadow:inset 0 0 8px #d9ffff77}
-      :global(.glass-icon__shine){position:absolute;inset:8% 10% 48%;border-radius:70% 70% 35% 35%;z-index:-1;background:linear-gradient(180deg,#ffffffd9,#ffffff24 75%,transparent);filter:blur(.35px);transform:translateZ(4px);pointer-events:none}
-      :global(.glass-icon) svg{position:relative;z-index:1;overflow:visible;filter:drop-shadow(0 1px 1px #12345c);transform:translateZ(8px)}
-      :global(.glass-icon) svg g{stroke:#f1ffff;filter:drop-shadow(0 0 2px #83eaff)}
-      :global(.glass-icon):after{content:"";position:absolute;inset:1px;border-radius:inherit;border:1px solid #ffffff72;box-shadow:inset 1px 1px 2px #fff9,inset -2px -3px 5px #1c3d8277;pointer-events:none;transform:translateZ(6px)}
-      .brand-cube :global(.glass-icon){filter:none;transform:rotateX(7deg) rotateY(-8deg)}
-      .status-icon :global(.glass-icon),.system-icon :global(.glass-icon),.assistant-orb :global(.glass-icon){filter:drop-shadow(0 3px 4px #0007);transform:rotateX(7deg) rotateY(-8deg)}
-      .system-card:hover :global(.glass-icon){transform:rotateX(0) rotateY(0) translateY(-2px) scale(1.06);transition:transform .2s ease}
-      @media(max-width:680px){:global(.glass-icon){filter:drop-shadow(0 4px 4px #0008) drop-shadow(0 0 7px #59dfff30)}}
+          :global(.glass-icon){position:relative;isolation:isolate;display:inline-grid;place-items:center;flex:0 0 auto;perspective:500px;transform-style:preserve-3d;filter:drop-shadow(0 7px 6px #0009) drop-shadow(0 0 10px #58dfff38)}
+          :global(.glass-icon__body){position:absolute;inset:8%;border-radius:27%;transform:rotateX(17deg) rotateY(-18deg) translateZ(2px);background:linear-gradient(145deg,#f0ffff 0%,#85eaff 13%,#318bdc 48%,#433d9b 78%,#a28aff 100%);border:1px solid #eaffffdc;box-shadow:inset 2px 3px 5px #fff,inset -4px -7px 10px #182b78a8,0 4px 0 #263b88,0 9px 13px #0009;transform-style:preserve-3d}
+          :global(.glass-icon__body):before{content:"";position:absolute;inset:5px;border:1px solid #e8ffff9c;border-radius:inherit;box-shadow:inset 0 0 9px #e4ffffa8,0 0 7px #80edff66}
+          :global(.glass-icon__body):after{content:"";position:absolute;left:12%;top:8%;width:55%;height:22%;border-radius:80% 65% 50% 40%;background:linear-gradient(110deg,#fff 0%,#ffffffa8 45%,#ffffff05 100%);filter:blur(.5px);transform:translateZ(8px) rotate(-18deg)}
+          :global(.glass-icon__glint){position:absolute;z-index:3;inset:4% 7% 55%;border-radius:80% 80% 35% 35%;background:linear-gradient(180deg,#ffffffd9,#ffffff00);filter:blur(.5px);pointer-events:none}
+          :global(.glass-icon__symbol){position:relative;z-index:2;width:58%;height:58%;transform:translateZ(15px) rotateX(8deg);filter:drop-shadow(0 2px 2px #102b62aa)}
+          :global(.glass-icon__symbol):before,:global(.glass-icon__symbol):after{content:"";position:absolute}
+          :global(.glass-icon--compass) :global(.glass-icon__symbol){width:58%;height:58%;border:3px solid #f1ffff;border-radius:50%;box-shadow:inset 0 0 5px #fff,0 0 5px #8ceaff}
+          :global(.glass-icon--compass) :global(.glass-icon__symbol):before{width:0;height:0;left:32%;top:13%;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:19px solid #fff;transform:rotate(35deg);filter:drop-shadow(1px 2px 1px #28518b)}
+          :global(.glass-icon--layers) :global(.glass-icon__symbol){background:linear-gradient(145deg,#fff,#9cefff 55%,#6a7bff);clip-path:polygon(50% 0,100% 28%,50% 56%,0 28%);border:1px solid white;filter:drop-shadow(0 5px 0 #314b9c) drop-shadow(0 9px 2px #13265c)}
+          :global(.glass-icon--layers) :global(.glass-icon__symbol):before{inset:25% 0 -25%;background:linear-gradient(145deg,#cfffff,#398cda 65%,#7568e9);clip-path:polygon(50% 0,100% 28%,50% 56%,0 28%,0 48%,50% 78%,100% 48%,100% 28%);filter:drop-shadow(0 3px 2px #fff)}
+          :global(.glass-icon--bot) :global(.glass-icon__symbol){border:3px solid #f3ffff;border-radius:28%;background:linear-gradient(145deg,#ffffffb8,#a3efff33);box-shadow:inset 0 2px 5px #fff9,0 0 6px #a6f4ff}
+          :global(.glass-icon--bot) :global(.glass-icon__symbol):before{width:7px;height:7px;left:18%;top:35%;border-radius:50%;background:#fff;box-shadow:17px 0 #fff,0 0 5px #fff,17px 0 5px #fff}
+          :global(.glass-icon--bot) :global(.glass-icon__symbol):after{width:28px;height:3px;left:17%;bottom:20%;border-radius:5px;background:#fff;box-shadow:0 -24px 0 -1px #fff}
+          :global(.glass-icon--wallet) :global(.glass-icon__symbol){border:3px solid #f4ffff;border-radius:18%;background:linear-gradient(145deg,#ffffffa8,#7ddcff33);box-shadow:inset 0 2px 5px #fff9}
+          :global(.glass-icon--wallet) :global(.glass-icon__symbol):before{width:45%;height:28%;right:-5%;top:35%;border:2px solid #fff;border-radius:6px;background:linear-gradient(145deg,#a8f5ff,#426bc4);box-shadow:inset 0 1px 3px #fff}
+          :global(.glass-icon--wallet) :global(.glass-icon__symbol):after{width:5px;height:5px;right:9%;top:47%;border-radius:50%;background:#fff}
+          :global(.glass-icon--grid) :global(.glass-icon__symbol){background:linear-gradient(145deg,#fff,#8deaff 55%,#6c72eb);clip-path:polygon(0 0,42% 0,42% 42%,0 42%,0 0,58% 0,100% 0,100% 42%,58% 42%,58% 0,0 58%,42% 58%,42% 100%,0 100%,0 58%,58% 58%,100% 58%,100% 100%,58% 100%);filter:drop-shadow(0 3px 0 #284b9a)}
+          :global(.glass-icon--user) :global(.glass-icon__symbol):before{width:34%;height:34%;left:33%;top:0;border-radius:50%;background:linear-gradient(145deg,#fff,#9cefff);box-shadow:inset 0 2px 3px #fff,0 2px 4px #173f80}
+          :global(.glass-icon--user) :global(.glass-icon__symbol):after{width:90%;height:47%;left:5%;bottom:0;border-radius:55% 55% 22% 22%;background:linear-gradient(145deg,#fff,#8be5ff 60%,#5573d8);box-shadow:inset 0 3px 4px #fff,0 3px 4px #173f80}
+          :global(.glass-icon--shield) :global(.glass-icon__symbol){background:linear-gradient(145deg,#fff,#8deaff 48%,#6578e9);clip-path:polygon(50% 0,95% 16%,88% 62%,50% 100%,12% 62%,5% 16%);filter:drop-shadow(0 3px 0 #294a9b)}
+          :global(.glass-icon--shield) :global(.glass-icon__symbol):before{width:28%;height:15%;left:35%;top:40%;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(-45deg)}
+          :global(.glass-icon--arrow) :global(.glass-icon__symbol):before{width:65%;height:65%;left:8%;top:15%;border-top:4px solid #fff;border-right:4px solid #fff;transform:rotate(45deg);border-radius:2px}
+          :global(.glass-icon--arrow) :global(.glass-icon__symbol):after{width:80%;height:4px;left:5%;top:47%;background:#fff;border-radius:5px;box-shadow:0 1px 4px #fff}
+          .brand-cube :global(.glass-icon){filter:none}
+          .status-icon :global(.glass-icon),.system-icon :global(.glass-icon),.assistant-orb :global(.glass-icon){filter:drop-shadow(0 4px 5px #0008)}
+          .system-card:hover :global(.glass-icon){transform:translateY(-2px) scale(1.06);transition:transform .2s ease}
+          @media(max-width:680px){:global(.glass-icon){filter:drop-shadow(0 5px 5px #0008) drop-shadow(0 0 7px #59dfff30)}}
     `}
     </style>
   </main>;
