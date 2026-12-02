@@ -1069,3 +1069,24 @@ body{background:radial-gradient(ellipse at 50% 5%,#0b2b68 0%,#061638 52%,#02091d
   .reference-assistant-copy p{font-size:9px!important;line-height:1.8!important}
   .reference-assistant-copy button{margin-top:8px!important;padding:8px 10px!important;font-size:10px!important}
 }
+
+
+/* Expanded reference drawer: clear labels, functional shortcuts and compact help dialog. */
+@media(max-width:720px){
+  .sidebar .nav-item{position:relative;display:flex!important;align-items:center!important;gap:13px!important;min-height:53px!important;padding:10px 13px!important;margin:4px 0!important;text-align:right!important}
+  .sidebar .nav-item .nav-3d-icon{display:grid;place-items:center;flex:0 0 34px;width:34px!important;height:34px;border-radius:11px;background:linear-gradient(145deg,#155a9d,#152b70 68%,#482c91);box-shadow:0 4px 0 #071b49,0 7px 13px #0008,inset 0 1px 0 #ffffff70}
+  .sidebar .nav-item .nav-3d-icon svg{width:26px;height:26px;filter:drop-shadow(0 2px 2px #00102f)}
+  .sidebar .nav-item .nav-item-label{flex:1 1 auto;width:auto!important;min-width:0;font-size:14px!important;font-weight:750;line-height:1.5;text-align:right}
+  .sidebar .nav-item .nav-item-count{display:grid;place-items:center;flex:0 0 25px;width:25px!important;height:25px;border-radius:50%;background:linear-gradient(145deg,#ff557b,#c51f58);color:white;font-size:11px!important;font-weight:900;box-shadow:0 3px 8px #0008}
+  .sidebar .nav-group-label{margin:15px 8px 6px!important;color:#78e8ff!important;font-size:11px!important;font-weight:900;letter-spacing:.3px}
+  .sidebar .nav-item.active .nav-3d-icon{background:linear-gradient(145deg,#20dfff,#1769d5 60%,#7442d2);box-shadow:0 4px 0 #09265e,0 0 17px #00cfff66,inset 0 1px 0 #fff}
+  .sidebar .nav-item:active{transform:translateY(1px)}
+  .drawer-mobile-head{padding-bottom:15px;border-bottom:1px solid rgba(106,208,255,.18)}
+  .sidebar .sidebar-bottom{margin-top:18px!important}
+}
+.drawer-help-backdrop{position:fixed;inset:0;z-index:500;display:grid;place-items:center;padding:18px;background:rgba(1,7,25,.76);backdrop-filter:blur(8px)}
+.drawer-help-dialog{position:relative;width:min(100%,440px);padding:25px;border:1px solid rgba(91,218,255,.62);border-radius:22px;background:radial-gradient(ellipse at 100% 0,rgba(67,79,210,.3),transparent 48%),linear-gradient(145deg,#102b5d,#091735 78%);box-shadow:0 20px 70px #000b,inset 0 1px 0 #ffffff2b;color:#eff8ff}
+.drawer-help-dialog h2{margin:9px 0 13px;font-size:21px;color:#fff}
+.drawer-help-dialog p{font-size:13px;line-height:2;color:#c9dcf5}
+.drawer-help-close{position:absolute;left:13px;top:12px;width:34px;height:34px;border:1px solid #7acfff66;border-radius:10px;background:#ffffff12;color:white;font-size:24px;line-height:1}
+.drawer-help-primary{margin-top:8px;padding:11px 16px;border:1px solid #a4f6ff;border-radius:12px;background:linear-gradient(100deg,#12cce8,#2768e2,#7049ce);color:#fff;font:inherit;font-weight:800;box-shadow:0 5px 0 #092b70,0 9px 18px #0008}
