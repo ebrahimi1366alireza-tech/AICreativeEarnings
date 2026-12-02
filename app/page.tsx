@@ -369,25 +369,32 @@ export default function Home() {
           <div className="brand-lockup"><span className="brand-icon">✳</span><span><strong>AI Creative</strong><small>EARNINGS STUDIO</small></span></div>
           <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
         </div>
-        <div className="drawer-profile"><span className="profile-orb">AI</span><span><strong>فضای کاری من</strong><small>داشبورد درآمد خلاق</small></span><i className="online-indicator" /></div>
-        <div className="nav-group">
-          <span className="nav-group-title">فضای کاری</span>
-          <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><Menu3DIcon name="home" /><span className="nav-copy"><strong>نمای کلی</strong><small>وضعیت و عملکرد پروژه</small></span><b>01</b></button>
+        <div className="drawer-command">
+          <span className="command-orbit"><i/><i/><b>AI</b></span>
+          <div><small>مرکز فرمان</small><strong>همه ابزارها، یک‌جا</strong><p>مسیر موردنظرت را انتخاب کن</p></div>
         </div>
-        <div className="nav-group">
-          <span className="nav-group-title">کسب درآمد</span>
-          <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><Menu3DIcon name="search" /><span className="nav-copy"><strong>فرصت‌های درآمد</strong><small>کشف، فیلتر و ارزیابی</small></span><b>02</b></button>
-          <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><Menu3DIcon name="production" /><span className="nav-copy"><strong>استودیوی تولید</strong><small>سفارش‌ها و تحویل محتوا</small></span><b>03</b></button>
+        <div className="drawer-section-label"><span>دسترسی سریع</span><i/></div>
+        <button type="button" className={`nav-featured ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}>
+          <Menu3DIcon name="home" />
+          <span className="nav-copy"><small>WORKSPACE / 01</small><strong>نمای کلی پروژه</strong><em>وضعیت درآمد و عملکرد</em></span>
+          <b>↗</b>
+        </button>
+        <div className="drawer-section-label"><span>عملیات اصلی</span><i/></div>
+        <div className="nav-tile-grid">
+          <button type="button" className={`nav-tile ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}>
+            <span className="tile-icon"><Menu3DIcon name="search" /></span><strong>فرصت‌های درآمد</strong><small>کشف و ارزیابی</small><b>02</b>
+          </button>
+          <button type="button" className={`nav-tile ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}>
+            <span className="tile-icon"><Menu3DIcon name="production" /></span><strong>استودیوی تولید</strong><small>سفارش و تحویل</small><b>03</b>
+          </button>
+          <button type="button" className={`nav-tile ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}>
+            <span className="tile-icon"><Menu3DIcon name="assistant" /></span><strong>مرکز دستیارها</strong><small>هوش مصنوعی و کنترل</small><b>04</b>
+          </button>
+          <button type="button" className={`nav-tile ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}>
+            <span className="tile-icon"><Menu3DIcon name="account" /></span><strong>حساب و درآمد</strong><small>کیف پول و پرداخت</small><b>05</b>
+          </button>
         </div>
-        <div className="nav-group">
-          <span className="nav-group-title">هوش مصنوعی</span>
-          <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><Menu3DIcon name="assistant" /><span className="nav-copy"><strong>مرکز دستیارها</strong><small>گردش‌کار و کنترل کیفیت</small></span><b>04</b></button>
-        </div>
-        <div className="nav-group">
-          <span className="nav-group-title">حساب و مالی</span>
-          <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="account" /><span className="nav-copy"><strong>حساب و درآمد</strong><small>کیف پول، پرداخت و تنظیمات</small></span><b>05</b></button>
-        </div>
-        <div className="drawer-foot"><span className="drawer-foot-mark">✦</span><span><strong>ساخته‌شده برای کار واقعی</strong><small>کم‌هزینه، شفاف و قابل پیگیری</small></span></div>
+        <div className="drawer-foot"><span className="drawer-foot-mark">✦</span><span><strong>AI CREATIVE EARNINGS</strong><small>فضای کاری یکپارچه و قابل پیگیری</small></span></div>
       </aside>
 
       <section className="main" id="overview">
