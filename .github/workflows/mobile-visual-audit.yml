@@ -1,0 +1,57 @@
+name: Mobile visual audit
+
+on:
+  push:
+    branches: [redesign/navigation-foundation-v1]
+    paths:
+      - "app/**"
+      - "scripts/mobile-visual-audit.mjs"
+      - ".github/workflows/mobile-visual-audit.yml"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-visual-audit
+  cancel-in-progress: true
+
+jobs:
+  visual-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build application
+        run: npm run build
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Start app
+        run: |
+          npm run start > "$RUNNER_TEMP/next-start.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/next-start.pid"
+          for i in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:3000/ > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/next-start.log"
+          exit 1
+      - name: Capture and test mobile navigation
+        run: node scripts/mobile-visual-audit.mjs
+      - name: Upload mobile screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-visual-audit
+          path: artifacts/mobile-visual-audit/
+          if-no-files-found: warn
+          retention-days: 7
