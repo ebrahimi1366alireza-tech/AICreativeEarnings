@@ -1124,3 +1124,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#193b70 0%,#091832 43%,#050d
  .drawer-backdrop{position:fixed!important;inset:0!important;z-index:300!important;width:100%!important;height:100%!important;border:0!important}
  .main{width:min(100%,1480px)!important}
 }
+
+
+/* Remove duplicate bottom navigation: the drawer is the single navigation system */
+@media(max-width:720px){.reference-bottom-nav{display:none!important}body{padding-bottom:0!important}}
