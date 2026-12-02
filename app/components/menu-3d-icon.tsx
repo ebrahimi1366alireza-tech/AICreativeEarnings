@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { BufferGeometry, Material } from "three";
 
 type IconName = "home" | "search" | "production" | "assistant" | "account";
 
@@ -14,102 +13,115 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
     let frame = 0;
     let resizeObserver: ResizeObserver | undefined;
     let scene: import("three").Scene | undefined;
+    let animatedPart: import("three").Object3D | undefined;
     let onVisibility: (() => void) | undefined;
 
     void import("three").then((THREE) => {
       if (disposed || !canvasRef.current) return;
-
       const canvas = canvasRef.current;
       scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
-      camera.position.set(0, 0, 4.4);
-
-      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      const initialSize = Math.max(52, Math.round(Math.min(canvas.clientWidth || 68, canvas.clientHeight || 68)));
-      renderer.setSize(initialSize, initialSize, false);
+      const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 30);
+      camera.position.set(0, 0, 4.1);
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+      renderer.setSize(76, 76, false);
       renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.25;
 
-      scene.add(new THREE.AmbientLight(0xffffff, 1.45));
-      const key = new THREE.DirectionalLight(0xffffff, 3.2);
+      scene.add(new THREE.AmbientLight(0xffffff, 1.4));
+      const key = new THREE.DirectionalLight(0xffffff, 3.5);
       key.position.set(-2.5, 3.5, 5);
       scene.add(key);
-      const cyan = new THREE.PointLight(0x31eaff, 3.5, 9);
+      const cyan = new THREE.PointLight(0x31eaff, 3.8, 9);
       cyan.position.set(2, 1, 2);
       scene.add(cyan);
-      const violet = new THREE.PointLight(0x9b65ff, 3, 8);
+      const violet = new THREE.PointLight(0x9b65ff, 3.2, 8);
       violet.position.set(-2, -1.5, 1);
       scene.add(violet);
 
       const group = new THREE.Group();
+      group.rotation.set(-0.12, -0.2, 0);
       scene.add(group);
-      const metal = new THREE.MeshStandardMaterial({ color: 0x72eaff, metalness: 0.82, roughness: 0.2 });
-      const blue = new THREE.MeshStandardMaterial({ color: 0x347dff, metalness: 0.72, roughness: 0.23 });
-      const purple = new THREE.MeshStandardMaterial({ color: 0x9562ff, metalness: 0.7, roughness: 0.22 });
-      const pink = new THREE.MeshStandardMaterial({ color: 0xff79c8, metalness: 0.62, roughness: 0.24 });
-      const dark = new THREE.MeshStandardMaterial({ color: 0x172b55, metalness: 0.72, roughness: 0.25 });
-      const white = new THREE.MeshStandardMaterial({ color: 0xe9fbff, metalness: 0.42, roughness: 0.18 });
+      const metal = new THREE.MeshStandardMaterial({ color: 0x8cf3ff, metalness: 0.86, roughness: 0.17 });
+      const blue = new THREE.MeshStandardMaterial({ color: 0x347dff, metalness: 0.78, roughness: 0.2 });
+      const purple = new THREE.MeshStandardMaterial({ color: 0x9562ff, metalness: 0.76, roughness: 0.19 });
+      const pink = new THREE.MeshStandardMaterial({ color: 0xff79c8, metalness: 0.7, roughness: 0.2 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x172b55, metalness: 0.78, roughness: 0.22 });
+      const white = new THREE.MeshStandardMaterial({ color: 0xe9fbff, metalness: 0.48, roughness: 0.16 });
 
-      const add = (geometry: BufferGeometry, material: Material, position: [number, number, number], scale?: [number, number, number]) => {
+      const add = (geometry: import("three").BufferGeometry, material: import("three").Material, position: [number, number, number], scale?: [number, number, number]) => {
         const mesh = new THREE.Mesh(geometry, material);
         mesh.position.set(...position);
         if (scale) mesh.scale.set(...scale);
         group.add(mesh);
         return mesh;
       };
-      const sphere = (material: Material, position: [number, number, number], scale: [number, number, number]) =>
-        add(new THREE.SphereGeometry(0.5, 28, 20), material, position, scale);
-      const cylinder = (material: Material, position: [number, number, number], radiusTop: number, radiusBottom: number, height: number) =>
+      const box = (material: import("three").Material, position: [number, number, number], size: [number, number, number]) =>
+        add(new THREE.BoxGeometry(...size), material, position);
+      const sphere = (material: import("three").Material, position: [number, number, number], scale: [number, number, number]) =>
+        add(new THREE.SphereGeometry(0.5, 24, 18), material, position, scale);
+      const cylinder = (material: import("three").Material, position: [number, number, number], radiusTop: number, radiusBottom: number, height: number) =>
         add(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 24), material, position);
 
       if (name === "home") {
-        add(new THREE.BoxGeometry(1.05, 0.72, 0.72), blue, [0, -0.16, 0]);
-        const roof = add(new THREE.ConeGeometry(0.78, 0.58, 4), purple, [0, 0.43, 0]);
+        // A dimensional miniature building with a pitched metallic roof and lit windows.
+        box(dark, [0, -0.12, 0], [1.28, 0.92, 0.9]);
+        box(blue, [0, -0.08, 0.12], [1.12, 0.78, 0.82]);
+        const roof = add(new THREE.ConeGeometry(0.96, 0.72, 4), purple, [0, 0.62, 0.04]);
         roof.rotation.y = Math.PI / 4;
-        add(new THREE.BoxGeometry(0.22, 0.42, 0.06), dark, [0, -0.28, 0.39]);
-        add(new THREE.BoxGeometry(0.2, 0.2, 0.05), metal, [-0.31, -0.05, 0.39]);
-        add(new THREE.BoxGeometry(0.2, 0.2, 0.05), metal, [0.31, -0.05, 0.39]);
+        box(dark, [0, -0.31, 0.57], [0.25, 0.48, 0.08]);
+        box(metal, [-0.35, -0.02, 0.56], [0.22, 0.23, 0.07]);
+        box(metal, [0.35, -0.02, 0.56], [0.22, 0.23, 0.07]);
+        box(pink, [0, 0.05, 0.6], [0.1, 0.1, 0.06]);
       } else if (name === "search") {
-        const lens = add(new THREE.TorusGeometry(0.36, 0.095, 18, 40), metal, [-0.13, 0.13, 0]);
-        lens.rotation.z = -0.08;
-        const handle = cylinder(purple, [0.42, -0.42, 0], 0.085, 0.105, 0.66);
+        // A solid magnifier with a thick glass rim and a faceted handle.
+        const lens = add(new THREE.TorusGeometry(0.42, 0.12, 20, 48), metal, [-0.15, 0.18, 0]);
+        lens.rotation.z = -0.12;
+        add(new THREE.CircleGeometry(0.31, 48), blue, [-0.15, 0.18, -0.04]);
+        const handle = cylinder(purple, [0.43, -0.44, 0], 0.105, 0.13, 0.78);
         handle.rotation.z = -Math.PI / 4;
-        sphere(white, [-0.24, 0.31, 0.04], [0.11, 0.11, 0.07]);
+        sphere(white, [-0.28, 0.34, 0.11], [0.09, 0.09, 0.05]);
       } else if (name === "production") {
-        add(new THREE.BoxGeometry(1.12, 0.76, 0.82), blue, [0, -0.08, 0]);
-        add(new THREE.BoxGeometry(1.18, 0.17, 0.88), metal, [0, 0.39, 0]);
-        const latch = add(new THREE.BoxGeometry(0.25, 0.22, 0.09), pink, [0, 0.12, 0.47]);
-        latch.rotation.z = -0.08;
-        const handle = add(new THREE.TorusGeometry(0.2, 0.055, 12, 28, Math.PI), purple, [0, 0.58, 0]);
-        handle.rotation.x = Math.PI / 2;
+        // A recognizable clapperboard and layered production case.
+        box(dark, [0, -0.18, 0], [1.32, 0.82, 0.72]);
+        box(blue, [0, -0.18, 0.18], [1.18, 0.7, 0.65]);
+        const slate = box(metal, [0, 0.37, 0.2], [1.38, 0.25, 0.78]);
+        slate.rotation.z = -0.12;
+        for (let i = 0; i < 4; i++) {
+          const stripe = box(purple, [-0.48 + i * 0.32, 0.39, 0.61], [0.13, 0.25, 0.035]);
+          stripe.rotation.z = -0.12;
+        }
+        box(pink, [0, -0.18, 0.54], [0.32, 0.14, 0.06]);
       } else if (name === "assistant") {
-        sphere(purple, [0, 0.02, 0], [1.12, 0.96, 0.82]);
-        add(new THREE.BoxGeometry(0.72, 0.42, 0.16), dark, [0, -0.04, 0.39]);
-        sphere(metal, [-0.19, -0.02, 0.5], [0.13, 0.13, 0.08]);
-        sphere(metal, [0.19, -0.02, 0.5], [0.13, 0.13, 0.08]);
-        cylinder(white, [0, 0.62, 0], 0.035, 0.035, 0.28);
-        sphere(pink, [0, 0.78, 0], [0.12, 0.12, 0.12]);
-        const earL = sphere(blue, [-0.57, 0.05, 0], [0.2, 0.38, 0.23]);
-        earL.rotation.z = -0.18;
-        const earR = sphere(blue, [0.57, 0.05, 0], [0.2, 0.38, 0.23]);
-        earR.rotation.z = 0.18;
+        // A compact robot head built from separate solid parts, not a sphere.
+        box(dark, [0, -0.02, 0], [1.18, 0.94, 0.72]);
+        box(purple, [0, 0.02, 0.17], [1.02, 0.78, 0.68]);
+        const earL = cylinder(blue, [-0.68, 0.02, 0.02], 0.14, 0.14, 0.28);
+        earL.rotation.z = Math.PI / 2;
+        const earR = cylinder(blue, [0.68, 0.02, 0.02], 0.14, 0.14, 0.28);
+        earR.rotation.z = Math.PI / 2;
+        sphere(white, [-0.23, 0.12, 0.56], [0.11, 0.13, 0.07]);
+        sphere(white, [0.23, 0.12, 0.56], [0.11, 0.13, 0.07]);
+        box(dark, [0, -0.22, 0.55], [0.34, 0.08, 0.06]);
+        cylinder(metal, [0, 0.62, 0], 0.035, 0.035, 0.3);
+        sphere(pink, [0, 0.79, 0], [0.13, 0.13, 0.13]);
       } else {
-        sphere(metal, [0, 0.38, 0.08], [0.52, 0.56, 0.48]);
-        sphere(purple, [0, -0.36, -0.02], [0.94, 0.62, 0.55]);
-        sphere(white, [-0.18, 0.4, 0.49], [0.075, 0.075, 0.04]);
-        sphere(white, [0.18, 0.4, 0.49], [0.075, 0.075, 0.04]);
+        // A bust icon with shoulders, collar, neck and a separate metallic head.
+        const shoulders = add(new THREE.SphereGeometry(0.62, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), purple, [0, -0.44, 0]);
+        shoulders.scale.set(1.35, 0.86, 0.8);
+        box(metal, [0, -0.05, 0.08], [0.38, 0.3, 0.34]);
+        sphere(blue, [0, 0.42, 0.06], [0.58, 0.62, 0.52]);
+        sphere(white, [-0.18, 0.45, 0.52], [0.07, 0.07, 0.035]);
+        sphere(white, [0.18, 0.45, 0.52], [0.07, 0.07, 0.035]);
+        box(pink, [0, -0.18, 0.48], [0.26, 0.07, 0.06]);
       }
 
-      group.rotation.x = -0.12;
-      group.rotation.y = -0.28;
-      const render = () => { if (!disposed && renderer) renderer.render(scene!, camera); };
+      const render = () => { if (!disposed && renderer && scene) renderer.render(scene, camera); };
       const animate = () => {
         if (disposed || !renderer) return;
-        group.rotation.y += 0.004;
-        group.rotation.x = -0.12 + Math.sin(performance.now() * 0.0008) * 0.025;
+        if (animatedPart) animatedPart.rotation.y += 0.006;
         render();
         if (document.visibilityState === "visible") frame = window.requestAnimationFrame(animate);
       };
@@ -119,17 +131,16 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
         else render();
       };
       document.addEventListener("visibilitychange", onVisibility);
-      if (document.visibilityState === "visible") frame = window.requestAnimationFrame(animate);
-      else render();
-
+      render();
       resizeObserver = new ResizeObserver(() => {
         if (!renderer || !canvasRef.current) return;
         const rect = canvasRef.current.getBoundingClientRect();
         const size = Math.max(52, Math.round(Math.min(rect.width, rect.height)));
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
         renderer.setSize(size, size, false);
         camera.aspect = 1;
         camera.updateProjectionMatrix();
+        render();
       });
       resizeObserver.observe(canvas);
     }).catch(() => {
@@ -151,5 +162,5 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
     };
   }, [name]);
 
-  return <span className="menu-3d-icon" aria-hidden="true"><canvas ref={canvasRef} width={68} height={68} /></span>;
+  return <span className="menu-3d-icon" aria-hidden="true"><canvas ref={canvasRef} width={76} height={76} /></span>;
 }
