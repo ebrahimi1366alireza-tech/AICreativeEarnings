@@ -397,7 +397,7 @@ export default function Home() {
         <header className="reference-topbar">
           <button type="button" className="drawer-trigger" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span className="hamburger-3d">☰</span></button>
           <div className="reference-brand"><span className="reference-logo">AI</span><span><strong>AI Creative<br/>Earnings</strong></span></div>
-          <div className="reference-header-actions"><span className="reference-notification" aria-label="اعلان‌ها">♟<i>۳</i></span><span className="reference-avatar">AE</span></div>
+          <div className="reference-header-actions"><span className="reference-notification" aria-label="اعلان‌ها">🔔<i>۳</i></span><span className="reference-avatar">AE</span></div>
           {isOwner && <button type="button" className="secondary-button owner-toggle" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن مدیریت" : "مدیریت"}</button>}
         </header>
         <section className="reference-welcome" hidden={activeTab !== "home"}>
