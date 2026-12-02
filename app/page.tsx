@@ -27,7 +27,13 @@ function MainGlassIcon({ name, size = 42 }: { name: MainNavIcon; size?: number }
   };
   return <span className={`main-glass-icon main-glass-icon--${name}`} style={{ width: size, height: size }} role="img" aria-hidden="true">
     <span className="main-glass-icon__body" />
-    <span className="main-glass-icon__symbol" />
+    <svg className="main-glass-icon__symbol" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="iconMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff"/><stop offset=".32" stopColor="#9df4ff"/><stop offset=".68" stopColor="#55a8ff"/><stop offset="1" stopColor="#8870ef"/></linearGradient>
+        <linearGradient id="iconEdge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff"/><stop offset="1" stopColor="#58dfff"/></linearGradient>
+      </defs>
+      <g fill="url(#iconMetal)" stroke="url(#iconEdge)" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">{paths[name]}</g>
+    </svg>
     <span className="main-glass-icon__glint" />
   </span>;
 }
@@ -397,13 +403,18 @@ export default function Home() {
           <MainGlassIcon name="shield" size={46}/>
           <span><strong>کنترل دسترسی امن</strong><small>اقدام حساس فقط با تأیید شما انجام می‌شود.</small></span>
         </div>
+        <div className="drawer-quick-links">
+          <button type="button" onClick={() => { setActiveTab("account"); setMenuOpen(false); window.setTimeout(() => { const el=document.getElementById("income-log"); if(el instanceof HTMLElement){el.scrollIntoView({behavior:"smooth",block:"start"});} },100); }}><MainGlassIcon name="wallet" size={34}/><span><strong>ثبت درآمد</strong><small>دفتر دریافتی‌ها</small></span></button>
+          <button type="button" onClick={() => { setActiveTab("account"); setMenuOpen(false); window.setTimeout(() => { const el=document.getElementById("tools"); if(el instanceof HTMLDetailsElement){el.open=true;el.scrollIntoView({behavior:"smooth",block:"start"});} },100); }}><MainGlassIcon name="layers" size={34}/><span><strong>ابزارها و تنظیمات</strong><small>اتصال‌ها و امکانات</small></span></button>
+          <button type="button" onClick={() => { setActiveTab("account"); setMenuOpen(false); window.setTimeout(() => { const el=document.getElementById("backup"); el?.scrollIntoView({behavior:"smooth",block:"start"}); },100); }}><MainGlassIcon name="shield" size={34}/><span><strong>امنیت و پشتیبان</strong><small>حفاظت از اطلاعات</small></span></button>
+        </div>
         <div className="sidebar-bottom command-sidebar-bottom">
           <div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div>
         </div>
       </aside>
 
       <section className="main" id="overview">
-        <header className="topbar command-topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span></span><span></span><span></span></button><div className="command-heading"><div className="eyebrow">AI CREATIVE EARNINGS / COMMAND CENTER</div><h1>مرکز فرماندهی درآمد خلاق</h1><p>از کشف فرصت تا تولید، تحویل و ثبت درآمد واقعی.</p></div><div className="top-actions"><span className="live-dot">● فضای کاری</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
+        <header className="topbar command-topbar"><div className="topbar-brandline"><button type="button" className="drawer-trigger" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span></span><span></span><span></span></button><div className="topbar-brand-mark"><MainGlassIcon name="grid" size={42}/><span><strong>AI Creative</strong><small>EARNINGS</small></span></div><div className="topbar-user"><span className="notification-bell" aria-label="اعلان‌ها">♢<i>3</i></span><span className="user-avatar"><MainGlassIcon name="user" size={34}/></span></div></div><div className="command-heading"><div className="eyebrow">AI CREATIVE EARNINGS / COMMAND CENTER</div><h1>مرکز فرماندهی درآمد خلاق</h1><p>از کشف فرصت تا تولید، تحویل و ثبت درآمد واقعی.</p></div><div className="top-actions"><span className="live-dot">● فضای کاری</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
 
         <section className="hero reference-hero" hidden={activeTab !== "home"}>
           <div className="hero-copy"><span className="pill">داشبورد درآمد و عملیات</span><h2>فرصت را پیدا کن،<br/><em>هوشمندانه درآمد بساز.</em></h2><p>یک نمای یکپارچه از فرصت‌های جهانی، سفارش‌های تولید، دستیارهای هوشمند و دریافتی‌های واقعی. هر فرصت پیش از اقدام از نظر کشور، احراز هویت، پرداخت و هزینه بررسی می‌شود.</p><a className="hero-link" href="#workflow">مشاهده گردش‌کار <span>←</span></a></div>
@@ -580,6 +591,13 @@ export default function Home() {
 
         <footer id="deliveries"><span>CREATIVEOPS · نسخه ۰.۲.۰</span><span>ساخته‌شده برای گردش‌کار کم‌هزینه و شفاف</span></footer>
       </section>
+      <nav className="reference-bottom-nav" aria-label="ناوبری پایین">
+        <button type="button" className={activeTab === "home" ? "active" : ""} onClick={() => {setActiveTab("home");window.scrollTo({top:0,behavior:"smooth"});}}><MainGlassIcon name="grid" size={34}/><span>خانه</span></button>
+        <button type="button" className={activeTab === "opportunities" ? "active" : ""} onClick={() => {setActiveTab("opportunities");window.scrollTo({top:0,behavior:"smooth"});}}><MainGlassIcon name="compass" size={34}/><span>فرصت‌ها</span></button>
+        <button type="button" className={activeTab === "production" ? "active" : ""} onClick={() => {setActiveTab("production");window.scrollTo({top:0,behavior:"smooth"});}}><MainGlassIcon name="layers" size={34}/><span>کارها</span></button>
+        <button type="button" className={activeTab === "assistants" ? "active" : ""} onClick={() => {setActiveTab("assistants");window.scrollTo({top:0,behavior:"smooth"});}}><MainGlassIcon name="bot" size={34}/><span>دستیارها</span></button>
+        <button type="button" className={activeTab === "account" ? "active" : ""} onClick={() => {setActiveTab("account");window.scrollTo({top:0,behavior:"smooth"});}}><MainGlassIcon name="wallet" size={34}/><span>درآمد</span></button>
+      </nav>
     </main>
   );
 }
