@@ -197,6 +197,7 @@ export default function Home() {
         assistantRuns: readStoredJson<unknown[]>("creativeops-assistant-runs-v1", []),
         deliveries,
         income,
+        earningsAudit: readStoredJson<unknown[]>("creativeops-earnings-audit-v1", []),
         wallet: { address: walletAddress, network: walletNetwork },
         kycRecords: readStoredJson<unknown[]>("creativeops-kyc-intelligence-v1", []),
         kycResidence: localStorage.getItem("creativeops-kyc-residence-v2") || "AM",
@@ -256,12 +257,13 @@ export default function Home() {
       }
 
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
-      const data = parsed as { app?: unknown; schemaVersion?: unknown; opportunities?: unknown; assistantRuns?: unknown; deliveries?: unknown; income?: unknown; wallet?: unknown; kycRecords?: unknown; kycResidence?: unknown; kycCitizenship?: unknown; kycBankCountry?: unknown };
+      const data = parsed as { app?: unknown; schemaVersion?: unknown; opportunities?: unknown; assistantRuns?: unknown; deliveries?: unknown; income?: unknown; earningsAudit?: unknown; wallet?: unknown; kycRecords?: unknown; kycResidence?: unknown; kycCitizenship?: unknown; kycBankCountry?: unknown };
       const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
       const validOpportunities = Array.isArray(data.opportunities) && data.opportunities.every(item => isRecord(item) && typeof item.id === "string" && typeof item.title === "string" && typeof item.status === "string");
       const validAssistantRuns = data.assistantRuns === undefined || (Array.isArray(data.assistantRuns) && data.assistantRuns.length <= 20 && data.assistantRuns.every(item => isRecord(item) && item.ok === true && Array.isArray(item.stages) && JSON.stringify(item).length <= 500000));
       const validDeliveries = Array.isArray(data.deliveries) && data.deliveries.every(item => isRecord(item) && typeof item.id === "string" && typeof item.title === "string" && typeof item.status === "string");
       const validIncome = Array.isArray(data.income) && data.income.every(item => isRecord(item) && typeof item.id === "string" && typeof item.source === "string" && typeof item.amount === "number" && Number.isFinite(item.amount) && typeof item.received === "boolean");
+      const validEarningsAudit = data.earningsAudit === undefined || (Array.isArray(data.earningsAudit) && data.earningsAudit.length <= 1000 && data.earningsAudit.every(item => isRecord(item) && typeof item.source === "string" && item.source.length <= 500 && typeof item.currency === "string" && /^[A-Z0-9._-]{2,20}$/.test(item.currency) && typeof item.expectedAmount === "string" && typeof item.status === "string" && ["pending_payment", "review_required", "disputed", "refunded", "amount_mismatch", "received_reference_recorded", "received_unreferenced"].includes(item.status) && item.paymentVerification === "user_attested_only" && JSON.stringify(item).length <= 50000));
       const validWallet = data.wallet === undefined || (isRecord(data.wallet) && typeof data.wallet.address === "string" && data.wallet.address.length <= 256 && !/[\s\u0000-\u001F\u007F]/.test(data.wallet.address) && typeof data.wallet.network === "string");
       const validCountryCode = (value: unknown) => value === undefined || (typeof value === "string" && /^[A-Z]{2}$/.test(value));
       const validKycRecord = (value: unknown) => {
@@ -281,7 +283,7 @@ export default function Home() {
       };
       const validKyc = (data.kycRecords === undefined || (Array.isArray(data.kycRecords) && data.kycRecords.length <= 500 && data.kycRecords.every(validKycRecord))) &&
         validCountryCode(data.kycResidence) && validCountryCode(data.kycCitizenship) && validCountryCode(data.kycBankCountry);
-      if (data.app !== "AI Creative Earnings" || data.schemaVersion !== 1 || !validOpportunities || !validAssistantRuns || !validDeliveries || !validIncome || !validWallet || !validKyc) throw new Error("invalid");
+      if (data.app !== "AI Creative Earnings" || data.schemaVersion !== 1 || !validOpportunities || !validAssistantRuns || !validDeliveries || !validIncome || !validEarningsAudit || !validWallet || !validKyc) throw new Error("invalid");
       if (!window.confirm("اطلاعات فعلی جایگزین اطلاعات داخل فایل پشتیبان شود؟ قبل از ادامه، از داده‌های فعلی خروجی بگیر.")) {
         event.target.value = "";
         return;
@@ -295,6 +297,7 @@ export default function Home() {
         assistantRuns: readStoredJson<unknown[]>("creativeops-assistant-runs-v1", []),
         deliveries,
         income,
+        earningsAudit: readStoredJson<unknown[]>("creativeops-earnings-audit-v1", []),
         wallet: { address: walletAddress, network: walletNetwork },
         kycRecords: readStoredJson<unknown[]>("creativeops-kyc-intelligence-v1", []),
         kycResidence: localStorage.getItem("creativeops-kyc-residence-v2") || "AM",
@@ -318,6 +321,7 @@ export default function Home() {
       }
       setDeliveries(data.deliveries as Delivery[]);
       setIncome(data.income as Income[]);
+      if (Array.isArray(data.earningsAudit)) localStorage.setItem("creativeops-earnings-audit-v1", JSON.stringify(data.earningsAudit));
       if (data.wallet && typeof data.wallet === "object" && "address" in data.wallet && "network" in data.wallet) {
         const restoredWallet = data.wallet as { address: string; network: string };
         setWalletAddress(restoredWallet.address);
@@ -330,6 +334,7 @@ export default function Home() {
       if (typeof data.kycCitizenship === "string") localStorage.setItem("creativeops-kyc-citizenship-v1", data.kycCitizenship);
       if (typeof data.kycBankCountry === "string") localStorage.setItem("creativeops-kyc-bank-country-v1", data.kycBankCountry);
       window.dispatchEvent(new Event("creativeops-workspace-changed"));
+      window.dispatchEvent(new Event("creativeops-earnings-audit-imported"));
       window.dispatchEvent(new Event("creativeops-kyc-imported"));
       setImportPassword("");
       setBackupNotice("اطلاعات فایل پشتیبان با موفقیت در این دستگاه بازیابی شد.");

@@ -43,8 +43,22 @@ export default function EarningsAuditor() {
     setLoaded(true);
   }, []);
   useEffect(() => {
-    if (loaded) localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    if (!loaded) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    window.dispatchEvent(new Event("creativeops-workspace-changed"));
   }, [records, loaded]);
+
+  useEffect(() => {
+    const restoreImportedLedger = () => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        const parsed: unknown = saved ? JSON.parse(saved) : [];
+        if (Array.isArray(parsed)) setRecords(parsed as AuditRecord[]);
+      } catch { /* keep current ledger if imported data is invalid */ }
+    };
+    window.addEventListener("creativeops-earnings-audit-imported", restoreImportedLedger);
+    return () => window.removeEventListener("creativeops-earnings-audit-imported", restoreImportedLedger);
+  }, []);
 
   const summaries = useMemo(() => summarizeEarnings(records), [records]);
   function addRecord(event: React.FormEvent<HTMLFormElement>) {

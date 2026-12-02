@@ -13,6 +13,7 @@ type Workspace = {
   kycResidence?: string;
   kycCitizenship?: string;
   kycBankCountry?: string;
+  earningsAudit?: unknown[];
 };
 
 const OWNER_KEY = "creativeops-cloud-owner-v1";
@@ -22,6 +23,7 @@ const KEYS = {
   assistantRuns: "creativeops-assistant-runs-v1",
   deliveries: "creativeops-deliveries-v1",
   income: "creativeops-income-v1",
+  earningsAudit: "creativeops-earnings-audit-v1",
   wallet: "creativeops-wallet-v1"
 };
 
@@ -36,6 +38,7 @@ function readLocal(): Workspace {
     assistantRuns: read(KEYS.assistantRuns) ?? [],
     deliveries: read(KEYS.deliveries) ?? [],
     income: read(KEYS.income) ?? [],
+    earningsAudit: read(KEYS.earningsAudit) ?? [],
     wallet: read(KEYS.wallet) ?? { address: "", network: "EVM - انتخاب شبکه هنگام برداشت" },
     kycRecords: read("creativeops-kyc-intelligence-v1") ?? [],
     kycResidence: readText("creativeops-kyc-residence-v2", "AM"),
@@ -49,6 +52,7 @@ function writeLocal(data: Workspace) {
   if (Array.isArray(data.assistantRuns)) localStorage.setItem(KEYS.assistantRuns, JSON.stringify(data.assistantRuns));
   localStorage.setItem(KEYS.deliveries, JSON.stringify(data.deliveries));
   localStorage.setItem(KEYS.income, JSON.stringify(data.income));
+  localStorage.setItem(KEYS.earningsAudit, JSON.stringify(Array.isArray(data.earningsAudit) ? data.earningsAudit : []));
   localStorage.setItem(KEYS.wallet, JSON.stringify(data.wallet));
   if (Array.isArray(data.kycRecords)) localStorage.setItem("creativeops-kyc-intelligence-v1", JSON.stringify(data.kycRecords));
   if (typeof data.kycResidence === "string") localStorage.setItem("creativeops-kyc-residence-v2", data.kycResidence);
@@ -68,7 +72,7 @@ export default function CloudWorkspaceSync() {
 
     function preserveLocalBeforeRestore(email: string) {
       const local = readLocal();
-      const hasLocal = local.opportunities.length > 0 || (local.assistantRuns?.length ?? 0) > 0 || local.deliveries.length > 0 || local.income.length > 0 || Boolean(local.wallet.address) || (local.kycRecords?.length ?? 0) > 0 || local.kycResidence !== "AM" || local.kycCitizenship !== "IR" || local.kycBankCountry !== "AM";
+      const hasLocal = local.opportunities.length > 0 || (local.assistantRuns?.length ?? 0) > 0 || local.deliveries.length > 0 || local.income.length > 0 || (local.earningsAudit?.length ?? 0) > 0 || Boolean(local.wallet.address) || (local.kycRecords?.length ?? 0) > 0 || local.kycResidence !== "AM" || local.kycCitizenship !== "IR" || local.kycBankCountry !== "AM";
       if (!hasLocal) return;
       localStorage.setItem(RESTORE_BACKUP_KEY, JSON.stringify({
         app: "AI Creative Earnings",
@@ -132,6 +136,7 @@ export default function CloudWorkspaceSync() {
             Array.isArray(candidate.income) &&
             Boolean(candidate.wallet && typeof candidate.wallet === "object" && !Array.isArray(candidate.wallet)) &&
             (candidate.assistantRuns === undefined || Array.isArray(candidate.assistantRuns)) &&
+            (candidate.earningsAudit === undefined || Array.isArray(candidate.earningsAudit)) &&
             (candidate.kycRecords === undefined || Array.isArray(candidate.kycRecords));
           if (!validRemote) {
             setStatus("اطلاعات فضای ابری با ساختار فعلی سازگار نیست؛ برای جلوگیری از بازنویسی یا از دست رفتن داده‌ها، همگام‌سازی متوقف شد.");
