@@ -25,14 +25,11 @@ function MainGlassIcon({ name, size = 42 }: { name: MainNavIcon; size?: number }
     user: <><circle cx="24" cy="17" r="9"/><path d="M8 42c1-9 7-14 16-14s15 5 16 14z"/></>,
     shield: <><path d="M24 5 40 11v12c0 10-7 17-16 21C15 40 8 33 8 23V11z"/><path d="m16 24 6 6 11-13"/></>
   };
-  return <svg className="main-glass-icon" width={size} height={size} viewBox="0 0 48 48" role="img" aria-hidden="true">
-    <defs><linearGradient id="glassFace" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ffffff"/><stop offset=".2" stopColor="#8cf4ff"/><stop offset=".58" stopColor="#258bdc"/><stop offset="1" stopColor="#5540b5"/></linearGradient><linearGradient id="glassEdge" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#ffffff"/><stop offset=".45" stopColor="#68dfff"/><stop offset="1" stopColor="#283b92"/></linearGradient></defs>
-    <rect x="3" y="4" width="42" height="42" rx="12" fill="#111b48" opacity=".85"/>
-    <rect x="3" y="2" width="42" height="42" rx="12" fill="url(#glassFace)" stroke="#e8ffff" strokeWidth="1.3"/>
-    <path d="M7 12Q9 4 19 5h17Q42 6 42 13v4Q30 10 7 18z" fill="#fff" opacity=".42"/>
-    <g fill="none" stroke="#f4ffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</g>
-    <path d="M7 34Q22 43 41 33" fill="none" stroke="#fff" strokeWidth="1.2" opacity=".55"/>
-  </svg>;
+  return <span className={`main-glass-icon main-glass-icon--${name}`} style={{ width: size, height: size }} role="img" aria-hidden="true">
+    <span className="main-glass-icon__body" />
+    <span className="main-glass-icon__symbol" />
+    <span className="main-glass-icon__glint" />
+  </span>;
 }
 const MAIN_NAV = [
   { id: "home" as const, label: "مرکز فرماندهی", hint: "نمای کلی و وضعیت عملیات", icon: "grid" as const },
