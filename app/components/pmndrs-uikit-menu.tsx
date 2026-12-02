@@ -62,6 +62,7 @@ export default function PMNDRSUikitMenu({ activeTab, onSelect, onClose }: Props)
           </Tabs>
         </Fullscreen>
       </Canvas>
+      </div>
     </div>
   );
 }
