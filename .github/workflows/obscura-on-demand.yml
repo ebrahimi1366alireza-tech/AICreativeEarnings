@@ -1,0 +1,32 @@
+name: Obscura on-demand browser worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: obscura-on-demand-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-worker:
+    name: Run isolated Obscura browser checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out isolated experiment branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download pinned Obscura release
+        run: |
+          curl --fail --location --retry 3 https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.7/obscura-x86_64-linux.tar.gz --output /tmp/obscura.tar.gz
+          tar -xzf /tmp/obscura.tar.gz -C /tmp
+          test -x /tmp/obscura
+          install -m 0755 /tmp/obscura ./obscura
+      - name: Run read-only browser worker smoke test
+        run: node scripts/obscura-mcp-smoke.mjs

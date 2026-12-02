@@ -38,3 +38,33 @@ jobs:
         run: npm run lint
       - name: Build production app
         run: npm run build
+
+  obscura-smoke-test:
+    name: Obscura CLI and MCP (Linux x64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download pinned Obscura release
+        run: |
+          curl --fail --location --retry 3 https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.7/obscura-x86_64-linux.tar.gz --output /tmp/obscura.tar.gz
+          tar -xzf /tmp/obscura.tar.gz -C /tmp
+          test -x /tmp/obscura
+          install -m 0755 /tmp/obscura ./obscura
+      - name: Test CLI navigation, JavaScript, extraction, and rendering
+        run: |
+          ./obscura --version
+          title="$(./obscura fetch https://example.com --eval "document.title" --timeout 30 --quiet)"
+          echo "Page title: $title"
+          echo "$title" | grep -F "Example Domain"
+          ./obscura fetch https://example.com --dump links --timeout 30 --quiet | grep -F "iana.org"
+          ./obscura fetch https://example.com --screenshot /tmp/obscura-example.png --timeout 30 --quiet
+          test -s /tmp/obscura-example.png
+          file /tmp/obscura-example.png
+      - name: Test MCP initialization and real browser tools
+        run: node scripts/obscura-mcp-smoke.mjs
