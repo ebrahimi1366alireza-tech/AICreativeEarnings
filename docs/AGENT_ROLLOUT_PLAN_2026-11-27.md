@@ -197,3 +197,17 @@ Verification snapshot:
 - The current worker runs deterministic code, not five independent LLM agents. The optional LLM advice adapter remains disabled because no provider credentials/runtime have been safely configured.
 - Opportunity Triage and the main opportunity/income UI are being updated to evaluate fiat and crypto payout routes without preference. Fiat evidence uses provider and withdrawal-route details; crypto evidence uses exact asset and network. Unknown facts remain unresolved, and source links are not treated as verified merely because they use HTTPS.
 - The currency-neutral change is in PR #44 and must pass CI before it is merged or deployed. No production deployment has been made from this branch.
+
+
+## User testing and approval policy — 2026-12-01
+
+The user works from an Android phone. Do not ask the user to repeatedly tap, untap, toggle, remove, or restore app checkboxes/settings as part of routine testing.
+
+1. Perform all feasible checks first using automated tests, static checks, CI, isolated test data, and safe preview/test environments.
+2. Do not use the user's production account or change their production preferences merely to test a feature.
+3. Preserve existing user consents and settings; do not ask the user to re-enable consents that they have already granted.
+4. Only after the implementation and available automated/technical checks pass, tell the user exactly which in-app control needs their one-time action, if any.
+5. If a test genuinely requires the user's authenticated session, OTP, CAPTCHA, identity verification, payment, wallet signature, or another personal action, explain that specific blocker before asking for the minimum necessary action.
+6. Never claim a feature is tested, verified, or production-ready beyond the evidence actually obtained. Clearly distinguish automated checks, preview verification, and user-account end-to-end verification.
+
+Default workflow: developer performs testing first; user performs an in-app action only when it is genuinely necessary and the feature is ready for that action.
