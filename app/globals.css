@@ -760,3 +760,9 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
   .panel{border-radius:17px}
   .sidebar{background:linear-gradient(155deg,rgba(10,133,159,.99),rgba(55,57,163,.99),rgba(137,43,137,.99))!important}
 }
+
+
+/* PMNDRS UIKit prebuilt Tabs navigation canvas */
+.pmndrs-uikit-menu{width:100%;height:340px;flex:0 0 340px;position:relative;overflow:hidden;border-radius:16px;background:rgba(10,20,52,.2)}
+.pmndrs-uikit-menu canvas{display:block;width:100%!important;height:100%!important;outline:none}
+@media(max-width:720px){.pmndrs-uikit-menu{height:340px;flex-basis:340px}}
