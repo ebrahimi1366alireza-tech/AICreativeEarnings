@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/start-cloud-desktop.sh"
       - "scripts/stop-cloud-desktop.sh"
+      - "scripts/cloud-game-control.mjs"
       - ".devcontainer/devcontainer.json"
       - ".devcontainer/cloud-desktop/devcontainer.json"
       - ".github/workflows/cloud-desktop-smoke.yml"
@@ -27,6 +28,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Check game controller syntax
+        run: node --check scripts/cloud-game-control.mjs
+
       - name: Start XFCE, VNC, noVNC and Chrome
         run: |
           if ! WEB_HOST=cloudshell-smoke.invalid bash scripts/start-cloud-desktop.sh > "$RUNNER_TEMP/cloud-desktop.log" 2>&1; then
@@ -42,12 +46,19 @@ jobs:
             exit 1
           fi
 
-
-      - name: Verify private-desktop services on the runner
+      - name: Verify private-desktop services and localhost-only Chrome control
         run: |
-          ss -lnt | grep -E ":(5901|6080)([[:space:]]|$)"
+          ss -lnt | grep -E ":5901([[:space:]]|$)"
+          ss -lnt | grep -E ":6080([[:space:]]|$)"
+          ss -lnt | grep -E "127\\.0\\.0\\.1:9222([[:space:]]|$)"
+          if ss -lnt | grep -E "0\\.0\\.0\\.0:9222|\\[::\\]:9222"; then
+            echo "Chrome DevTools must never listen on a public interface." >&2
+            exit 1
+          fi
           curl --connect-timeout 5 --max-time 15 --fail --silent --show-error http://127.0.0.1:6080/vnc.html -o "$RUNNER_TEMP/novnc.html"
           grep -qi "noVNC" "$RUNNER_TEMP/novnc.html"
+          curl --connect-timeout 5 --max-time 10 --fail --silent --show-error http://127.0.0.1:9222/json/version | grep -q "webSocketDebuggerUrl"
+          node scripts/cloud-game-control.mjs status
           python3 - <<'PY'
           import socket
           with socket.create_connection(("127.0.0.1", 5901), timeout=5) as sock:
@@ -65,7 +76,7 @@ jobs:
           test ! -e "${TMPDIR:-/tmp}/ai-creative-cloud-desktop/x11vnc.pass"
           test ! -e "${TMPDIR:-/tmp}/ai-creative-cloud-desktop/vnc-password"
           test ! -e "${TMPDIR:-/tmp}/ai-creative-cloud-desktop/pids"
-          if ss -lnt | grep -Eq ':(5901|6080)([[:space:]]|$)'; then
+          if ss -lnt | grep -Eq ':(5901|6080|9222)([[:space:]]|$)'; then
             echo "A desktop service is still listening after shutdown." >&2
             exit 1
           fi
