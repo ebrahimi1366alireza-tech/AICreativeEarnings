@@ -12,6 +12,7 @@ export default function Dashboard3DScene() {
     let observer: ResizeObserver | undefined;
     let scene: import("three").Scene | undefined;
     let group: import("three").Group | undefined;
+    let visibilityHandler: (() => void) | undefined;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     void import("three").then((THREE) => {
@@ -104,9 +105,9 @@ export default function Dashboard3DScene() {
         render();
       });
       observer.observe(canvas);
+      visibilityHandler = start;
       document.addEventListener("visibilitychange", start);
       start();
-      return () => document.removeEventListener("visibilitychange", start);
     }).catch(() => {
       if (canvasRef.current) canvasRef.current.dataset.fallback = "true";
     });
@@ -115,6 +116,7 @@ export default function Dashboard3DScene() {
       disposed = true;
       window.cancelAnimationFrame(frame);
       observer?.disconnect();
+      if (visibilityHandler) document.removeEventListener("visibilitychange", visibilityHandler);
       if (scene) scene.traverse((object) => {
         const mesh = object as import("three").Mesh;
         if (mesh.geometry) mesh.geometry.dispose();
