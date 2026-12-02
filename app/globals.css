@@ -1128,3 +1128,99 @@ body{background:radial-gradient(ellipse at 50% -15%,#193b70 0%,#091832 43%,#050d
 
 /* Remove duplicate bottom navigation: the drawer is the single navigation system */
 @media(max-width:720px){.reference-bottom-nav{display:none!important}body{padding-bottom:0!important}}
+
+
+/* V6 command-center redesign: stronger hierarchy, clearer navigation and dimensional surfaces */
+:root{--v6-cyan:#75efff;--v6-blue:#4ca9ee;--v6-violet:#9c83ff;--v6-glass:rgba(18,43,76,.82)}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 78% 5%,#253c78 0%,transparent 36%),radial-gradient(ellipse at 12% 35%,#123b5a 0%,transparent 34%),#050d20!important}
+.main{max-width:1380px!important}
+.command-topbar{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"brand actions" "heading heading"!important;gap:16px 22px!important;align-items:center!important;padding:8px 4px 22px!important;border-bottom:1px solid #66dcff36!important}
+.topbar-brandline{grid-area:brand!important;display:flex!important;align-items:center!important;gap:15px!important}
+.topbar-user{margin-inline-start:auto}
+.command-heading{grid-area:heading!important;padding:4px 2px 0!important}
+.top-actions{grid-area:actions!important;display:flex!important;align-items:center!important;gap:12px!important}
+.command-heading .eyebrow{letter-spacing:2.6px!important;color:#83dff5!important}
+.command-heading h1{font-size:clamp(24px,3.2vw,39px)!important;font-weight:900!important;line-height:1.45!important}
+.command-heading p{font-size:13px!important;color:#b6cce4!important}
+.drawer-trigger{width:52px!important;height:52px!important;border-radius:17px!important;box-shadow:inset 0 2px 5px #fff8,0 8px 0 #102958,0 15px 26px #0009!important}
+.reference-hero{display:grid!important;grid-template-columns:minmax(0,1.02fr) minmax(320px,.98fr)!important;align-items:center!important;min-height:350px!important;margin:8px 0 30px!important;padding:34px clamp(24px,4vw,52px)!important;border-radius:32px!important;background:radial-gradient(ellipse at 78% 44%,#3b4b9c 0%,#1c3d70 34%,#102747 72%,#0a1933 100%)!important;box-shadow:inset 0 2px 0 #ffffff38,inset 0 -22px 42px #030a1c77,0 25px 60px #0009!important}
+.reference-hero .hero-copy{max-width:590px!important}
+.reference-hero .hero-copy .pill{display:inline-flex!important;margin-bottom:16px!important;padding:8px 13px!important;border:1px solid #7deeff88!important;border-radius:30px!important;background:linear-gradient(120deg,#15527b99,#302d6b99)!important;color:#c8faff!important;box-shadow:inset 0 1px 0 #fff5,0 5px 16px #0004!important}
+.reference-hero .hero-copy h2{font-size:clamp(27px,3.2vw,43px)!important;line-height:1.55!important}
+.reference-hero .hero-copy p{max-width:520px!important;color:#d4e6f8!important;font-size:13px!important;line-height:2.2!important}
+.reference-hero-art{height:300px!important;min-width:0!important;transform:scale(1.02)!important}
+.section-heading{display:flex!important;align-items:end!important;justify-content:space-between!important;margin:32px 2px 16px!important}
+.section-heading h2{font-size:21px!important;font-weight:900!important}
+.stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:15px!important}
+.stat-card{min-height:174px!important;padding:20px!important;border:1px solid #6acff34f!important;border-radius:24px!important;background:linear-gradient(145deg,rgba(25,62,97,.94),rgba(9,25,49,.97))!important;box-shadow:inset 0 1px 0 #ffffff35,inset 0 -14px 24px #020a1b88,0 15px 28px #0006!important}
+.stat-card:before{content:"";position:absolute;top:0;right:18px;left:18px;height:1px;background:linear-gradient(90deg,transparent,#b7faff,transparent);opacity:.9}
+.stat-icon{width:58px!important;height:58px!important;border-radius:18px!important;box-shadow:inset 0 3px 7px #fff9,inset 0 -7px 12px #10295f,0 7px 0 #102655,0 13px 18px #0008!important}
+.stat-card strong{display:block!important;margin-top:7px!important;font-size:30px!important;letter-spacing:-.5px!important}
+.stat-card small{line-height:1.8!important}
+.content-grid{display:grid!important;grid-template-columns:minmax(0,1.55fr) minmax(280px,.8fr)!important;gap:17px!important;margin-top:18px!important}
+.workflow-panel{grid-row:span 2}
+.panel{border:1px solid #4f91b76b!important;border-radius:25px!important;background:linear-gradient(145deg,rgba(18,44,75,.96),rgba(7,20,41,.98))!important;box-shadow:inset 0 1px 0 #ffffff24,0 18px 38px #0006!important}
+.workflow-panel,.goal-panel{padding:24px!important}
+.panel-head h2,.goal-panel h2{font-size:19px!important;font-weight:900!important}
+.workflow-row{padding:16px 0!important;border-bottom:1px solid #77cde51f!important}
+.step-number{flex:0 0 46px!important;width:46px!important;height:46px!important;border-radius:16px!important;box-shadow:inset 0 2px 5px #fff9,0 6px 0 #10295b,0 11px 16px #0007!important}
+.step-copy strong{font-size:13px!important}
+.step-copy p{font-size:11px!important;line-height:1.95!important}
+.status{border:1px solid #7be8ce44!important;border-radius:999px!important;background:#12483d66!important;padding:6px 10px!important}
+.goal-value{font-size:37px!important;color:#a7f5ff!important;text-shadow:0 0 20px #4adfff66!important}
+.assistant-feature-card{grid-column:1/-1!important;grid-template-columns:minmax(170px,.42fr) minmax(0,1.58fr)!important;min-height:210px!important;padding:25px 32px!important;border-radius:27px!important;background:radial-gradient(ellipse at 17% 50%,#285f94 0%,#173b66 36%,#0b1b39 78%)!important;box-shadow:inset 0 2px 0 #fff4,0 20px 40px #0008!important}
+.assistant-robot-art{transform:scale(1.13)!important}
+.assistant-feature-copy h2{font-size:24px!important}
+.assistant-feature-copy p{font-size:13px!important;line-height:2.15!important}
+.sidebar.command-drawer{border-left:1px solid #79eaff55!important;background:linear-gradient(160deg,#12375c 0%,#0b1935 58%,#24194e 100%)!important;box-shadow:-28px 0 90px #000c,inset 1px 0 0 #fff2!important}
+.drawer-caption{margin:22px 18px 14px!important;padding:14px 16px!important;border:1px solid #65dfff4a!important;border-radius:18px!important;background:linear-gradient(130deg,#1c5274aa,#25245aaa)!important;color:#e6fbff!important}
+.drawer-nav-list{gap:9px!important;padding:0 14px!important}
+.nav-item{min-height:86px!important;padding:11px 13px!important;border:1px solid #70dfff35!important;border-radius:19px!important;background:linear-gradient(145deg,#183c60,#111f43 75%)!important;box-shadow:inset 0 1px 0 #ffffff24,0 8px 16px #0005!important}
+.nav-item.active{border-color:#8af4ff!important;background:linear-gradient(145deg,#246c91,#1d3f79 62%,#403276)!important;box-shadow:inset 0 2px 4px #fff6,0 7px 0 #102653,0 13px 20px #0007,0 0 20px #42dfff44!important}
+.nav-copy strong{font-size:13px!important}
+.nav-copy small{font-size:10px!important;line-height:1.7!important}
+.nav-chevron{font-size:24px!important;color:#8ceeff!important}
+.drawer-finance-link,.drawer-security{margin:14px 15px 0!important;padding:14px!important;border:1px solid #6cdbef3d!important;border-radius:18px!important;background:linear-gradient(145deg,#153b60,#101c3c)!important;box-shadow:inset 0 1px 0 #fff3,0 8px 17px #0005!important}
+.drawer-quick-links{padding:0 15px!important}
+.drawer-quick-links button{min-height:68px!important;border-radius:17px!important}
+.drawer-mobile-head{padding:17px 17px 8px!important}
+.drawer-close{border:1px solid #8ceeff66!important;border-radius:13px!important;background:#123d63!important;color:#eaffff!important}
+.reference-bottom-nav{display:none!important}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.content-grid{grid-template-columns:1fr!important}.workflow-panel{grid-row:auto!important}}
+@media(max-width:720px){
+ .main{padding:12px 13px 34px!important}
+ .command-topbar{grid-template-columns:1fr!important;grid-template-areas:"brand" "heading" "actions"!important;gap:12px!important;padding-bottom:16px!important;margin-bottom:17px!important}
+ .topbar-brandline{display:flex!important;gap:9px!important}
+ .topbar-brand-mark{gap:7px!important}
+ .topbar-user{gap:7px!important}
+ .command-heading h1{font-size:21px!important}
+ .command-heading p{font-size:10px!important}
+ .top-actions{justify-content:space-between!important}
+ .reference-hero{grid-template-columns:1fr!important;min-height:0!important;padding:19px 16px!important;margin:0 0 22px!important;border-radius:24px!important}
+ .reference-hero .hero-copy h2{font-size:24px!important}
+ .reference-hero .hero-copy p{font-size:10px!important;line-height:2!important}
+ .reference-hero-art{height:205px!important;transform:none!important}
+ .section-heading{margin:22px 2px 12px!important;align-items:start!important;gap:8px!important}
+ .section-heading h2{font-size:16px!important}
+ .section-heading .muted{max-width:125px!important;font-size:9px!important;text-align:left!important}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ .stat-card{min-height:145px!important;padding:13px!important;border-radius:19px!important}
+ .stat-icon{width:44px!important;height:44px!important;border-radius:14px!important}
+ .stat-card strong{font-size:23px!important}
+ .stat-label{font-size:10px!important}
+ .stat-card small{font-size:9px!important}
+ .content-grid{grid-template-columns:1fr!important;gap:11px!important;margin-top:13px!important}
+ .workflow-panel,.goal-panel{padding:16px!important}
+ .workflow-row{gap:10px!important;align-items:flex-start!important}
+ .step-number{flex-basis:37px!important;width:37px!important;height:37px!important;border-radius:12px!important;font-size:11px!important}
+ .step-copy p{font-size:9px!important}
+ .status{font-size:8px!important;white-space:normal!important}
+ .assistant-feature-card{grid-column:auto!important;grid-template-columns:100px minmax(0,1fr)!important;gap:8px!important;padding:13px!important;min-height:0!important;border-radius:20px!important}
+ .assistant-robot-art{min-height:120px!important;transform:scale(.84)!important}
+ .assistant-feature-copy h2{font-size:14px!important}
+ .assistant-feature-copy p{font-size:9px!important;line-height:1.9!important}
+ .sidebar.command-drawer{width:min(88vw,370px)!important}
+ .nav-item{min-height:74px!important}
+ .nav-icon .main-glass-icon{width:46px!important;height:46px!important}
+}
