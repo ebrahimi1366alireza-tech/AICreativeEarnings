@@ -59,7 +59,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       };
       const sphere = (material: Material, position: [number, number, number], scale: [number, number, number]) =>
         add(new THREE.SphereGeometry(0.5, 28, 20), material, position, scale);
-      const cylinder = (material: THREE.Material, position: [number, number, number], radiusTop: number, radiusBottom: number, height: number) =>
+      const cylinder = (material: Material, position: [number, number, number], radiusTop: number, radiusBottom: number, height: number) =>
         add(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 24), material, position);
 
       if (name === "home") {
