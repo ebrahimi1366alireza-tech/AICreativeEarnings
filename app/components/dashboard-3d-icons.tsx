@@ -141,19 +141,19 @@ export default function Dashboard3DIcons() {
     <section className="dashboard-3d-icons" aria-label="نمادهای سه‌بعدی بخش‌های برنامه">
       <Canvas
         dpr={[1, 1.5]}
-        camera={{ position: [0, 0, 12], fov: 35 }}
+        camera={{ position: [0, 0, 4.2], fov: 35 }}
         gl={{ alpha: true, antialias: true }}
-        style={{ width: "100%", height: "118px" }}
+        style={{ width: "100%", height: "126px" }}
       >
         <ambientLight intensity={1.35} />
         <directionalLight position={[-4, 6, 8]} intensity={2.2} />
         <pointLight position={[5, -3, 5]} intensity={1.2} color="#7bdfff" />
-        <group position={[3.35, 0.15, 0]} scale={0.78}><Wallet /></group>
-        <group position={[2.02, 0.15, 0]} scale={0.78}><Handbag /></group>
-        <group position={[0.68, 0.15, 0]} scale={0.78}><ShoppingCart /></group>
-        <group position={[-0.68, 0.15, 0]} scale={0.78}><Gear /></group>
-        <group position={[-2.02, 0.15, 0]} scale={0.78}><MessageBubble /></group>
-        <group position={[-3.35, 0.15, 0]} scale={0.78}><Bell /></group>
+        <group position={[2.1, 0.02, 0]} scale={0.62}><Wallet /></group>
+        <group position={[1.26, 0.02, 0]} scale={0.62}><Handbag /></group>
+        <group position={[0.42, 0.02, 0]} scale={0.62}><ShoppingCart /></group>
+        <group position={[-0.42, 0.02, 0]} scale={0.62}><Gear /></group>
+        <group position={[-1.26, 0.02, 0]} scale={0.62}><MessageBubble /></group>
+        <group position={[-2.1, 0.02, 0]} scale={0.62}><Bell /></group>
       </Canvas>
       <div className="dashboard-3d-icon-labels" dir="rtl">
         <span>کیف پول</span><span>فرصت‌ها</span><span>مارکت</span><span>تنظیمات</span><span>پیام‌ها</span><span>اعلان‌ها</span>
