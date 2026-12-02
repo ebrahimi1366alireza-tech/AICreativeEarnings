@@ -1015,3 +1015,7 @@ body{background:radial-gradient(ellipse at 50% 5%,#0b2b68 0%,#061638 52%,#02091d
  .reference-assistant-copy p{font-size:10px}
  .reference-assistant-copy button{font-size:11px;padding:9px 12px}
 }
+
+
+/* The approved reference uses the drawer menu, not a second bottom navigation bar. */
+.mobile-bottom-nav{display:none!important}
