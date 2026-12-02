@@ -27,10 +27,9 @@ export default function PMNDRSUikitMenu({ activeTab, onSelect, onClose }: Props)
       <Dashboard3DIcons />
       <div className="pmndrs-uikit-menu-tabs">
         <Canvas
-          dpr={1}
+          dpr={[1, 1.5]}
           gl={{ localClippingEnabled: true, alpha: true, antialias: true }}
-          camera={{ position: [0, 0, 18], fov: 35 }}
-          style={{ width: "100%", height: "100%", touchAction: "pan-y" }}
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", touchAction: "none" }}
         >
           <Fullscreen flexDirection="column" width="100%" height="100%" padding={8}>
             <Tabs
