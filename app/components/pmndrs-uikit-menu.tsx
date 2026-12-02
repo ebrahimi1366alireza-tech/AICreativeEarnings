@@ -23,45 +23,47 @@ const items: { id: DashboardTab; label: string }[] = [
 
 export default function PMNDRSUikitMenu({ activeTab, onSelect, onClose }: Props) {
   return (
-    <div className="pmndrs-uikit-menu" dir="rtl">\n      <Dashboard3DIcons />
-      <Canvas
-        dpr={1}
-        gl={{ localClippingEnabled: true, alpha: true, antialias: true }}
-        camera={{ position: [0, 0, 18], fov: 35 }}
-        style={{ width: "100%", height: "100%", touchAction: "pan-y" }}
-      >
-        <Fullscreen flexDirection="column" width="100%" height="100%" padding={8}>
-          <Tabs
-            value={activeTab}
-            onValueChange={(value) => {
-              if (items.some((item) => item.id === value)) {
-                onSelect(value as DashboardTab);
-                onClose();
-              }
-            }}
-            flexDirection="column"
-            width="100%"
-            gap={8}
-          >
-            <TabsList flexDirection="column" width="100%" gap={8}>
-              {items.map((item) => (
-                <TabsTrigger
-                  key={item.id}
-                  value={item.id}
-                  width="100%"
-                  paddingX={14}
-                  paddingY={13}
-                  justifyContent="flex-start"
-                >
-                  <Text fontSize={15} lineHeight="22px" textAlign="right">
-                    {item.label}
-                  </Text>
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </Fullscreen>
-      </Canvas>
+    <div className="pmndrs-uikit-menu" dir="rtl">
+      <Dashboard3DIcons />
+      <div className="pmndrs-uikit-menu-tabs">
+        <Canvas
+          dpr={1}
+          gl={{ localClippingEnabled: true, alpha: true, antialias: true }}
+          camera={{ position: [0, 0, 18], fov: 35 }}
+          style={{ width: "100%", height: "100%", touchAction: "pan-y" }}
+        >
+          <Fullscreen flexDirection="column" width="100%" height="100%" padding={8}>
+            <Tabs
+              value={activeTab}
+              onValueChange={(value) => {
+                if (items.some((item) => item.id === value)) {
+                  onSelect(value as DashboardTab);
+                  onClose();
+                }
+              }}
+              flexDirection="column"
+              width="100%"
+              gap={8}
+            >
+              <TabsList flexDirection="column" width="100%" gap={8}>
+                {items.map((item) => (
+                  <TabsTrigger
+                    key={item.id}
+                    value={item.id}
+                    width="100%"
+                    paddingX={14}
+                    paddingY={13}
+                    justifyContent="flex-start"
+                  >
+                    <Text fontSize={15} lineHeight="22px" textAlign="right">
+                      {item.label}
+                    </Text>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </Fullscreen>
+        </Canvas>
       </div>
     </div>
   );
