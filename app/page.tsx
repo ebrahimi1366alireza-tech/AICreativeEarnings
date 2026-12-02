@@ -591,13 +591,6 @@ export default function Home() {
 
         <footer id="deliveries"><span>CREATIVEOPS · نسخه ۰.۲.۰</span><span>ساخته‌شده برای گردش‌کار کم‌هزینه و شفاف</span></footer>
       </section>
-      <nav className="reference-bottom-nav" aria-label="ناوبری پایین">
-        <button type="button" className={activeTab === "home" ? "active" : ""} onClick={() => {setActiveTab("home");window.scrollTo({top:0,behavior:"smooth"});}}><MainGlassIcon name="grid" size={34}/><span>خانه</span></button>
-        <button type="button" className={activeTab === "opportunities" ? "active" : ""} onClick={() => {setActiveTab("opportunities");window.scrollTo({top:0,behavior:"smooth"});}}><MainGlassIcon name="compass" size={34}/><span>فرصت‌ها</span></button>
-        <button type="button" className={activeTab === "production" ? "active" : ""} onClick={() => {setActiveTab("production");window.scrollTo({top:0,behavior:"smooth"});}}><MainGlassIcon name="layers" size={34}/><span>کارها</span></button>
-        <button type="button" className={activeTab === "assistants" ? "active" : ""} onClick={() => {setActiveTab("assistants");window.scrollTo({top:0,behavior:"smooth"});}}><MainGlassIcon name="bot" size={34}/><span>دستیارها</span></button>
-        <button type="button" className={activeTab === "account" ? "active" : ""} onClick={() => {setActiveTab("account");window.scrollTo({top:0,behavior:"smooth"});}}><MainGlassIcon name="wallet" size={34}/><span>درآمد</span></button>
-      </nav>
-    </main>
+   </main>
   );
 }
