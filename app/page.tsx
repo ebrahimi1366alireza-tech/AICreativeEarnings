@@ -60,7 +60,7 @@ export default function Home() {
   const [todayLabel, setTodayLabel] = useState("");
   const [isOwner, setIsOwner] = useState(false);
   const [adminMode, setAdminMode] = useState(false);
-  const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
+  const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "income" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
@@ -349,11 +349,14 @@ export default function Home() {
         </div>
         <div className="brand desktop-brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
         <div className="side-label">منوی اصلی</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span>⌂</span> خانه</button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span>⌕</span> فرصت‌های درآمد</button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span>▧</span> تولید و سفارش‌ها</button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span>✳</span> دستیارها</button>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span>◎</span> حساب من</button>
+        <div className="nav-group-label">فضای کاری</div>
+        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span className="nav-3d-icon" aria-hidden="true">⌂</span> خانه</button>
+        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span className="nav-3d-icon" aria-hidden="true">⌕</span> فرصت‌ها</button>
+        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span className="nav-3d-icon" aria-hidden="true">▣</span> کارها و تولید</button>
+        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span className="nav-3d-icon" aria-hidden="true">✧</span> دستیارها</button>
+        <button type="button" className={`nav-item ${activeTab === "income" ? "active" : ""}`} onClick={() => { setActiveTab("income"); setMenuOpen(false); }}><span className="nav-3d-icon" aria-hidden="true">◈</span> درآمد</button>
+        <div className="nav-group-label nav-more-label">حساب و تنظیمات</div>
+        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-3d-icon" aria-hidden="true">⚙</span> حساب من</button>
         <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
       </aside>
 
@@ -380,10 +383,10 @@ export default function Home() {
 
         <details className="compact-section" id="tools" hidden={activeTab !== "account"}><summary>ابزارهای هوش مصنوعی و دسترسی‌ها</summary><section className="panel tools-panel"><div className="panel-head"><div><span className="eyebrow">PROJECT CREATIVE TOOLKIT</span><h2>ابزارهای پروژه و دسترسی‌ها</h2></div><span className="free-tag">اولویت با رایگان‌ها</span></div><div className="tool-grid">{tools.map((tool) => <article className="tool-card" key={tool.mark}><div className="tool-mark">{tool.mark}</div><div><strong>{tool.name}</strong><p>{tool.note}</p><small>{tool.status}</small><a href={tool.url} target="_blank" rel="noreferrer" style={{display:"inline-block",marginTop:7,color:"#b9a4ff",fontSize:10,textDecoration:"none"}}>بازکردن ابزار ↗</a></div></article>)}</div><p className="footnote">این ابزارها سرویس‌های جداگانه‌اند و بر اساس دسترسی حساب کاربر استفاده می‌شوند؛ نمایش آن‌ها به معنی اتصال مستقیم API به اپ یا بازار سفارش نیست. سهمیه، دسترسی منطقه‌ای، واترمارک و مجوز تجاری را پیش از استفاده بررسی کن.</p></section></details>
 
-        <details className="compact-section" id="accounts" hidden={activeTab !== "account"}><summary>حساب کاربری و همگام‌سازی ابری</summary><AccountConnections /><CloudWorkspaceSync /></details>
+        <details className="compact-section" id="accounts" hidden={activeTab !== "account" && activeTab !== "income"} open={activeTab === "income"}><summary>حساب کاربری و همگام‌سازی ابری</summary><AccountConnections /><CloudWorkspaceSync /></details>
         {isOwner && adminMode && activeTab === "account" && <KycPaymentIntelligence />}
 
-        <details className="compact-section" id="income-hub" hidden={activeTab !== "account"}><summary>مسیرهای درآمدی و امکانات پروژه</summary><section className="panel income-hub">
+        <details className="compact-section" id="income-hub" hidden={activeTab !== "income"} open={activeTab === "income"}><summary>مسیرهای درآمدی و امکانات پروژه</summary><section className="panel income-hub">
           <div className="panel-head"><div><span className="eyebrow">MULTI-STREAM INCOME</span><h2>مرکز درآمد چندگانه · AI Income Hub</h2><p className="hub-intro">پروژه مستقل AI Creative Earnings؛ هیچ بخش ایردراپ یا تسک رمزارزی AIRDROP AI در این داشبورد ادغام نمی‌شود.</p></div><span className="free-tag">شروع با هزینه صفر</span></div>
           <p className="hub-intro">هفت مسیر درآمدی: نگارش متن و مقاله، تولید موسیقی، رأی‌گیری و داوری آهنگ، نظرسنجی و تحقیقات بازار، تولید تصویر، تولید ویدئو، و میکروتسک و تست وب‌سایت در مرورگر. این پروژه کاملاً جدا از AIRDROP AI است؛ اطلاعات، کیف پول‌ها و گزارش‌های ایردراپ وارد این پروژه نمی‌شوند. هر فرصت پیش از شروع از نظر اعتبار، کشور مجاز، زمان، حداقل برداشت و روش پرداخت بررسی می‌شود.</p>
           <div className="crypto-only-policy"><strong>قانون پرداخت: هیچ ارز یا روش دریافتی اولویت ندارد</strong><p>رمزارز و پرداخت فیات هر دو قابل بررسی‌اند. روش مناسب بر اساس پذیرش کشور، تابعیت و مدارک، KYC، مالکیت حساب یا کیف پول، کارمزد، حداقل برداشت، زمان تسویه و امکان دریافت واقعی انتخاب می‌شود. نوع ارز، توکن یا شبکه به‌تنهایی اولویت ایجاد نمی‌کند. سپرده، خرید، اشتراک یا هزینه اجباری برای بازکردن تسک یا آزادسازی برداشت پذیرفته نیست.</p></div>
@@ -497,7 +500,7 @@ export default function Home() {
           <form className="opportunity-form" onSubmit={addDelivery}><input name="deliveryTitle" required placeholder="عنوان سفارش / نوع محتوا" aria-label="عنوان سفارش"/><input name="client" placeholder="مشتری یا پلتفرم" aria-label="مشتری"/><input name="due" type="date" aria-label="مهلت تحویل"/><button type="submit">+ ثبت سفارش تولید</button></form>
           {deliveries.length === 0 ? <div className="empty-state"><span>✧</span><strong>هنوز سفارش تولیدی ثبت نشده</strong><p>سفارش پذیرفته‌شده را دستی ثبت و تا تحویل پیگیری کن؛ اطلاعات پس از ورود و فعال‌بودن همگام‌سازی در فضای ابری نیز نگهداری می‌شود.</p></div> : <div className="saved-opportunities">{deliveries.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.title}</strong><p>{item.client}{item.due ? " · مهلت: "+item.due : ""}</p></div><select aria-label="وضعیت تحویل" value={item.status} onChange={e => setDeliveries(rows => rows.map(row => row.id === item.id ? {...row,status:e.target.value} : row))}><option>در حال آماده‌سازی</option><option>در انتظار بازبینی</option><option>آماده تحویل</option><option>تحویل شد</option><option>لغو شد</option></select><button type="button" className="remove-opportunity" onClick={() => setDeliveries(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف سفارش">×</button></article>)}</div>}
         </div></section>
-        <section className="panel income-log" hidden={activeTab !== "account"}><div className="panel-head"><div><span className="eyebrow">PAYMENT TRACKER</span><h2>ثبت درآمد و پرداخت‌ها</h2></div><span className="free-tag">ثبت دستی و شفاف</span></div><p className="hub-intro">پرداخت فیات یا رمزارزی را فقط پس از دریافت واقعی ثبت کن؛ مبلغ مورد انتظار یا پرداخت در انتظار، درآمد دریافتی محسوب نمی‌شود. اطلاعات این دفتر ابتدا در همین دستگاه ذخیره و پس از ورود، طبق وضعیت همگام‌سازی حساب به فضای ابری منتقل می‌شود.</p>
+        <section className="panel income-log" hidden={activeTab !== "income"}><div className="panel-head"><div><span className="eyebrow">PAYMENT TRACKER</span><h2>ثبت درآمد و پرداخت‌ها</h2></div><span className="free-tag">ثبت دستی و شفاف</span></div><p className="hub-intro">پرداخت فیات یا رمزارزی را فقط پس از دریافت واقعی ثبت کن؛ مبلغ مورد انتظار یا پرداخت در انتظار، درآمد دریافتی محسوب نمی‌شود. اطلاعات این دفتر ابتدا در همین دستگاه ذخیره و پس از ورود، طبق وضعیت همگام‌سازی حساب به فضای ابری منتقل می‌شود.</p>
           <form className="income-form" onSubmit={addIncome}><input name="incomeSource" required placeholder="منبع درآمد / سفارش" aria-label="منبع درآمد"/><input name="amount" type="number" min="0.01" step="0.01" required placeholder="مبلغ" aria-label="مبلغ"/><input name="currency" required maxLength={20} pattern="[A-Za-z0-9._-]{2,20}" placeholder="نماد ارز یا توکن، مثلاً USD، EUR یا USDT" aria-label="نماد ارز یا توکن"/><label className="received-check"><input name="received" type="checkbox"/> واقعاً دریافت شده</label><button type="submit">+ ثبت درآمد</button></form>
           {income.length === 0 ? <div className="empty-state"><span>¤</span><strong>هنوز پرداختی ثبت نشده</strong><p>درآمد واقعی را پس از دریافت ثبت کن.</p></div> : <div className="saved-opportunities">{income.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.source}</strong><p>{item.date} · {item.amount.toFixed(2)} {item.currency}</p></div><label className="received-check"><input type="checkbox" checked={item.received} onChange={e => setIncome(rows => rows.map(row => row.id === item.id ? {...row,received:e.target.checked} : row))}/>{item.received ? "دریافت شده" : "در انتظار دریافت"}</label><button type="button" className="remove-opportunity" onClick={() => setIncome(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف درآمد">×</button></article>)}</div>}
         </section>
@@ -532,6 +535,13 @@ export default function Home() {
 
         </details>
 
+        <nav className="mobile-bottom-nav" aria-label="ناوبری اصلی">
+          <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><span className="nav-3d-icon" aria-hidden="true">⌂</span><small>خانه</small></button>
+          <button type="button" className={activeTab === "opportunities" ? "active" : ""} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => setActiveTab("opportunities")}><span className="nav-3d-icon" aria-hidden="true">⌕</span><small>فرصت‌ها</small></button>
+          <button type="button" className={activeTab === "production" ? "active" : ""} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => setActiveTab("production")}><span className="nav-3d-icon" aria-hidden="true">▣</span><small>کارها</small></button>
+          <button type="button" className={activeTab === "assistants" ? "active" : ""} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => setActiveTab("assistants")}><span className="nav-3d-icon" aria-hidden="true">✧</span><small>دستیارها</small></button>
+          <button type="button" className={activeTab === "income" ? "active" : ""} aria-current={activeTab === "income" ? "page" : undefined} onClick={() => setActiveTab("income")}><span className="nav-3d-icon" aria-hidden="true">◈</span><small>درآمد</small></button>
+        </nav>
         <footer id="deliveries"><span>CREATIVEOPS · نسخه ۰.۲.۰</span><span>ساخته‌شده برای گردش‌کار کم‌هزینه و شفاف</span></footer>
       </section>
     </main>
