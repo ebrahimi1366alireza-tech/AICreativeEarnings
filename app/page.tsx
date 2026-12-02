@@ -414,15 +414,15 @@ export default function Home() {
         </section>
 
         <section className="reference-metrics" hidden={activeTab !== "home"}>
-          <article className="reference-metric metric-opportunities"><span className="reference-metric-icon"><NavIcon name="search"/></span><div><small>فرصت‌های جدید</small><strong>{opportunities.length}</strong><b>↑ +۱۲٪</b></div></article>
-          <article className="reference-metric metric-orders"><span className="reference-metric-icon"><NavIcon name="briefcase"/></span><div><small>سفارش‌های فعال</small><strong>{deliveries.length}</strong><b>↑ +۸٪</b></div></article>
-          <article className="reference-metric metric-assistants"><span className="reference-metric-icon"><NavIcon name="bot"/></span><div><small>دستیارهای تعریف‌شده</small><strong>۵</strong><b>در فضای کاری</b></div></article>
+          <article className="reference-metric metric-opportunities"><span className="reference-metric-icon"><NavIcon name="search"/></span><div><small>فرصت‌های جدید</small><strong>{opportunities.length}</strong><b>در فهرست بررسی</b></div></article>
+          <article className="reference-metric metric-orders"><span className="reference-metric-icon"><NavIcon name="briefcase"/></span><div><small>سفارش‌های فعال</small><strong>{deliveries.length}</strong><b>در حال پیگیری</b></div></article>
+          <article className="reference-metric metric-assistants"><span className="reference-metric-icon"><NavIcon name="bot"/></span><div><small>مرکز دستیارهای هوشمند</small><strong>AI</strong><b>مدیریت گردش‌کارها</b></div></article>
           <article className="reference-metric metric-balance"><span className="reference-metric-icon"><NavIcon name="wallet"/></span><div><small>موجودی ثبت‌شده</small><strong>{receivedSummary}</strong><b>↑ مجموع دریافتی واقعی</b></div></article>
         </section>
 
         <section className="reference-assistant-banner" hidden={activeTab !== "home"}>
           <div className="reference-robot-art" aria-hidden="true"><span className="robot-head"><i/><i/></span><span className="robot-body"/><span className="robot-hand"/></div>
-          <div className="reference-assistant-copy"><span className="assistant-live-dot"/> <h2>مرکز دستیارهای هوشمند</h2><p>۵ دستیار حرفه‌ای در خدمت فضای کاری شما</p><button type="button" onClick={() => setActiveTab("assistants")}>مشاهده جزئیات <span>‹</span></button></div>
+          <div className="reference-assistant-copy"><span className="assistant-live-dot"/> <h2>مرکز دستیارهای هوشمند</h2><p>ابزارهای هوشمند برای تولید، بازبینی و مدیریت گردش‌کار</p><button type="button" onClick={() => setActiveTab("assistants")}>مشاهده جزئیات <span>‹</span></button></div>
         </section>
 
         <details className="compact-section" id="tools" hidden={activeTab !== "account"}><summary>ابزارهای هوش مصنوعی و دسترسی‌ها</summary><section className="panel tools-panel"><div className="panel-head"><div><span className="eyebrow">PROJECT CREATIVE TOOLKIT</span><h2>ابزارهای پروژه و دسترسی‌ها</h2></div><span className="free-tag">اولویت با رایگان‌ها</span></div><div className="tool-grid">{tools.map((tool) => <article className="tool-card" key={tool.mark}><div className="tool-mark">{tool.mark}</div><div><strong>{tool.name}</strong><p>{tool.note}</p><small>{tool.status}</small><a href={tool.url} target="_blank" rel="noreferrer" style={{display:"inline-block",marginTop:7,color:"#b9a4ff",fontSize:10,textDecoration:"none"}}>بازکردن ابزار ↗</a></div></article>)}</div><p className="footnote">این ابزارها سرویس‌های جداگانه‌اند و بر اساس دسترسی حساب کاربر استفاده می‌شوند؛ نمایش آن‌ها به معنی اتصال مستقیم API به اپ یا بازار سفارش نیست. سهمیه، دسترسی منطقه‌ای، واترمارک و مجوز تجاری را پیش از استفاده بررسی کن.</p></section></details>
