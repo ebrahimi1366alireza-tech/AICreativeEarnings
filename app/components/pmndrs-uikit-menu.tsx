@@ -3,6 +3,7 @@
 import { Canvas } from "@react-three/fiber";
 import { Fullscreen, Text } from "@react-three/uikit";
 import { Tabs, TabsList, TabsTrigger } from "@react-three/uikit-default";
+import Dashboard3DIcons from "./dashboard-3d-icons";
 
 type DashboardTab = "home" | "opportunities" | "production" | "assistants" | "account";
 
@@ -22,7 +23,7 @@ const items: { id: DashboardTab; label: string }[] = [
 
 export default function PMNDRSUikitMenu({ activeTab, onSelect, onClose }: Props) {
   return (
-    <div className="pmndrs-uikit-menu" dir="rtl">
+    <div className="pmndrs-uikit-menu" dir="rtl">\n      <Dashboard3DIcons />
       <Canvas
         dpr={1}
         gl={{ localClippingEnabled: true, alpha: true, antialias: true }}
