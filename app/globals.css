@@ -603,19 +603,19 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
 }
 
 
-/* True right-side sliding navigation drawer */
+/* Left-side sliding navigation drawer */
 .drawer-mobile-head,.drawer-trigger,.drawer-backdrop{display:none}
 @media(max-width:720px){
   body{padding-bottom:18px!important}
   .sidebar{
     display:flex!important;flex-direction:column!important;align-items:stretch!important;
-    position:fixed!important;z-index:300;top:0;right:0;bottom:0;left:auto!important;
+    position:fixed!important;z-index:300;top:0;left:0;right:auto!important;bottom:0;
     width:min(82vw,340px);height:100dvh!important;min-height:100dvh!important;
     padding:18px 16px!important;overflow-y:auto;
-    border:0!important;border-left:1px solid rgba(173,225,255,.5)!important;
-    border-radius:0 0 0 20px;background:linear-gradient(155deg,rgba(29,48,103,.99),rgba(52,35,104,.99),rgba(91,37,102,.99))!important;
-    box-shadow:-22px 0 65px rgba(4,8,30,.55);
-    transform:translateX(110%);transition:transform .32s cubic-bezier(.2,.8,.2,1);
+    border:0!important;border-right:1px solid rgba(173,225,255,.5)!important;
+    border-radius:0 0 20px 0;background:linear-gradient(155deg,rgba(29,48,103,.99),rgba(52,35,104,.99),rgba(91,37,102,.99))!important;
+    box-shadow:22px 0 65px rgba(4,8,30,.55);
+    transform:translateX(-110%);transition:transform .32s cubic-bezier(.2,.8,.2,1);
     visibility:hidden;pointer-events:none
   }
   .sidebar.drawer-open{transform:translateX(0);visibility:visible;pointer-events:auto}
@@ -633,7 +633,7 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
   .topbar>div:first-of-type{order:2}
   .topbar .top-actions{order:3}
   .main{padding:17px 13px 24px}
-  .mobile-bottom-nav{display:none!important}
+  /* bottom navigation remains enabled by the final mobile rules */
 }
 
 
