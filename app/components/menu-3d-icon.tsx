@@ -13,18 +13,21 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
     let renderer: import("three").WebGLRenderer | undefined;
     let frame = 0;
     let resizeObserver: ResizeObserver | undefined;
+    let scene: import("three").Scene | undefined;
+    let onVisibility: (() => void) | undefined;
 
     void import("three").then((THREE) => {
       if (disposed || !canvasRef.current) return;
 
       const canvas = canvasRef.current;
-      const scene = new THREE.Scene();
+      scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
       camera.position.set(0, 0, 4.4);
 
       renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(68, 68, false);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      const initialSize = Math.max(52, Math.round(Math.min(canvas.clientWidth || 68, canvas.clientHeight || 68)));
+      renderer.setSize(initialSize, initialSize, false);
       renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -102,19 +105,28 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
 
       group.rotation.x = -0.12;
       group.rotation.y = -0.28;
+      const render = () => { if (!disposed && renderer) renderer.render(scene, camera); };
       const animate = () => {
         if (disposed || !renderer) return;
         group.rotation.y += 0.004;
         group.rotation.x = -0.12 + Math.sin(performance.now() * 0.0008) * 0.025;
-        renderer.render(scene, camera);
-        frame = window.requestAnimationFrame(animate);
+        render();
+        if (document.visibilityState === "visible") frame = window.requestAnimationFrame(animate);
       };
-      animate();
+      onVisibility = () => {
+        window.cancelAnimationFrame(frame);
+        if (document.visibilityState === "visible") frame = window.requestAnimationFrame(animate);
+        else render();
+      };
+      document.addEventListener("visibilitychange", onVisibility);
+      if (document.visibilityState === "visible") frame = window.requestAnimationFrame(animate);
+      else render();
 
       resizeObserver = new ResizeObserver(() => {
         if (!renderer || !canvasRef.current) return;
         const rect = canvasRef.current.getBoundingClientRect();
         const size = Math.max(52, Math.round(Math.min(rect.width, rect.height)));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         renderer.setSize(size, size, false);
         camera.aspect = 1;
         camera.updateProjectionMatrix();
@@ -127,7 +139,14 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
     return () => {
       disposed = true;
       window.cancelAnimationFrame(frame);
+      if (onVisibility) document.removeEventListener("visibilitychange", onVisibility);
       resizeObserver?.disconnect();
+      scene?.traverse((object) => {
+        const mesh = object as import("three").Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+        materials.forEach((material) => material.dispose());
+      });
       renderer?.dispose();
     };
   }, [name]);
