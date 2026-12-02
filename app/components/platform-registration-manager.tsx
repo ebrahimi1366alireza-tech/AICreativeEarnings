@@ -40,7 +40,7 @@ export default function PlatformRegistrationManager() {
   useEffect(() => { if (ready) localStorage.setItem(key, JSON.stringify(stages)); }, [stages, ready]);
   const counts = useMemo(() => platforms.reduce((a, p) => { const s = stages[p.name] || (p.signup ? "not_started" : "blocked"); a[s]++; return a; }, { not_started: 0, started: 0, submitted: 0, verified: 0, blocked: 0 } as Record<Stage, number>), [stages]);
   const active = platforms[activeIndex];
-  function setStage(name: string, stage: Stage) { setStages(current => ({ ...current, [name]: stage })); }
+  function setStage(name: string, stage: Stage) { setStages(current => ({ ...current, [name]: stage })); window.dispatchEvent(new Event("creativeops-registration-changed")); }
   function nextSignup() {
     const start = activeIndex + 1;
     const next = platforms.findIndex((p, i) => i >= start && p.signup && (stages[p.name] || "not_started") === "not_started");
@@ -48,8 +48,8 @@ export default function PlatformRegistrationManager() {
   }
   return (
     <section className="panel registration-manager" id="platform-registration">
-      <div className="panel-head"><div><span className="eyebrow">GROUP SIGN-UP WORKSPACE</span><h2>مدیریت ثبت‌نام پلتفرم‌ها</h2></div><span className="free-tag">۲۰ پلتفرم در صف</span></div>
-      <p className="hub-intro">اطلاعات پایه را فقط یک‌بار در این راهنما مرور می‌کنی؛ ثبت‌نام در هر سایت از صفحه رسمی خودش انجام می‌شود. وضعیت‌ها روی همین دستگاه ذخیره می‌شوند. رمز، کد یک‌بارمصرف، پاسپورت یا سلفی را داخل این اپ وارد نکن. هیچ حسابی بدون تأیید خودت ساخته نمی‌شود.</p>
+      <div className="panel-head"><div><span className="eyebrow">GROUP SIGN-UP WORKSPACE</span><h2>مدیریت ثبت‌نام پلتفرم‌ها</h2></div><span className="free-tag">کاتالوگ قابل توسعه</span></div>
+      <p className="hub-intro">این فهرست نمونه‌های اولیه است و سقف تعداد پلتفرم‌ها نیست. موارد تازه باید از موتور کشف فرصت‌ها به کاتالوگ اضافه شوند. وضعیت فعلی روی همین دستگاه ذخیره می‌شود. رمز، کد یک‌بارمصرف، پاسپورت یا سلفی را داخل این اپ وارد نکن.</p>
       <div className="registration-counts">
         <div><strong>{counts.not_started}</strong><span>شروع نشده</span></div><div><strong>{counts.started}</strong><span>در حال ثبت‌نام</span></div><div><strong>{counts.submitted}</strong><span>منتظر پاسخ</span></div><div><strong>{counts.verified}</strong><span>تأییدشده</span></div><div><strong>{counts.blocked}</strong><span>متوقف</span></div>
       </div>
