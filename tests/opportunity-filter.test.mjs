@@ -7,6 +7,29 @@ test("blocks game-install and game-testing reward tasks", () => {
   assert.equal(isDisallowedOpportunity("Play games for money"), true);
 });
 
+test("blocks mandatory app installation and app-only testing offers", () => {
+  for (const brief of [
+    "Install this app and earn points",
+    "Download the mobile application to receive rewards",
+    "Mobile-app-only testing task",
+    "Test mobile apps to earn rewards",
+    "نصب اجباری اپلیکیشن و دریافت پاداش",
+    "دانلود برنامه برای کسب درآمد",
+    "تست بازی موبایل با جایزه",
+    "این تسک فقط از طریق اپلیکیشن انجام می‌شود"
+  ]) assert.equal(isDisallowedOpportunity(brief), true, brief);
+});
+
+test("blocks Persian upfront payments, deposits, and paid memberships", () => {
+  for (const brief of [
+    "پرداخت هزینه قبل از شروع کار الزامی است",
+    "واریز ودیعه برای شروع",
+    "سپرده اجباری برای فعال‌سازی حساب",
+    "اشتراک پولی الزامی",
+    "پرداخت هزینه برای آزادسازی برداشت"
+  ]) assert.equal(isDisallowedOpportunity(brief), true, brief);
+});
+
 test("blocks fake engagement and manipulation tasks", () => {
   assert.equal(isDisallowedOpportunity("Buy fake followers for a campaign"), true);
   assert.equal(isDisallowedOpportunity("Vote manipulation service"), true);
@@ -26,12 +49,12 @@ test("blocks mandatory deposits, subscriptions, and withdrawal unlock fees", () 
 test("keeps legitimate paid evaluation and music voting tasks eligible for review", () => {
   assert.equal(isDisallowedOpportunity("Paid music voting panel with one verified vote per participant"), false);
   assert.equal(isDisallowedOpportunity("Paid product research and honest usability feedback"), false);
+  assert.equal(isDisallowedOpportunity("تحقیقات بازار و نظرسنجی معتبر با پرداخت پس از تکمیل"), false);
 });
 
 test("handles non-string input safely", () => {
   assert.equal(isDisallowedOpportunity(null), false);
 });
-
 
 test("detects explicit country-only restrictions but not ordinary location mentions", () => {
   for (const value of ["US Only", "United Kingdom only", "Only Canada", "Canada residents only", "Must be based in Australia", "Applicants from Germany"]) {
@@ -49,7 +72,6 @@ test("treats structured country allow-lists as restrictions unless worldwide is 
   assert.equal(isOutsideAllowedCountries([], false), false);
   assert.equal(isOutsideAllowedCountries(["United Kingdom"], true), false);
 });
-
 
 import { normalizeDealworkJobs } from "../lib/dealwork-feed.mjs";
 
