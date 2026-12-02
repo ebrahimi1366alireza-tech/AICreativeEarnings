@@ -579,13 +579,6 @@ export default function Home() {
 
         </details>
 
-        <nav className="mobile-bottom-nav" aria-label="ناوبری اصلی">
-          <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><span className="nav-3d-icon"><NavIcon name="home" /></span><small>خانه</small></button>
-          <button type="button" className={activeTab === "opportunities" ? "active" : ""} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => setActiveTab("opportunities")}><span className="nav-3d-icon"><NavIcon name="search" /></span><small>فرصت‌ها</small></button>
-          <button type="button" className={activeTab === "production" ? "active" : ""} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => setActiveTab("production")}><span className="nav-3d-icon"><NavIcon name="briefcase" /></span><small>کارها</small></button>
-          <button type="button" className={activeTab === "assistants" ? "active" : ""} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => setActiveTab("assistants")}><span className="nav-3d-icon"><NavIcon name="bot" /></span><small>دستیارها</small></button>
-          <button type="button" className={activeTab === "income" ? "active" : ""} aria-current={activeTab === "income" ? "page" : undefined} onClick={() => setActiveTab("income")}><span className="nav-3d-icon"><NavIcon name="wallet" /></span><small>درآمد</small></button>
-        </nav>
         <footer id="deliveries"><span>CREATIVEOPS · نسخه ۰.۲.۰</span><span>ساخته‌شده برای گردش‌کار کم‌هزینه و شفاف</span></footer>
       </section>
     </main>
