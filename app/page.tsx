@@ -95,6 +95,8 @@ export default function Home() {
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "income" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
   const [walletAddress, setWalletAddress] = useState(DEFAULT_WALLET_ADDRESS);
@@ -375,6 +377,17 @@ export default function Home() {
   return (
     <main className="shell">
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
+      {helpOpen && <div className="drawer-help-backdrop" role="presentation" onClick={() => setHelpOpen(false)}>
+        <section className="drawer-help-dialog" role="dialog" aria-modal="true" aria-labelledby="drawer-help-title" onClick={event => event.stopPropagation()}>
+          <button type="button" className="drawer-help-close" aria-label="بستن راهنما" onClick={() => setHelpOpen(false)}>×</button>
+          <span className="eyebrow">AI CREATIVE EARNINGS</span>
+          <h2 id="drawer-help-title">راهنمای سریع اپلیکیشن</h2>
+          <p>از منوی اصلی برای جابه‌جایی بین بخش‌ها استفاده کن. «فرصت‌ها» فهرست فرصت‌ها و بررسی سازگاری را نشان می‌دهد؛ «کارها و تولید» برای سفارش‌ها و تولید محتواست؛ «دستیارهای هوشمند» گردش‌کارها را مدیریت می‌کند؛ و «درآمد» سوابق دریافتی را نگه می‌دارد.</p>
+          <p>در «پروفایل و تنظیمات» می‌توانی اتصال حساب‌ها، کیف پول و همگام‌سازی را بررسی کنی. فرصت‌های دارای KYC یا کشور نامشخص، تا زمان تأیید در وضعیت بررسی باقی می‌مانند.</p>
+          <button type="button" className="drawer-help-primary" onClick={() => { setHelpOpen(false); setActiveTab("account"); }}>رفتن به پروفایل و تنظیمات</button>
+        </section>
+      </div>}
+
       <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`}>
         <div className="drawer-mobile-head">
           <div className="brand"><span className="brand-icon"><NavIcon name="spark" /></span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
@@ -383,66 +396,57 @@ export default function Home() {
         <div className="brand desktop-brand"><span className="brand-icon"><NavIcon name="spark" /></span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
         <div className="side-label">منوی اصلی</div>
         <div className="nav-group-label">فضای کاری</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="home" /></span> خانه</button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="search" /></span> فرصت‌ها</button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="briefcase" /></span> کارها و تولید</button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="bot" /></span> دستیارها</button>
-        <button type="button" className={`nav-item ${activeTab === "income" ? "active" : ""}`} onClick={() => { setActiveTab("income"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="wallet" /></span> درآمد</button>
-        <div className="nav-group-label nav-more-label">حساب و تنظیمات</div>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="settings" /></span> حساب من</button>
+        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="home" /></span><span className="nav-item-label">خانه</span></button>
+        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="search" /></span><span className="nav-item-label">فرصت‌ها</span></button>
+        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="briefcase" /></span><span className="nav-item-label">کارها و تولید</span></button>
+        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="bot" /></span><span className="nav-item-label">دستیارهای هوشمند</span></button>
+        <button type="button" className={`nav-item ${activeTab === "income" ? "active" : ""}`} onClick={() => { setActiveTab("income"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="wallet" /></span><span className="nav-item-label">درآمد</span></button>
+        <div className="nav-group-label nav-more-label">حساب و پشتیبانی</div>
+        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="settings" /></span><span className="nav-item-label">پروفایل و تنظیمات</span></button>
+        <button type="button" className="nav-item" onClick={() => { setNotificationOpen(true); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="spark" /></span><span className="nav-item-label">اعلان‌ها</span><span className="nav-item-count">{opportunities.length + deliveries.length}</span></button>
+        <button type="button" className="nav-item" onClick={() => { setHelpOpen(true); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="spark" /></span><span className="nav-item-label">راهنما</span></button>
         <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
       </aside>
 
       <section className="main" id="overview">
-        <header className="topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span className="hamburger-3d" aria-hidden="true">☰</span><span>منو</span></button><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
-
-        <section className="dashboard-hero" hidden={activeTab !== "home"}>
-          <div className="dashboard-hero-copy">
-            <span className="dashboard-kicker"><span className="dashboard-kicker-dot" /> AI CREATIVE EARNINGS</span>
-            <h2>مرکز فرماندهی<br/><em>درآمد خلاق</em></h2>
-            <p>فرصت‌های معتبر را پیدا کن، سفارش‌ها را مدیریت کن و تولید محتوا را با دستیارهای هوشمند پیش ببر.</p>
-            <div className="dashboard-hero-actions">
-              <button type="button" className="dashboard-primary-action" onClick={() => setActiveTab("opportunities")}><NavIcon name="search"/> مشاهده فرصت‌ها <span>←</span></button>
-              <button type="button" className="dashboard-secondary-action" onClick={() => setActiveTab("assistants")}><NavIcon name="bot"/> ورود به دستیارها</button>
-            </div>
-            <div className="dashboard-trust-line"><span>●</span> بدون سپرده اجباری · بررسی کشور و پرداخت پیش از اقدام</div>
+        <header className="reference-topbar">
+          <button type="button" className="drawer-trigger" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span className="hamburger-3d">☰</span></button>
+          <div className="reference-brand"><span className="reference-logo">AI</span><span><strong>AI Creative<br/>Earnings</strong></span></div>
+          <div className="reference-header-actions">
+            <button type="button" className="reference-notification" aria-label="اعلان‌ها" aria-expanded={notificationOpen} onClick={() => setNotificationOpen(value => !value)}>🔔<i>{opportunities.length + deliveries.length}</i></button>
+            <span className="reference-avatar">AE</span>
+            {notificationOpen && <div role="dialog" aria-label="اعلان‌های فضای کاری" style={{position:"absolute",top:58,left:12,zIndex:80,width:"min(300px,calc(100vw - 32px))",padding:14,border:"1px solid rgba(100,210,255,.45)",borderRadius:14,background:"#101b3d",boxShadow:"0 12px 36px rgba(0,0,0,.4)",color:"#eef6ff"}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><strong>اعلان‌های فضای کاری</strong><button type="button" aria-label="بستن اعلان‌ها" onClick={() => setNotificationOpen(false)} style={{background:"transparent",border:0,color:"inherit",fontSize:20}}>×</button></div>
+              <p style={{fontSize:13,lineHeight:1.8,margin:"10px 0"}}>{opportunities.length ? `${opportunities.length} فرصت در فهرست بررسی داری.` : "فرصت ثبت‌شده‌ای در فهرست نیست."}</p>
+              <p style={{fontSize:13,lineHeight:1.8,margin:"10px 0"}}>{deliveries.length ? `${deliveries.length} سفارش تولید برای پیگیری ثبت شده.` : "سفارش تولیدی برای پیگیری ثبت نشده."}</p>
+              <p style={{fontSize:11,opacity:.75,marginBottom:0}}>این اعلان‌ها از اطلاعات همین دستگاه ساخته می‌شوند؛ اعلان سروری یا پوش نوتیفیکیشن هنوز فعال نیست.</p>
+            </div>}
           </div>
-          <div className="dashboard-visual-stage" aria-label="نمای گرافیکی استودیوی هوش مصنوعی">
-            <div className="stage-halo stage-halo-one"/><div className="stage-halo stage-halo-two"/>
-            <div className="stage-orbit"><span className="orbit-node node-one"/><span className="orbit-node node-two"/><span className="orbit-node node-three"/></div>
-            <div className="stage-core"><div className="stage-core-inner"><NavIcon name="spark"/><strong>AI</strong><small>CREATIVE STUDIO</small></div></div>
-            <div className="stage-float stage-float-top"><NavIcon name="search"/><span><b>DISCOVER</b><small>فرصت‌یابی</small></span></div>
-            <div className="stage-float stage-float-right"><NavIcon name="bot"/><span><b>ASSISTANTS</b><small>تولید هوشمند</small></span></div>
-            <div className="stage-float stage-float-bottom"><NavIcon name="wallet"/><span><b>EARNINGS</b><small>ثبت دریافتی</small></span></div>
+          {isOwner && <button type="button" className="secondary-button owner-toggle" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن مدیریت" : "مدیریت"}</button>}
+        </header>
+        <section className="reference-welcome" hidden={activeTab !== "home"}>
+          <div className="reference-welcome-copy">
+            <span className="reference-verified">✓</span>
+            <div><h2>سلام، به فضای درآمد خلاق خوش آمدی</h2><p>آماده کسب درآمد هستی؟</p></div>
+            <button type="button" onClick={() => setActiveTab("opportunities")}>مشاهده فرصت‌های جدید <span>‹</span></button>
           </div>
-        </section>
-
-        <section className="dashboard-quick-area" hidden={activeTab !== "home"}>
-          <div className="dashboard-section-title"><div><span className="eyebrow">WORKSPACE NAVIGATION</span><h2>فضای کاری شما</h2></div><span>دسترسی سریع به بخش‌های اصلی</span></div>
-          <div className="dashboard-launch-grid">
-            <button type="button" className="dashboard-launch-card launch-opportunities" onClick={() => setActiveTab("opportunities")}><span className="launch-icon"><NavIcon name="search"/></span><span className="launch-copy"><b>فرصت‌های درآمدی</b><small>کشف و بررسی سفارش‌های جهانی</small></span><span className="launch-arrow">↗</span></button>
-            <button type="button" className="dashboard-launch-card launch-production" onClick={() => setActiveTab("production")}><span className="launch-icon"><NavIcon name="briefcase"/></span><span className="launch-copy"><b>کارها و تولید</b><small>مدیریت سفارش و تحویل محتوا</small></span><span className="launch-arrow">↗</span></button>
-            <button type="button" className="dashboard-launch-card launch-assistants" onClick={() => setActiveTab("assistants")}><span className="launch-icon"><NavIcon name="bot"/></span><span className="launch-copy"><b>دستیارهای هوشمند</b><small>اجرای گردش‌کار و کنترل کیفیت</small></span><span className="launch-arrow">↗</span></button>
-            <button type="button" className="dashboard-launch-card launch-income" onClick={() => setActiveTab("income")}><span className="launch-icon"><NavIcon name="wallet"/></span><span className="launch-copy"><b>درآمد و پرداخت‌ها</b><small>پیگیری دریافتی‌های واقعی</small></span><span className="launch-arrow">↗</span></button>
+          <div className="reference-growth-art" aria-hidden="true">
+            <div className="growth-ring"></div><div className="growth-arrow">↗</div>
+            <div className="growth-bars"><i/><i/><i/><i/></div>
+            <div className="growth-coins"><i/><i/><i/></div>
           </div>
         </section>
 
-        <section className="dashboard-metrics" hidden={activeTab !== "home"}>
-          <div className="dashboard-section-title"><div><span className="eyebrow">LIVE WORKSPACE DATA</span><h2>وضعیت فعالیت</h2></div><span>اطلاعات ثبت‌شده در این دستگاه</span></div>
-          <div className="dashboard-metric-grid">
-            <article className="dashboard-metric metric-cyan"><span className="metric-icon"><NavIcon name="search"/></span><div><small>فرصت‌های ثبت‌شده</small><strong>{opportunities.length}</strong><span>ذخیره‌شده برای بررسی</span></div></article>
-            <article className="dashboard-metric metric-blue"><span className="metric-icon"><NavIcon name="briefcase"/></span><div><small>سفارش‌های تولید</small><strong>{deliveries.length}</strong><span>در فهرست کارها</span></div></article>
-            <article className="dashboard-metric metric-violet"><span className="metric-icon"><NavIcon name="bot"/></span><div><small>تحویل‌های موفق</small><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><span>ثبت‌شده در فضای کاری</span></div></article>
-            <article className="dashboard-metric metric-gold"><span className="metric-icon"><NavIcon name="wallet"/></span><div><small>دارایی‌های دریافتی</small><strong>{Object.keys(receivedByAsset).length}</strong><span>{receivedSummary}</span></div></article>
-          </div>
+        <section className="reference-metrics" hidden={activeTab !== "home"}>
+          <article className="reference-metric metric-opportunities"><span className="reference-metric-icon"><NavIcon name="search"/></span><div><small>فرصت‌های جدید</small><strong>{opportunities.length}</strong><b>در فهرست بررسی</b></div></article>
+          <article className="reference-metric metric-orders"><span className="reference-metric-icon"><NavIcon name="briefcase"/></span><div><small>سفارش‌های فعال</small><strong>{deliveries.length}</strong><b>در حال پیگیری</b></div></article>
+          <article className="reference-metric metric-assistants"><span className="reference-metric-icon"><NavIcon name="bot"/></span><div><small>مرکز دستیارهای هوشمند</small><strong>AI</strong><b>مدیریت گردش‌کارها</b></div></article>
+          <article className="reference-metric metric-balance"><span className="reference-metric-icon"><NavIcon name="wallet"/></span><div><small>موجودی ثبت‌شده</small><strong>{receivedSummary}</strong><b>↑ مجموع دریافتی واقعی</b></div></article>
         </section>
 
-        <section className="dashboard-bottom-grid" hidden={activeTab !== "home"}>
-          <div className="dashboard-process-panel">
-            <div className="dashboard-section-title"><div><span className="eyebrow">HOW IT WORKS</span><h2>مسیر تبدیل فرصت به درآمد</h2></div><span className="process-count">۰۵ مرحله</span></div>
-            <div className="dashboard-process-list">{workflow.map((item, index) => <div className="dashboard-process-row" key={item.number}><span className="process-index">{item.number}</span><div><b>{item.title}</b><p>{item.detail}</p></div><span className="process-state">{index === 0 ? "کشف" : index === 1 ? "بررسی" : index === 2 ? "تولید" : index === 3 ? "بازبینی" : "تحویل"}</span></div>)}</div>
-          </div>
-          <aside className="dashboard-income-panel"><span className="eyebrow">REAL PAYOUT TRACKER</span><span className="income-panel-icon"><NavIcon name="wallet"/></span><h2>دریافتی واقعی</h2><strong className="income-panel-number">{Object.keys(receivedByAsset).length}</strong><p>نوع ارز یا دارایی ثبت‌شده</p><div className="income-panel-summary">{receivedSummary}</div><button type="button" onClick={() => setActiveTab("income")}>مشاهده دفتر درآمد <span>←</span></button></aside>
+        <section className="reference-assistant-banner" hidden={activeTab !== "home"}>
+          <div className="reference-robot-art" aria-hidden="true"><span className="robot-head"><i/><i/></span><span className="robot-body"/><span className="robot-hand"/></div>
+          <div className="reference-assistant-copy"><span className="assistant-live-dot"/> <h2>مرکز دستیارهای هوشمند</h2><p>ابزارهای هوشمند برای تولید، بازبینی و مدیریت گردش‌کار</p><button type="button" onClick={() => setActiveTab("assistants")}>مشاهده جزئیات <span>‹</span></button></div>
         </section>
 
         <details className="compact-section" id="tools" hidden={activeTab !== "account"}><summary>ابزارهای هوش مصنوعی و دسترسی‌ها</summary><section className="panel tools-panel"><div className="panel-head"><div><span className="eyebrow">PROJECT CREATIVE TOOLKIT</span><h2>ابزارهای پروژه و دسترسی‌ها</h2></div><span className="free-tag">اولویت با رایگان‌ها</span></div><div className="tool-grid">{tools.map((tool) => <article className="tool-card" key={tool.mark}><div className="tool-mark">{tool.mark}</div><div><strong>{tool.name}</strong><p>{tool.note}</p><small>{tool.status}</small><a href={tool.url} target="_blank" rel="noreferrer" style={{display:"inline-block",marginTop:7,color:"#b9a4ff",fontSize:10,textDecoration:"none"}}>بازکردن ابزار ↗</a></div></article>)}</div><p className="footnote">این ابزارها سرویس‌های جداگانه‌اند و بر اساس دسترسی حساب کاربر استفاده می‌شوند؛ نمایش آن‌ها به معنی اتصال مستقیم API به اپ یا بازار سفارش نیست. سهمیه، دسترسی منطقه‌ای، واترمارک و مجوز تجاری را پیش از استفاده بررسی کن.</p></section></details>
@@ -599,13 +603,6 @@ export default function Home() {
 
         </details>
 
-        <nav className="mobile-bottom-nav" aria-label="ناوبری اصلی">
-          <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><span className="nav-3d-icon"><NavIcon name="home" /></span><small>خانه</small></button>
-          <button type="button" className={activeTab === "opportunities" ? "active" : ""} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => setActiveTab("opportunities")}><span className="nav-3d-icon"><NavIcon name="search" /></span><small>فرصت‌ها</small></button>
-          <button type="button" className={activeTab === "production" ? "active" : ""} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => setActiveTab("production")}><span className="nav-3d-icon"><NavIcon name="briefcase" /></span><small>کارها</small></button>
-          <button type="button" className={activeTab === "assistants" ? "active" : ""} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => setActiveTab("assistants")}><span className="nav-3d-icon"><NavIcon name="bot" /></span><small>دستیارها</small></button>
-          <button type="button" className={activeTab === "income" ? "active" : ""} aria-current={activeTab === "income" ? "page" : undefined} onClick={() => setActiveTab("income")}><span className="nav-3d-icon"><NavIcon name="wallet" /></span><small>درآمد</small></button>
-        </nav>
         <footer id="deliveries"><span>CREATIVEOPS · نسخه ۰.۲.۰</span><span>ساخته‌شده برای گردش‌کار کم‌هزینه و شفاف</span></footer>
       </section>
     </main>
