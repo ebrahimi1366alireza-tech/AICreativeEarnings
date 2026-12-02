@@ -5,7 +5,7 @@ import { runAssistantPipeline } from "../supabase/functions/assistant-jobs-worke
 const opportunityBrief = {
   id: "opportunity-1",
   title: "AI product image request",
-  taskType: "opportunity",
+  taskType: "opportunity_scan",
   sourceUrl: "https://market.example/listing/1",
   countryCheck: "هنوز بررسی نشده",
   citizenshipAcceptance: "هنوز بررسی نشده",
@@ -61,7 +61,7 @@ test("opportunity with a mandatory deposit is marked ineligible without producti
 test("accepted-order task types retain the five-stage production workflow", async () => {
   const result = await runAssistantPipeline({
     ...opportunityBrief,
-    taskType: "production_order",
+    taskType: "opportunity",
     contentType: "image",
     platform: "Client order",
     product: "Coffee",
