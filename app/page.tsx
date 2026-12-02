@@ -54,6 +54,33 @@ const INITIAL_OPPORTUNITIES: Opportunity[] = [
 import { encryptBackupPayload, decryptBackupPayload } from "../lib/backup-crypto.mjs";
 
 
+
+type NavIconName = "home" | "search" | "briefcase" | "bot" | "wallet" | "settings" | "spark";
+function NavIcon({ name, className = "" }: { name: NavIconName; className?: string }) {
+  const paths: Record<NavIconName, React.ReactNode> = {
+    home: <><path d="M7 20v-8.2L16 4l9 7.8V20h-6v-6h-6v6z" /><path d="M4 11.5 16 2l12 9.5" fill="none" stroke="url(#edge)" strokeWidth="2.5" strokeLinecap="round" /></>,
+    search: <><circle cx="13" cy="12" r="8" /><path d="m19 18 7 7" fill="none" stroke="url(#edge)" strokeWidth="4" strokeLinecap="round" /></>,
+    briefcase: <><rect x="4" y="9" width="24" height="16" rx="3" /><path d="M11 9V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M4 15h24M14 15v3h4v-3" fill="none" stroke="url(#edge)" strokeWidth="2.5" strokeLinejoin="round" /></>,
+    bot: <><rect x="5" y="9" width="22" height="17" rx="6" /><path d="M16 4v5M13 4h6M10 16h2m8 0h2M12 22h8" fill="none" stroke="url(#edge)" strokeWidth="2.5" strokeLinecap="round" /><circle cx="16" cy="4" r="2" /></>,
+    wallet: <><path d="M5 8h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 2-3l15-3 2 4-15 3" /><path d="M20 14h8v6h-8a3 3 0 0 1 0-6Z" fill="none" stroke="url(#edge)" strokeWidth="2.5" /><circle cx="21" cy="17" r="1" fill="#ffe28a" /></>,
+    settings: <><path d="m16 3 2 2.5 3.2-.2 1.3 3 2.8 1.7-.8 3.1.8 3.1-2.8 1.7-1.3 3-3.2-.2-2 2.5-2-2.5-3.2.2-1.3-3-2.8-1.7.8-3.1-.8-3.1 2.8-1.7 1.3-3 3.2.2z" /><circle cx="16" cy="13.5" r="4" fill="#142d70" stroke="url(#edge)" strokeWidth="2" /></>,
+    spark: <><path d="m16 2 3.2 9.2L28 15l-8.8 3.8L16 28l-3.2-9.2L4 15l8.8-3.8z" /><path d="m26 2 1.2 3.3L30 6.5l-2.8 1.2L26 11l-1.2-3.3L22 6.5l2.8-1.2z" /></>
+  };
+  return <svg className={`nav-object ${className}`} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#8fffff"/><stop offset=".38" stopColor="#20bfff"/><stop offset=".72" stopColor="#5369f5"/><stop offset="1" stopColor="#a65aff"/></linearGradient>
+      <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#f4ffff"/><stop offset=".48" stopColor="#70edff"/><stop offset="1" stopColor="#9b72ff"/></linearGradient>
+      <linearGradient id="side" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#1b7edb"/><stop offset="1" stopColor="#332b9c"/></linearGradient>
+      <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <g filter="url(#glow)" stroke="#b7f8ff" strokeWidth="1.1" strokeLinejoin="round" paintOrder="stroke">
+      <g transform="translate(0 2)" fill="url(#side)">{paths[name]}</g>
+      <g fill="url(#face)" transform="translate(0 -1)">{paths[name]}</g>
+    </g>
+    <path d="M7 8 12 4" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" opacity=".85"/>
+  </svg>;
+}
+
 export default function Home() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -344,24 +371,24 @@ export default function Home() {
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
       <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`}>
         <div className="drawer-mobile-head">
-          <div className="brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+          <div className="brand"><span className="brand-icon"><NavIcon name="spark" /></span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
           <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
         </div>
-        <div className="brand desktop-brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+        <div className="brand desktop-brand"><span className="brand-icon"><NavIcon name="spark" /></span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
         <div className="side-label">منوی اصلی</div>
         <div className="nav-group-label">فضای کاری</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span className="nav-3d-icon" aria-hidden="true">⌂</span> خانه</button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span className="nav-3d-icon" aria-hidden="true">⌕</span> فرصت‌ها</button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span className="nav-3d-icon" aria-hidden="true">▣</span> کارها و تولید</button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span className="nav-3d-icon" aria-hidden="true">✧</span> دستیارها</button>
-        <button type="button" className={`nav-item ${activeTab === "income" ? "active" : ""}`} onClick={() => { setActiveTab("income"); setMenuOpen(false); }}><span className="nav-3d-icon" aria-hidden="true">◈</span> درآمد</button>
+        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="home" /></span> خانه</button>
+        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="search" /></span> فرصت‌ها</button>
+        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="briefcase" /></span> کارها و تولید</button>
+        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="bot" /></span> دستیارها</button>
+        <button type="button" className={`nav-item ${activeTab === "income" ? "active" : ""}`} onClick={() => { setActiveTab("income"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="wallet" /></span> درآمد</button>
         <div className="nav-group-label nav-more-label">حساب و تنظیمات</div>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-3d-icon" aria-hidden="true">⚙</span> حساب من</button>
+        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="settings" /></span> حساب من</button>
         <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
       </aside>
 
       <section className="main" id="overview">
-        <header className="topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰ <span>منو</span></button><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
+        <header className="topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span className="hamburger-3d" aria-hidden="true">☰</span><span>منو</span></button><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
 
         <section className="hero" hidden={activeTab !== "home"}>
           <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
@@ -536,11 +563,11 @@ export default function Home() {
         </details>
 
         <nav className="mobile-bottom-nav" aria-label="ناوبری اصلی">
-          <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><span className="nav-3d-icon" aria-hidden="true">⌂</span><small>خانه</small></button>
-          <button type="button" className={activeTab === "opportunities" ? "active" : ""} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => setActiveTab("opportunities")}><span className="nav-3d-icon" aria-hidden="true">⌕</span><small>فرصت‌ها</small></button>
-          <button type="button" className={activeTab === "production" ? "active" : ""} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => setActiveTab("production")}><span className="nav-3d-icon" aria-hidden="true">▣</span><small>کارها</small></button>
-          <button type="button" className={activeTab === "assistants" ? "active" : ""} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => setActiveTab("assistants")}><span className="nav-3d-icon" aria-hidden="true">✧</span><small>دستیارها</small></button>
-          <button type="button" className={activeTab === "income" ? "active" : ""} aria-current={activeTab === "income" ? "page" : undefined} onClick={() => setActiveTab("income")}><span className="nav-3d-icon" aria-hidden="true">◈</span><small>درآمد</small></button>
+          <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><span className="nav-3d-icon"><NavIcon name="home" /></span><small>خانه</small></button>
+          <button type="button" className={activeTab === "opportunities" ? "active" : ""} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => setActiveTab("opportunities")}><span className="nav-3d-icon"><NavIcon name="search" /></span><small>فرصت‌ها</small></button>
+          <button type="button" className={activeTab === "production" ? "active" : ""} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => setActiveTab("production")}><span className="nav-3d-icon"><NavIcon name="briefcase" /></span><small>کارها</small></button>
+          <button type="button" className={activeTab === "assistants" ? "active" : ""} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => setActiveTab("assistants")}><span className="nav-3d-icon"><NavIcon name="bot" /></span><small>دستیارها</small></button>
+          <button type="button" className={activeTab === "income" ? "active" : ""} aria-current={activeTab === "income" ? "page" : undefined} onClick={() => setActiveTab("income")}><span className="nav-3d-icon"><NavIcon name="wallet" /></span><small>درآمد</small></button>
         </nav>
         <footer id="deliveries"><span>CREATIVEOPS · نسخه ۰.۲.۰</span><span>ساخته‌شده برای گردش‌کار کم‌هزینه و شفاف</span></footer>
       </section>
