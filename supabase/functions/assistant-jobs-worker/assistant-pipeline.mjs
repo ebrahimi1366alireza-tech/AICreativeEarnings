@@ -25,7 +25,7 @@ export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
 
   // Discovery jobs are not accepted client orders. Stop after eligibility triage:
   // production, QC, delivery and earnings stages start only for a real order brief.
-  if (input.taskType === "opportunity") {
+  if (input.taskType === "opportunity_scan") {
     const stage = {
       id: "opportunity_triage",
       assistant: "Opportunity Triage",
@@ -35,7 +35,7 @@ export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
     };
     return {
       ok: true,
-      taskType: "opportunity",
+      taskType: "opportunity_scan",
       project: {
         id: String(input.id || ""),
         title,
