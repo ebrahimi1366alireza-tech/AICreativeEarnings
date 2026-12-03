@@ -308,7 +308,8 @@ export default function Home() {
         kycRecords: readStoredJson<unknown[]>("creativeops-kyc-intelligence-v1", []),
         kycResidence: localStorage.getItem("creativeops-kyc-residence-v2") || "AM",
         kycCitizenship: localStorage.getItem("creativeops-kyc-citizenship-v1") || "IR",
-        kycBankCountry: localStorage.getItem("creativeops-kyc-bank-country-v1") || "AM"
+        kycBankCountry: localStorage.getItem("creativeops-kyc-bank-country-v1") || "AM",
+        socialTaskPreferences: readStoredJson("creativeops-social-task-preferences-v1", { platforms: [], actions: [], allowProofPreparation: true, allowProofSubmission: false })
       };
       let protectionPassword = importPassword || backupPassword;
       if (protectionPassword.length < 12) {
