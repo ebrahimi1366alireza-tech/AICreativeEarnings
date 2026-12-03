@@ -42,7 +42,7 @@ test("does not claim received income or perform external actions", () => {
   assert.equal(result.stages[4].output.externalMessageSent, false);
 });
 
-test("passes fiat provider and withdrawal evidence through the full assistant pipeline", () => {
+test("preserves fiat payout details but rejects fiat-only opportunities under crypto-only policy", () => {
   const fields = ["country","citizenship","kyc","payout","provider","withdrawalRoute","minimum","fee","entryCost"];
   const evidenceText = fields.map((field) => `${field}=https://official.example/${field}`).join("\n");
   const result = runAssistantPipeline({
@@ -62,8 +62,8 @@ test("passes fiat provider and withdrawal evidence through the full assistant pi
   });
   const triage = result.stages[0].output;
   assert.equal(triage.payoutType, "fiat");
-  assert.equal(triage.status, "review_required");
+  assert.equal(triage.status, "ineligible");
   assert.ok(!triage.missingEvidence.includes("asset"));
   assert.ok(!triage.missingEvidence.includes("network"));
-  assert.ok(triage.missingEvidence.includes("content_verification"));
+  assert.match(triage.reason, /پرداخت کریپتویی/);
 });

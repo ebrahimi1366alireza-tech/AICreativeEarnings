@@ -7,15 +7,15 @@ const eligibleForReview = {sourceUrl:"https://market.example/listing/123",countr
 test("complete crypto evidence remains subject to human verification", () => {
  const r=assessOpportunity(eligibleForReview); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"crypto"); assert.equal(r.decision,"نیازمند راستی‌آزمایی انسانی لینک‌ها"); assert.equal(r.score,79); assert.ok(r.missingEvidence.includes("content_verification")); assert.equal(r.evidenceVerification,"not_verified");
 });
-test("documented fiat payout is reviewed instead of automatically rejected", () => {
+test("fiat-only payout is rejected under the current crypto-only policy", () => {
  const r=assessOpportunity({...eligibleForReview,payout:"PayPal / bank transfer",paymentAsset:"نامشخص",network:"نامشخص",payoutProvider:"PayPal",withdrawalRoute:"برداشت به حساب یا کارت پشتیبانی‌شده",evidenceByField:evidence});
- assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"fiat"); assert.ok(r.missingEvidence.includes("content_verification")); assert.ok(!r.missingEvidence.includes("asset")); assert.ok(!r.missingEvidence.includes("network"));
+ assert.equal(r.status,"ineligible"); assert.equal(r.payoutType,"fiat");
 });
-test("fiat payout still requires provider evidence", () => {
+test("fiat-only payout is rejected even when provider details are present", () => {
  const r=assessOpportunity({...eligibleForReview,payout:"Bank transfer",paymentAsset:"نامشخص",network:"نامشخص",payoutProvider:"Bank transfer",withdrawalRoute:"برداشت به حساب بانکی",evidenceByField:{...evidence,provider:""}});
- assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("provider"));
+ assert.equal(r.status,"ineligible");
 });
-test("gift-card payout uses fiat-style provider and withdrawal evidence", () => { const r=assessOpportunity({...eligibleForReview,payout:"کارت هدیه",paymentAsset:"نامشخص",network:"نامشخص",payoutProvider:"Gift card issuer",withdrawalRoute:"redeemable balance",evidenceByField:evidence}); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"fiat"); assert.ok(!r.missingEvidence.includes("asset")); assert.ok(!r.missingEvidence.includes("network")); });
+test("non-crypto gift-card payout is rejected", () => { const r=assessOpportunity({...eligibleForReview,payout:"کارت هدیه",paymentAsset:"نامشخص",network:"نامشخص",payoutProvider:"Gift card issuer",withdrawalRoute:"redeemable balance",evidenceByField:evidence}); assert.equal(r.status,"ineligible"); });
 test("unknown payout remains unresolved", () => {
  const r=assessOpportunity({...eligibleForReview,payout:"نامشخص"}); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"unknown"); assert.ok(r.missingEvidence.includes("payout"));
 });
@@ -26,8 +26,8 @@ test("a deposit is an automatic rejection", () => { const r=assessOpportunity({.
 test("passport KYC remains reviewable, not auto-approved", () => {
  const r=assessOpportunity({...eligibleForReview,kyc:"مدرک هویتی/پاسپورت"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("content_verification")); assert.equal(r.evidenceVerification,"not_verified");
 });
-test("address and tax-document KYC remains reviewable", () => {
- const r=assessOpportunity({...eligibleForReview,kyc:"مدرک آدرس/مالیات"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("content_verification"));
+test("additional local address or tax documents are rejected", () => {
+ const r=assessOpportunity({...eligibleForReview,kyc:"مدرک آدرس/مالیات"}); assert.equal(r.status,"ineligible"); assert.match(r.reason,/مدرک غیرایرانی/);
 });
 test("unknown KYC requirements remain unresolved", () => { const r=assessOpportunity({...eligibleForReview,kyc:"نامشخص"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("kyc")); });
 test("non-HTTPS evidence cannot satisfy a requirement", () => {
@@ -43,4 +43,21 @@ test("evidence URLs reject embedded credentials and local-only hosts", () => {
 });
 test("source URL with embedded credentials is not accepted", () => {
  const r=assessOpportunity({...eligibleForReview,sourceUrl:"https://user:secret@market.example/listing/123"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source"));
+});
+
+test("unknown KYC, citizenship, country, and payout facts stay visible for human review", () => {
+ const r=assessOpportunity({
+  ...eligibleForReview,
+  countryCheck:"هنوز بررسی نشده",
+  citizenshipAcceptance:"نامشخص",
+  kyc:"نامشخص",
+  payout:"نامشخص",
+  evidenceByField:{...evidence,country:"",citizenship:"",kyc:"",payout:""}
+ });
+ assert.equal(r.status,"review_required");
+ assert.notEqual(r.status,"ineligible");
+ assert.ok(r.missingEvidence.includes("country"));
+ assert.ok(r.missingEvidence.includes("citizenship"));
+ assert.ok(r.missingEvidence.includes("kyc"));
+ assert.ok(r.missingEvidence.includes("payout"));
 });
