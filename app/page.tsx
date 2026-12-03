@@ -360,14 +360,14 @@ export default function Home() {
     <main className="shell">
       <section className="main" id="overview">
         <header className="app-header">
-          <div className="header-brand"><span className="header-brand-mark">✳</span><span><strong>AI Creative Earnings</strong><small>CREATIVE WORKSPACE</small></span></div>
+          <div className="header-brand"><span className="header-brand-mark" aria-label="AI">AI</span><span><strong>AI Creative Earnings</strong><small>CREATIVE WORKSPACE</small></span></div>
           <div className="header-context"><span className="context-kicker">WORKSPACE / {activeTab.toUpperCase()}</span><strong>{activeTab === "home" ? "داشبورد هوشمند" : activeTab === "opportunities" ? "مرکز فرصت‌های درآمد" : activeTab === "production" ? "استودیوی تولید محتوا" : activeTab === "assistants" ? "مرکز دستیارهای هوشمند" : "حساب و مدیریت مالی"}</strong></div>
           <div className="header-actions"><button type="button" className="drawer-toggle" aria-label="باز کردن منوی اصلی" aria-expanded={drawerOpen} aria-controls="workspace-drawer" onClick={() => setDrawerOpen(value => !value)}><span></span><span></span><span></span></button><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن مدیریت" : "مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div>
         </header>
 
         <div className={drawerOpen ? "drawer-scrim is-open" : "drawer-scrim"} aria-hidden={!drawerOpen} onClick={() => setDrawerOpen(false)}></div>
         <aside id="workspace-drawer" className={drawerOpen ? "workspace-drawer is-open" : "workspace-drawer"} aria-label="منوی اصلی" aria-hidden={!drawerOpen} dir="rtl">
-          <div className="drawer-head"><div className="header-brand"><span className="header-brand-mark">✳</span><span><strong>AI Creative Earnings</strong><small>CREATIVE WORKSPACE</small></span></div><button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setDrawerOpen(false)}>×</button></div>
+          <div className="drawer-head"><div className="header-brand"><span className="header-brand-mark" aria-label="AI">AI</span><span><strong>AI Creative Earnings</strong><small>CREATIVE WORKSPACE</small></span></div><button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setDrawerOpen(false)}>×</button></div>
           <div className="drawer-command"><span className="command-orbit"><b>AI</b><i></i><i></i></span><div><small>CREATIVE COMMAND CENTER</small><strong>مرکز فرمان هوشمند</strong><p>همه ابزارها و مسیرهای درآمد در یک‌جا</p></div></div>
           <div className="drawer-section-label"><span>فضای کاری</span><i></i></div>
           <nav className="drawer-nav" aria-label="بخش‌های فضای کاری">
