@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پیش‌نمایش منوی شیشه‌ای سه‌بعدی — AI Creative Earnings</title>
+<style>
+:root{
+  --nav-edge:rgba(126,160,255,.28);
+  --nav-cyan:#53e2ff;--nav-blue:#3d7bff;--nav-violet:#8f6bff;--nav-magenta:#e56cff;
+  --nav-radius:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:'Vazirmatn',Tahoma,sans-serif;color:#f4f6ff;
+  background:
+    radial-gradient(ellipse at 12% 9%,rgba(28,102,190,.22),transparent 34%),
+    radial-gradient(ellipse at 88% 15%,rgba(125,54,210,.25),transparent 32%),
+    radial-gradient(ellipse at 50% 85%,rgba(15,153,180,.12),transparent 38%),
+    linear-gradient(145deg,#070b19 0%,#0b1024 48%,#090d1c 100%);
+  background-attachment:fixed;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.24;
+  background-image:radial-gradient(1px 1px at 12% 18%,#d7eaff 98%,transparent),radial-gradient(1px 1px at 74% 22%,#c7b6ff 98%,transparent),radial-gradient(1.5px 1.5px at 45% 71%,#8feaff 98%,transparent),radial-gradient(1px 1px at 91% 82%,#fff 98%,transparent),radial-gradient(1px 1px at 28% 91%,#c5aaff 98%,transparent);
+  background-size:310px 270px,390px 330px,440px 380px,280px 310px,360px 400px;
+}
+.demo-bar{
+  position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:200;
+  display:flex;gap:8px;align-items:center;
+  background:rgba(10,16,36,.8);border:1px solid rgba(126,160,255,.3);border-radius:12px;
+  padding:7px 12px;font-size:11px;backdrop-filter:blur(10px);color:#aeb9d9;
+}
+.demo-bar button{
+  font:inherit;font-size:11px;font-weight:700;cursor:pointer;color:#dfe6ff;
+  border:1px solid rgba(132,160,255,.35);border-radius:9px;padding:6px 11px;
+  background:linear-gradient(150deg,rgba(48,66,124,.55),rgba(18,26,54,.7));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 4px 10px rgba(3,8,26,.5);
+}
+.demo-bar button.on{background:linear-gradient(120deg,rgba(64,170,255,.35),rgba(143,107,255,.4));border-color:rgba(160,150,255,.6)}
+.shell{position:relative;z-index:1;min-height:100vh;display:grid;grid-template-columns:265px minmax(0,1fr)}
+.sidebar{
+  background:
+    radial-gradient(120% 55% at 100% 0%,rgba(83,130,255,.16),transparent 55%),
+    radial-gradient(110% 50% at 0% 100%,rgba(143,107,255,.14),transparent 55%),
+    linear-gradient(168deg,rgba(19,29,60,.95) 0%,rgba(11,16,36,.96) 55%,rgba(9,13,30,.97) 100%);
+  border-left:1px solid var(--nav-edge);
+  box-shadow:inset -1px 0 0 rgba(160,190,255,.14),inset 0 1px 0 rgba(255,255,255,.06),18px 0 60px rgba(2,6,24,.55),0 0 90px rgba(64,90,220,.10);
+  backdrop-filter:blur(26px) saturate(1.25);
+  padding:26px 16px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh;
+}
+.brand{
+  position:relative;display:flex;align-items:center;gap:12px;
+  padding:14px;margin:0 2px 20px;border-radius:var(--nav-radius);
+  background:linear-gradient(150deg,rgba(46,64,120,.42),rgba(20,28,58,.55));
+  border:1px solid rgba(132,160,255,.26);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -8px 18px rgba(6,10,28,.45),0 10px 28px rgba(3,7,22,.5),0 0 34px rgba(84,120,255,.10);
+  backdrop-filter:blur(14px);overflow:hidden;
+}
+.brand::after{content:"";position:absolute;inset:0 0 auto 0;height:46%;
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,0));
+  border-radius:var(--nav-radius) var(--nav-radius) 40% 40%;pointer-events:none;}
+.brand-icon{
+  width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;flex-shrink:0;
+  background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.55),transparent 42%),
+    linear-gradient(140deg,var(--nav-cyan) 0%,var(--nav-blue) 46%,var(--nav-violet) 78%,var(--nav-magenta) 100%);
+  color:#0a1030;
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.65),inset 0 -4px 8px rgba(10,14,40,.5),0 8px 20px rgba(61,123,255,.4),0 0 30px rgba(120,90,255,.35);
+  transform:perspective(120px) rotateY(-14deg) rotate(-6deg);
+  text-shadow:0 1px 1px rgba(255,255,255,.4);
+}
+.brand strong{display:block;font-size:16px;letter-spacing:.3px;
+  background:linear-gradient(95deg,#f2f6ff 20%,#9fe9ff 60%,#c9a8ff 95%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;}
+.brand small{display:block;font-size:9px;color:#8d98aa;letter-spacing:1.4px;margin-top:3px}
+.nav-item::before{display:block;width:100%;margin:16px 2px 8px;
+  font-size:9.5px;font-weight:800;letter-spacing:1.6px;color:#7f92c4;text-shadow:0 1px 0 rgba(0,0,0,.5);}
+.nav-item.g1::before{content:"مسیر اصلی";margin-top:2px}
+.nav-item.g2::before{content:"استودیو و عملیات"}
+.nav-item.g3::before{content:"حساب کاربری"}
+.nav-item{
+  position:relative;display:flex;align-items:center;gap:14px;width:100%;
+  margin:4px 0;padding:9px 12px;border-radius:14px;border:1px solid transparent;
+  color:#a8b4d6;font:inherit;font-size:13px;font-weight:600;text-align:right;cursor:pointer;
+  background:transparent;
+  transition:transform .22s cubic-bezier(.2,.8,.3,1.2),background .22s,border-color .22s,box-shadow .22s,color .22s;
+}
+.nav-item span{
+  position:relative;width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;
+  border-radius:12px;font-size:17px;color:#fff;
+  transform:perspective(160px) rotateY(-10deg);
+  transition:transform .25s cubic-bezier(.2,.8,.3,1.25),box-shadow .25s;
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.55),inset 0 -5px 9px rgba(8,12,34,.55),0 6px 14px rgba(3,8,26,.55),0 2px 5px rgba(3,8,26,.5);
+  text-shadow:0 1px 0 rgba(255,255,255,.35),0 0 12px rgba(255,255,255,.35);
+}
+.nav-item span::after{content:"";position:absolute;inset:1px 1px auto 1px;height:44%;
+  border-radius:11px 11px 45% 45%;
+  background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.02));pointer-events:none;}
+.nav-item:nth-of-type(1) span{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.5),transparent 45%),linear-gradient(145deg,#5fe9ff,#2278ff);box-shadow:inset 0 2px 2px rgba(255,255,255,.55),inset 0 -5px 9px rgba(8,20,50,.55),0 6px 16px rgba(46,150,255,.45),0 2px 5px rgba(3,8,26,.5);}
+.nav-item:nth-of-type(2) span{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.5),transparent 45%),linear-gradient(145deg,#59a8ff,#6a4dff);box-shadow:inset 0 2px 2px rgba(255,255,255,.55),inset 0 -5px 9px rgba(10,10,45,.55),0 6px 16px rgba(90,90,255,.45),0 2px 5px rgba(3,8,26,.5);}
+.nav-item:nth-of-type(3) span{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.5),transparent 45%),linear-gradient(145deg,#9a6bff,#d24dff);box-shadow:inset 0 2px 2px rgba(255,255,255,.55),inset 0 -5px 9px rgba(24,8,45,.55),0 6px 16px rgba(160,80,255,.45),0 2px 5px rgba(3,8,26,.5);}
+.nav-item:nth-of-type(4) span{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.5),transparent 45%),linear-gradient(145deg,#3ee6d2,#1f8fff);box-shadow:inset 0 2px 2px rgba(255,255,255,.55),inset 0 -5px 9px rgba(6,26,42,.55),0 6px 16px rgba(40,200,230,.4),0 2px 5px rgba(3,8,26,.5);}
+.nav-item:nth-of-type(5) span{background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.5),transparent 45%),linear-gradient(145deg,#b26bff,#ff5ec8);box-shadow:inset 0 2px 2px rgba(255,255,255,.55),inset 0 -5px 9px rgba(30,8,40,.55),0 6px 16px rgba(220,90,220,.4),0 2px 5px rgba(3,8,26,.5);}
+.nav-item:hover{background:linear-gradient(110deg,rgba(83,150,255,.10),rgba(143,107,255,.12));border-color:rgba(130,160,255,.22);color:#dfe6ff;transform:translateX(-3px);}
+.nav-item:hover span{transform:perspective(160px) rotateY(-10deg) translateY(-2px) scale(1.06);}
+.nav-item.active{
+  background:linear-gradient(110deg,rgba(64,170,255,.20),rgba(122,92,255,.24) 55%,rgba(210,90,255,.14));
+  border:1px solid rgba(150,140,255,.55);color:#f0ecff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -8px 16px rgba(10,14,40,.35),0 10px 30px rgba(80,95,235,.28),0 0 24px rgba(120,110,255,.22);
+}
+.nav-item.active::after{content:"";position:absolute;inset-inline-start:-1px;top:22%;bottom:22%;width:3px;border-radius:4px;
+  background:linear-gradient(180deg,var(--nav-cyan),var(--nav-violet));box-shadow:0 0 12px rgba(90,170,255,.9);}
+.nav-item.active span{transform:perspective(160px) rotateY(-10deg) scale(1.1);
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.7),inset 0 -5px 9px rgba(8,12,34,.5),0 8px 22px rgba(70,110,255,.6),0 0 26px rgba(130,110,255,.55);}
+.sidebar-bottom{margin-top:auto;border-top:1px solid rgba(126,160,255,.18);padding:16px 6px 2px;display:flex;align-items:center;gap:11px;}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;
+  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.45),transparent 45%),linear-gradient(145deg,#33406e,#1a2344);
+  border:1px solid rgba(140,170,255,.35);color:#a9c6ff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px rgba(3,8,26,.55);}
+.sidebar-bottom strong{display:block;font-size:12px}
+.sidebar-bottom small{display:block;color:#8d98aa;font-size:10px;margin-top:3px}
+.main{padding:38px clamp(20px,4vw,58px);max-width:1100px;width:100%;margin:auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px;gap:12px}
+.topbar h1{font-size:24px;margin:0;
+  background:linear-gradient(95deg,#f4f7ff 12%,#9deaff 52%,#c5a5ff 88%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;}
+.drawer-trigger{
+  display:none;align-items:center;gap:7px;
+  border:1px solid rgba(132,160,255,.3);border-radius:12px;
+  background:linear-gradient(150deg,rgba(48,66,124,.5),rgba(18,26,54,.65));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 16px rgba(3,8,26,.5);
+  backdrop-filter:blur(12px);color:#dfe6ff;font:inherit;font-size:12px;font-weight:700;
+  padding:9px 14px;cursor:pointer;transition:transform .2s,box-shadow .2s;
+}
+.drawer-trigger:active{transform:translateY(1px) scale(.98);}
+.panel{
+  background:linear-gradient(165deg,rgba(18,25,48,.82),rgba(12,18,38,.9));
+  border:1px solid rgba(119,145,220,.24);border-radius:16px;padding:24px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 14px 40px rgba(2,6,24,.45);
+  backdrop-filter:blur(18px);line-height:2;font-size:13px;color:#c3cde6;
+}
+.panel h2{margin:0 0 10px;font-size:16px;color:#eef2ff}
+.drawer-backdrop{display:none;}
+.drawer-close{
+  display:none;width:34px;height:34px;border-radius:11px;flex-shrink:0;
+  border:1px solid rgba(132,160,255,.3);
+  background:linear-gradient(150deg,rgba(48,66,124,.5),rgba(18,26,54,.65));
+  color:#dfe6ff;font-size:18px;line-height:1;cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 5px 12px rgba(3,8,26,.5);}
+.drawer-mobile-head{display:none;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 14px;}
+.drawer-mobile-head .brand{flex:1;margin:0;padding:10px 12px;}
+body.phone .shell{display:block}
+body.phone .sidebar{
+  position:fixed;top:0;right:0;bottom:0;width:min(85vw,335px);height:100dvh;z-index:80;
+  padding:16px 14px 14px;overflow-y:auto;overscroll-behavior:contain;
+  transform:translateX(106%);transition:transform .38s cubic-bezier(.22,.9,.32,1);will-change:transform;
+}
+body.phone .sidebar.drawer-open{transform:translateX(0);box-shadow:-24px 0 70px rgba(2,6,24,.7),0 0 90px rgba(64,90,220,.14);}
+body.phone .drawer-mobile-head{display:flex;}
+body.phone .drawer-trigger{display:inline-flex;}
+body.phone .drawer-backdrop{
+  display:block;position:fixed;inset:0;z-index:70;border:0;padding:0;width:100%;
+  background:rgba(4,8,22,.62);backdrop-filter:blur(6px);cursor:pointer;animation:nav-fade .3s ease;}
+@keyframes nav-fade{from{opacity:0}to{opacity:1}}
+body.phone .drawer-close{display:block;}
+body.phone .sidebar-bottom{display:flex;}
+@media(max-width:720px){
+  .shell{display:block}
+  .sidebar{position:fixed;top:0;right:0;bottom:0;width:min(85vw,335px);height:100dvh;z-index:80;
+    padding:16px 14px 14px;overflow-y:auto;transform:translateX(106%);
+    transition:transform .38s cubic-bezier(.22,.9,.32,1);will-change:transform;}
+  .sidebar.drawer-open{transform:translateX(0);}
+  .drawer-mobile-head{display:flex}
+  .drawer-trigger{display:inline-flex}
+  .drawer-close{display:block}
+  .drawer-backdrop{display:block;position:fixed;inset:0;z-index:70;border:0;padding:0;width:100%;
+    background:rgba(4,8,22,.62);backdrop-filter:blur(6px);cursor:pointer;animation:nav-fade .3s ease;}
+  .main{padding:20px 15px}
+}
+@media(prefers-reduced-motion:reduce){.sidebar,.nav-item,.nav-item span,.drawer-backdrop{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <span>پیش‌نمایش تعاملی</span>
+  <button id="modeBtn" type="button">حالت موبایل 📱</button>
+</div>
+
+<button class="drawer-backdrop" id="backdrop" aria-label="بستن منو"></button>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="drawer-mobile-head">
+      <div class="brand"><span class="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+      <button class="drawer-close" aria-label="بستن منو" onclick="toggleMenu(false)">×</button>
+    </div>
+    <div class="brand desktop-brand"><span class="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+    <button class="nav-item g1 active" data-tab="home" onclick="go(this,'خانه')"><span>⌂</span> خانه</button>
+    <button class="nav-item g1" data-tab="opportunities" onclick="go(this,'فرصت‌های درآمد')"><span>⌕</span> فرصت‌های درآمد</button>
+    <button class="nav-item g2" data-tab="production" onclick="go(this,'تولید و سفارش‌ها')"><span>▧</span> تولید و سفارش‌ها</button>
+    <button class="nav-item g2" data-tab="assistants" onclick="go(this,'دستیارها')"><span>✳</span> دستیارها</button>
+    <button class="nav-item g3" data-tab="account" onclick="go(this,'حساب من')"><span>◎</span> حساب من</button>
+    <div class="sidebar-bottom"><div class="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
+  </aside>
+
+  <section class="main">
+    <header class="topbar">
+      <h1 id="pageTitle">خانه</h1>
+      <button class="drawer-trigger" aria-label="بازکردن منو" onclick="toggleMenu(true)">☰ <span>منو</span></button>
+    </header>
+    <div class="panel">
+      <h2 id="panelTitle">خانه</h2>
+      <p id="panelText">این پیش‌نمایش تعاملی منوی شیشه‌ای سه‌بعدی است. روی آیتم‌های منو کلیک کنید تا حالت فعال (هاله نئونی + نوار نشانگر) را ببینید. با دکمه «حالت موبایل» (یا کوچک‌کردن پنجره زیر ۷۲۰ پیکسل) منوی همبرگری کشویی با پس‌زمینه مات فعال می‌شود — دقیقاً همان رفتاری که در شاخه feature/3d-glass-navigation پیاده‌سازی شده است.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const titles={home:'خانه',opportunities:'فرصت‌های درآمد',production:'تولید و سفارش‌ها',assistants:'دستیارها',account:'حساب من'};
+function toggleMenu(open){
+  document.getElementById('sidebar').classList.toggle('drawer-open',open);
+  document.getElementById('backdrop').style.display=open?'block':'none';
+}
+function go(btn,name){
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('pageTitle').textContent=name;
+  document.getElementById('panelTitle').textContent=name;
+  document.getElementById('panelText').textContent='بخش «'+name+'» انتخاب شد. در اپلیکیشن واقعی این دکمه همان tab قبلی (activeTab) را فعال می‌کند و تمام عملکرد موجود حفظ شده است.';
+  if(document.body.classList.contains('phone')||window.innerWidth<=720) toggleMenu(false);
+}
+document.getElementById('backdrop').addEventListener('click',()=>toggleMenu(false));
+document.getElementById('modeBtn').addEventListener('click',function(){
+  const p=document.body.classList.toggle('phone');
+  this.classList.toggle('on',p);
+  this.textContent=p?'حالت دسکتاپ 🖥':'حالت موبایل 📱';
+  if(!p)toggleMenu(false);
+});
+</script>
+</body>
+</html>
