@@ -69,6 +69,7 @@ export default function SocialTaskPermissions() {
 
   function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+    window.dispatchEvent(new Event("creativeops-workspace-changed"));
     setNotice("ترجیحات تسک‌های اجتماعی در همین دستگاه ذخیره شد. هیچ حسابی متصل نشده و هیچ اقدامی اجرا نشده است.");
   }
 
