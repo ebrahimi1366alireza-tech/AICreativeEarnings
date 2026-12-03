@@ -8,6 +8,48 @@ import { runFiveAssistantReviews } from "./five-assistant-model-reviews.mjs";
 import { runProjectOpsAssistant } from "./project-ops-assistant.mjs";
 
 const splitLines = (value) => String(value || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
+function opportunityTriageOnlyResult(input, opportunity, modelClient) {
+  const stage = {
+    id: "opportunity_triage",
+    assistant: "Opportunity Triage",
+    status: opportunity.status,
+    output: opportunity,
+    handoff: "فرصت فقط از نظر صلاحیت و مدارک بررسی شد؛ تولید، کنترل کیفیت، تحویل و ثبت درآمد اجرا نشد."
+  };
+  return {
+    ok: true,
+    taskType: "opportunity_scan",
+    project: {
+      id: String(input.id || ""),
+      title: String(input.title || "").trim(),
+      createdAt: new Date().toISOString(),
+      currentStage: "opportunity_triage",
+      status: opportunity.status,
+      externalActionsPerformed: false
+    },
+    stages: [stage],
+    modelExecution: {
+      status: "not_applicable",
+      providerConfigured: modelClient?.status === "ready",
+      externalCalls: 0,
+      privacy: "فرصت‌یابی خودکار به ارائه‌دهنده مدل خارجی ارسال نشد."
+    },
+    eventLog: [{
+      event: "assistant_executed",
+      assistant: stage.assistant,
+      stage: stage.id,
+      status: stage.status,
+      modelReviewStatus: "not_run",
+      at: new Date().toISOString()
+    }],
+    limitations: [
+      "این اجرای خودکار فقط فرصت را بررسی می‌کند؛ هیچ برنامه تولید، کنترل کیفیت، بسته تحویل یا پیش‌نویس درآمد ایجاد نشده است.",
+      "لینک‌ها و محتوای منابع خارجی مستقلاً راستی‌آزمایی نشده‌اند؛ وضعیت نامشخص نیازمند بررسی انسانی باقی می‌ماند.",
+      "هیچ درخواست مدل خارجی، ثبت‌نام، هزینه، اتصال کیف پول، آپلود، ارسال پیام یا اقدام مالی انجام نشده است."
+    ]
+  };
+}
+
 
 export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
   const title = String(input.title || "").trim();
@@ -22,6 +64,9 @@ export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
     deposit: input.deposit, paymentAsset: input.paymentAsset, network: input.network,
     minimum: input.minimum, fee: input.fee, kyc: input.kyc, evidenceByField
   });
+
+  // Automatically discovered listings must never enter production, delivery, or model review.
+  if (input.taskType === "opportunity_scan") return opportunityTriageOnlyResult(input, opportunity, modelClient);
 
   const production = buildCreativeProductionPlan({
     contentType: input.contentType, platform: input.platform, product: input.product,
