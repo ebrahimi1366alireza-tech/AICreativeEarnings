@@ -363,43 +363,38 @@ export default function Home() {
   }
   return (
     <main className="shell">
-      {menuOpen && <button type="button" className="nav-scrim" aria-label="بستن ناوبری" onClick={() => setMenuOpen(false)} />}
-      <aside className={`navigation-drawer navigation-command-center ${menuOpen ? "is-open" : ""}`} aria-label="ناوبری اصلی" aria-hidden={!menuOpen} aria-modal={menuOpen} role="dialog">
-        <header className="command-header">
-          <div className="command-brand"><span className="command-brand-mark">✳</span><span><strong>AI CREATIVE</strong><small>EARNINGS / WORKSPACE</small></span></div>
-          <button type="button" className="command-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
-        </header>
-        <section className="command-welcome">
-          <div className="command-welcome-copy"><span>CONTROL CENTER</span><h2>مرکز کنترل</h2><p>یک مسیر را انتخاب کن و مستقیم وارد فضای کاری شو.</p></div>
-          <div className="command-core" aria-hidden="true"><i/><i/><b>AI</b></div>
-        </section>
-        <div className="command-current"><span className="current-pulse"/><span>بخش فعال</span><strong>{activeTab === "home" ? "داشبورد هوشمند" : activeTab === "opportunities" ? "فرصت‌های درآمد" : activeTab === "production" ? "استودیوی تولید" : activeTab === "assistants" ? "مرکز دستیارها" : "حساب و درآمد"}</strong></div>
-        <nav className="command-navigation" aria-label="بخش‌های برنامه">
-          <div className="command-group"><div className="command-group-heading"><span>01</span><strong>فضای کاری</strong><i/></div>
-            <button type="button" className={`command-link command-link-home ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}>
-              <Menu3DIcon name="home"/><span><strong>داشبورد اصلی</strong><small>نمای کلی، عملکرد و وضعیت پروژه</small></span><b>‹</b>
-            </button>
+      {menuOpen && <div className="orbit-nav-backdrop" role="dialog" aria-modal="true" aria-label="ناوبری اصلی">
+        <button type="button" className="orbit-nav-dismiss" aria-label="بستن ناوبری" onClick={() => setMenuOpen(false)}>×</button>
+        <div className="orbit-nav-shell">
+          <header className="orbit-nav-top">
+            <div className="orbit-brand"><span className="orbit-brand-gem">✦</span><span><strong>AI CREATIVE EARNINGS</strong><small>COMMAND DECK / WORKSPACE</small></span></div>
+            <div className="orbit-live"><i/> فضای کاری آزمایشی</div>
+          </header>
+          <div className="orbit-nav-stage">
+            <div className="orbit-stage-copy"><span className="orbit-kicker">YOUR WORKSPACE, REIMAGINED</span><h2>مرکز فرماندهی</h2><p>هر مسیر، یک فضای مستقل برای پیشبرد کار و درآمد.</p></div>
+            <div className="orbit-core-scene" aria-hidden="true"><div className="orbit-ring ring-a"/><div className="orbit-ring ring-b"/><div className="orbit-ring ring-c"/><div className="orbit-core"><span>AI</span><small>CORE</small></div><i className="orbit-satellite sat-one">✧</i><i className="orbit-satellite sat-two">◇</i><i className="orbit-satellite sat-three">✦</i></div>
+            <div className="orbit-active"><span>اکنون در</span><strong>{activeTab === "home" ? "داشبورد اصلی" : activeTab === "opportunities" ? "رادار فرصت‌ها" : activeTab === "production" ? "استودیوی تولید" : activeTab === "assistants" ? "اتاق دستیارها" : "حساب و تسویه"}</strong></div>
           </div>
-          <div className="command-group"><div className="command-group-heading"><span>02</span><strong>موتور درآمد</strong><i/></div>
-            <button type="button" className={`command-link ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}>
-              <Menu3DIcon name="search"/><span><strong>کشف فرصت‌ها</strong><small>جست‌وجو، فیلتر و ارزیابی سفارش‌ها</small></span><b>‹</b>
+          <nav className="orbit-nav-grid" aria-label="بخش‌های برنامه">
+            <button type="button" className={activeTab === "home" ? "orbit-nav-card selected" : "orbit-nav-card"} onClick={() => {setActiveTab("home");setMenuOpen(false);}}>
+              <span className="orbit-card-index">01 / OVERVIEW</span><span className="orbit-card-art art-dashboard"><i/><b/><em/></span><strong>داشبورد اصلی</strong><small>نمای کلی پروژه و عملکرد</small><span className="orbit-card-enter">ورود به فضا <b>↗</b></span>
             </button>
-            <button type="button" className={`command-link ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}>
-              <Menu3DIcon name="production"/><span><strong>کارگاه تولید</strong><small>ساخت محتوا، کنترل کیفیت و تحویل</small></span><b>‹</b>
+            <button type="button" className={activeTab === "opportunities" ? "orbit-nav-card selected" : "orbit-nav-card"} onClick={() => {setActiveTab("opportunities");setMenuOpen(false);}}>
+              <span className="orbit-card-index">02 / DISCOVERY</span><span className="orbit-card-art art-radar"><i/><b/><em/></span><strong>رادار فرصت‌ها</strong><small>کشف، غربال و ارزیابی سفارش‌ها</small><span className="orbit-card-enter">ورود به فضا <b>↗</b></span>
             </button>
-          </div>
-          <div className="command-group"><div className="command-group-heading"><span>03</span><strong>مدیریت و هوشمندی</strong><i/></div>
-            <button type="button" className={`command-link ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}>
-              <Menu3DIcon name="assistant"/><span><strong>اتاق دستیارهای AI</strong><small>هماهنگی، صف اجرا و تأییدها</small></span><b>‹</b>
+            <button type="button" className={activeTab === "production" ? "orbit-nav-card selected" : "orbit-nav-card"} onClick={() => {setActiveTab("production");setMenuOpen(false);}}>
+              <span className="orbit-card-index">03 / CREATION</span><span className="orbit-card-art art-studio"><i/><b/><em/></span><strong>استودیوی تولید</strong><small>ساخت محتوا، بازبینی و تحویل</small><span className="orbit-card-enter">ورود به فضا <b>↗</b></span>
             </button>
-            <button type="button" className={`command-link ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}>
-              <Menu3DIcon name="account"/><span><strong>حساب و تسویه</strong><small>اتصال‌ها، کیف پول و درآمد ثبت‌شده</small></span><b>‹</b>
+            <button type="button" className={activeTab === "assistants" ? "orbit-nav-card selected" : "orbit-nav-card"} onClick={() => {setActiveTab("assistants");setMenuOpen(false);}}>
+              <span className="orbit-card-index">04 / AI OPERATIONS</span><span className="orbit-card-art art-assist"><i/><b/><em/></span><strong>اتاق دستیارهای AI</strong><small>هماهنگی، صف اجرا و کنترل کیفیت</small><span className="orbit-card-enter">ورود به فضا <b>↗</b></span>
             </button>
-          </div>
-        </nav>
-        <footer className="command-footer"><span className="footer-orbit">✦</span><span><strong>یک فضای کاری، پنج مسیر اصلی</strong><small>AI Creative Earnings Studio</small></span><span className="footer-version">V 2.0</span></footer>
-      </aside>
-
+            <button type="button" className={activeTab === "account" ? "orbit-nav-card selected" : "orbit-nav-card"} onClick={() => {setActiveTab("account");setMenuOpen(false);}}>
+              <span className="orbit-card-index">05 / FINANCE</span><span className="orbit-card-art art-finance"><i/><b/><em/></span><strong>حساب و تسویه</strong><small>اتصال‌ها، کیف پول و درآمد واقعی</small><span className="orbit-card-enter">ورود به فضا <b>↗</b></span>
+            </button>
+          </nav>
+          <footer className="orbit-nav-bottom"><span>AI CREATIVE EARNINGS <b>•</b> CREATIVE WORKSPACE</span><span>انتخاب یک فضا برای ادامهٔ کار</span></footer>
+        </div>
+      </div>}
       <section className="main" id="overview">
         <header className="app-header">
           <div className="header-brand"><span className="header-brand-mark">✳</span><span><strong>AI Creative Earnings</strong><small>CREATIVE WORKSPACE</small></span></div>
