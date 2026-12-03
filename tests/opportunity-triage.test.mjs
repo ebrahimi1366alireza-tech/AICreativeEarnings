@@ -137,3 +137,11 @@ test("source URL with embedded credentials is not accepted", () => {
   assert.equal(result.status,"review_required");
   assert.ok(result.missingEvidence.includes("source"));
 });
+
+test("does not reject Iranian passports when the rejection applies to a different nationality", () => {
+  const result = assessOpportunity({
+    ...complete,
+    kyc: "We do not accept Russian passports, but Iranian passports are accepted"
+  });
+  assert.equal(result.status,"review_required");
+});
