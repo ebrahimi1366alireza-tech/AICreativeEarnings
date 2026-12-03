@@ -982,8 +982,7 @@ body{padding-bottom:0!important}
 .drawer-secondary-nav{display:grid;gap:3px}
 .drawer-secondary{display:flex;align-items:center;gap:13px;min-height:36px;padding:4px 13px;border:1px solid transparent;border-radius:12px;background:transparent;color:#d5e4ff;text-align:right;font:inherit;font-size:12px;cursor:pointer;transition:background .18s,border-color .18s}
 .drawer-secondary:hover{background:rgba(31,111,169,.18);border-color:rgba(90,202,239,.28)}
-.secondary-symbol{display:grid;place-items:center;width:27px;flex:0 0 27px;color:#79eaff;font-size:19px;font-weight:800;text-shadow:0 0 10px rgba(71,218,255,.55)}
-.drawer-secondary>span:nth-child(2){flex:1}
+.drawer-secondary>span:first-child{flex:1}
 .drawer-secondary>b{font-size:22px;font-weight:400;color:#91dfff}
 .drawer-logout{display:flex;align-items:center;justify-content:center;gap:15px;width:100%;min-height:52px;margin-top:3px;padding:10px 18px;border:1px solid rgba(218,164,255,.65);border-radius:17px;background:linear-gradient(110deg,#6e27d7,#a13cf0 52%,#5c2bc2);color:#fff;font:inherit;font-size:14px;font-weight:900;box-shadow:inset 0 1px 3px rgba(255,255,255,.55),0 8px 22px rgba(112,39,211,.34),0 0 18px rgba(166,91,255,.18);cursor:pointer}
 .drawer-logout span{font-size:21px;line-height:1}
@@ -1005,4 +1004,33 @@ body{padding-bottom:0!important}
  .drawer-item .menu-3d-icon{width:47px;height:47px}
  .drawer-secondary{min-height:27px}
  .drawer-logout{min-height:42px}
+}
+
+/* Fit the full drawer hierarchy within a typical Android viewport. */
+.drawer-secondary>span:first-child{flex:1}
+@media(max-width:760px){
+ .workspace-drawer{gap:6px;padding:9px 12px max(10px,env(safe-area-inset-bottom))}
+ .drawer-head{padding-bottom:8px}
+ .drawer-command{min-height:58px;padding:7px 9px;gap:10px}
+ .command-orbit{width:48px;height:48px;flex-basis:48px}
+ .drawer-section-label{font-size:9px}
+ .drawer-nav{gap:5px}
+ .drawer-item{min-height:60px;padding:6px 8px;gap:9px}
+ .drawer-item .tile-icon{width:50px;height:50px;flex-basis:50px}
+ .drawer-item .menu-3d-icon{width:48px;height:48px}
+ .drawer-item .nav-copy{gap:3px}
+ .drawer-item .nav-copy strong{font-size:11px}
+ .drawer-item .nav-copy small{font-size:8px;line-height:1.5}
+ .drawer-secondary-nav{gap:1px}
+ .drawer-secondary{min-height:26px;padding:2px 10px;font-size:10px}
+ .drawer-secondary>b{font-size:18px}
+ .drawer-logout{min-height:42px;margin-top:1px;font-size:12px}
+}
+@media(max-height:760px){
+ .workspace-drawer{gap:5px}
+ .drawer-item{min-height:54px}
+ .drawer-item .tile-icon{width:44px;height:44px;flex-basis:44px}
+ .drawer-item .menu-3d-icon{width:42px;height:42px}
+ .drawer-secondary{min-height:23px}
+ .drawer-logout{min-height:38px}
 }
