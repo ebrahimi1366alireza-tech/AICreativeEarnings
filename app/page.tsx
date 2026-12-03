@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Dashboard3DScene from "./components/dashboard-3d-scene";
+import Menu3DIcon from "./components/workspace-3d-icon";
 import AccountConnections from "./components/account-connections";
 import CloudWorkspaceSync from "./components/cloud-workspace-sync";
 import OpportunityDiscovery from "./components/opportunity-discovery";
@@ -356,11 +357,11 @@ export default function Home() {
         </header>
 
         <nav className="workspace-nav" aria-label="ناوبری اصلی" dir="rtl">
-          <button type="button" data-nav-target="home" aria-current={activeTab === "home" ? "page" : undefined} className={activeTab === "home" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("home")}><span className="workspace-nav-icon">⌂</span><span><strong>داشبورد</strong><small>نمای کلی</small></span></button>
-          <button type="button" data-nav-target="opportunities" aria-current={activeTab === "opportunities" ? "page" : undefined} className={activeTab === "opportunities" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("opportunities")}><span className="workspace-nav-icon">⌕</span><span><strong>فرصت‌ها</strong><small>کشف سفارش</small></span></button>
-          <button type="button" data-nav-target="production" aria-current={activeTab === "production" ? "page" : undefined} className={activeTab === "production" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("production")}><span className="workspace-nav-icon">✧</span><span><strong>تولید</strong><small>ساخت و تحویل</small></span></button>
-          <button type="button" data-nav-target="assistants" aria-current={activeTab === "assistants" ? "page" : undefined} className={activeTab === "assistants" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("assistants")}><span className="workspace-nav-icon">◎</span><span><strong>دستیارها</strong><small>پردازش هوشمند</small></span></button>
-          <button type="button" data-nav-target="account" aria-current={activeTab === "account" ? "page" : undefined} className={activeTab === "account" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("account")}><span className="workspace-nav-icon">◈</span><span><strong>حساب</strong><small>درآمد و تسویه</small></span></button>
+          <button type="button" data-nav-target="home" aria-current={activeTab === "home" ? "page" : undefined} className={activeTab === "home" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("home")}><Menu3DIcon name="home" /><span><strong>داشبورد</strong><small>نمای کلی</small></span></button>
+          <button type="button" data-nav-target="opportunities" aria-current={activeTab === "opportunities" ? "page" : undefined} className={activeTab === "opportunities" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("opportunities")}><Menu3DIcon name="search" /><span><strong>فرصت‌ها</strong><small>کشف سفارش</small></span></button>
+          <button type="button" data-nav-target="production" aria-current={activeTab === "production" ? "page" : undefined} className={activeTab === "production" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("production")}><Menu3DIcon name="production" /><span><strong>تولید</strong><small>ساخت و تحویل</small></span></button>
+          <button type="button" data-nav-target="assistants" aria-current={activeTab === "assistants" ? "page" : undefined} className={activeTab === "assistants" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("assistants")}><Menu3DIcon name="assistant" /><span><strong>دستیارها</strong><small>پردازش هوشمند</small></span></button>
+          <button type="button" data-nav-target="account" aria-current={activeTab === "account" ? "page" : undefined} className={activeTab === "account" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("account")}><Menu3DIcon name="account" /><span><strong>حساب</strong><small>درآمد و تسویه</small></span></button>
         </nav>
 
         <div className="workspace-intro" hidden={activeTab !== "home"}><div><span className="eyebrow">YOUR CREATIVE CONTROL CENTER</span><h1>همه مسیرهای درآمد، در یک فضای کاری</h1><p>از کشف سفارش معتبر تا تولید، کنترل کیفیت و ثبت دریافتی واقعی.</p></div><div className="intro-date"><span>امروز</span><strong>{todayLabel || "—"}</strong></div></div>
