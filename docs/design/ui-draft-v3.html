@@ -176,7 +176,13 @@ body{background:
     try{
       const targets = [['logo3d','logo'],['robot3d','robot'],['drawerlogo','logo']];
       document.querySelectorAll('[data-3d]').forEach(c=>targets.push([c,c.dataset['3d']]));
-      targets.forEach(([c,k])=>{ try{ make3D(c,k); rendered++; }catch(e){ errors.push(k+': '+e.message); } });
+      targets.forEach(([c,k])=>{
+        try{
+          const el = (typeof c === 'string') ? document.getElementById(c) : c;
+          if(!el || el.tagName !== 'CANVAS'){ errors.push(k+': عنصر Canvas یافت نشد'); return; }
+          make3D(el,k); rendered++;
+        }catch(e){ errors.push(k+': '+e.message); }
+      });
       status.textContent = '✔ Three.js r' + THREE.REVISION + ' بارگذاری شد — ' + rendered + ' مدل سه‌بعدی WebGL در حال رندر' + (errors.length? ' | خطاها: '+errors.join(' ; '):'');
     }catch(e){ fail('خطای ساخت صحنه: '+e.message); }
   }
