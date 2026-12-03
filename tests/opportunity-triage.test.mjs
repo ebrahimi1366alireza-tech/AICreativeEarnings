@@ -74,6 +74,6 @@ test("deployed worker triage stays in parity with app triage for passport, crypt
   assert.equal(worker.payoutType, app.payoutType);
   assert.deepEqual(worker.missingEvidence, app.missingEvidence);
  }
- const raw = "country=https://official.example/country\\nkyc=https://official.example/kyc";
+ const raw = ["country=https://official.example/country","kyc=https://official.example/kyc"].join("\n");
  assert.deepEqual(parseWorkerOpportunityEvidence(raw), parseOpportunityEvidence(raw));
 });
