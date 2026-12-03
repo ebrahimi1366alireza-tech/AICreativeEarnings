@@ -3,15 +3,9 @@
 import { useState } from "react";
 import { opportunityDedupeKey, reviewSingleOpportunity, summarizeOpportunityReviews } from "../../lib/opportunity-batch-review.mjs";
 
-type OpportunityRecord = {
-  id: string;
-  title: string;
-  platform: string;
-  [key: string]: any;
-};
-type Props = { opportunities: OpportunityRecord[]; onUpdate: (rows: OpportunityRecord[]) => void };
+type Props<T extends { id: string; title: string; platform: string }> = { opportunities: T[]; onUpdate: (rows: T[]) => void };
 
-export default function OpportunityBatchReview({ opportunities, onUpdate }: Props) {
+export default function OpportunityBatchReview<T extends { id: string; title: string; platform: string }>({ opportunities, onUpdate }: Props<T>) {
   const [running, setRunning] = useState(false);
   const [processed, setProcessed] = useState(0);
   const [notice, setNotice] = useState("");
@@ -27,14 +21,14 @@ export default function OpportunityBatchReview({ opportunities, onUpdate }: Prop
       const key = opportunityDedupeKey(item);
       if (key && !firstByKey.has(key)) firstByKey.set(key, item.id);
     }
-    const updated: OpportunityRecord[] = [];
+    const updated: T[] = [];
     const chunkSize = 25;
     try {
       for (let start = 0; start < opportunities.length; start += chunkSize) {
         const chunk = opportunities.slice(start, start + chunkSize).map(item => {
           const key = opportunityDedupeKey(item);
           const firstId = key ? firstByKey.get(key) || "" : "";
-          return reviewSingleOpportunity(item, firstId && firstId !== item.id ? firstId : "");
+          return reviewSingleOpportunity(item as any, firstId && firstId !== item.id ? firstId : "") as T;
         });
         updated.push(...chunk);
         onUpdate([...updated, ...opportunities.slice(updated.length)]);
