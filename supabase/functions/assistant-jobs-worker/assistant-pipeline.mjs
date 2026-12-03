@@ -23,6 +23,53 @@ export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
     minimum: input.minimum, fee: input.fee, kyc: input.kyc, evidenceByField
   });
 
+  // A hard eligibility rejection must stop the worker pipeline before any
+  // production planning, external model call, delivery preparation, or earnings draft.
+  // Keep this guard in the deployed Edge Function pipeline as well as the app library.
+  if (opportunity.status === "ineligible") {
+    const blockedStages = [
+      { id: "creative_production", assistant: "Creative Producer", status: "blocked", reason: "فرصت به دلیل عدم احراز شرایط یا مغایرت با سیاست ورود رد شده است؛ تولید اجرا نشد." },
+      { id: "quality_review", assistant: "Quality Reviewer", status: "blocked", reason: "به دلیل رد قطعی فرصت، بررسی کیفیت اجرا نشد." },
+      { id: "delivery_preparation", assistant: "Delivery Assistant", status: "blocked", reason: "به دلیل رد قطعی فرصت، بسته تحویل ساخته نشد." },
+      { id: "earnings_audit", assistant: "Earnings Auditor", status: "blocked", reason: "به دلیل رد قطعی فرصت، پیش‌نویس درآمد ایجاد نشد." }
+    ];
+    const stages = [
+      { id: "opportunity_triage", assistant: "Opportunity Triage", status: "ineligible", output: opportunity, handoff: "رد قطعی ثبت شد؛ همه مراحل بعدی متوقف شدند." },
+      ...blockedStages
+    ];
+    return {
+      ok: true,
+      project: {
+        id: String(input.id || ""),
+        title,
+        createdAt: new Date().toISOString(),
+        currentStage: "opportunity_triage",
+        status: "blocked",
+        externalActionsPerformed: false
+      },
+      stages,
+      modelExecution: {
+        status: "skipped_ineligible",
+        providerConfigured: Boolean(modelClient?.enabled),
+        externalCalls: 0,
+        privacy: "هیچ درخواست خارجی به مدل ارسال نشد."
+      },
+      eventLog: stages.map(stage => ({
+        event: "assistant_blocked",
+        assistant: stage.assistant,
+        stage: stage.id,
+        status: stage.status,
+        modelReviewStatus: "not_run",
+        at: new Date().toISOString()
+      })),
+      limitations: [
+        "فرصت به دلیل رد قطعی کشور، تابعیت یا هزینه اجباری مسدود شد.",
+        "هیچ برنامه یا فایل رسانه‌ای تولید نشد؛ هیچ مدل خارجی فراخوانی نشد.",
+        "هیچ بسته تحویل، پیش‌نویس درآمد، پرداخت یا اقدام خارجی ایجاد نشد."
+      ]
+    };
+  }
+
   const production = buildCreativeProductionPlan({
     contentType: input.contentType, platform: input.platform, product: input.product,
     audience: input.audience, message: input.message, specifications: input.specifications,
