@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isDisallowedOpportunity, isExplicitlyCountryRestricted } from "../../../../lib/opportunity-filter.mjs";
+import { isDisallowedOpportunity, isExplicitlyCountryRestricted, filterDiscoveredOpportunities } from "../../../../lib/opportunity-filter.mjs";
 import { inferOpportunityStream } from "../../../../lib/opportunity-streams.mjs";
 import { getOpportunitySourceSummary } from "../../../../lib/opportunity-sources.mjs";
 import { normalizeSuperteamListings } from "../../../../lib/superteam-feed.mjs";
@@ -310,7 +310,7 @@ export async function GET() {
   const [laborx, subnano, superteam, dealwork, remotive, himalayas, remoteOk, taskmarket, jobicy, weworkremotely] = await Promise.all([
     fetchLaborX(warnings), fetchSubnano(warnings), fetchSuperteam(warnings), fetchDealwork(warnings), fetchRemotive(warnings), fetchHimalayas(warnings), fetchRemoteOk(warnings), fetchTaskmarket(warnings), fetchJobicy(warnings), fetchWeWorkRemotely(warnings)
   ]);
-  const all = [...laborx, ...subnano, ...superteam, ...dealwork, ...remotive, ...himalayas, ...remoteOk, ...taskmarket, ...jobicy, ...weworkremotely];
+  const all = filterDiscoveredOpportunities([...laborx, ...subnano, ...superteam, ...dealwork, ...remotive, ...himalayas, ...remoteOk, ...taskmarket, ...jobicy, ...weworkremotely]);
   const unique = new Map<string, DiscoveredItem>();
   for (const item of all) {
     if (!unique.has(item.url)) unique.set(item.url, item);
