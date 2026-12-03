@@ -34,12 +34,14 @@ test("non-HTTPS evidence cannot satisfy a requirement", () => {
  const r=assessOpportunity({...eligibleForReview,evidenceByField:{...evidence,payout:"http://insecure.example/payout"}}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("payout"));
 });
 test("evidence parser accepts only known fields and HTTPS URLs", () => {
- const p=parseOpportunityEvidence(["country=https://official.example/country","provider=https://official.example/provider","withdrawalRoute=https://official.example/withdrawal","entryCost=https://official.example/entry-cost","payout=http://insecure.example/payout","unknown=https://official.example/unknown","kyc=https://official.example/kyc"].join("\n"));
+ const p=parseOpportunityEvidence(["country=https://official.example/country","provider=https://official.example/provider","withdrawalRoute=https://official.example/withdrawal","entryCost=https://official.example/entry-cost","payout=http://insecure.example/payout","unknown=https://official.example/unknown","kyc=https://official.example/kyc"].join("
+"));
  assert.deepEqual(Object.keys(p).sort(),["country","entryCost","kyc","provider","withdrawalRoute"]);
 });
 test("missing source URL cannot be treated as verified", () => { const r=assessOpportunity({...eligibleForReview,sourceUrl:""}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source")); });
 test("evidence URLs reject embedded credentials and local-only hosts", () => {
- const p=parseOpportunityEvidence(["country=https://user:secret@official.example/country","kyc=https://localhost/kyc","payout=https://127.0.0.1/payout","asset=https://official.example/asset"].join("\n")); assert.deepEqual(Object.keys(p),["asset"]);
+ const p=parseOpportunityEvidence(["country=https://user:secret@official.example/country","kyc=https://localhost/kyc","payout=https://127.0.0.1/payout","asset=https://official.example/asset"].join("
+")); assert.deepEqual(Object.keys(p),["asset"]);
 });
 test("source URL with embedded credentials is not accepted", () => {
  const r=assessOpportunity({...eligibleForReview,sourceUrl:"https://user:secret@market.example/listing/123"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source"));
@@ -61,4 +63,5 @@ test("unknown KYC, citizenship, country, and payout facts stay visible for human
  assert.ok(r.missingEvidence.includes("kyc"));
  assert.ok(r.missingEvidence.includes("payout"));
 });
-\ntest("discovery placeholder payout is treated as unknown, never as a rejection", () => { const r=assessOpportunity({...eligibleForReview,payout:"روش پرداخت و مسیر برداشت هنوز برای این حساب تأیید نشده"}); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"unknown"); });\n
+
+test("discovery placeholder payout is treated as unknown, never as a rejection", () => { const r=assessOpportunity({...eligibleForReview,payout:"روش پرداخت و مسیر برداشت هنوز برای این حساب تأیید نشده"}); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"unknown"); });
