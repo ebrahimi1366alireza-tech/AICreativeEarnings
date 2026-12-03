@@ -44,3 +44,17 @@ test("evidence URLs reject embedded credentials and local-only hosts", () => {
 test("source URL with embedded credentials is not accepted", () => {
  const r=assessOpportunity({...eligibleForReview,sourceUrl:"https://user:secret@market.example/listing/123"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source"));
 });
+
+test("explicit Iranian passport KYC refusal is rejected, while unclear passport acceptance stays review-required", () => {
+ const refused = assessOpportunity({...eligibleForReview,kyc:"Iranian passport holders are not accepted"});
+ assert.equal(refused.status,"ineligible");
+ assert.match(refused.reason,/پاسپورت ایرانی/);
+ const refusedPersian = assessOpportunity({...eligibleForReview,kyc:"پاسپورت ایرانی پذیرفته نمی‌شود"});
+ assert.equal(refusedPersian.status,"ineligible");
+ const unclear = assessOpportunity({...eligibleForReview,kyc:"احراز هویت با پاسپورت؛ پذیرش تابعیت/مدرک هنوز مشخص نیست"});
+ assert.equal(unclear.status,"review_required");
+ assert.ok(unclear.missingEvidence.includes("content_verification"));
+ const accepted = assessOpportunity({...eligibleForReview,kyc:"پاسپورت ایرانی پذیرفته می‌شود"});
+ assert.equal(accepted.status,"review_required");
+ assert.ok(accepted.missingEvidence.includes("content_verification"));
+});
