@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 type PipelineResult = { ok: boolean; project?: { title: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
-const initial = { title: "", taskType: "opportunity", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
+const initial = { title: "", taskType: "opportunity", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "", humanVerifiedEligibility: false, userAcceptedOrder: false };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
 const assistantTasks = [
   { id: "opportunity_triage", title: "۱. بررسی و ارزیابی فرصت", description: "بررسی شرایط پلتفرم، کشور، احراز هویت، پرداخت و ریسک‌ها." },
@@ -118,7 +118,7 @@ export default function AssistantPipeline() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const update = (key: keyof typeof initial, value: string | boolean) => setForm((current) => ({ ...current, [key]: value }));
   async function requestAiAdvice() {
     if (!aiConsent) {
       setNotice("برای ارسال بریف به سرویس خارجی، ابتدا رضایت صریح را فعال کن.");
@@ -230,7 +230,7 @@ export default function AssistantPipeline() {
         </label>)}
       </div>
     </div>
-    <p className="hub-intro">اطلاعات فرم هنگام تایپ به‌صورت خودکار در همین مرورگر ذخیره می‌شود؛ با رفتن به چت یا برگشتن به صفحه، پیش‌نویس باقی می‌ماند. پس از ثبت موفق درخواست، پیش‌نویس پاک می‌شود. یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج مرحله دستیار را اجرا می‌کند. پنج مرحله قواعدمحور همیشه فعال‌اند. پس از پیکربندی امن کلید مدل در Secrets سرور، هر دستیار یک تحلیل کمکی جداگانه دریافت می‌کند؛ این تحلیل‌ها جای بررسی مستند و تأیید انسانی را نمی‌گیرند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
+    <p className="hub-intro">اطلاعات فرم هنگام تایپ در همین مرورگر ذخیره می‌شود و پس از ثبت، درخواست در صف پایدار ابری قرار می‌گیرد. ابتدا فقط بررسی صلاحیت فرصت انجام می‌شود؛ تا زمانی که مدارک رسمی را خودت بررسی و سپس پذیرش سفارش را جداگانه تأیید نکنی، هیچ مرحله تولید، تحویل یا ثبت درآمد اجرا نخواهد شد. پس از این دو تأیید و با رعایت مجوزهای هر دستیار، مراحل بعدی اجرا می‌شوند.</p>
     <form className="opportunity-form" onSubmit={run}>
       <strong>۱. نوع گردش‌کار</strong>
       <select value={form.taskType} onChange={e=>update("taskType" as keyof typeof initial,e.target.value)} aria-label="نوع گردش‌کار"><option value="opportunity">فرصت درآمد و سفارش تولید</option><option value="project_ops">کار اجرایی توسعه و مدیریت پروژه</option></select>
@@ -249,6 +249,18 @@ export default function AssistantPipeline() {
       <input value={form.fee} onChange={e=>update("fee",e.target.value)} placeholder="کارمزد" aria-label="کارمزد"/>
       <input value={form.kyc} onChange={e=>update("kyc",e.target.value)} placeholder="شرایط KYC" aria-label="KYC"/>
       <textarea rows={3} value={form.evidenceText} onChange={e=>update("evidenceText",e.target.value)} placeholder={"مدارک رسمی، هر خط به شکل field=https://...\nمثال: country=https://example.com/country"} aria-label="مدارک رسمی"/>
+      {form.taskType === "opportunity" && <div style={{display:"grid",gap:10,padding:12,border:"1px solid var(--line, #777)",borderRadius:12}}>
+        <strong>تأیید انسانی پیش از شروع تولید</strong>
+        <p className="opportunity-meta">این تأییدها جای بررسی واقعی را نمی‌گیرند. اگر کشور محل اقامت، پذیرش پاسپورت ایرانی، KYC، برداشت، کارمزد، یا نبود هزینه اجباری هنوز نامشخص است، آن‌ها را فعال نکن.</p>
+        <label style={{display:"flex",gap:10,alignItems:"flex-start"}}>
+          <input type="checkbox" checked={form.humanVerifiedEligibility} onChange={e=>update("humanVerifiedEligibility",e.target.checked)} />
+          <span>من لینک‌های رسمی و محتوای آن‌ها را بررسی کرده‌ام و پذیرش کشور محل اقامت، پاسپورت ایرانی، KYC، روش و مسیر برداشت، کارمزد و نبود هزینه اجباری را تأیید می‌کنم.</span>
+        </label>
+        <label style={{display:"flex",gap:10,alignItems:"flex-start"}}>
+          <input type="checkbox" checked={form.userAcceptedOrder} disabled={!form.humanVerifiedEligibility} onChange={e=>update("userAcceptedOrder",e.target.checked)} />
+          <span>این سفارش واقعی را می‌پذیرم و اجازه می‌دهم مراحل برنامه‌ریزی تولید، کنترل کیفیت، آماده‌سازی تحویل و پیش‌نویس درآمد آغاز شوند.</span>
+        </label>
+      </div>
       <strong>{form.taskType === "project_ops" ? "۳. محدودیت‌ها و اطلاعات تکمیلی (اختیاری)" : "۲. بریف تولید محتوا"}</strong>
       <select value={form.contentType} onChange={e=>update("contentType",e.target.value)} aria-label="نوع محتوا"><option value="image">تصویر</option><option value="video">ویدئو</option><option value="audio">صوت</option><option value="text">متن</option></select>
       <input value={form.platform} onChange={e=>update("platform",e.target.value)} placeholder="پلتفرم مقصد" aria-label="پلتفرم مقصد" required={form.taskType !== "project_ops"}/>
@@ -267,7 +279,7 @@ export default function AssistantPipeline() {
         <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
         <span>رضایت می‌دهم اطلاعات عمومی فرصت و بریف غیرحساس تولید محتوا برای پنج تحلیل کمکی به ارائه‌دهنده مدل خارجی ارسال شود. این درخواست ممکن است از اعتبار یا بودجه API مصرف کند؛ فقط در صورت پذیرش هزینه احتمالی همین اجرا تیک بزن. تابعیت، محل اقامت، گذرنامه، جزئیات KYC، مبالغ دقیق، اطلاعات حساب و کیف پول ارسال نمی‌شوند.</span>
       </label>
-      <button type="submit" disabled={aiBusy || submitting}>{submitting ? "در حال ثبت..." : "ثبت در صف و اجرای خودکار پنج دستیار"}</button>
+      <button type="submit" disabled={aiBusy || submitting}>{submitting ? "در حال ثبت..." : "ثبت برای بررسی یا اجرای تأییدشده"}</button>
     </form>
     <div className="panel" style={{marginTop:16}}>
       <strong>۴. مشاوره اختیاری مدل هوش مصنوعی</strong>
