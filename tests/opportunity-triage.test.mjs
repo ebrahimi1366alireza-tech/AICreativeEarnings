@@ -44,3 +44,20 @@ test("evidence URLs reject embedded credentials and local-only hosts", () => {
 test("source URL with embedded credentials is not accepted", () => {
  const r=assessOpportunity({...eligibleForReview,sourceUrl:"https://user:secret@market.example/listing/123"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source"));
 });
+
+test("unknown KYC, citizenship, country, and payout facts stay visible for human review", () => {
+ const r=assessOpportunity({
+  ...eligibleForReview,
+  countryCheck:"هنوز بررسی نشده",
+  citizenshipAcceptance:"نامشخص",
+  kyc:"نامشخص",
+  payout:"نامشخص",
+  evidenceByField:{...evidence,country:"",citizenship:"",kyc:"",payout:""}
+ });
+ assert.equal(r.status,"review_required");
+ assert.notEqual(r.status,"ineligible");
+ assert.ok(r.missingEvidence.includes("country"));
+ assert.ok(r.missingEvidence.includes("citizenship"));
+ assert.ok(r.missingEvidence.includes("kyc"));
+ assert.ok(r.missingEvidence.includes("payout"));
+});
