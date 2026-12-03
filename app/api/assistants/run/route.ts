@@ -39,6 +39,8 @@ function cleanInput(value: unknown) {
     if (typeof field === "string") output[key] = field.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
   }
   if (typeof input.allowExternalProcessing === "boolean") output.allowExternalProcessing = input.allowExternalProcessing;
+  if (typeof input.humanVerifiedEligibility === "boolean") output.humanVerifiedEligibility = input.humanVerifiedEligibility;
+  if (typeof input.userAcceptedOrder === "boolean") output.userAcceptedOrder = input.userAcceptedOrder;
   return output;
 }
 
