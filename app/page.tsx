@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import AccountConnections from "./components/account-connections";
 import CloudWorkspaceSync from "./components/cloud-workspace-sync";
 import OpportunityDiscovery from "./components/opportunity-discovery";
+import OpportunityBatchReview from "./components/opportunity-batch-review";
 import CreativeProducer from "./components/creative-producer";
 import QualityReviewer from "./components/quality-reviewer";
 import DeliveryAssistant from "./components/delivery-assistant";
@@ -450,7 +451,7 @@ export default function Home() {
           <p className="hub-footnote">فید زنده فعلی هشت منبع عمومی دارد: LaborX، Subnano، Superteam Earn، Dealwork AI، Remotive، Himalayas، Remote OK و Taskmarket. سه تابلوی شغلی استخدامی به معنی سفارش فریلنسری یا پرداخت تضمین‌شده نیستند؛ ۱۹ منبع دیگر فقط در کاتالوگ بررسی‌اند و یک منبع به دلیل محدودیت قطعی رد شده است. برای نظرسنجی و داوری موسیقی هنوز همه زیرشاخه‌ها فید اختصاصی متصل ندارند. هیچ درآمدی تضمین‌شده نیست؛ ثبت‌نام، احراز هویت، ارسال سفارش و تأییدهای مالی فقط با تأیید کاربر انجام می‌شود.</p>
         </section></details>
 
-        <div hidden={activeTab !== "opportunities"}><OpportunityDiscovery onAdd={(lead) => setOpportunities(current =>
+        <div hidden={activeTab !== "opportunities"}><OpportunityBatchReview opportunities={opportunities} onUpdate={setOpportunities} /><OpportunityDiscovery onAdd={(lead) => setOpportunities(current =>
           current.some(item => item.id === lead.id || (item.proofUrl && item.proofUrl === lead.proofUrl))
             ? current
             : [{ ...lead }, ...current]
