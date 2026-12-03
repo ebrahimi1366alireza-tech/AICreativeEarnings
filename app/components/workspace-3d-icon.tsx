@@ -44,6 +44,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       const group = new THREE.Group();
       group.rotation.set(-0.12, -0.2, 0);
       scene.add(group);
+      animatedPart = group;
       const metal = new THREE.MeshStandardMaterial({ color: 0x8cf3ff, metalness: 0.86, roughness: 0.17 });
       const blue = new THREE.MeshStandardMaterial({ color: 0x347dff, metalness: 0.78, roughness: 0.2 });
       const purple = new THREE.MeshStandardMaterial({ color: 0x9562ff, metalness: 0.76, roughness: 0.19 });
@@ -121,7 +122,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       const render = () => { if (!disposed && renderer && scene) renderer.render(scene, camera); };
       const animate = () => {
         if (disposed || !renderer) return;
-        if (animatedPart) animatedPart.rotation.y += 0.006;
+        if (animatedPart && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) animatedPart.rotation.y += 0.0035;
         render();
         if (document.visibilityState === "visible") frame = window.requestAnimationFrame(animate);
       };
