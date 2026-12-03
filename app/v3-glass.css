@@ -1,0 +1,99 @@
+/* V3 glass enhancement — additive styles only; does not replace globals.css */
+/* redeploy trigger: f79cd72 */
+
+:root {
+  --v3-navy: #070d24;
+  --v3-navy-2: #0a1230;
+  --v3-cyan: #22d3ee;
+  --v3-blue: #3b82f6;
+  --v3-violet: #8b5cf6;
+}
+
+body:has(> main.shell) {
+  background:
+    radial-gradient(1200px 800px at 85% -10%, #14204d 0%, var(--v3-navy) 55%, #05091c 100%);
+}
+
+.sidebar,
+.topbar {
+  background: linear-gradient(160deg, rgba(16, 26, 64, 0.85), rgba(8, 14, 38, 0.92));
+  border: 1px solid rgba(103, 232, 249, 0.16);
+  box-shadow:
+    0 0 0 1px rgba(139, 92, 246, 0.08),
+    0 18px 48px rgba(3, 7, 22, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.nav-item {
+  border: 1px solid rgba(103, 232, 249, 0.14);
+  background: linear-gradient(150deg, rgba(34, 211, 238, 0.08), rgba(139, 92, 246, 0.08));
+  border-radius: 14px;
+}
+
+.nav-item.active {
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow:
+    0 0 18px rgba(34, 211, 238, 0.28),
+    inset 0 0 12px rgba(59, 130, 246, 0.15);
+}
+
+/* Fallback: text glyph stays visible unless a real 3D canvas is rendered in its slot */
+.nav-item > span:not(.v3-nav-icon-slot):has(+ .v3-nav-icon-slot canvas) {
+  display: none;
+}
+
+.v3-logo-slot {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  margin-inline-end: 12px;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.45));
+}
+
+.v3-logo-canvas {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
+.v3-nav-icon-slot {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: 8px;
+  flex: 0 0 auto;
+}
+
+.v3-nav-canvas {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.v3-robot-slot {
+  display: flex;
+  justify-content: flex-start;
+  padding: 4px 0 10px;
+}
+
+.v3-robot-canvas {
+  display: block;
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 0 14px rgba(139, 92, 246, 0.4));
+}
+
+@media (max-width: 720px) {
+  .v3-logo-slot,
+  .v3-logo-canvas {
+    width: 36px;
+    height: 36px;
+  }
+
+  .v3-robot-canvas {
+    width: 56px;
+    height: 56px;
+  }
+}
