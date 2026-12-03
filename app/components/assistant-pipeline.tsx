@@ -118,7 +118,20 @@ export default function AssistantPipeline() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string | boolean) => setForm((current) => ({ ...current, [key]: value }));
+  const eligibilityFields = new Set<keyof typeof initial>([
+    "taskType", "sourceUrl", "countryCheck", "citizenshipAcceptance", "payout", "payoutProvider",
+    "withdrawalRoute", "deposit", "paymentAsset", "network", "minimum", "fee", "kyc", "evidenceText"
+  ]);
+  const orderFields = new Set<keyof typeof initial>([
+    "contentType", "platform", "product", "audience", "message", "specifications",
+    "existingAssets", "rights", "rightsEvidenceReference", "budget", "currency", "expectedAmount"
+  ]);
+  const update = (key: keyof typeof initial, value: string | boolean) => setForm((current) => ({
+    ...current,
+    [key]: value,
+    ...(eligibilityFields.has(key) ? { humanVerifiedEligibility: false, userAcceptedOrder: false } : {}),
+    ...(!eligibilityFields.has(key) && orderFields.has(key) ? { userAcceptedOrder: false } : {})
+  }));
   async function requestAiAdvice() {
     if (!aiConsent) {
       setNotice("برای ارسال بریف به سرویس خارجی، ابتدا رضایت صریح را فعال کن.");
