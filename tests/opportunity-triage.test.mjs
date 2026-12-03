@@ -26,9 +26,7 @@ test("a deposit is an automatic rejection", () => { const r=assessOpportunity({.
 test("passport KYC remains reviewable, not auto-approved", () => {
  const r=assessOpportunity({...eligibleForReview,kyc:"مدرک هویتی/پاسپورت"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("content_verification")); assert.equal(r.evidenceVerification,"not_verified");
 });
-test("address and tax-document KYC remains reviewable", () => {
- const r=assessOpportunity({...eligibleForReview,kyc:"مدرک آدرس/مالیات"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("content_verification"));
-});
+test("additional local address or tax documents are rejected", () => {\n const r=assessOpportunity({...eligibleForReview,kyc:"مدرک آدرس/مالیات"}); assert.equal(r.status,"ineligible"); assert.match(r.reason,/مدرک غیرایرانی/);\n});
 test("unknown KYC requirements remain unresolved", () => { const r=assessOpportunity({...eligibleForReview,kyc:"نامشخص"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("kyc")); });
 test("non-HTTPS evidence cannot satisfy a requirement", () => {
  const r=assessOpportunity({...eligibleForReview,evidenceByField:{...evidence,payout:"http://insecure.example/payout"}}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("payout"));
