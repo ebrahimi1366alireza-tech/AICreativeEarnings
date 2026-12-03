@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { opportunityDedupeKey, reviewSingleOpportunity, summarizeOpportunityReviews } from "../../lib/opportunity-batch-review.mjs";
 
-type Props<T extends { id: string; title: string; platform: string }> = { opportunities: T[]; onUpdate: (rows: T[]) => void };
+type Props<T extends { id: string; title: string; platform: string; reviewedAt?: string }> = { opportunities: T[]; onUpdate: (rows: T[]) => void };
 
-export default function OpportunityBatchReview<T extends { id: string; title: string; platform: string }>({ opportunities, onUpdate }: Props<T>) {
+export default function OpportunityBatchReview<T extends { id: string; title: string; platform: string; reviewedAt?: string }>({ opportunities, onUpdate }: Props<T>) {
   const [running, setRunning] = useState(false);
   const [processed, setProcessed] = useState(0);
   const [notice, setNotice] = useState("");
