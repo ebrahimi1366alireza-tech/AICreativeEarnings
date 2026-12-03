@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const client = new Perplexity({ logLevel: "off", timeout: 25_000 });
+    const client = new Perplexity({ logLevel: "off", maxRetries: 0, timeout: 25_000 });
     const response = await client.responses.create({
       effort: "low",
       input: question,
