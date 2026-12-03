@@ -8,7 +8,7 @@ export type OpportunityAssessment = {
   status: "ineligible" | "review_required" | "ready_for_user_approval";
   reason: string;
   missingEvidence: string[];
-  evidenceVerification: "not_verified";
+  evidenceVerification: "not_verified" | "user_confirmed";
   payoutType: "crypto" | "fiat" | "other" | "unknown";
 };
 export function parseOpportunityEvidence(raw: string): OpportunityEvidenceMap;
@@ -25,6 +25,8 @@ export function assessOpportunity(input: {
   minimum?: string;
   fee?: string;
   kyc?: string;
+  evidenceText?: string;
+  humanVerifiedEligibility?: boolean;
   evidenceByField?: OpportunityEvidenceMap;
 }): OpportunityAssessment;
 export const opportunityEvidenceFields: readonly OpportunityEvidenceField[];
