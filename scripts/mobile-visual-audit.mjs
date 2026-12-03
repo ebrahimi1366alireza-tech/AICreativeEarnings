@@ -13,21 +13,17 @@ try {
   if (!response?.ok()) throw new Error(`App returned HTTP ${response?.status()}`);
   await page.locator("body").waitFor({ state: "visible", timeout: 15000 });
   await page.screenshot({ path: `${outputDir}/01-dashboard-closed.png`, fullPage: true, timeout: 30000 });
-  const launcher = page.getByRole("button", { name: /بازکردن ناوبری/ });
-  await launcher.waitFor({ state: "visible", timeout: 15000 });
-  await launcher.click();
-  const drawer = page.locator(".navigation-drawer");
-  await drawer.waitFor({ state: "visible", timeout: 10000 });
-  await page.waitForFunction(() => document.querySelector(".navigation-drawer")?.getAttribute("aria-hidden") === "false", null, { timeout: 10000 });
-  await page.screenshot({ path: `${outputDir}/02-drawer-open.png`, fullPage: true, timeout: 30000 });
-  const menuItems = drawer.locator(".nav-featured, .nav-tile");
+  const nav = page.getByRole("navigation", { name: "ناوبری اصلی" });
+  await nav.waitFor({ state: "visible", timeout: 15000 });
+  const menuItems = nav.locator("[data-nav-target]");
   const count = await menuItems.count();
-  if (count !== 5) throw new Error(`Expected 5 navigation items, found ${count}`);
+  if (count !== 5) throw new Error(`Expected 5 workspace destinations, found ${count}`);
+  await page.screenshot({ path: `${outputDir}/02-workspace-navigation.png`, fullPage: true, timeout: 30000 });
   await menuItems.nth(1).click();
   await page.waitForFunction(() => document.querySelector("#opportunities")?.hasAttribute("hidden") === false, null, { timeout: 10000 });
   await page.screenshot({ path: `${outputDir}/03-opportunities.png`, fullPage: true, timeout: 30000 });
   if (errors.length) throw new Error(`Browser errors: ${errors.join(" | ")}`);
-  console.log(JSON.stringify({ status: "passed", viewport: "390x844", menuItems: count, screenshots: ["01-dashboard-closed.png", "02-drawer-open.png", "03-opportunities.png"] }, null, 2));
+  console.log(JSON.stringify({ status: "passed", viewport: "390x844", menuItems: count, screenshots: ["01-dashboard-closed.png", "02-workspace-navigation.png", "03-opportunities.png"] }, null, 2));
 } finally {
   await browser.close();
 }
