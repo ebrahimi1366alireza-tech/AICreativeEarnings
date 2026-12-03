@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { opportunityDedupeKey, reviewSingleOpportunity, summarizeOpportunityReviews } from "../../lib/opportunity-batch-review.mjs";
 
 type Props<T extends { id: string; title: string; platform: string }> = { opportunities: T[]; onUpdate: (rows: T[]) => void };
@@ -10,6 +10,7 @@ export default function OpportunityBatchReview<T extends { id: string; title: st
   const [processed, setProcessed] = useState(0);
   const [notice, setNotice] = useState("");
   const [lastSummary, setLastSummary] = useState<ReturnType<typeof summarizeOpportunityReviews> | null>(null);
+  const autoAttemptedIds = useRef(new Set<string>());
 
   async function processAll() {
     if (running || opportunities.length === 0) return;
@@ -48,6 +49,14 @@ export default function OpportunityBatchReview<T extends { id: string; title: st
       setRunning(false);
     }
   }
+
+  useEffect(() => {
+    if (running || opportunities.length === 0) return;
+    const pending = opportunities.filter(item => !item.reviewedAt && !autoAttemptedIds.current.has(item.id));
+    if (pending.length === 0) return;
+    pending.forEach(item => autoAttemptedIds.current.add(item.id));
+    void processAll();
+  }, [opportunities, running]);
 
   const summary = lastSummary || summarizeOpportunityReviews(opportunities);
   return (
