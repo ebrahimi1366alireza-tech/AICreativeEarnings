@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { assessOpportunity, parseOpportunityEvidence } from "../lib/opportunity-triage.mjs";
+import { assessOpportunity as assessWorkerOpportunity, parseOpportunityEvidence as parseWorkerOpportunityEvidence } from "../supabase/functions/assistant-jobs-worker/opportunity-triage.mjs";
 const evidence = Object.fromEntries(["country","citizenship","kyc","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,`https://official.example/${field}`]));
 const eligibleForReview = {sourceUrl:"https://market.example/listing/123",countryCheck:"مجاز بودن کشور تأیید شده",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",evidenceByField:evidence};
 
@@ -57,4 +58,22 @@ test("explicit Iranian passport KYC refusal is rejected, while unclear passport 
  const accepted = assessOpportunity({...eligibleForReview,kyc:"پاسپورت ایرانی پذیرفته می‌شود"});
  assert.equal(accepted.status,"review_required");
  assert.ok(accepted.missingEvidence.includes("content_verification"));
+});
+
+
+test("deployed worker triage stays in parity with app triage for passport, crypto and evidence parsing", () => {
+ const cases = [
+  {...eligibleForReview, payout:"BTC direct wallet", kyc:"پاسپورت ایرانی پذیرفته می‌شود"},
+  {...eligibleForReview, payout:"USDC direct wallet", kyc:"احراز هویت نامشخص"},
+  {...eligibleForReview, payout:"PayPal / bank transfer", paymentAsset:"نامشخص", network:"نامشخص", payoutProvider:"PayPal", withdrawalRoute:"برداشت به حساب", kyc:"Iranian passport holders are not accepted"}
+ ];
+ for (const input of cases) {
+  const app = assessOpportunity(input);
+  const worker = assessWorkerOpportunity(input);
+  assert.equal(worker.status, app.status);
+  assert.equal(worker.payoutType, app.payoutType);
+  assert.deepEqual(worker.missingEvidence, app.missingEvidence);
+ }
+ const raw = "country=https://official.example/country\\nkyc=https://official.example/kyc";
+ assert.deepEqual(parseWorkerOpportunityEvidence(raw), parseOpportunityEvidence(raw));
 });
