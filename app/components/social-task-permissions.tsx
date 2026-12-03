@@ -1,0 +1,150 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+const platforms = [
+  { id: "instagram", name: "Instagram", detail: "Follow، Like، Comment، Share و انتشار محتوای مجاز" },
+  { id: "youtube", name: "YouTube", detail: "Subscribe، Like، Comment و انتشار ویدئو" },
+  { id: "telegram", name: "Telegram", detail: "Join کانال یا گروه و ارسال مدرک عضویت" },
+  { id: "discord", name: "Discord", detail: "Join سرور، پذیرش قوانین و مدرک عضویت" },
+  { id: "x", name: "X / Twitter", detail: "Follow، Like، Repost، Reply و انتشار پست" }
+] as const;
+
+const actions = [
+  { id: "follow", label: "Follow / Subscribe" },
+  { id: "join", label: "Join کانال، گروه یا سرور" },
+  { id: "like", label: "Like / Reaction" },
+  { id: "comment", label: "Comment / Reply" },
+  { id: "share", label: "Share / Repost" },
+  { id: "publish", label: "Publish Post / ویدئو" },
+  { id: "community", label: "Community Engagement و Ambassador" },
+  { id: "referral", label: "Referral و Marketing Bounty" }
+] as const;
+
+type Preferences = {
+  platforms: string[];
+  actions: string[];
+  allowProofPreparation: boolean;
+  allowProofSubmission: boolean;
+};
+
+const STORAGE_KEY = "creativeops-social-task-preferences-v1";
+const defaults: Preferences = {
+  platforms: [],
+  actions: [],
+  allowProofPreparation: true,
+  allowProofSubmission: false
+};
+
+export default function SocialTaskPermissions() {
+  const [preferences, setPreferences] = useState<Preferences>(defaults);
+  const [loaded, setLoaded] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<Preferences>;
+        setPreferences({
+          platforms: Array.isArray(saved.platforms) ? saved.platforms.filter(value => platforms.some(platform => platform.id === value)) : [],
+          actions: Array.isArray(saved.actions) ? saved.actions.filter(value => actions.some(action => action.id === value)) : [],
+          allowProofPreparation: saved.allowProofPreparation !== false,
+          allowProofSubmission: saved.allowProofSubmission === true
+        });
+      }
+    } catch {
+      setNotice("تنظیمات قبلی قابل خواندن نبود؛ انتخاب‌های جدید را ذخیره کن.");
+    }
+    setLoaded(true);
+  }, []);
+
+  function toggleList(key: "platforms" | "actions", value: string, checked: boolean) {
+    setPreferences(current => ({
+      ...current,
+      [key]: checked ? [...current[key].filter(item => item !== value), value] : current[key].filter(item => item !== value)
+    }));
+    setNotice("");
+  }
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+    window.dispatchEvent(new Event("creativeops-workspace-changed"));
+    setNotice("ترجیحات تسک‌های اجتماعی در همین دستگاه ذخیره شد. هیچ حسابی متصل نشده و هیچ اقدامی اجرا نشده است.");
+  }
+
+  return (
+    <section className="panel" id="social-task-permissions" aria-labelledby="social-task-title">
+      <div className="panel-head">
+        <div>
+          <span className="eyebrow">SOCIAL & COMMUNITY TASKS</span>
+          <h2 id="social-task-title">اتصال شبکه‌های اجتماعی و مجوز تسک‌ها</h2>
+        </div>
+        <span className="free-tag">اختیاری · مرحله‌ای</span>
+      </div>
+      <p className="connection-intro">
+        این بخش مشخص می‌کند برای کدام شبکه‌ها و چه نوع تسک‌هایی آمادگی داری. انتخاب‌ها به معنی اتصال حساب یا اجازه اجرای خودکار نیستند.
+        اتصال واقعی فقط از مسیر رسمی هر سرویس و پس از راه‌اندازی OAuth انجام می‌شود.
+      </p>
+
+      <div className="connection-grid">
+        <div className="connection-card">
+          <div className="connection-body">
+            <strong>۱. کدام حساب‌ها را می‌خواهی برای تسک‌ها آماده کنی؟</strong>
+            <p>فعلاً هیچ حسابی متصل نیست. فقط شبکه‌های موردنظرت را انتخاب کن.</p>
+            {platforms.map(platform => (
+              <label key={platform.id} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "9px 0", borderBottom: "1px solid var(--line, #777)" }}>
+                <input type="checkbox" checked={preferences.platforms.includes(platform.id)} onChange={event => toggleList("platforms", platform.id, event.target.checked)} />
+                <span><strong>{platform.name}</strong><small style={{ display: "block" }}>{platform.detail}</small><small style={{ display: "block", color: "#d7b96e" }}>وضعیت اتصال: متصل نیست</small></span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div className="connection-card">
+          <div className="connection-body">
+            <strong>۲. چه نوع تسک‌هایی را می‌خواهی ببینی؟</strong>
+            <p>این انتخاب‌ها فقط برای فیلتر و آماده‌سازی فرصت‌ها هستند.</p>
+            {actions.map(action => (
+              <label key={action.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 0" }}>
+                <input type="checkbox" checked={preferences.actions.includes(action.id)} onChange={event => toggleList("actions", action.id, event.target.checked)} />
+                <span>{action.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="connection-card" style={{ marginTop: 14 }}>
+        <div className="connection-body">
+          <strong>۳. حدود دسترسی دستیارها</strong>
+          <label style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "9px 0" }}>
+            <input type="checkbox" checked={preferences.allowProofPreparation} onChange={event => setPreferences(current => ({ ...current, allowProofPreparation: event.target.checked }))} />
+            <span>اجازه آماده‌سازی متن یا مدرک انجام تسک برای بازبینی من</span>
+          </label>
+          <label style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "9px 0" }}>
+            <input type="checkbox" checked={preferences.allowProofSubmission} onChange={event => setPreferences(current => ({ ...current, allowProofSubmission: event.target.checked }))} />
+            <span>پس از نمایش مدرک و تأیید جداگانه من، ارسال مدرک به پلتفرم مجاز باشد</span>
+          </label>
+          <p className="connection-safety">
+            قانون ثابت پروژه: قبل از هر Follow، Like، Comment، Join، Repost، انتشار محتوا یا ارسال مدرک، تأیید همان اقدام لازم است.
+            دستیارها نباید تعامل جعلی، اسپم یا اقدامی برخلاف قوانین پلتفرم انجام دهند. رمز عبور، کد یک‌بارمصرف و کوکی ورود ذخیره نمی‌شود.
+          </p>
+        </div>
+      </div>
+
+      <div className="connection-card" style={{ marginTop: 14 }}>
+        <div className="connection-body">
+          <strong>۴. ابزار زمان‌بندی محتوا: Publer</strong>
+          <p>ثبت‌نام Publer با Google قبلاً انجام شده، اما اتصال Publer و شبکه‌های داخل آن هنوز از طرف اپ تأیید نشده است. تا زمان تأیید API یا OAuth رسمی، وضعیت آن «متصل نیست» می‌ماند.</p>
+          <a href="https://publer.com/" target="_blank" rel="noreferrer">باز کردن وب‌سایت Publer ↗</a>
+        </div>
+      </div>
+
+      <button type="button" onClick={save} disabled={!loaded} style={{ marginTop: 14 }}>ذخیره ترجیحات تسک‌های اجتماعی</button>
+      <p className="backup-notice" role="status" aria-live="polite">
+        {notice || "هنوز تنظیمات ذخیره نشده‌اند. این مرحله فقط ترجیحات را ثبت می‌کند؛ اتصال OAuth و مجوزهای واقعی در مرحله بعد لازم است."}
+      </p>
+    </section>
+  );
+}
