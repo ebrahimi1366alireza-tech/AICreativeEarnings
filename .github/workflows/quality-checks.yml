@@ -2,7 +2,7 @@ name: App quality checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, redesign/navigation-foundation-v1]
   pull_request:
     branches: [main]
 
