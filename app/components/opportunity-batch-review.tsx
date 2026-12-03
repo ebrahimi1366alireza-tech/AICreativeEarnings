@@ -28,7 +28,7 @@ export default function OpportunityBatchReview<T extends { id: string; title: st
         const chunk = opportunities.slice(start, start + chunkSize).map(item => {
           const key = opportunityDedupeKey(item);
           const firstId = key ? firstByKey.get(key) || "" : "";
-          return reviewSingleOpportunity(item as any, firstId && firstId !== item.id ? firstId : "") as T;
+          return reviewSingleOpportunity(item as any, firstId && firstId !== item.id ? firstId : "") as unknown as T;
         });
         updated.push(...chunk);
         onUpdate([...updated, ...opportunities.slice(updated.length)]);
