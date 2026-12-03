@@ -203,7 +203,8 @@ export default function Home() {
         kycRecords: readStoredJson<unknown[]>("creativeops-kyc-intelligence-v1", []),
         kycResidence: localStorage.getItem("creativeops-kyc-residence-v2") || "AM",
         kycCitizenship: localStorage.getItem("creativeops-kyc-citizenship-v1") || "IR",
-        kycBankCountry: localStorage.getItem("creativeops-kyc-bank-country-v1") || "AM"
+        kycBankCountry: localStorage.getItem("creativeops-kyc-bank-country-v1") || "AM",
+        socialTaskPreferences: readStoredJson("creativeops-social-task-preferences-v1", { platforms: [], actions: [], allowProofPreparation: true, allowProofSubmission: false })
       };
       const encrypted = await encryptBackupPayload(backup, backupPassword);
       const blob = new Blob([encrypted], { type: "application/json" });
@@ -258,7 +259,7 @@ export default function Home() {
       }
 
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
-      const data = parsed as { app?: unknown; schemaVersion?: unknown; opportunities?: unknown; assistantRuns?: unknown; deliveries?: unknown; income?: unknown; earningsAudit?: unknown; wallet?: unknown; kycRecords?: unknown; kycResidence?: unknown; kycCitizenship?: unknown; kycBankCountry?: unknown };
+      const data = parsed as { app?: unknown; schemaVersion?: unknown; opportunities?: unknown; assistantRuns?: unknown; deliveries?: unknown; income?: unknown; earningsAudit?: unknown; wallet?: unknown; kycRecords?: unknown; kycResidence?: unknown; kycCitizenship?: unknown; kycBankCountry?: unknown; socialTaskPreferences?: unknown };
       const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
       const validOpportunities = Array.isArray(data.opportunities) && data.opportunities.every(item => isRecord(item) && typeof item.id === "string" && typeof item.title === "string" && typeof item.status === "string");
       const validAssistantRuns = data.assistantRuns === undefined || (Array.isArray(data.assistantRuns) && data.assistantRuns.length <= 20 && data.assistantRuns.every(item => isRecord(item) && item.ok === true && Array.isArray(item.stages) && JSON.stringify(item).length <= 500000));
@@ -284,7 +285,11 @@ export default function Home() {
       };
       const validKyc = (data.kycRecords === undefined || (Array.isArray(data.kycRecords) && data.kycRecords.length <= 500 && data.kycRecords.every(validKycRecord))) &&
         validCountryCode(data.kycResidence) && validCountryCode(data.kycCitizenship) && validCountryCode(data.kycBankCountry);
-      if (data.app !== "AI Creative Earnings" || data.schemaVersion !== 1 || !validOpportunities || !validAssistantRuns || !validDeliveries || !validIncome || !validEarningsAudit || !validWallet || !validKyc) throw new Error("invalid");
+      const validSocial = data.socialTaskPreferences === undefined || (isRecord(data.socialTaskPreferences) &&
+        Array.isArray(data.socialTaskPreferences.platforms) && data.socialTaskPreferences.platforms.length <= 5 && data.socialTaskPreferences.platforms.every(value => ["instagram", "youtube", "telegram", "discord", "x"].includes(String(value))) &&
+        Array.isArray(data.socialTaskPreferences.actions) && data.socialTaskPreferences.actions.length <= 8 && data.socialTaskPreferences.actions.every(value => ["follow", "join", "like", "comment", "share", "publish", "community", "referral"].includes(String(value))) &&
+        typeof data.socialTaskPreferences.allowProofPreparation === "boolean" && typeof data.socialTaskPreferences.allowProofSubmission === "boolean");
+      if (data.app !== "AI Creative Earnings" || data.schemaVersion !== 1 || !validOpportunities || !validAssistantRuns || !validDeliveries || !validIncome || !validEarningsAudit || !validWallet || !validKyc || !validSocial) throw new Error("invalid");
       if (!window.confirm("اطلاعات فعلی جایگزین اطلاعات داخل فایل پشتیبان شود؟ قبل از ادامه، از داده‌های فعلی خروجی بگیر.")) {
         event.target.value = "";
         return;
@@ -334,6 +339,7 @@ export default function Home() {
       if (typeof data.kycResidence === "string") localStorage.setItem("creativeops-kyc-residence-v2", data.kycResidence);
       if (typeof data.kycCitizenship === "string") localStorage.setItem("creativeops-kyc-citizenship-v1", data.kycCitizenship);
       if (typeof data.kycBankCountry === "string") localStorage.setItem("creativeops-kyc-bank-country-v1", data.kycBankCountry);
+      if (data.socialTaskPreferences && typeof data.socialTaskPreferences === "object") localStorage.setItem("creativeops-social-task-preferences-v1", JSON.stringify(data.socialTaskPreferences));
       window.dispatchEvent(new Event("creativeops-workspace-changed"));
       window.dispatchEvent(new Event("creativeops-earnings-audit-imported"));
       window.dispatchEvent(new Event("creativeops-kyc-imported"));
