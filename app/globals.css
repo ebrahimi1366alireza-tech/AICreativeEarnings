@@ -1091,3 +1091,47 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
  .navigation-drawer .nav-tile{min-height:112px}.tile-icon{width:54px;height:54px}
  .tile-icon .menu-3d-icon,.tile-icon .menu-3d-icon canvas{width:52px;height:52px}
 }
+
+
+/* Command-center navigation: independent information architecture */
+.navigation-command-center{
+  z-index:520!important;width:min(470px,96vw)!important;padding:0!important;gap:0!important;
+  overflow-y:auto;overscroll-behavior:contain;
+  background:
+    radial-gradient(ellipse at 82% 14%,rgba(107,83,255,.23),transparent 34%),
+    radial-gradient(ellipse at 4% 42%,rgba(25,210,234,.15),transparent 38%),
+    linear-gradient(165deg,#071329 0%,#0b1d3c 54%,#171638 100%)!important;
+  border-left:1px solid rgba(123,224,255,.32);
+}
+.navigation-command-center .command-header{display:flex;align-items:center;justify-content:space-between;padding:22px 22px 17px;border-bottom:1px solid rgba(171,211,255,.13)}
+.command-brand{display:flex;align-items:center;gap:12px}.command-brand>span:last-child{display:grid;gap:4px}
+.command-brand strong{font-size:13px;letter-spacing:1.8px;color:#f3fbff}.command-brand small{font-size:8px;letter-spacing:2px;color:#7fdff1}
+.command-brand-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:#08182b;font-size:25px;background:linear-gradient(145deg,#e9ffff,#54def3 45%,#8271ff);box-shadow:0 0 26px rgba(63,219,255,.25),inset 0 2px 4px #fff}
+.command-close{width:40px;height:40px;border:1px solid rgba(190,222,255,.2);border-radius:12px;background:rgba(255,255,255,.06);color:#effaff;font-size:25px;cursor:pointer}
+.command-welcome{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 18px 13px;padding:20px 18px;border-radius:22px;border:1px solid rgba(105,218,255,.22);background:linear-gradient(115deg,rgba(16,191,218,.12),rgba(107,79,224,.15));box-shadow:inset 0 1px rgba(255,255,255,.1),0 16px 35px rgba(0,0,0,.2)}
+.command-welcome-copy{display:grid;gap:7px}.command-welcome-copy>span{font-size:8px;letter-spacing:2px;color:#75e7f6}.command-welcome h2{margin:0;color:#fff;font-size:22px}.command-welcome p{margin:0;color:#a6bbdc;font-size:10px;line-height:1.9}
+.command-core{position:relative;display:grid;place-items:center;flex:0 0 82px;width:82px;height:82px;border-radius:50%;background:radial-gradient(circle at 30% 24%,#f4ffff 0,#63eaff 17%,#5667df 49%,#171943 76%);box-shadow:0 0 30px rgba(62,212,255,.27),inset -8px -10px 18px rgba(5,10,40,.72),inset 3px 3px 9px rgba(255,255,255,.7)}
+.command-core:before,.command-core:after{content:"";position:absolute;inset:10px -8px;border:1px solid rgba(121,231,255,.8);border-radius:50%;transform:rotate(-28deg)}
+.command-core:after{inset:19px -12px;border-color:rgba(186,139,255,.8);transform:rotate(54deg)}
+.command-core b{z-index:1;color:white;font-size:19px;text-shadow:0 0 12px #61eaff}.command-core i{position:absolute;width:6px;height:6px;border-radius:50%;background:white;box-shadow:0 0 9px #6cecff}.command-core i:first-child{top:5px;right:14px}.command-core i:nth-child(2){bottom:9px;left:12px;background:#d5aaff}
+.command-current{display:flex;align-items:center;gap:9px;margin:0 22px 16px;padding:11px 13px;border:1px solid rgba(117,223,246,.16);border-radius:12px;background:rgba(7,19,42,.55);font-size:9px;color:#8fa9cc}
+.command-current strong{margin-right:auto;color:#b9f5ff;font-size:10px}
+.current-pulse{width:7px;height:7px;border-radius:50%;background:#5cf2bf;box-shadow:0 0 10px #5cf2bf}
+.command-navigation{display:grid;gap:18px;padding:0 18px 20px}
+.command-group{display:grid;gap:7px}
+.command-group-heading{display:flex;align-items:center;gap:9px;padding:0 5px 5px}
+.command-group-heading>span{font-size:9px;font-weight:900;color:#6de4f5;letter-spacing:1px}
+.command-group-heading strong{font-size:11px;color:#dcecff}
+.command-group-heading i{height:1px;flex:1;background:linear-gradient(90deg,rgba(117,219,245,.3),transparent)}
+.command-link{display:flex;align-items:center;gap:12px;width:100%;min-height:76px;padding:9px 11px;border:1px solid rgba(157,197,245,.12);border-radius:15px;background:rgba(255,255,255,.035);color:#fff;text-align:right;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.command-link:hover{transform:translateX(-2px);border-color:rgba(100,225,255,.42);background:rgba(35,132,188,.12)}
+.command-link.active{border-color:rgba(102,232,255,.72);background:linear-gradient(100deg,rgba(17,191,218,.2),rgba(99,77,214,.2));box-shadow:0 0 22px rgba(52,190,235,.1),inset 0 1px rgba(255,255,255,.1)}
+.command-link>.menu-3d-icon{width:58px;height:58px;flex:0 0 58px;border-radius:14px;border:1px solid rgba(167,232,255,.2);background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.2),rgba(25,195,230,.1) 48%,rgba(117,75,226,.2))}
+.command-link>.menu-3d-icon canvas{width:58px;height:58px}
+.command-link>span:not(.menu-3d-icon){display:grid;gap:5px;min-width:0;flex:1}
+.command-link strong{font-size:12px;color:#f5faff}.command-link small{font-size:9px;color:#9eb4d7;line-height:1.6}
+.command-link>b{font-size:23px;font-weight:400;color:#74dff2}
+.command-footer{display:flex;align-items:center;gap:10px;margin-top:auto;padding:16px 21px max(18px,env(safe-area-inset-bottom));border-top:1px solid rgba(164,203,245,.13);background:rgba(4,12,29,.28)}
+.command-footer>span:nth-child(2){display:grid;gap:4px}.command-footer strong{font-size:10px;color:#dcecff}.command-footer small{font-size:8px;color:#829bc1}
+.footer-orbit{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#a7f3ff;background:rgba(37,195,226,.13);font-size:18px}.footer-version{margin-right:auto;font-size:8px;color:#6984ac;letter-spacing:1px}
+@media(max-width:520px){.navigation-command-center .command-header{padding:15px 15px 13px}.command-welcome{margin:13px 13px 10px;padding:15px 13px}.command-core{width:68px;height:68px;flex-basis:68px}.command-navigation{padding:0 13px 16px;gap:13px}.command-link{min-height:68px}.command-link>.menu-3d-icon,.command-link>.menu-3d-icon canvas{width:52px;height:52px;flex-basis:52px}.command-current{margin-inline:15px}}
