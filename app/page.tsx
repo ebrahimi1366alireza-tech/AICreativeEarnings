@@ -379,11 +379,11 @@ export default function Home() {
           </nav>
           <div className="drawer-section-label drawer-section-secondary"><span>حساب و پشتیبانی</span><i></i></div>
           <nav className="drawer-secondary-nav" aria-label="پیام‌ها و تنظیمات">
-            <button type="button" className="drawer-secondary" data-drawer-shortcut="messages" onClick={() => { setActiveTab("assistants"); setDrawerOpen(false); }}><span className="secondary-symbol">✉</span><span>پیام‌ها</span><b>‹</b></button>
-            <button type="button" className="drawer-secondary" data-drawer-shortcut="notifications" onClick={() => { setActiveTab("assistants"); setDrawerOpen(false); }}><span className="secondary-symbol">♧</span><span>اعلان‌ها</span><b>‹</b></button>
-            <button type="button" className="drawer-secondary" data-drawer-shortcut="profile" onClick={() => { setActiveTab("account"); setDrawerOpen(false); }}><span className="secondary-symbol">●</span><span>پروفایل</span><b>‹</b></button>
-            <button type="button" className="drawer-secondary" data-drawer-shortcut="settings" onClick={() => { setActiveTab("account"); setDrawerOpen(false); }}><span className="secondary-symbol">⚙</span><span>تنظیمات</span><b>‹</b></button>
-            <button type="button" className="drawer-secondary" data-drawer-shortcut="help" onClick={() => { setActiveTab("account"); setDrawerOpen(false); }}><span className="secondary-symbol">?</span><span>راهنما و پشتیبانی</span><b>‹</b></button>
+            <button type="button" className="drawer-secondary" data-drawer-shortcut="messages" onClick={() => { setActiveTab("assistants"); setDrawerOpen(false); }}><span>پیام‌ها</span><b>‹</b></button>
+            <button type="button" className="drawer-secondary" data-drawer-shortcut="notifications" onClick={() => { setActiveTab("assistants"); setDrawerOpen(false); }}><span>اعلان‌ها</span><b>‹</b></button>
+            <button type="button" className="drawer-secondary" data-drawer-shortcut="profile" onClick={() => { setActiveTab("account"); setDrawerOpen(false); }}><span>پروفایل</span><b>‹</b></button>
+            <button type="button" className="drawer-secondary" data-drawer-shortcut="settings" onClick={() => { setActiveTab("account"); setDrawerOpen(false); }}><span>تنظیمات</span><b>‹</b></button>
+            <button type="button" className="drawer-secondary" data-drawer-shortcut="help" onClick={() => { setActiveTab("account"); setDrawerOpen(false); }}><span>راهنما و پشتیبانی</span><b>‹</b></button>
           </nav>
           <button type="button" className="drawer-logout" onClick={async () => { setDrawerOpen(false); const response = await fetch("/api/auth/logout", { method: "POST" }); if (response.ok) window.location.reload(); }}>خروج <span aria-hidden="true">↪</span></button>
         </aside>
