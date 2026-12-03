@@ -1034,3 +1034,14 @@ body{padding-bottom:0!important}
  .drawer-secondary{min-height:23px}
  .drawer-logout{min-height:38px}
 }
+
+/* Lock the full workspace canvas to the reference's midnight navy, not the older teal/pink gradient. */
+body{
+ background:
+  radial-gradient(ellipse at 12% 7%,rgba(15,75,146,.22),transparent 34%),
+  radial-gradient(ellipse at 88% 16%,rgba(92,48,166,.18),transparent 34%),
+  radial-gradient(ellipse at 50% 90%,rgba(0,155,190,.08),transparent 42%),
+  linear-gradient(145deg,#050c20 0%,#08132d 52%,#0b0d26 100%)!important;
+ background-attachment:fixed!important;
+}
+body:before{opacity:.13!important}
