@@ -142,3 +142,13 @@ test("rejects explicit nationality and residence prohibitions without overmatchi
     assert.equal(isExplicitlyCountryRestricted(value), false, value);
   }
 });
+
+
+test("checks title, company and payment notes for country prohibitions", () => {
+  const rows = [
+    { title: "Worldwide design role", description: "Remote", location: "Worldwide", paymentNote: "Not available to Iranian citizens" },
+    { title: "Iranian passport holders are not eligible", description: "Remote design role", location: "Worldwide" },
+    { title: "Creative writer", company: "Armenian company", description: "Worldwide remote work", location: "Worldwide" }
+  ];
+  assert.deepEqual(filterDiscoveredOpportunities(rows).map(row => row.title), ["Creative writer"]);
+});
