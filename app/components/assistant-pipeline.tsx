@@ -260,7 +260,7 @@ export default function AssistantPipeline() {
           <input type="checkbox" checked={form.userAcceptedOrder} disabled={!form.humanVerifiedEligibility} onChange={e=>update("userAcceptedOrder",e.target.checked)} />
           <span>این سفارش واقعی را می‌پذیرم و اجازه می‌دهم مراحل برنامه‌ریزی تولید، کنترل کیفیت، آماده‌سازی تحویل و پیش‌نویس درآمد آغاز شوند.</span>
         </label>
-      </div>
+      </div>}
       <strong>{form.taskType === "project_ops" ? "۳. محدودیت‌ها و اطلاعات تکمیلی (اختیاری)" : "۲. بریف تولید محتوا"}</strong>
       <select value={form.contentType} onChange={e=>update("contentType",e.target.value)} aria-label="نوع محتوا"><option value="image">تصویر</option><option value="video">ویدئو</option><option value="audio">صوت</option><option value="text">متن</option></select>
       <input value={form.platform} onChange={e=>update("platform",e.target.value)} placeholder="پلتفرم مقصد" aria-label="پلتفرم مقصد" required={form.taskType !== "project_ops"}/>
