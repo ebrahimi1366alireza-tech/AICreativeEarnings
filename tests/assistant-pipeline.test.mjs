@@ -67,3 +67,22 @@ test("passes fiat provider and withdrawal evidence through the full assistant pi
   assert.ok(!triage.missingEvidence.includes("network"));
   assert.ok(triage.missingEvidence.includes("content_verification"));
 });
+
+
+test("stops all downstream stages when an opportunity is confirmed ineligible", () => {
+  const result = runAssistantPipeline({
+    ...brief,
+    countryCheck: "کشور مسدود است",
+    citizenshipAcceptance: "تابعیت ایرانی پذیرفته نمی‌شود"
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.project.status, "blocked");
+  assert.equal(result.stages[0].status, "ineligible");
+  assert.deepEqual(result.stages.slice(1).map((stage) => stage.status), ["blocked", "blocked", "blocked", "blocked"]);
+  assert.ok(result.stages.slice(1).every((stage) => stage.output.skipped === true));
+  assert.equal(result.stages[1].output.generationPerformed, false);
+  assert.equal(result.stages[3].output.sendPerformed, false);
+  assert.equal(result.stages[3].output.uploadPerformed, false);
+  assert.equal(result.stages[4].output.paymentStatus, "not_created");
+  assert.equal(result.project.externalActionsPerformed, false);
+});
