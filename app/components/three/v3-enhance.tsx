@@ -14,13 +14,29 @@ const NAV_ICONS: Record<string, Model3DKind> = {
 
 type NavSlot = { id: number; el: HTMLElement; kind: Model3DKind };
 
-function webglSupported(): boolean {
+function tryWebGLContext(): boolean {
   try {
     const canvas = document.createElement("canvas");
-    return !!(window.WebGLRenderingContext && (canvas.getContext("webgl") || canvas.getContext("experimental-webgl")));
+    const contexts = ["webgl2", "webgl", "experimental-webgl"];
+    for (const kind of contexts) {
+      try {
+        const gl = canvas.getContext(kind);
+        if (gl) return true;
+      } catch {
+        // try next context type
+      }
+    }
+    return false;
   } catch {
     return false;
   }
+}
+
+function webglSupported(): boolean {
+  if (tryWebGLContext()) return true;
+  // Some mobile browsers fail the first context creation under memory
+  // pressure; a short delayed retry avoids a permanent false negative.
+  return false;
 }
 
 function deviceTooWeak(): boolean {
@@ -38,20 +54,16 @@ export default function V3Enhance() {
   const [logoSlot, setLogoSlot] = useState<HTMLElement | null>(null);
   const [robotSlot, setRobotSlot] = useState<HTMLElement | null>(null);
   const [navSlots, setNavSlots] = useState<NavSlot[]>([]);
-  const [enabled, setEnabled] = useState(true);
+  const [enabled, setEnabled] = useState(false);
   const [staticMode, setStaticMode] = useState(false);
 
   useEffect(() => {
-    if (!webglSupported()) {
-      setEnabled(false);
-      return;
-    }
-    setStaticMode(
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches || deviceTooWeak()
-    );
+    let cancelled = false;
     const created: HTMLElement[] = [];
     let counter = 0;
     let timer = 0;
+    let retryTimer = 0;
+    let observer: MutationObserver | null = null;
 
     const enhance = () => {
       if (!document.querySelector(".shell")) return;
@@ -98,14 +110,47 @@ export default function V3Enhance() {
       timer = window.setTimeout(enhance, 150);
     };
 
-    enhance();
-    const observer = new MutationObserver(schedule);
-    const main = document.querySelector("section.main");
-    if (main) observer.observe(main, { attributes: true, attributeFilter: ["hidden", "class"], childList: true, subtree: true });
+    const activate = () => {
+      if (cancelled) return;
+      setStaticMode(
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches || deviceTooWeak()
+      );
+      setEnabled(true);
+      enhance();
+      observer = new MutationObserver(schedule);
+      const main = document.querySelector("section.main");
+      if (main) observer.observe(main, { attributes: true, attributeFilter: ["hidden", "class"], childList: true, subtree: true });
+    };
+
+    // First attempt: immediate.
+    if (tryWebGLContext()) {
+      activate();
+    } else {
+      // Second attempt: delayed retry for browsers that fail the first
+      // context creation (low-memory or cold-start conditions).
+      retryTimer = window.setTimeout(() => {
+        if (!cancelled && tryWebGLContext()) activate();
+      }, 800);
+      // Third attempt: when the page becomes visible again (user returns
+      // to the tab and the GPU/renderer may now be available).
+      const onVisible = () => {
+        if (!cancelled && !enabled && tryWebGLContext()) {
+          window.clearInterval(retryTimer);
+          activate();
+        }
+      };
+      document.addEventListener("visibilitychange", onVisible);
+      (window as Window & { __v3RetryCleanup?: () => void }).__v3RetryCleanup = () =>
+        document.removeEventListener("visibilitychange", onVisible);
+    }
 
     return () => {
+      cancelled = true;
       window.clearTimeout(timer);
-      observer.disconnect();
+      window.clearTimeout(retryTimer);
+      const cleanup = (window as Window & { __v3RetryCleanup?: () => void }).__v3RetryCleanup;
+      if (cleanup) cleanup();
+      observer?.disconnect();
       created.forEach((el) => el.remove());
     };
   }, []);
