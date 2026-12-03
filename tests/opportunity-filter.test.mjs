@@ -121,3 +121,24 @@ test("applies hard exclusions consistently to every discovery feed", () => {
   ];
   assert.deepEqual(filterDiscoveredOpportunities(rows).map(row => row.title), ["Logo design", "Article writer"]);
 });
+
+
+test("rejects explicit nationality and residence prohibitions without overmatching country mentions", () => {
+  for (const value of [
+    "Not available to Iranian citizens",
+    "We do not accept applicants from Iran",
+    "Iranian passport holders are not eligible",
+    "Residents of Armenia are ineligible",
+    "Service is unavailable in Armenia",
+    "Users from the Republic of Armenia are prohibited"
+  ]) {
+    assert.equal(isExplicitlyCountryRestricted(value), true, value);
+  }
+  for (const value of [
+    "The company is based in Armenia",
+    "Applicants worldwide; Iran is listed in the country selector",
+    "We have customers in the United States and Armenia"
+  ]) {
+    assert.equal(isExplicitlyCountryRestricted(value), false, value);
+  }
+});
