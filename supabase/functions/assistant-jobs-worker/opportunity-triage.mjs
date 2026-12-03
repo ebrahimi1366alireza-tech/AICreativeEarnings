@@ -25,7 +25,7 @@ function classifyPayout(value) {
   const payout = String(value || "").trim().toLowerCase();
   if (UNKNOWN_VALUES.has(payout)) return "unknown";
   if (/(fiat|bank|paypal|visa|mastercard|card|wire|transfer|wise|payoneer|بانک|بانکی|کارت|پی.?پال|فیات)/i.test(payout)) return "fiat";
-  if (/(crypto|رمزارز|usdt|usdc|bitcoin|\\bbtc\\b|\\beth\\b|solana|tron|base|token|توکن)/i.test(payout)) return "crypto";
+  if (/(crypto|رمزارز|usdt|usdc|bitcoin|\bbtc\b|\beth\b|solana|tron|base|token|توکن)/i.test(payout)) return "crypto";
   return "other";
 }
 export function parseOpportunityEvidence(raw) {
