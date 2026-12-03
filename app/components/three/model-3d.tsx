@@ -32,13 +32,16 @@ const ICON_KINDS: readonly Model3DKind[] = [
   "shield"
 ];
 
-function material(color: number, emissive?: number): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({
+function material(color: number, emissive?: number): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({
     color,
-    metalness: 0.55,
-    roughness: 0.25,
+    metalness: 0.62,
+    roughness: 0.18,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+    reflectivity: 0.9,
     emissive: emissive ?? 0x000000,
-    emissiveIntensity: 0.35
+    emissiveIntensity: 0.28
   });
 }
 
@@ -49,8 +52,30 @@ function basicMaterial(color: number): THREE.MeshBasicMaterial {
 function buildGroup(kind: string): THREE.Group {
   const g = new THREE.Group();
   if (kind === "logo") {
-    g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.9), material(0x22d3ee, 0x155e75)));
-    g.add(new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.09, 16, 60), material(0x8b5cf6, 0x4c1d95)));
+    const core = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.72, 1),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x55e7f2,
+        metalness: 0.28,
+        roughness: 0.12,
+        clearcoat: 1,
+        clearcoatRoughness: 0.04,
+        transmission: 0.16,
+        thickness: 0.7,
+        emissive: 0x07566b,
+        emissiveIntensity: 0.3
+      })
+    );
+    g.add(core);
+    const orbitA = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.055, 18, 80), material(0x8b5cf6, 0x392078));
+    orbitA.rotation.set(0.55, 0.25, 0.3);
+    g.add(orbitA);
+    const orbitB = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.035, 16, 80), material(0x67e8f9, 0x155e75));
+    orbitB.rotation.set(-0.45, 0.75, -0.35);
+    g.add(orbitB);
+    const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 24), material(0xc4b5fd, 0x7c3aed));
+    jewel.position.set(0.9, 0.38, 0.1);
+    g.add(jewel);
   } else if (kind === "coin") {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.18, 40), material(0xfacc15, 0x713f12));
     c.rotation.x = Math.PI / 2.4;
@@ -80,19 +105,52 @@ function buildGroup(kind: string): THREE.Group {
     gm.scale.y = 1.3;
     g.add(gm);
   } else if (kind === "robot" || kind === "robotmini") {
-    g.add(new THREE.Mesh(new THREE.BoxGeometry(1, 0.8, 0.8), material(0x93c5fd, 0x1e3a8a)));
-    const eye1 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), basicMaterial(0x22d3ee));
-    eye1.position.set(-0.25, 0.05, 0.42);
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.72, 36, 28),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xa5e8f7,
+        metalness: 0.48,
+        roughness: 0.16,
+        clearcoat: 1,
+        clearcoatRoughness: 0.06
+      })
+    );
+    head.scale.set(1, 0.82, 0.72);
+    g.add(head);
+    const visor = new THREE.Mesh(
+      new THREE.SphereGeometry(0.53, 32, 24),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x101b42,
+        metalness: 0.72,
+        roughness: 0.12,
+        clearcoat: 1,
+        clearcoatRoughness: 0.04
+      })
+    );
+    visor.scale.set(1, 0.36, 0.22);
+    visor.position.set(0, 0.02, 0.47);
+    g.add(visor);
+    const eyeMaterial = new THREE.MeshBasicMaterial({ color: 0x55f3ff });
+    const eye1 = new THREE.Mesh(new THREE.SphereGeometry(0.095, 20, 20), eyeMaterial);
+    eye1.position.set(-0.22, 0.04, 0.58);
     g.add(eye1);
     const eye2 = eye1.clone();
-    eye2.position.x = 0.25;
+    eye2.position.x = 0.22;
     g.add(eye2);
-    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.4, 12), material(0x8b5cf6));
-    ant.position.y = 0.6;
-    g.add(ant);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), basicMaterial(0x8b5cf6));
-    bulb.position.y = 0.85;
-    g.add(bulb);
+    const earMaterial = material(0x8b5cf6, 0x392078);
+    const ear1 = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 20), earMaterial);
+    ear1.scale.set(0.55, 1, 0.8);
+    ear1.position.set(-0.69, -0.02, 0);
+    g.add(ear1);
+    const ear2 = ear1.clone();
+    ear2.position.x = 0.69;
+    g.add(ear2);
+    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.3, 16), material(0x8b5cf6));
+    antenna.position.y = 0.72;
+    g.add(antenna);
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.105, 20, 20), new THREE.MeshBasicMaterial({ color: 0x8b5cf6 }));
+    beacon.position.y = 0.9;
+    g.add(beacon);
   } else if (kind === "home") {
     const body = new THREE.Mesh(new THREE.BoxGeometry(1, 0.7, 0.7), material(0x3b82f6, 0x1e3a8a));
     body.position.y = -0.25;
@@ -180,13 +238,19 @@ function Model3D({
     const scene = new THREE.Scene();
     const cam = new THREE.PerspectiveCamera(35, w / h, 0.1, 50);
     cam.position.set(0, 0, 4.2);
-    scene.add(new THREE.AmbientLight(0x8899ff, 0.7));
-    const key = new THREE.DirectionalLight(0x67e8f9, 1.6);
-    key.position.set(2, 3, 4);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    scene.add(new THREE.AmbientLight(0x8899ff, 0.62));
+    const key = new THREE.DirectionalLight(0x9af6ff, 2.2);
+    key.position.set(2.5, 3.5, 4);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0x8b5cf6, 1.1);
+    const rim = new THREE.DirectionalLight(0xb18cff, 1.7);
     rim.position.set(-3, -2, -2);
     scene.add(rim);
+    const fill = new THREE.PointLight(0x22d3ee, 0.9, 8);
+    fill.position.set(-2, 1, 3);
+    scene.add(fill);
 
     const group = buildGroup(kind);
     scene.add(group);
