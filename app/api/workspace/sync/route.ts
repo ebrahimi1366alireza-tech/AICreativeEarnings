@@ -16,6 +16,12 @@ const EARNINGS_AUDIT_STATUSES = new Set([
   "amount_mismatch", "received_reference_recorded", "received_unreferenced"
 ]);
 const CURRENCY_PATTERN = /^[A-Z0-9._-]{2,20}$/;
+const REGISTRATION_STAGES = new Set(["not_started", "started", "submitted", "verified", "blocked"]);
+function isValidRegistrationStages(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const entries = Object.entries(value as Record<string, unknown>);
+  return entries.length <= 200 && entries.every(([name, stage]) => name.trim().length > 0 && name.length <= 160 && typeof stage === "string" && REGISTRATION_STAGES.has(stage));
+}
 const AUDIT_TEXT_FIELDS = [
   "source", "orderId", "currency", "expectedAmount", "receivedAmount", "feeAmount",
   "netReceivedAmount", "difference", "paymentStatus", "evidenceReference",
@@ -69,7 +75,7 @@ export async function PUT(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "داده ارسالی معتبر نیست." }, { status: 400 }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "ساختار پشتیبان معتبر نیست." }, { status: 400 });
   const data = body as Record<string, unknown>;
-  const allowed = ["opportunities", "assistantRuns", "deliveries", "income", "earningsAudit", "wallet", "kycRecords", "kycResidence", "kycCitizenship", "kycBankCountry"];
+  const allowed = ["opportunities", "assistantRuns", "deliveries", "income", "earningsAudit", "wallet", "kycRecords", "kycResidence", "kycCitizenship", "kycBankCountry", "platformRegistrationStages"];
   if (Object.keys(data).some(key => !allowed.includes(key)) ||
       !Array.isArray(data.opportunities) || !Array.isArray(data.deliveries) ||
       (data.assistantRuns !== undefined && (!Array.isArray(data.assistantRuns) || data.assistantRuns.length > 50 || data.assistantRuns.some(item => !item || typeof item !== "object" || JSON.stringify(item).length > 500000))) ||
@@ -79,7 +85,8 @@ export async function PUT(request: NextRequest) {
       (data.kycRecords !== undefined && !Array.isArray(data.kycRecords)) ||
       (data.kycResidence !== undefined && typeof data.kycResidence !== "string") ||
       (data.kycCitizenship !== undefined && typeof data.kycCitizenship !== "string") ||
-      (data.kycBankCountry !== undefined && typeof data.kycBankCountry !== "string")) {
+      (data.kycBankCountry !== undefined && typeof data.kycBankCountry !== "string") ||
+      (data.platformRegistrationStages !== undefined && !isValidRegistrationStages(data.platformRegistrationStages))) {
     return NextResponse.json({ error: "ساختار اطلاعات فضای کاری کامل نیست." }, { status: 400 });
   }
   const updatedAt = new Date().toISOString();
