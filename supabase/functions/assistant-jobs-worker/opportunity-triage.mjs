@@ -29,9 +29,17 @@ function classifyPayout(value) {
 function isIranianPassportExplicitlyRejected(value) {
   const text = String(value || "").replace(/\s+/g, " ").trim();
   if (!text) return false;
-  const rejection = /(?:not accepted|not supported|not eligible|rejected|unsupported|do not accept|don't accept|does not accept|doesn't accept|cannot accept|can't accept|پذیرفته نمی‌شود|پذیرفته نیست|مورد قبول نیست|قبول نمی‌شود|قبول نمی‌کنیم|پذیرش ندارد)/i;
-  const iranianPassport = /(?:(?:iranian|iran|ایرانی|ایران).{0,60}(?:passport|پاسپورت|گذرنامه)|(?:passport|پاسپورت|گذرنامه).{0,60}(?:iranian|iran|ایرانی|ایران))/i;
-  return iranianPassport.test(text) && rejection.test(text);
+  const rejectedBefore = /(?:do not accept|don't accept|does not accept|doesn't accept|cannot accept|can't accept|نمی‌پذیریم|قبول نمی‌کنیم)/i;
+  const fromIran = /(?:from|issued by|issued in|of)\s+(?:iran|ایران)/i;
+
+  return (
+    /(?:iranian|iran|ایرانی|ایران).{0,25}(?:passport|پاسپورت|گذرنامه).{0,40}(?:not accepted|not supported|not eligible|not permitted|not allowed|rejected|unsupported|cannot be used|پذیرفته نمی‌شود|پذیرفته نیست|مورد قبول نیست|قبول نمی‌شود|قبول نمی‌کنیم|پذیرش ندارد)/i.test(text) ||
+    /(?:passport|پاسپورت|گذرنامه).{0,25}(?:iranian|iran|ایرانی|ایران).{0,40}(?:not accepted|not supported|not eligible|not permitted|not allowed|rejected|unsupported|cannot be used|پذیرفته نمی‌شود|پذیرفته نیست|مورد قبول نیست|قبول نمی‌شود|قبول نمی‌کنیم|پذیرش ندارد)/i.test(text) ||
+    (rejectedBefore.test(text) && (
+      /(?:do not accept|don't accept|does not accept|doesn't accept|cannot accept|can't accept|نمی‌پذیریم|قبول نمی‌کنیم).{0,10}(?:iranian|iran|ایرانی|ایران).{0,20}(?:passport|پاسپورت|گذرنامه)/i.test(text) ||
+      /(?:do not accept|don't accept|does not accept|doesn't accept|cannot accept|can't accept|نمی‌پذیریم|قبول نمی‌کنیم).{0,10}(?:passport|پاسپورت|گذرنامه).{0,30}(?:from|issued by|issued in|of)\s+(?:iran|ایران)/i.test(text)
+    ))
+  );
 }
 
 /** Parse one evidence URL per line using "field=https://..." format. */
