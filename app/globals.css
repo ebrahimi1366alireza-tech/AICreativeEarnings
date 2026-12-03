@@ -960,3 +960,19 @@ body{padding-bottom:0!important}
  .header-brand-mark{font-size:20px!important}
  .dashboard-3d-scene{min-height:245px}
 }
+
+
+/* Final reference pass: keep the hero deep-navy and let the metallic 3D scene provide the glow. */
+.hero{
+ background:
+  radial-gradient(ellipse at 18% 78%,rgba(0,222,255,.16),transparent 42%),
+  radial-gradient(ellipse at 88% 20%,rgba(142,83,255,.2),transparent 44%),
+  linear-gradient(122deg,#07172f 0%,#0b2855 48%,#17123c 100%)!important;
+ border-color:rgba(81,211,255,.56)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 42px rgba(0,0,0,.32),0 0 28px rgba(0,178,255,.14)!important;
+}
+.hero:before{
+ background:radial-gradient(circle at 15% 75%,rgba(0,224,255,.14),transparent 34%),radial-gradient(circle at 88% 18%,rgba(160,83,255,.16),transparent 38%)!important;
+}
+.dashboard-3d-scene{filter:drop-shadow(0 18px 28px rgba(0,207,255,.22)) drop-shadow(0 0 14px rgba(128,85,255,.12))}
+@media(max-width:760px){.dashboard-3d-scene{height:220px;min-height:220px}}
