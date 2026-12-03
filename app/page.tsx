@@ -377,7 +377,15 @@ export default function Home() {
             <button type="button" data-drawer-target="assistants" className={activeTab === "assistants" ? "drawer-item is-active" : "drawer-item"} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => { setActiveTab("assistants"); setDrawerOpen(false); }}><span className="tile-icon"><Menu3DIcon name="assistant" /></span><span className="nav-copy"><strong>دستیارهای هوشمند</strong><small>مدیریت پردازش‌ها و تأییدها</small></span><b>‹</b></button>
             <button type="button" data-drawer-target="account" className={activeTab === "account" ? "drawer-item is-active" : "drawer-item"} aria-current={activeTab === "account" ? "page" : undefined} onClick={() => { setActiveTab("account"); setDrawerOpen(false); }}><span className="tile-icon"><Menu3DIcon name="account" /></span><span className="nav-copy"><strong>حساب و درآمد</strong><small>کیف پول، دریافتی و تنظیمات</small></span><b>‹</b></button>
           </nav>
-          <div className="drawer-foot"><span className="drawer-foot-mark">◈</span><span><strong>AI Creative Earnings</strong><small>نسخه فضای کاری هوشمند</small></span></div>
+          <div className="drawer-section-label drawer-section-secondary"><span>حساب و پشتیبانی</span><i></i></div>
+          <nav className="drawer-secondary-nav" aria-label="پیام‌ها و تنظیمات">
+            <button type="button" className="drawer-secondary" data-drawer-shortcut="messages" onClick={() => { setActiveTab("assistants"); setDrawerOpen(false); }}><span className="secondary-symbol">✉</span><span>پیام‌ها</span><b>‹</b></button>
+            <button type="button" className="drawer-secondary" data-drawer-shortcut="notifications" onClick={() => { setActiveTab("assistants"); setDrawerOpen(false); }}><span className="secondary-symbol">♧</span><span>اعلان‌ها</span><b>‹</b></button>
+            <button type="button" className="drawer-secondary" data-drawer-shortcut="profile" onClick={() => { setActiveTab("account"); setDrawerOpen(false); }}><span className="secondary-symbol">●</span><span>پروفایل</span><b>‹</b></button>
+            <button type="button" className="drawer-secondary" data-drawer-shortcut="settings" onClick={() => { setActiveTab("account"); setDrawerOpen(false); }}><span className="secondary-symbol">⚙</span><span>تنظیمات</span><b>‹</b></button>
+            <button type="button" className="drawer-secondary" data-drawer-shortcut="help" onClick={() => { setActiveTab("account"); setDrawerOpen(false); }}><span className="secondary-symbol">?</span><span>راهنما و پشتیبانی</span><b>‹</b></button>
+          </nav>
+          <button type="button" className="drawer-logout" onClick={async () => { setDrawerOpen(false); const response = await fetch("/api/auth/logout", { method: "POST" }); if (response.ok) window.location.reload(); }}>خروج <span aria-hidden="true">↪</span></button>
         </aside>
 
         <div className="workspace-intro" hidden={activeTab !== "home"}><div><span className="eyebrow">YOUR CREATIVE CONTROL CENTER</span><h1>همه مسیرهای درآمد، در یک فضای کاری</h1><p>از کشف سفارش معتبر تا تولید، کنترل کیفیت و ثبت دریافتی واقعی.</p></div><div className="intro-date"><span>امروز</span><strong>{todayLabel || "—"}</strong></div></div>
