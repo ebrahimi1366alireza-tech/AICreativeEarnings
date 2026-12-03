@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پیش‌نمایش V3 — AI Creative Earnings</title>
+<style>
+:root{
+  --navy-1:#060b21; --navy-2:#0a1230; --navy-3:#101a45;
+  --cyan:#22d3ee; --blue:#3b82f6; --violet:#8b5cf6;
+  --glass:rgba(255,255,255,.06); --glass-brd:rgba(120,180,255,.18);
+  --txt:#e6edff; --txt-dim:#93a4c8;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Vazirmatn',Tahoma,sans-serif}
+body{background:
+  radial-gradient(1200px 600px at 80% -10%, rgba(59,130,246,.18), transparent 60%),
+  radial-gradient(900px 500px at 10% 110%, rgba(139,92,246,.16), transparent 60%),
+  linear-gradient(160deg,var(--navy-1),var(--navy-2) 55%,var(--navy-3));
+  color:var(--txt);min-height:100vh}
+.banner{background:rgba(139,92,246,.15);border-bottom:1px solid rgba(139,92,246,.4);
+  padding:8px 16px;font-size:12px;text-align:center;color:#c4b5fd}
+#webgl-error{display:none;background:rgba(220,38,38,.18);border-bottom:1px solid rgba(248,113,113,.5);
+  padding:10px 16px;font-size:12.5px;text-align:center;color:#fca5a5;line-height:1.9}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:17px}
+.canvas-logo,.canvas-robot{width:44px;height:44px}
+.canvas-robot{width:64px;height:64px}
+.top-actions{display:flex;gap:10px}
+.icon-btn{width:38px;height:38px;border-radius:12px;background:var(--glass);
+  border:1px solid var(--glass-brd);display:grid;place-items:center;font-size:16px}
+.hero{margin:6px 18px 16px;padding:20px;border-radius:20px;position:relative;overflow:hidden;
+  background:linear-gradient(140deg,rgba(34,211,238,.12),rgba(59,130,246,.10) 50%,rgba(139,92,246,.14));
+  border:1px solid var(--glass-brd);backdrop-filter:blur(14px);
+  box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+.hero h1{font-size:20px;margin-bottom:6px}
+.hero p{font-size:12.5px;color:var(--txt-dim);line-height:1.9}
+.hero .glow{position:absolute;width:180px;height:180px;border-radius:50%;filter:blur(60px);opacity:.45}
+.hero .g1{background:var(--cyan);top:-60px;left:-40px}
+.hero .g2{background:var(--violet);bottom:-70px;right:-30px}
+.chart{margin-top:16px;height:84px;display:flex;align-items:flex-end;gap:6px}
+.chart span{flex:1;border-radius:6px 6px 2px 2px;
+  background:linear-gradient(180deg,var(--cyan),var(--blue) 60%,var(--violet));
+  box-shadow:0 0 10px rgba(34,211,238,.35)}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 18px 16px}
+.card{background:var(--glass);border:1px solid var(--glass-brd);border-radius:18px;padding:16px;
+  backdrop-filter:blur(12px);box-shadow:0 12px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1)}
+.card .icon-slot{width:52px;height:52px;margin-bottom:10px}
+.card .lbl{font-size:11.5px;color:var(--txt-dim)}
+.card .val{font-size:21px;font-weight:800;margin-top:3px;
+  background:linear-gradient(90deg,var(--cyan),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.assistant{margin:0 18px 18px;padding:16px;border-radius:20px;display:flex;gap:14px;align-items:center;
+  background:linear-gradient(120deg,rgba(139,92,246,.16),rgba(59,130,246,.10));
+  border:1px solid rgba(139,92,246,.35);backdrop-filter:blur(12px)}
+.assistant h3{font-size:14.5px;margin-bottom:4px}
+.assistant p{font-size:11.5px;color:var(--txt-dim);line-height:1.8}
+.hamburger{position:fixed;bottom:18px;left:18px;z-index:40;width:52px;height:52px;border-radius:16px;border:none;
+  background:linear-gradient(135deg,var(--cyan),var(--blue) 55%,var(--violet));color:#fff;font-size:20px;cursor:pointer;
+  box-shadow:0 10px 26px rgba(34,211,238,.45)}
+.drawer{position:fixed;top:0;right:0;height:100%;width:264px;max-width:82vw;z-index:50;
+  background:linear-gradient(250deg,rgba(13,20,52,.98),rgba(8,13,36,.98));
+  border-right:1px solid var(--glass-brd);backdrop-filter:blur(20px);
+  box-shadow:-14px 0 44px rgba(0,0,0,.6);transform:translateX(105%);transition:transform .32s ease;
+  padding:22px 14px;overflow-y:auto}
+.drawer.open{transform:translateX(0)}
+.drawer .d-head{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;margin-bottom:6px}
+.drawer h4{font-size:10.5px;color:var(--txt-dim);margin:16px 10px 8px;letter-spacing:.5px}
+.d-item{display:flex;align-items:center;gap:12px;padding:11px 10px;border-radius:14px;cursor:pointer;margin-bottom:3px;
+  border:1px solid transparent;font-size:13.5px;font-weight:600}
+.d-item:hover{background:rgba(255,255,255,.05)}
+.d-item.active{background:linear-gradient(90deg,rgba(34,211,238,.16),rgba(139,92,246,.14));
+  border-color:rgba(34,211,238,.35)}
+.d-item .icon-slot{width:36px;height:36px;flex-shrink:0}
+.overlay{position:fixed;inset:0;background:rgba(3,6,18,.6);z-index:45;opacity:0;pointer-events:none;transition:opacity .3s}
+.overlay.show{opacity:1;pointer-events:auto}
+.section-title{margin:2px 18px 10px;font-size:13px;color:var(--txt-dim)}
+.opps{margin:0 18px 90px;display:grid;gap:10px}
+.opp{display:flex;gap:12px;align-items:center;padding:13px 14px;border-radius:16px;
+  background:var(--glass);border:1px solid var(--glass-brd);backdrop-filter:blur(10px)}
+.opp .tag{font-size:10px;padding:3px 9px;border-radius:99px;margin-right:auto;white-space:nowrap}
+.t-review{background:rgba(251,191,36,.15);color:#fcd34d;border:1px solid rgba(251,191,36,.35)}
+.t-ok{background:rgba(34,211,238,.14);color:#67e8f9;border:1px solid rgba(34,211,238,.35)}
+.opp b{font-size:13px;display:block;margin-bottom:3px}
+.opp small{font-size:10.5px;color:var(--txt-dim)}
+#status{margin:0 18px 10px;font-size:11px;color:var(--txt-dim);text-align:center}
+@media(min-width:760px){
+  .metrics{grid-template-columns:repeat(4,1fr)}
+  .opps{grid-template-columns:1fr 1fr}
+  .hero h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div class="banner">پیش‌نمایش V3 — Three.js محلی/نسخهٔ سازگار (r154) با گزارش وضعیت زنده</div>
+<div id="webgl-error"></div>
+
+<header class="topbar">
+  <div class="brand"><canvas class="canvas-logo" id="logo3d"></canvas> AI Creative Earnings</div>
+  <div class="top-actions">
+    <div class="icon-btn">🔔</div>
+    <div class="icon-btn">👤</div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="glow g1"></div><div class="glow g2"></div>
+  <h1>مرکز فرماندهی درآمد خلاقانه</h1>
+  <p>دسترسی سریع به فرصت‌های واقعی، دستیارهای هوشمند و وضعیت درآمد — همه در یک نگاه</p>
+  <div class="chart">
+    <span style="height:35%"></span><span style="height:55%"></span><span style="height:42%"></span>
+    <span style="height:70%"></span><span style="height:58%"></span><span style="height:85%"></span>
+    <span style="height:64%"></span><span style="height:95%"></span>
+  </div>
+</section>
+
+<section class="metrics">
+  <div class="card"><canvas class="icon-slot" data-3d="coin"></canvas><div class="lbl">درآمد دریافت‌شده</div><div class="val">—</div></div>
+  <div class="card"><canvas class="icon-slot" data-3d="hourglass"></canvas><div class="lbl">در انتظار پرداخت</div><div class="val">—</div></div>
+  <div class="card"><canvas class="icon-slot" data-3d="target"></canvas><div class="lbl">فرصت‌های فعال</div><div class="val">—</div></div>
+  <div class="card"><canvas class="icon-slot" data-3d="gem"></canvas><div class="lbl">دستیارهای آماده</div><div class="val">—</div></div>
+</section>
+
+<section class="assistant">
+  <canvas class="canvas-robot" id="robot3d"></canvas>
+  <div>
+    <h3>دستیار فرصت‌یاب</h3>
+    <p>جست‌وجوی فرصت‌های واقعی تصویر، ویدئو، موسیقی، نویسندگی و میکروتسک — بدون واریز اجباری، با برچسب ریسک برای KYC نامشخص</p>
+  </div>
+</section>
+
+<div class="section-title">فرصت‌های اخیر (نمونهٔ نمایشی — دادهٔ واقعی پس از اتصال API بارگذاری می‌شود)</div>
+<section class="opps">
+  <div class="opp"><b>تولید تصویر محصول</b><small>تصویرسازی · پرداخت رمزارزی</small><span class="tag t-review">نیازمند بررسی</span></div>
+  <div class="opp"><b>نویسندگی محتوا</b><small>متن · حداقل برداشت مشخص</small><span class="tag t-ok">واجد شرایط</span></div>
+  <div class="opp"><b>تولید موسیقی</b><small>صوت · KYC نامشخص</small><span class="tag t-review">نیازمند بررسی</span></div>
+  <div class="opp"><b>تولید ویدئو کوتاه</b><small>ویدئو · پرداخت رمزارزی</small><span class="tag t-ok">واجد شرایط</span></div>
+</section>
+
+<div id="status">در حال بارگذاری Three.js…</div>
+
+<button class="hamburger" onclick="document.getElementById('dr').classList.add('open');document.getElementById('ov').classList.add('show')">☰</button>
+<div class="overlay" id="ov" onclick="document.getElementById('dr').classList.remove('open');this.classList.remove('show')"></div>
+
+<nav class="drawer" id="dr">
+  <div class="d-head"><canvas class="icon-slot" id="drawerlogo" style="width:34px;height:34px"></canvas> AI Creative Earnings</div>
+  <h4>اصلی</h4>
+  <div class="d-item active"><canvas class="icon-slot" data-3d="home"></canvas> خانه</div>
+  <div class="d-item"><canvas class="icon-slot" data-3d="target2"></canvas> فرصت‌ها</div>
+  <div class="d-item"><canvas class="icon-slot" data-3d="wrench"></canvas> کارها و تولید</div>
+  <div class="d-item"><canvas class="icon-slot" data-3d="robotmini"></canvas> دستیارها</div>
+  <div class="d-item"><canvas class="icon-slot" data-3d="wallet"></canvas> درآمد</div>
+  <h4>حساب</h4>
+  <div class="d-item"><canvas class="icon-slot" data-3d="gear"></canvas> حساب و تنظیمات</div>
+  <div class="d-item"><canvas class="icon-slot" data-3d="shield"></canvas> امنیت و پشتیبان‌گیری</div>
+</nav>
+
+<script>
+/* V3 fix: three.min.js was REMOVED from three.js r160 builds (404 root cause).
+   Load order: local vendored copy first (no CDN dependency), then CDN r154 (last UMD build). */
+(function(){
+  const status = document.getElementById('status');
+  const errBox = document.getElementById('webgl-error');
+  function webglOK(){
+    try{ const c=document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (c.getContext('webgl')||c.getContext('experimental-webgl')));
+    }catch(e){ return false; }
+  }
+  function fail(msg){
+    status.textContent = '✖ ' + msg;
+    errBox.style.display='block';
+    errBox.textContent = 'خطا: ' + msg + ' — مدل‌های سه‌بعدی واقعی رندر نشدند. این صفحه fallback سه‌بعدی ندارد.';
+  }
+  function boot(){
+    if(!window.THREE){ fail('Three.js بارگذاری نشد (فایل محلی و CDN در دسترس نبود)'); return; }
+    if(!webglOK()){ fail('WebGL در این مرورگر در دسترس نیست'); return; }
+    let rendered = 0, errors = [];
+    try{
+      const targets = [['logo3d','logo'],['robot3d','robot'],['drawerlogo','logo']];
+      document.querySelectorAll('[data-3d]').forEach(c=>targets.push([c,c.dataset['3d']]));
+      targets.forEach(([c,k])=>{ try{ make3D(c,k); rendered++; }catch(e){ errors.push(k+': '+e.message); } });
+      status.textContent = '✔ Three.js r' + THREE.REVISION + ' بارگذاری شد — ' + rendered + ' مدل سه‌بعدی WebGL در حال رندر' + (errors.length? ' | خطاها: '+errors.join(' ; '):'');
+    }catch(e){ fail('خطای ساخت صحنه: '+e.message); }
+  }
+  function make3D(canvas, kind){
+    const w = canvas.clientWidth||48, h = canvas.clientHeight||48;
+    const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+    renderer.setSize(w,h,false);
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(35, w/h, .1, 50);
+    cam.position.set(0,0,4.2);
+    scene.add(new THREE.AmbientLight(0x8899ff,.7));
+    const key = new THREE.DirectionalLight(0x67e8f9,1.6); key.position.set(2,3,4); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x8b5cf6,1.1); rim.position.set(-3,-2,-2); scene.add(rim);
+    const mat = (c,e)=>new THREE.MeshStandardMaterial({color:c,metalness:.55,roughness:.25,emissive:e||0x000000,emissiveIntensity:.35});
+    const g = new THREE.Group();
+    if(kind==='logo'){const t=new THREE.Mesh(new THREE.OctahedronGeometry(.9),mat(0x22d3ee,0x155e75));g.add(t);
+      const r=new THREE.Mesh(new THREE.TorusGeometry(1.15,.09,16,60),mat(0x8b5cf6,0x4c1d95));g.add(r);}
+    if(kind==='coin'){const c=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.18,40),mat(0xfacc15,0x713f12));c.rotation.x=Math.PI/2.4;g.add(c);
+      const c2=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.16,40),mat(0xfde68a));c2.position.set(.25,-.35,.15);c2.rotation.x=Math.PI/2.6;g.add(c2);}
+    if(kind==='hourglass'){const t=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.15,32),mat(0x3b82f6,0x1e3a8a));t.position.y=.55;g.add(t);
+      const b=t.clone();b.position.y=-.55;g.add(b);
+      const s=new THREE.Mesh(new THREE.SphereGeometry(.28,20,20),mat(0x22d3ee,0x155e75));g.add(s);}
+    if(kind==='target'||kind==='target2'){const r1=new THREE.Mesh(new THREE.TorusGeometry(.85,.1,16,50),mat(0x22d3ee,0x155e75));g.add(r1);
+      const r2=new THREE.Mesh(new THREE.TorusGeometry(.55,.09,16,50),mat(0x3b82f6,0x1e3a8a));r2.position.z=.05;g.add(r2);
+      const dot=new THREE.Mesh(new THREE.SphereGeometry(.2,20,20),mat(0x8b5cf6,0x4c1d95));dot.position.z=.15;g.add(dot);}
+    if(kind==='gem'){const gm=new THREE.Mesh(new THREE.OctahedronGeometry(.8),mat(0x8b5cf6,0x4c1d95));gm.scale.y=1.3;g.add(gm);}
+    if(kind==='robot'||kind==='robotmini'){const head=new THREE.Mesh(new THREE.BoxGeometry(1,.8,.8),mat(0x93c5fd,0x1e3a8a));g.add(head);
+      const eye1=new THREE.Mesh(new THREE.SphereGeometry(.11,16,16),new THREE.MeshBasicMaterial({color:0x22d3ee}));eye1.position.set(-.25,.05,.42);g.add(eye1);
+      const eye2=eye1.clone();eye2.position.x=.25;g.add(eye2);
+      const ant=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.4),mat(0x8b5cf6));ant.position.y=.6;g.add(ant);
+      const bulb=new THREE.Mesh(new THREE.SphereGeometry(.12,16,16),new THREE.MeshBasicMaterial({color:0x8b5cf6}));bulb.position.y=.85;g.add(bulb);}
+    if(kind==='home'){const body=new THREE.Mesh(new THREE.BoxGeometry(1,.7,.7),mat(0x3b82f6,0x1e3a8a));body.position.y=-.25;g.add(body);
+      const roof=new THREE.Mesh(new THREE.ConeGeometry(.85,.6,4),mat(0x22d3ee,0x155e75));roof.position.y=.4;roof.rotation.y=Math.PI/4;g.add(roof);}
+    if(kind==='wrench'){const bar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1.5),mat(0x94a3b8));bar.rotation.z=Math.PI/4;g.add(bar);
+      const head=new THREE.Mesh(new THREE.TorusGeometry(.3,.12,12,24,Math.PI),mat(0x67e8f9,0x155e75));head.position.set(.5,.5,0);g.add(head);}
+    if(kind==='wallet'){const b1=new THREE.Mesh(new THREE.BoxGeometry(1.1,.7,.35),mat(0x8b5cf6,0x4c1d95));g.add(b1);
+      const clasp=new THREE.Mesh(new THREE.SphereGeometry(.14,16,16),new THREE.MeshBasicMaterial({color:0x22d3ee}));clasp.position.set(.35,0,.2);g.add(clasp);}
+    if(kind==='gear'){const body=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.25,8),mat(0x94a3b8));body.rotation.x=Math.PI/2;g.add(body);
+      const hole=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.3,20),new THREE.MeshBasicMaterial({color:0x0a1230}));hole.rotation.x=Math.PI/2;hole.position.z=.01;g.add(hole);}
+    if(kind==='shield'){const s=new THREE.Mesh(new THREE.ConeGeometry(.7,1.3,3),mat(0x22d3ee,0x155e75));s.rotation.x=Math.PI;g.add(s);
+      const check=new THREE.Mesh(new THREE.TorusGeometry(.25,.06,10,24),new THREE.MeshBasicMaterial({color:0xe6edff}));check.position.z=.3;g.add(check);}
+    scene.add(g);
+    let t=0;
+    (function animate(){requestAnimationFrame(animate);t+=.015;
+      g.rotation.y=Math.sin(t)*.5+ (kind==='logo'?t*.3:0);
+      g.rotation.x=Math.sin(t*.7)*.12;
+      renderer.render(scene,cam);})();
+  }
+  window.make3D = make3D;
+  // 1) local vendored copy (no CDN dependency)  2) CDN r154 fallback (last UMD build with three.min.js)
+  const local = document.createElement('script');
+  local.src = './vendor/three.min.js';
+  local.onload = boot;
+  local.onerror = function(){
+    status.textContent = 'فایل محلی Three.js یافت نشد؛ تلاش از CDN سازگار (r154)…';
+    const cdn = document.createElement('script');
+    cdn.src = 'https://cdn.jsdelivr.net/npm/three@0.154.0/build/three.min.js';
+    cdn.onload = boot;
+    cdn.onerror = function(){ fail('بارگذاری Three.js از مسیر محلی و CDN ناموفق بود'); };
+    document.head.appendChild(cdn);
+  };
+  document.head.appendChild(local);
+})();
+</script>
+</body>
+</html>
