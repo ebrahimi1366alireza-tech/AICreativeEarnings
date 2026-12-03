@@ -347,23 +347,19 @@ export default function Home() {
   return (
     <main className="shell">
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
-      <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`} aria-label="منوی اصلی">
+      <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`}>
         <div className="drawer-mobile-head">
-          <div className="brand"><span className="brand-icon brand-mark">AI</span><div><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div></div>
+          <div className="brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
           <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
         </div>
-        <div className="brand desktop-brand"><span className="brand-icon brand-mark">AI</span><div><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div></div>
-        <div className="side-label">فضای کاری</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span className="nav-3d-icon">🏠</span><span className="nav-label">خانه</span><b className="nav-chevron">‹</b></button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span className="nav-3d-icon">🔎</span><span className="nav-label">فرصت‌ها</span><b className="nav-chevron">‹</b></button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span className="nav-3d-icon">💼</span><span className="nav-label">کارها و سفارش‌ها</span><b className="nav-chevron">‹</b></button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span className="nav-3d-icon">🤖</span><span className="nav-label">دستیارها</span><b className="nav-chevron">‹</b></button>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-3d-icon">👛</span><span className="nav-label">درآمد و حساب</span><b className="nav-chevron">‹</b></button>
-        <div className="drawer-divider"></div>
-        <button type="button" className="nav-item nav-secondary" onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span className="nav-3d-icon">🔔</span><span className="nav-label">اعلان‌ها و پیام‌ها</span><b className="nav-chevron">‹</b></button>
-        <button type="button" className="nav-item nav-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-3d-icon">👤</span><span className="nav-label">پروفایل و تنظیمات</span><b className="nav-chevron">‹</b></button>
-        <button type="button" className="nav-item nav-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-3d-icon">❔</span><span className="nav-label">راهنما و پشتیبانی</span><b className="nav-chevron">‹</b></button>
-        <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>حساب اصلی · فضای کاری شخصی</small></div></div>
+        <div className="brand desktop-brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+        <div className="side-label">منوی اصلی</div>
+        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span>⌂</span> خانه</button>
+        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span>⌕</span> فرصت‌های درآمد</button>
+        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span>▧</span> تولید و سفارش‌ها</button>
+        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span>✳</span> دستیارها</button>
+        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span>◎</span> حساب من</button>
+        <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
       </aside>
 
       <section className="main" id="overview">
@@ -371,7 +367,7 @@ export default function Home() {
 
         <section className="hero" hidden={activeTab !== "home"}>
           <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
-          <div className="hero-art hero-3d-art" aria-hidden="true"><div className="hero-platform"></div><div className="hero-coin coin-one">₿</div><div className="hero-coin coin-two">✦</div><div className="hero-bar bar-one"></div><div className="hero-bar bar-two"></div><div className="hero-bar bar-three"></div><div className="hero-growth">↗</div><div className="hero-ai-core">AI</div></div>
+          <div className="hero-art"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="art-core">✳<small>AI</small></div><div className="float-card card-a">✦ تصویر</div><div className="float-card card-b">▶ ویدئو</div><div className="float-card card-c">↗ درآمد</div></div>
         </section>
 
         <div className="section-heading" hidden={activeTab !== "home"}><div><span className="eyebrow">PERFORMANCE</span><h2>نمای کلی عملکرد</h2></div><span className="muted">هنوز سفارش یا درآمدی ثبت نشده است</span></div>
