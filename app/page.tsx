@@ -12,6 +12,7 @@ import OrchestrationManager from "./components/orchestration-manager";
 import AssistantPipeline from "./components/assistant-pipeline";
 import KycPaymentIntelligence from "./components/kyc-payment-intelligence";
 import PlatformReviewCatalog from "./components/platform-review-catalog";
+import PMNDRSUikitMenu from "./components/pmndrs-uikit-menu";
 
 const workflow = [
   { number: "۰۱", title: "کشف فرصت‌ها", detail: "جست‌وجوی زنده در فیدهای عمومی جهانی؛ آگهی‌ها هنوز سفارش تأییدشده نیستند", state: "فعال · بررسی اولیه" },
@@ -354,11 +355,11 @@ export default function Home() {
         </div>
         <div className="brand desktop-brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
         <div className="side-label">منوی اصلی</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span>⌂</span> خانه</button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span>⌕</span> فرصت‌های درآمد</button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span>▧</span> تولید و سفارش‌ها</button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span>✳</span> دستیارها</button>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span>◎</span> حساب من</button>
+        <PMNDRSUikitMenu
+          activeTab={activeTab}
+          onSelect={setActiveTab}
+          onClose={() => setMenuOpen(false)}
+        />
         <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
       </aside>
 
