@@ -38,3 +38,13 @@ Read-only checks of the connected Vercel project, Supabase project, GitHub branc
 
 ## Status
 The cloud assistant worker and model provider are verified operational. The application is not yet verified as an end-to-end income system. The remaining blockers above are real integration work, not cosmetic tasks.
+
+
+## Country and nationality exclusion hardening
+
+- Discovery applies the final exclusion filter to all ten feed outputs after normalization.
+- Explicit country-only requirements and explicit country/nationality prohibitions are filtered, including Iranian passport/citizenship bans and Armenia-resident bans.
+- The check scans title, company, location, description, payment note, and action note.
+- Country names appearing as employer headquarters or ordinary context are not sufficient for exclusion.
+- Regression tests cover both prohibited and non-prohibited examples.
+- This is text-pattern screening only. It does not establish eligibility where the source wording is ambiguous or absent; those records remain review-required.
