@@ -22,7 +22,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       const canvas = canvasRef.current;
       scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 30);
-      camera.position.set(0, 0, 4.1);
+      camera.position.set(0, 0, 3.75);
       renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(120, 120, false);
@@ -43,15 +43,16 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       scene.add(violet);
 
       const group = new THREE.Group();
-      group.rotation.set(-0.12, -0.2, 0);
+      group.rotation.set(-0.16, -0.24, 0);
+      group.scale.setScalar(1.08);
       scene.add(group);
       animatedPart = group;
-      const metal = new THREE.MeshPhysicalMaterial({ color: 0x9af7ff, metalness: 0.9, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x06384d, emissiveIntensity: 0.18 });
-      const blue = new THREE.MeshPhysicalMaterial({ color: 0x287dff, metalness: 0.84, roughness: 0.16, clearcoat: 0.9, clearcoatRoughness: 0.1, emissive: 0x061b66, emissiveIntensity: 0.22 });
-      const purple = new THREE.MeshPhysicalMaterial({ color: 0x9460ff, metalness: 0.82, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x2b0a6b, emissiveIntensity: 0.2 });
-      const pink = new THREE.MeshPhysicalMaterial({ color: 0xff8bd5, metalness: 0.76, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x4a0d4b, emissiveIntensity: 0.25 });
-      const dark = new THREE.MeshPhysicalMaterial({ color: 0x12264e, metalness: 0.8, roughness: 0.2, clearcoat: 0.8 });
-      const white = new THREE.MeshPhysicalMaterial({ color: 0xe9fbff, metalness: 0.55, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.06 });
+      const metal = new THREE.MeshPhysicalMaterial({ color: 0x9af7ff, metalness: 0.72, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x06384d, emissiveIntensity: 0.18 });
+      const blue = new THREE.MeshPhysicalMaterial({ color: 0x287dff, metalness: 0.68, roughness: 0.13, clearcoat: 0.9, clearcoatRoughness: 0.1, emissive: 0x061b66, emissiveIntensity: 0.22 });
+      const purple = new THREE.MeshPhysicalMaterial({ color: 0x9460ff, metalness: 0.68, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x2b0a6b, emissiveIntensity: 0.2 });
+      const pink = new THREE.MeshPhysicalMaterial({ color: 0xff8bd5, metalness: 0.62, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x4a0d4b, emissiveIntensity: 0.25 });
+      const dark = new THREE.MeshPhysicalMaterial({ color: 0x12264e, metalness: 0.68, roughness: 0.16, clearcoat: 0.8 });
+      const white = new THREE.MeshPhysicalMaterial({ color: 0xe9fbff, metalness: 0.42, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06 });
       const glow = new THREE.MeshPhysicalMaterial({ color: 0x48f5ff, metalness: 0.35, roughness: 0.12, emissive: 0x00cfff, emissiveIntensity: 1.35, clearcoat: 1 });
 
       const add = (geometry: import("three").BufferGeometry, material: import("three").Material, position: [number, number, number], scale?: [number, number, number]) => {
