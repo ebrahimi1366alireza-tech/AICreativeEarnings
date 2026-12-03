@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getOpportunitySourceSummary, OPPORTUNITY_SOURCES } from "../lib/opportunity-sources.mjs";
 
-test("keeps all 50 reviewed platforms and live sources in the source registry", () => {
-  assert.equal(OPPORTUNITY_SOURCES.length, 50);
-  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 50);
+test("keeps all 51 reviewed platforms and live sources in the source registry", () => {
+  assert.equal(OPPORTUNITY_SOURCES.length, 51);
+  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 51);
 });
 
 test("includes the latest 20 reviewed candidates in the source registry without connecting unverified feeds", () => {
@@ -28,7 +28,7 @@ test("marks the ten implemented public feeds as connected live sources", () => {
 test("keeps the known restricted platform distinct from unconnected sources", () => {
   const worqen = OPPORTUNITY_SOURCES.find((source) => source.name === "Worqen");
   assert.equal(worqen?.status, "restricted");
-  assert.equal(getOpportunitySourceSummary().restricted, 1);
+  assert.equal(getOpportunitySourceSummary().restricted, 2);
 });
 
 test("every registry entry has a valid HTTPS source link and explicit state", () => {
@@ -93,8 +93,8 @@ test("keeps MoltJobs.io catalog-only because full job details require authentica
   assert.equal(moltjobs?.status, "catalog_only");
   assert.equal(moltjobs?.integration, "not_connected");
   assert.match(moltjobs?.url || "", /moltjobs\.io/);
-  assert.match(moltjobs?.note || "", /API key\/cookie/);
-  assert.match(moltjobs?.note || "", /escrowدار/);
+  assert.match(moltjobs?.note || "", /Bearer API key/);
+  assert.match(moltjobs?.note || "", /escrow/);
 });
 
 test("marks Taskmarket anonymous public task API as connected with escrow and no-stake filters", () => {
