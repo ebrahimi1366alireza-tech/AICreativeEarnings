@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import AccountConnections from "./components/account-connections";
 import CloudWorkspaceSync from "./components/cloud-workspace-sync";
 import OpportunityDiscovery from "./components/opportunity-discovery";
@@ -54,13 +54,46 @@ const INITIAL_OPPORTUNITIES: Opportunity[] = [
 import { encryptBackupPayload, decryptBackupPayload } from "../lib/backup-crypto.mjs";
 
 
+
+type NavIconName = "home" | "search" | "briefcase" | "bot" | "wallet" | "settings" | "spark";
+function NavIcon({ name, className = "" }: { name: NavIconName; className?: string }) {
+  const uid = useId().replace(/:/g, "");
+  const face = `nav-face-${uid}`;
+  const edge = `nav-edge-${uid}`;
+  const side = `nav-side-${uid}`;
+  const glow = `nav-glow-${uid}`;
+  const paths: Record<NavIconName, React.ReactNode> = {
+    home: <><path d="M7 20v-8.2L16 4l9 7.8V20h-6v-6h-6v6z" /><path d="M4 11.5 16 2l12 9.5" fill="none" stroke={`url(#${edge})`} strokeWidth="2.5" strokeLinecap="round" /></>,
+    search: <><circle cx="13" cy="12" r="8" /><path d="m19 18 7 7" fill="none" stroke={`url(#${edge})`} strokeWidth="4" strokeLinecap="round" /></>,
+    briefcase: <><rect x="4" y="9" width="24" height="16" rx="3" /><path d="M11 9V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M4 15h24M14 15v3h4v-3" fill="none" stroke={`url(#${edge})`} strokeWidth="2.5" strokeLinejoin="round" /></>,
+    bot: <><rect x="5" y="9" width="22" height="17" rx="6" /><path d="M16 4v5M13 4h6M10 16h2m8 0h2M12 22h8" fill="none" stroke={`url(#${edge})`} strokeWidth="2.5" strokeLinecap="round" /><circle cx="16" cy="4" r="2" /></>,
+    wallet: <><path d="M5 8h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 2-3l15-3 2 4-15 3" /><path d="M20 14h8v6h-8a3 3 0 0 1 0-6Z" fill="none" stroke={`url(#${edge})`} strokeWidth="2.5" /><circle cx="21" cy="17" r="1" fill="#ffe28a" /></>,
+    settings: <><path d="m16 3 2 2.5 3.2-.2 1.3 3 2.8 1.7-.8 3.1.8 3.1-2.8 1.7-1.3 3-3.2-.2-2 2.5-2-2.5-3.2.2-1.3-3-2.8-1.7.8-3.1-.8-3.1 2.8-1.7 1.3-3 3.2.2z" /><circle cx="16" cy="13.5" r="4" fill="#142d70" stroke={`url(#${edge})`} strokeWidth="2" /></>,
+    spark: <><path d="m16 2 3.2 9.2L28 15l-8.8 3.8L16 28l-3.2-9.2L4 15l8.8-3.8z" /><path d="m26 2 1.2 3.3L30 6.5l-2.8 1.2L26 11l-1.2-3.3L22 6.5l2.8-1.2z" /></>
+  };
+  return <svg className={`nav-object ${className}`} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id={face} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#b9ffff"/><stop offset=".34" stopColor="#21c5f5"/><stop offset=".7" stopColor="#5269f4"/><stop offset="1" stopColor="#bd68ff"/></linearGradient>
+      <linearGradient id={edge} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#ffffff"/><stop offset=".5" stopColor="#8cf6ff"/><stop offset="1" stopColor="#9b72ff"/></linearGradient>
+      <linearGradient id={side} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#1262b7"/><stop offset="1" stopColor="#20165f"/></linearGradient>
+      <filter id={glow} x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="1.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <g filter={`url(#${glow})`} stroke="#c5fbff" strokeWidth="1.05" strokeLinejoin="round" paintOrder="stroke">
+      <g fill={`url(#${side})`} transform="translate(0 4.2)">{paths[name]}</g>
+      <g fill={`url(#${side})`} transform="translate(0 2.8)">{paths[name]}</g>
+      <g fill={`url(#${face})`} transform="translate(0 .5)">{paths[name]}</g>
+    </g>
+    <path d="M7 8 12 4" stroke="#fff" strokeWidth="1.25" strokeLinecap="round" opacity=".9"/>
+  </svg>;
+}
+
 export default function Home() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [todayLabel, setTodayLabel] = useState("");
   const [isOwner, setIsOwner] = useState(false);
   const [adminMode, setAdminMode] = useState(false);
-  const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
+  const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "income" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
@@ -349,33 +382,36 @@ export default function Home() {
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
       <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`}>
         <div className="drawer-mobile-head">
-          <div className="brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+          <div className="brand"><span className="brand-icon"><NavIcon name="spark" /></span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
           <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
         </div>
-        <div className="brand desktop-brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+        <div className="brand desktop-brand"><span className="brand-icon"><NavIcon name="spark" /></span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
         <div className="side-label">منوی اصلی</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span>⌂</span> خانه</button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span>⌕</span> فرصت‌های درآمد</button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span>▧</span> تولید و سفارش‌ها</button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span>✳</span> دستیارها</button>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span>◎</span> حساب من</button>
+        <div className="nav-group-label">فضای کاری</div>
+        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="home" /></span> خانه</button>
+        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="search" /></span> فرصت‌ها</button>
+        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="briefcase" /></span> کارها و تولید</button>
+        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="bot" /></span> دستیارها</button>
+        <button type="button" className={`nav-item ${activeTab === "income" ? "active" : ""}`} onClick={() => { setActiveTab("income"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="wallet" /></span> درآمد</button>
+        <div className="nav-group-label nav-more-label">حساب و تنظیمات</div>
+        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-3d-icon"><NavIcon name="settings" /></span> حساب من</button>
         <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
       </aside>
 
       <section className="main" id="overview">
-        <header className="topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰ <span>منو</span></button><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
+        <header className="topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span className="hamburger-3d" aria-hidden="true">☰</span><span>منو</span></button><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
 
         <section className="hero" hidden={activeTab !== "home"}>
           <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
-          <div className="hero-art"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="art-core">✳<small>AI</small></div><div className="float-card card-a">✦ تصویر</div><div className="float-card card-b">▶ ویدئو</div><div className="float-card card-c">↗ درآمد</div></div>
+          <div className="hero-art"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="art-core"><NavIcon name="spark" /><small>AI</small></div><div className="float-card card-a">✦ تصویر</div><div className="float-card card-b">▶ ویدئو</div><div className="float-card card-c">↗ درآمد</div></div>
         </section>
 
         <div className="section-heading" hidden={activeTab !== "home"}><div><span className="eyebrow">PERFORMANCE</span><h2>نمای کلی عملکرد</h2></div><span className="muted">هنوز سفارش یا درآمدی ثبت نشده است</span></div>
         <section className="stats" hidden={activeTab !== "home"}>
-          <article className="stat-card"><span className="stat-icon purple">⌕</span><span className="stat-label">فرصت‌های ثبت‌شده</span><strong>{opportunities.length}</strong><small>فرصت‌های ذخیره‌شده در این مرورگر</small></article>
-          <article className="stat-card"><span className="stat-icon blue">▧</span><span className="stat-label">سفارش‌های تولید ثبت‌شده</span><strong>{deliveries.length}</strong><small>سفارش‌های ثبت‌شده برای تولید</small></article>
-          <article className="stat-card"><span className="stat-icon green">⇧</span><span className="stat-label">تحویل‌های موفق</span><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><small>تحویل‌های ثبت‌شده</small></article>
-          <article className="stat-card"><span className="stat-icon amber">¤</span><span className="stat-label">درآمد واقعی دریافت‌شده</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" نوع ارز/دارایی" : "۰"}</strong><small>{receivedSummary}</small></article>
+          <article className="stat-card"><span className="stat-icon purple"><NavIcon name="search" /></span><span className="stat-label">فرصت‌های ثبت‌شده</span><strong>{opportunities.length}</strong><small>فرصت‌های ذخیره‌شده در این مرورگر</small></article>
+          <article className="stat-card"><span className="stat-icon blue"><NavIcon name="briefcase" /></span><span className="stat-label">سفارش‌های تولید ثبت‌شده</span><strong>{deliveries.length}</strong><small>سفارش‌های ثبت‌شده برای تولید</small></article>
+          <article className="stat-card"><span className="stat-icon green"><NavIcon name="bot" /></span><span className="stat-label">تحویل‌های موفق</span><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><small>تحویل‌های ثبت‌شده</small></article>
+          <article className="stat-card"><span className="stat-icon amber"><NavIcon name="wallet" /></span><span className="stat-label">درآمد واقعی دریافت‌شده</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" نوع ارز/دارایی" : "۰"}</strong><small>{receivedSummary}</small></article>
         </section>
 
         <section className="content-grid" id="workflow" hidden={activeTab !== "home"}>
@@ -385,10 +421,10 @@ export default function Home() {
 
         <details className="compact-section" id="tools" hidden={activeTab !== "account"}><summary>ابزارهای هوش مصنوعی و دسترسی‌ها</summary><section className="panel tools-panel"><div className="panel-head"><div><span className="eyebrow">PROJECT CREATIVE TOOLKIT</span><h2>ابزارهای پروژه و دسترسی‌ها</h2></div><span className="free-tag">اولویت با رایگان‌ها</span></div><div className="tool-grid">{tools.map((tool) => <article className="tool-card" key={tool.mark}><div className="tool-mark">{tool.mark}</div><div><strong>{tool.name}</strong><p>{tool.note}</p><small>{tool.status}</small><a href={tool.url} target="_blank" rel="noreferrer" style={{display:"inline-block",marginTop:7,color:"#b9a4ff",fontSize:10,textDecoration:"none"}}>بازکردن ابزار ↗</a></div></article>)}</div><p className="footnote">این ابزارها سرویس‌های جداگانه‌اند و بر اساس دسترسی حساب کاربر استفاده می‌شوند؛ نمایش آن‌ها به معنی اتصال مستقیم API به اپ یا بازار سفارش نیست. سهمیه، دسترسی منطقه‌ای، واترمارک و مجوز تجاری را پیش از استفاده بررسی کن.</p></section></details>
 
-        <details className="compact-section" id="accounts" hidden={activeTab !== "account"}><summary>حساب کاربری و همگام‌سازی ابری</summary><AccountConnections /><CloudWorkspaceSync /></details>
+        <details className="compact-section" id="accounts" hidden={activeTab !== "account" && activeTab !== "income"} open={activeTab === "income"}><summary>حساب کاربری و همگام‌سازی ابری</summary><AccountConnections /><CloudWorkspaceSync /></details>
         {isOwner && adminMode && activeTab === "account" && <KycPaymentIntelligence />}
 
-        <details className="compact-section" id="income-hub" hidden={activeTab !== "account"}><summary>مسیرهای درآمدی و امکانات پروژه</summary><section className="panel income-hub">
+        <details className="compact-section" id="income-hub" hidden={activeTab !== "income"} open={activeTab === "income"}><summary>مسیرهای درآمدی و امکانات پروژه</summary><section className="panel income-hub">
           <div className="panel-head"><div><span className="eyebrow">MULTI-STREAM INCOME</span><h2>مرکز درآمد چندگانه · AI Income Hub</h2><p className="hub-intro">پروژه مستقل AI Creative Earnings؛ هیچ بخش ایردراپ یا تسک رمزارزی AIRDROP AI در این داشبورد ادغام نمی‌شود.</p></div><span className="free-tag">شروع با هزینه صفر</span></div>
           <p className="hub-intro">هفت مسیر درآمدی: نگارش متن و مقاله، تولید موسیقی، رأی‌گیری و داوری آهنگ، نظرسنجی و تحقیقات بازار، تولید تصویر، تولید ویدئو، و میکروتسک و تست وب‌سایت در مرورگر. این پروژه کاملاً جدا از AIRDROP AI است؛ اطلاعات، کیف پول‌ها و گزارش‌های ایردراپ وارد این پروژه نمی‌شوند. هر فرصت پیش از شروع از نظر اعتبار، کشور مجاز، زمان، حداقل برداشت و روش پرداخت بررسی می‌شود.</p>
           <div className="crypto-only-policy"><strong>قانون پرداخت: هیچ ارز یا روش دریافتی اولویت ندارد</strong><p>رمزارز و پرداخت فیات هر دو قابل بررسی‌اند. روش مناسب بر اساس پذیرش کشور، تابعیت و مدارک، KYC، مالکیت حساب یا کیف پول، کارمزد، حداقل برداشت، زمان تسویه و امکان دریافت واقعی انتخاب می‌شود. نوع ارز، توکن یا شبکه به‌تنهایی اولویت ایجاد نمی‌کند. سپرده، خرید، اشتراک یا هزینه اجباری برای بازکردن تسک یا آزادسازی برداشت پذیرفته نیست.</p></div>
@@ -502,7 +538,7 @@ export default function Home() {
           <form className="opportunity-form" onSubmit={addDelivery}><input name="deliveryTitle" required placeholder="عنوان سفارش / نوع محتوا" aria-label="عنوان سفارش"/><input name="client" placeholder="مشتری یا پلتفرم" aria-label="مشتری"/><input name="due" type="date" aria-label="مهلت تحویل"/><button type="submit">+ ثبت سفارش تولید</button></form>
           {deliveries.length === 0 ? <div className="empty-state"><span>✧</span><strong>هنوز سفارش تولیدی ثبت نشده</strong><p>سفارش پذیرفته‌شده را دستی ثبت و تا تحویل پیگیری کن؛ اطلاعات پس از ورود و فعال‌بودن همگام‌سازی در فضای ابری نیز نگهداری می‌شود.</p></div> : <div className="saved-opportunities">{deliveries.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.title}</strong><p>{item.client}{item.due ? " · مهلت: "+item.due : ""}</p></div><select aria-label="وضعیت تحویل" value={item.status} onChange={e => setDeliveries(rows => rows.map(row => row.id === item.id ? {...row,status:e.target.value} : row))}><option>در حال آماده‌سازی</option><option>در انتظار بازبینی</option><option>آماده تحویل</option><option>تحویل شد</option><option>لغو شد</option></select><button type="button" className="remove-opportunity" onClick={() => setDeliveries(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف سفارش">×</button></article>)}</div>}
         </div></section>
-        <section className="panel income-log" hidden={activeTab !== "account"}><div className="panel-head"><div><span className="eyebrow">PAYMENT TRACKER</span><h2>ثبت درآمد و پرداخت‌ها</h2></div><span className="free-tag">ثبت دستی و شفاف</span></div><p className="hub-intro">پرداخت فیات یا رمزارزی را فقط پس از دریافت واقعی ثبت کن؛ مبلغ مورد انتظار یا پرداخت در انتظار، درآمد دریافتی محسوب نمی‌شود. اطلاعات این دفتر ابتدا در همین دستگاه ذخیره و پس از ورود، طبق وضعیت همگام‌سازی حساب به فضای ابری منتقل می‌شود.</p>
+        <section className="panel income-log" hidden={activeTab !== "income"}><div className="panel-head"><div><span className="eyebrow">PAYMENT TRACKER</span><h2>ثبت درآمد و پرداخت‌ها</h2></div><span className="free-tag">ثبت دستی و شفاف</span></div><p className="hub-intro">پرداخت فیات یا رمزارزی را فقط پس از دریافت واقعی ثبت کن؛ مبلغ مورد انتظار یا پرداخت در انتظار، درآمد دریافتی محسوب نمی‌شود. اطلاعات این دفتر ابتدا در همین دستگاه ذخیره و پس از ورود، طبق وضعیت همگام‌سازی حساب به فضای ابری منتقل می‌شود.</p>
           <form className="income-form" onSubmit={addIncome}><input name="incomeSource" required placeholder="منبع درآمد / سفارش" aria-label="منبع درآمد"/><input name="amount" type="number" min="0.01" step="0.01" required placeholder="مبلغ" aria-label="مبلغ"/><input name="currency" required maxLength={20} pattern="[A-Za-z0-9._-]{2,20}" placeholder="نماد ارز یا توکن، مثلاً USD، EUR یا USDT" aria-label="نماد ارز یا توکن"/><label className="received-check"><input name="received" type="checkbox"/> واقعاً دریافت شده</label><button type="submit">+ ثبت درآمد</button></form>
           {income.length === 0 ? <div className="empty-state"><span>¤</span><strong>هنوز پرداختی ثبت نشده</strong><p>درآمد واقعی را پس از دریافت ثبت کن.</p></div> : <div className="saved-opportunities">{income.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.source}</strong><p>{item.date} · {item.amount.toFixed(2)} {item.currency}</p></div><label className="received-check"><input type="checkbox" checked={item.received} onChange={e => setIncome(rows => rows.map(row => row.id === item.id ? {...row,received:e.target.checked} : row))}/>{item.received ? "دریافت شده" : "در انتظار دریافت"}</label><button type="button" className="remove-opportunity" onClick={() => setIncome(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف درآمد">×</button></article>)}</div>}
         </section>
@@ -537,6 +573,13 @@ export default function Home() {
 
         </details>
 
+        <nav className="mobile-bottom-nav" aria-label="ناوبری اصلی">
+          <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><span className="nav-3d-icon"><NavIcon name="home" /></span><small>خانه</small></button>
+          <button type="button" className={activeTab === "opportunities" ? "active" : ""} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => setActiveTab("opportunities")}><span className="nav-3d-icon"><NavIcon name="search" /></span><small>فرصت‌ها</small></button>
+          <button type="button" className={activeTab === "production" ? "active" : ""} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => setActiveTab("production")}><span className="nav-3d-icon"><NavIcon name="briefcase" /></span><small>کارها</small></button>
+          <button type="button" className={activeTab === "assistants" ? "active" : ""} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => setActiveTab("assistants")}><span className="nav-3d-icon"><NavIcon name="bot" /></span><small>دستیارها</small></button>
+          <button type="button" className={activeTab === "income" ? "active" : ""} aria-current={activeTab === "income" ? "page" : undefined} onClick={() => setActiveTab("income")}><span className="nav-3d-icon"><NavIcon name="wallet" /></span><small>درآمد</small></button>
+        </nav>
         <footer id="deliveries"><span>CREATIVEOPS · نسخه ۰.۲.۰</span><span>ساخته‌شده برای گردش‌کار کم‌هزینه و شفاف</span></footer>
       </section>
     </main>
