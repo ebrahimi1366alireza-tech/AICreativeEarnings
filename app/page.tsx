@@ -450,11 +450,16 @@ export default function Home() {
           <p className="hub-footnote">فید زنده فعلی هشت منبع عمومی دارد: LaborX، Subnano، Superteam Earn، Dealwork AI، Remotive، Himalayas، Remote OK و Taskmarket. سه تابلوی شغلی استخدامی به معنی سفارش فریلنسری یا پرداخت تضمین‌شده نیستند؛ ۱۹ منبع دیگر فقط در کاتالوگ بررسی‌اند و یک منبع به دلیل محدودیت قطعی رد شده است. برای نظرسنجی و داوری موسیقی هنوز همه زیرشاخه‌ها فید اختصاصی متصل ندارند. هیچ درآمدی تضمین‌شده نیست؛ ثبت‌نام، احراز هویت، ارسال سفارش و تأییدهای مالی فقط با تأیید کاربر انجام می‌شود.</p>
         </section></details>
 
-        <div hidden={activeTab !== "opportunities"}><OpportunityDiscovery onAdd={(lead) => setOpportunities(current =>
-          current.some(item => item.id === lead.id || (item.proofUrl && item.proofUrl === lead.proofUrl))
-            ? current
-            : [{ ...lead }, ...current]
-)} /></div>
+        <div hidden={activeTab !== "opportunities"}><OpportunityDiscovery
+          onAdd={(lead) => setOpportunities(current =>
+            current.some(item => item.id === lead.id || (item.proofUrl && item.proofUrl === lead.proofUrl))
+              ? current
+              : [{ ...lead }, ...current]
+          )}
+          onUpdateStatus={(proofUrl, status) => setOpportunities(current =>
+            current.map(item => item.proofUrl === proofUrl ? { ...item, status } : item)
+          )}
+        /></div>
         <div hidden={activeTab !== "production"}><CreativeProducer /><QualityReviewer /><DeliveryAssistant /></div>
         <div hidden={activeTab !== "assistants"}><EarningsAuditor />{isOwner && adminMode && <><AssistantPipeline /><OrchestrationManager /></>}</div>
 
@@ -495,7 +500,7 @@ export default function Home() {
               <div className="saved-opportunities">{opportunities.map(item => <article className="saved-opportunity" key={item.id}>
                 <div><strong>{item.title}</strong><p>{item.platform} · {item.pay}</p><p className="opportunity-meta">{item.stream || "مسیر نامشخص"} · کشور: {item.country || "نامشخص"} · برداشت: {item.payout || "نامشخص"} · ارائه‌دهنده: {item.payoutProvider || "نامشخص"} · مسیر: {item.withdrawalRoute || "نامشخص"} · شبکه: {item.network || "نامشخص"}</p><p className="opportunity-meta">حداقل برداشت: {item.minimum || "نامشخص"} · کارمزد: {item.fee || "نامشخص"} · احراز هویت: {item.kyc || "نامشخص"}</p>{item.stream === "نوشتن و مقاله" && <p className="opportunity-meta">نوع متن: {item.writingType || "نامشخص"} · زبان: {item.contentLanguage || "نامشخص"} · حجم: {item.wordCount || "نامشخص"} · مهلت: {item.deadline || "نامشخص"} · سئو: {item.seoRequired || "نامشخص"} · حقوق تجاری: {item.commercialRights || "نامشخص"}</p>}{item.proofUrl ? <a href={item.proofUrl} target="_blank" rel="noreferrer">مشاهده منبع رسمی ↗</a> : <small>لینک منبع رسمی ثبت نشده</small>}</div>
                 <select aria-label="وضعیت بررسی فرصت" value={item.status} onChange={e => updateStatus(item.id, e.target.value)}>
-                  <option>نیازمند بررسی</option><option>در حال بررسی</option><option>رد شد</option><option>درخواست ارسال شد</option><option>پذیرفته شد</option><option>تحویل شد</option><option>پرداخت شد</option>
+                  <option>نیازمند بررسی</option><option>در حال بررسی</option><option>آماده بررسی نهایی</option><option>خطا در بررسی</option><option>رد شد</option><option>درخواست ارسال شد</option><option>پذیرفته شد</option><option>تحویل شد</option><option>پرداخت شد</option>
                 </select>
                 <button type="button" className="remove-opportunity" onClick={() => removeOpportunity(item.id)} aria-label="حذف فرصت">×</button>
               </article>)}</div>}</div><div className="panel" id="production" hidden={activeTab !== "production"}><span className="eyebrow">CREATION DESK</span><h2>میز تولید و پیگیری تحویل</h2>

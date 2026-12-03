@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { assessOpportunity, parseOpportunityEvidence } from "../../lib/opportunity-triage.mjs";
+import { opportunityStatusLabel } from "../../lib/opportunity-status.mjs";
 
 export type DiscoveryLead = {
   id: string;
@@ -37,7 +38,7 @@ export type DiscoveryLead = {
   missingEvidence?: string[];
 };
 
-type Props = { onAdd: (lead: DiscoveryLead) => void };
+type Props = { onAdd: (lead: DiscoveryLead) => void; onUpdateStatus: (proofUrl: string, status: string) => void };
 type SourceRegistry = { total: number; connected: number; catalogOnly: number; restricted: number; sources: { name: string; url: string; status: "connected" | "catalog_only" | "restricted"; note: string }[] };
 type LiveOpportunity = { id: string; title: string; company: string; url: string; sourceUrl?: string; location: string; types: string[]; salary: string; description: string; postedAt: string | null; score: number; contractType: boolean; source: string; stream?: string };
 type DiscoveredOpportunity = LiveOpportunity & {
@@ -87,9 +88,12 @@ const sources = [
 ];
 
 
-export default function OpportunityDiscovery({ onAdd }: Props) {
+export default function OpportunityDiscovery({ onAdd, onUpdateStatus }: Props) {
   const onAddRef = useRef(onAdd);
   onAddRef.current = onAdd;
+  const onUpdateStatusRef = useRef(onUpdateStatus);
+  onUpdateStatusRef.current = onUpdateStatus;
+  const [trackedOpportunityUrls, setTrackedOpportunityUrls] = useState<string[]>([]);
   const [title, setTitle] = useState("");
   const [platform, setPlatform] = useState("LaborX");
   const [stream, setStream] = useState("عکس و طراحی");
@@ -145,9 +149,10 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       setLiveJobs(discoveredJobs);
 
       // Automatically queue a small, bounded batch of paid freelance/request leads
-      // for the deterministic five-assistant review. Employment listings stay out of
+      // for deterministic eligibility triage only. Employment listings stay out of
       // this income workflow; external-model processing is explicitly disabled.
       let queuedReviews = 0;
+      const queuedOpportunityUrls: string[] = [];
       const reviewCandidates = [...discoveredJobs]
         .filter(job => job.sourceType !== "employment")
         .sort((a, b) => b.score - a.score)
@@ -160,8 +165,9 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
             body: JSON.stringify({
               id: crypto.randomUUID(),
               title: job.title,
-              taskType: "opportunity",
+              taskType: "opportunity_scan",
               sourceUrl: job.url,
+              opportunityUrl: job.url,
               countryCheck: "هنوز بررسی نشده",
               citizenshipAcceptance: "هنوز بررسی نشده",
               payout: "روش پرداخت و مسیر برداشت هنوز تأیید نشده",
@@ -181,7 +187,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
           });
           if (reviewResponse.ok) {
             const reviewResult = await reviewResponse.json().catch(() => ({}));
-            if (reviewResult.ok === true) queuedReviews += 1;
+            if (reviewResult.ok === true) { queuedReviews += 1; queuedOpportunityUrls.push(job.url); }
           }
         } catch {
           // The lead remains in the radar if the durable assistant queue is unavailable.
@@ -190,6 +196,8 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
 
       // Automatically add every relevant, non-prohibited public listing to the user's radar.
       // Unknown KYC/country/payout details stay clearly marked as unverified, not discarded.
+      if (queuedOpportunityUrls.length) setTrackedOpportunityUrls(current => [...new Set([...current, ...queuedOpportunityUrls])]);
+
       for (const job of discoveredJobs) {
         onAddRef.current({
           id: job.id || crypto.randomUUID(),
@@ -225,7 +233,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       }
       if (payload.sourceRegistry && Array.isArray(payload.sourceRegistry.sources)) setSourceRegistry(payload.sourceRegistry as SourceRegistry);
       setLiveFetchedAt(payload.fetchedAt || new Date().toISOString());
-      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط وارد رادار شد؛ ${queuedReviews} فرصت فریلنسری/سفارشی برای بررسی خودکار پنج دستیار در صف پایدار قرار گرفت. فرصت‌های استخدامی وارد مسیر درآمد پروژه نمی‌شوند و اطلاعات نامشخص همچنان تأییدنشده می‌مانند.`);
+      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط وارد رادار شد؛ ${queuedReviews} فرصت فریلنسری/سفارشی برای بررسی صلاحیت فرصت در صف پایدار قرار گرفت. فرصت‌های استخدامی وارد مسیر درآمد پروژه نمی‌شوند و اطلاعات نامشخص همچنان تأییدنشده می‌مانند.`);
       if (payload.warnings?.length) setLiveError(payload.warnings.join(" "));
     } catch (error) {
       setLiveError(error instanceof Error ? error.message : "خطای نامشخص در دریافت آگهی‌ها.");
@@ -233,6 +241,38 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
   }, []);
 
   useEffect(() => { void discoverOpportunities(); }, [discoverOpportunities]);
+
+  useEffect(() => {
+    if (trackedOpportunityUrls.length === 0) return;
+    let active = true;
+    const refreshStatuses = async () => {
+      try {
+        const response = await fetch("/api/assistants/run", { cache: "no-store" });
+        if (!response.ok) return;
+        const payload = await response.json();
+        const completedUrls = new Set<string>();
+        for (const run of Array.isArray(payload.runs) ? payload.runs : []) {
+          if (typeof run.opportunityUrl !== "string" || !trackedOpportunityUrls.includes(run.opportunityUrl)) continue;
+          const label = opportunityStatusLabel(run.opportunityStatus);
+          if (label) {
+            onUpdateStatusRef.current(run.opportunityUrl, label);
+            completedUrls.add(run.opportunityUrl);
+          } else if (run.opportunityQueueStatus === "failed") {
+            onUpdateStatusRef.current(run.opportunityUrl, "خطا در بررسی");
+            completedUrls.add(run.opportunityUrl);
+          }
+        }
+        if (active && completedUrls.size) {
+          setTrackedOpportunityUrls(current => current.filter(url => !completedUrls.has(url)));
+        }
+      } catch {
+        // Keep tracking; the next refresh can recover without losing the lead.
+      }
+    };
+    void refreshStatuses();
+    const timer = window.setInterval(() => { void refreshStatuses(); }, 10000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [trackedOpportunityUrls]);
 
   function buildProposal() {
     const titleText = proposalTitle.trim() || "your content project";
