@@ -147,11 +147,13 @@ function webglAvailable(): boolean {
 function Model3D({
   kind,
   className,
-  style
+  style,
+  animated = true
 }: {
   kind: Model3DKind;
   className?: string;
   style?: React.CSSProperties;
+  animated?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -190,27 +192,44 @@ function Model3D({
     scene.add(group);
 
     let raf = 0;
-    let t = 0;
-    let visible = true;
-    const animate = () => {
-      raf = requestAnimationFrame(animate);
-      if (!visible) return;
-      t += 0.015;
-      group.rotation.y = Math.sin(t) * 0.5 + (kind === "logo" ? t * 0.3 : 0);
-      group.rotation.x = Math.sin(t * 0.7) * 0.12;
-      renderer.render(scene, cam);
-    };
-    animate();
-
-    const io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver((entries) => { visible = entries.some(e => e.isIntersecting); }) : null;
-    if (io) io.observe(canvas);
+    let io: IntersectionObserver | null = null;
+    let disposed = false;
+    if (animated) {
+      let t = 0;
+      let visible = true;
+      const animateFrame = () => {
+        if (disposed) return;
+        raf = requestAnimationFrame(animateFrame);
+        if (!visible) return;
+        t += 0.015;
+        group.rotation.y = Math.sin(t) * 0.5 + (kind === "logo" ? t * 0.3 : 0);
+        group.rotation.x = Math.sin(t * 0.7) * 0.12;
+        renderer.render(scene, cam);
+      };
+      animateFrame();
+      io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver((entries) => { visible = entries.some(e => e.isIntersecting); }) : null;
+      if (io) io.observe(canvas);
+    } else {
+      try {
+        renderer.render(scene, cam);
+      } catch (e) {
+        setError("رندر ثابت مدل سه‌بعدی ناموفق بود: " + (e instanceof Error ? e.message : String(e)));
+      }
+    }
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       if (io) io.disconnect();
+      scene.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        if (Array.isArray(mesh.material)) mesh.material.forEach((item) => item.dispose());
+        else if (mesh.material) mesh.material.dispose();
+      });
       renderer.dispose();
     };
-  }, [kind]);
+  }, [kind, animated]);
 
   if (error) {
     return (
@@ -222,15 +241,15 @@ function Model3D({
   return <canvas ref={canvasRef} className={className} style={style} aria-hidden="true" />;
 }
 
-export function Logo3D({ className, style }: { className?: string; style?: React.CSSProperties }) {
-  return <Model3D kind="logo" className={className} style={style} />;
+export function Logo3D({ className, style, animated }: { className?: string; style?: React.CSSProperties; animated?: boolean }) {
+  return <Model3D kind="logo" className={className} style={style} animated={animated} />;
 }
 
-export function AssistantRobot3D({ className, style }: { className?: string; style?: React.CSSProperties }) {
-  return <Model3D kind="robot" className={className} style={style} />;
+export function AssistantRobot3D({ className, style, animated }: { className?: string; style?: React.CSSProperties; animated?: boolean }) {
+  return <Model3D kind="robot" className={className} style={style} animated={animated} />;
 }
 
-export function Icon3D({ kind, className, style }: { kind: Model3DKind; className?: string; style?: React.CSSProperties }) {
+export function Icon3D({ kind, className, style, animated }: { kind: Model3DKind; className?: string; style?: React.CSSProperties; animated?: boolean }) {
   if (!ICON_KINDS.includes(kind)) {
     return (
       <span role="alert" style={{ fontSize: 10, color: "#fca5a5" }}>
@@ -238,5 +257,5 @@ export function Icon3D({ kind, className, style }: { kind: Model3DKind; classNam
       </span>
     );
   }
-  return <Model3D kind={kind} className={className} style={style} />;
+  return <Model3D kind={kind} className={className} style={style} animated={animated} />;
 }

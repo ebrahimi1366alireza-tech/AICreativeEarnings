@@ -96,11 +96,3 @@ body:has(> main.shell) {
     height: 56px;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .v3-logo-slot,
-  .v3-nav-icon-slot,
-  .v3-robot-slot {
-    display: none;
-  }
-}
