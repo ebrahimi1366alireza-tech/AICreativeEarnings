@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI Creative Earnings — 3D Glass UI</title>
+<style>
+:root{--c:#3ee6ff;--b:#2f7bff;--v:#8f5bff;--ink:#eaf1ff;--mut:#9fb2e0;--g:#46e08a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'Vazirmatn',Tahoma,sans-serif;color:var(--ink);overflow:hidden;background:#030717}
+.app{position:relative;max-width:430px;height:100%;margin:auto;overflow:hidden;
+ background:radial-gradient(520px 340px at 85% -2%,rgba(52,110,255,.42),transparent 62%),radial-gradient(480px 380px at 0 100%,rgba(130,70,255,.34),transparent 62%),radial-gradient(400px 300px at 50% 45%,rgba(40,200,255,.10),transparent 65%),linear-gradient(170deg,#040a26,#071044 55%,#040920)}
+.app::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;background-image:radial-gradient(1.4px 1.4px at 14% 20%,#cfe8ff,transparent 60%),radial-gradient(1.6px 1.6px at 78% 12%,#c9b6ff,transparent 60%),radial-gradient(1.2px 1.2px at 40% 60%,#8feaff,transparent 60%),radial-gradient(1.5px 1.5px at 90% 70%,#fff,transparent 60%),radial-gradient(1.2px 1.2px at 22% 88%,#c5aaff,transparent 60%);background-size:300px 280px,380px 340px,420px 380px,300px 320px,360px 420px}
+.glassbtn{width:46px;height:46px;border-radius:15px;border:1px solid rgba(120,175,255,.5);cursor:pointer;display:grid;place-items:center;position:relative;
+ background:linear-gradient(160deg,rgba(70,125,240,.6),rgba(12,26,76,.85));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 18px rgba(0,5,30,.6),0 0 16px rgba(60,130,255,.4)}
+.top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:14px 14px 6px;height:70px}
+.logo{display:flex;align-items:center;gap:8px}
+.logo svg{width:70px;height:46px}
+.logo b{font-size:15px;line-height:1.1;background:linear-gradient(180deg,#fff,#8fd4ff 60%,#b58bff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px rgba(70,150,255,.6))}
+.bellb{position:relative}.bellb i{position:absolute;top:-4px;left:-4px;min-width:19px;height:19px;border-radius:10px;background:linear-gradient(#ff6b7a,#e0203f);font:700 10.5px/19px inherit;font-style:normal;text-align:center;box-shadow:0 0 10px rgba(255,60,90,.7)}
+.avatar{width:46px;height:46px;border-radius:50%;border:2px solid rgba(110,180,255,.8);box-shadow:0 0 16px rgba(60,140,255,.6);overflow:hidden;background:#0c1a52}
+.scroll{position:absolute;top:70px;bottom:78px;left:0;right:0;overflow-y:auto;overflow-x:hidden;padding:6px 14px 18px;z-index:1;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.panel{position:relative;border-radius:22px;border:1px solid rgba(110,165,255,.42);padding:14px;margin-bottom:12px;overflow:hidden;
+ background:radial-gradient(110% 80% at 90% 0,rgba(60,120,255,.28),transparent 60%),linear-gradient(165deg,rgba(26,50,130,.62),rgba(8,16,56,.82));
+ box-shadow:0 14px 34px rgba(0,4,28,.6),inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 28px rgba(60,120,255,.12)}
+.panel::before{content:"";position:absolute;inset:0 0 55% 0;background:linear-gradient(180deg,rgba(255,255,255,.1),transparent);pointer-events:none}
+h3{margin:0 0 4px;font-size:15px}.mut{color:var(--mut);font-size:11.5px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(160,240,255,.8);border-radius:18px;padding:10px 16px;cursor:pointer;color:#02122e;font:700 12.5px inherit;background:linear-gradient(180deg,#7ff3ff,#33c9ff 55%,#2aa0ff);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 8px 20px rgba(40,190,255,.5),0 0 18px rgba(80,220,255,.4)}
+.btn.v{color:#fff;border-color:rgba(190,150,255,.8);background:linear-gradient(180deg,#a67bff,#6a3ce0 60%,#5530c8);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 8px 22px rgba(130,80,255,.55)}
+.hero{display:flex;align-items:center;min-height:150px}
+.hero .t{flex:1;z-index:1}.hero h3{font-size:16px}
+.hero svg.art{width:150px;height:130px;flex:0 0 150px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tile{margin:0;min-height:112px;display:flex;flex-direction:column;justify-content:space-between}
+.tile .row{display:flex;align-items:center;gap:8px}
+.tile svg.ic{width:50px;height:50px;filter:drop-shadow(0 6px 8px rgba(0,5,30,.7))}
+.tile b{font-size:26px;display:block;line-height:1.1}.tile .d{color:var(--g);font-size:11.5px;font-weight:700}
+.hub{display:flex;align-items:center;gap:8px}.hub svg.bot{width:108px;height:100px;flex:0 0 108px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--g);box-shadow:0 0 12px var(--g);display:inline-block}
+.list .it{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(120,160,255,.18)}.list .it:first-child{border:0}
+.list .it svg{width:40px;height:40px;flex:0 0 40px;filter:drop-shadow(0 4px 5px rgba(0,5,30,.65))}
+.list .it div{flex:1;min-width:0}.list .it b{font-size:13px;display:block}.chip{font-size:10.5px;padding:3px 9px;border-radius:12px;border:1px solid rgba(120,200,255,.5);background:rgba(40,120,255,.2);color:#bfe6ff;white-space:nowrap}
+.chip.w{border-color:rgba(255,200,100,.6);background:rgba(255,170,40,.16);color:#ffd993}
+.seg{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;scrollbar-width:none}.seg button{flex:1;white-space:nowrap;border:1px solid rgba(110,165,255,.35);border-radius:14px;padding:9px 10px;color:#bcd0ff;font:600 12px inherit;background:rgba(14,28,80,.7);cursor:pointer}
+.seg button.on{color:#fff;border-color:rgba(130,225,255,.9);background:linear-gradient(180deg,#4aa0ff,#1f5be8);box-shadow:0 0 16px rgba(80,190,255,.5),inset 0 1px 0 rgba(255,255,255,.5)}
+.bar{height:7px;border-radius:5px;background:rgba(120,160,255,.2);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--c),var(--v));box-shadow:0 0 10px rgba(80,200,255,.7)}
+.sw{width:44px;height:25px;border-radius:14px;border:1px solid rgba(120,200,255,.5);background:rgba(20,40,110,.8);position:relative;cursor:pointer;flex:0 0 44px}.sw::after{content:"";position:absolute;top:2px;right:2px;width:19px;height:19px;border-radius:50%;background:linear-gradient(#fff,#a9c4f5);transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.5)}.sw.on{background:linear-gradient(90deg,#1fb6ff,#6a5bff)}.sw.on::after{right:21px}
+.bal{display:flex;align-items:center;gap:10px}.bal svg{width:92px;height:84px;flex:0 0 92px}.bal b{font-size:30px;display:block}
+.nav{position:absolute;left:10px;right:10px;bottom:10px;height:64px;z-index:3;border-radius:24px;display:flex;align-items:center;justify-content:space-around;padding:0 6px;border:1px solid rgba(110,165,255,.45);background:linear-gradient(180deg,rgba(24,48,128,.8),rgba(6,14,50,.92));box-shadow:0 -6px 30px rgba(0,4,28,.6),inset 0 1px 0 rgba(255,255,255,.2),0 0 22px rgba(60,120,255,.25);backdrop-filter:blur(14px)}
+.nav button{background:none;border:0;color:#9db3e6;font:600 10.5px inherit;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;padding:0;flex:1;position:relative}.nav svg{width:32px;height:32px;filter:drop-shadow(0 3px 4px rgba(0,5,30,.7))}
+.nav button.on{color:#fff}.nav button.on svg{transform:scale(1.18) translateY(-3px);filter:drop-shadow(0 0 10px rgba(80,190,255,.9))}.nav button.on::after{content:"";position:absolute;bottom:-7px;width:26px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--c),var(--b));box-shadow:0 0 10px var(--c)}
+.scrim{position:absolute;inset:0;background:rgba(2,5,20,.55);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:8}.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:78%;max-width:330px;z-index:9;padding:14px 14px 16px;display:flex;flex-direction:column;border-radius:28px 0 0 28px;border:1px solid rgba(110,160,255,.45);border-right:0;overflow-y:auto;scrollbar-width:none;
+ background:radial-gradient(120% 40% at 70% 0,rgba(60,120,255,.38),transparent 60%),linear-gradient(180deg,rgba(14,32,88,.98),rgba(6,14,48,.99));box-shadow:-20px 0 60px rgba(0,5,30,.7),inset 0 1px 0 rgba(255,255,255,.18);transform:translateX(105%);transition:transform .4s cubic-bezier(.22,.9,.3,1)}
+.drawer.open{transform:none}.close{align-self:flex-start;width:38px;height:38px;border-radius:12px}
+.brand{text-align:center;margin:-4px 0 10px}.brand svg{width:130px;height:80px}.brand .t{font-size:22px;font-weight:800;line-height:1.15;background:linear-gradient(180deg,#fff,#8fd4ff 55%,#b58bff);-webkit-background-clip:text;background-clip:text;color:transparent}.brand .s{font-size:11px;color:#c4d3f5;margin-top:6px}
+.item{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:48px;margin:2px 0;padding:0 10px;border:0;border-radius:15px;background:transparent;color:#dbe6ff;font:600 14.5px inherit;cursor:pointer;text-align:right}
+.item svg.ic{width:36px;height:36px;flex:0 0 36px;filter:drop-shadow(0 4px 5px rgba(0,5,30,.65))}.item .lbl{flex:1}.chev{width:15px;height:15px;opacity:.85}
+.item.active{height:56px;color:#fff;border:1px solid rgba(120,215,255,.85);background:linear-gradient(180deg,#4aa0ff,#1f5be8 60%,#1a46c8);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -8px 14px rgba(8,30,120,.5),0 8px 24px rgba(40,110,255,.6),0 0 26px rgba(80,190,255,.55)}
+.item.active::before{content:"";position:absolute;inset:0 0 50% 0;border-radius:15px 15px 40% 40%;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent)}
+.badge{min-width:19px;height:19px;border-radius:10px;background:linear-gradient(#ff6b7a,#e0203f);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 5px;box-shadow:0 0 10px rgba(255,60,90,.7)}
+.sep{height:1px;margin:8px 6px;background:linear-gradient(90deg,transparent,rgba(130,170,255,.5),transparent)}
+.logout{margin-top:auto;min-height:52px;border:1px solid rgba(190,150,255,.7);border-radius:26px;cursor:pointer;color:#fff;font:700 16px inherit;display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(180deg,#9a6bff,#6a3ce0 60%,#5530c8);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 8px 24px rgba(130,80,255,.55)}
+.toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);z-index:20;padding:9px 16px;border-radius:14px;background:rgba(10,24,70,.95);border:1px solid rgba(120,200,255,.6);font-size:12px;opacity:0;transition:.3s;pointer-events:none}.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="b1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd8ff"/><stop offset=".5" stop-color="#3a8dff"/><stop offset="1" stop-color="#1b3fd0"/></linearGradient>
+<linearGradient id="b2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#59a8ff"/><stop offset="1" stop-color="#1636b8"/></linearGradient>
+<linearGradient id="or" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc66b"/><stop offset=".5" stop-color="#e5832d"/><stop offset="1" stop-color="#9c4a14"/></linearGradient>
+<linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset="1" stop-color="#e29a1d"/></linearGradient>
+<linearGradient id="wh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#b9cdf0"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff3ff"/><stop offset=".45" stop-color="#4a8dff"/><stop offset="1" stop-color="#a45cff"/></linearGradient>
+<linearGradient id="vi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9a0ff"/><stop offset="1" stop-color="#6a2fe0"/></linearGradient>
+<linearGradient id="pk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset="1" stop-color="#c02bd6"/></linearGradient>
+<linearGradient id="tl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7dfbe8"/><stop offset="1" stop-color="#1b9be8"/></linearGradient>
+<radialGradient id="plat" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#6fdcff" stop-opacity=".9"/><stop offset=".6" stop-color="#5a6bff" stop-opacity=".45"/><stop offset="1" stop-color="#5a6bff" stop-opacity="0"/></radialGradient>
+<filter id="gw" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<symbol id="i-home" viewBox="0 0 48 48"><path d="M6 23 24 7l18 16v18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Z" fill="url(#b1)"/><path d="M3 24 24 5l21 19" fill="none" stroke="url(#wh)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="28" width="10" height="15" rx="2" fill="url(#wh)"/><path d="M8 26 24 12" stroke="url(#gl)" stroke-width="3" opacity=".5"/></symbol>
+<symbol id="i-search" viewBox="0 0 48 48"><circle cx="20" cy="20" r="14" fill="rgba(140,210,255,.28)" stroke="url(#b1)" stroke-width="5"/><path d="M13 14a9 9 0 0 1 8-4" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".85"/><path d="M31 31l12 12" stroke="url(#b2)" stroke-width="7" stroke-linecap="round"/></symbol>
+<symbol id="i-case" viewBox="0 0 48 48"><path d="M17 12v-3a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3" fill="none" stroke="#2f6fe0" stroke-width="3.5"/><rect x="5" y="12" width="38" height="29" rx="6" fill="url(#b1)"/><rect x="5" y="12" width="38" height="13" rx="6" fill="url(#gl)" opacity=".4"/><rect x="5" y="24" width="38" height="3" fill="#0e2a8c" opacity=".5"/><rect x="20" y="22" width="8" height="8" rx="2" fill="url(#gd)"/></symbol>
+<symbol id="i-bot" viewBox="0 0 48 48"><path d="M24 3v6" stroke="#9fd0ff" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="3.5" r="2.6" fill="#59e6ff"/><rect x="5" y="10" width="38" height="32" rx="14" fill="url(#wh)"/><rect x="9" y="16" width="30" height="20" rx="9" fill="#0c1a52"/><circle cx="17.5" cy="26" r="3.6" fill="#59e6ff"/><circle cx="30.5" cy="26" r="3.6" fill="#59e6ff"/><rect x="2" y="21" width="4" height="10" rx="2" fill="#4a8dff"/><rect x="42" y="21" width="4" height="10" rx="2" fill="#4a8dff"/><rect x="7" y="10" width="34" height="8" rx="6" fill="url(#gl)" opacity=".7"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 48 48"><rect x="4" y="11" width="40" height="31" rx="7" fill="url(#or)"/><rect x="4" y="11" width="40" height="13" rx="7" fill="url(#gl)" opacity=".45"/><path d="M8 11 30 5l3 6" fill="#b86a22"/><rect x="28" y="22" width="16" height="12" rx="5" fill="#7a3a0e"/><circle cx="35" cy="28" r="2.8" fill="url(#gd)"/></symbol>
+<symbol id="i-mail" viewBox="0 0 48 48"><rect x="4" y="10" width="40" height="29" rx="6" fill="url(#b1)"/><path d="M6 14l18 14 18-14" fill="none" stroke="url(#wh)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="4" y="10" width="40" height="12" rx="6" fill="url(#gl)" opacity=".4"/></symbol>
+<symbol id="i-bell" viewBox="0 0 48 48"><path d="M24 5c-8 0-13 6-13 14v8L6 35h36l-5-8v-8C37 11 32 5 24 5Z" fill="url(#b1)"/><path d="M14 16c1-5 5-8 10-8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".8"/><path d="M18 37a6 6 0 0 0 12 0Z" fill="url(#gd)"/></symbol>
+<symbol id="i-user" viewBox="0 0 48 48"><circle cx="24" cy="15" r="9.5" fill="url(#b1)"/><path d="M5 43c1.5-10 9-15 19-15s17.5 5 19 15Z" fill="url(#b2)"/><path d="M17 11a8 8 0 0 1 8-3" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/></symbol>
+<symbol id="i-gear" viewBox="0 0 48 48"><path d="M21 3h6l1.4 5.6 4.2 1.8 5-3 4.3 4.3-3 5 1.8 4.2L46 22v6l-5.600 1.400-1.800 4.200 3 5-4.300 4.300-5-3-4.200 1.800L27 45h-6l-1.400-5.600-4.200-1.800-5 3-4.300-4.300 3-5-1.800-4.200L2 28v-6l5.600-1.400 1.800-4.200-3-5 4.300-4.300 5 3 4.200-1.800Z" fill="url(#b1)"/><circle cx="24" cy="25" r="8.5" fill="#0c1a52"/><circle cx="24" cy="25" r="5" fill="url(#b2)"/></symbol>
+<symbol id="i-help" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="url(#b1)"/><circle cx="24" cy="24" r="20" fill="url(#gl)" opacity=".3"/><path d="M17.5 19.5a6.8 6.8 0 1 1 9.7 6.1c-2 1-3.200 2-3.200 4.400" fill="none" stroke="#fff" stroke-width="4.200" stroke-linecap="round"/><circle cx="24" cy="36" r="2.8" fill="#fff"/></symbol>
+<symbol id="i-out" viewBox="0 0 48 48"><path d="M20 8H10a3 3 0 0 0-3 3v26a3 3 0 0 0 3 3h10" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M19 24h22M33 15l9 9-9 9" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-img" viewBox="0 0 48 48"><rect x="4" y="7" width="40" height="34" rx="7" fill="url(#tl)"/><rect x="4" y="7" width="40" height="14" rx="7" fill="url(#gl)" opacity=".45"/><circle cx="15" cy="18" r="4" fill="#fff6c0"/><path d="M4 36l12-12 9 9 7-6 12 11v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z" fill="#0e4aa8" opacity=".8"/></symbol>
+<symbol id="i-vid" viewBox="0 0 48 48"><rect x="4" y="9" width="40" height="30" rx="8" fill="url(#vi)"/><rect x="4" y="9" width="40" height="13" rx="8" fill="url(#gl)" opacity=".4"/><path d="M20 17v14l12-7Z" fill="#fff"/></symbol>
+<symbol id="i-mus" viewBox="0 0 48 48"><circle cx="15" cy="36" r="7" fill="url(#pk)"/><circle cx="35" cy="32" r="7" fill="url(#pk)"/><path d="M21 36V10l20-5v27" fill="none" stroke="url(#pk)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="34" r="2.2" fill="#fff" opacity=".7"/></symbol>
+<symbol id="i-txt" viewBox="0 0 48 48"><rect x="8" y="4" width="32" height="40" rx="7" fill="url(#wh)"/><rect x="8" y="4" width="32" height="14" rx="7" fill="url(#gl)" opacity=".6"/><path d="M15 17h18M15 25h18M15 33h11" stroke="#3a6fe0" stroke-width="3.5" stroke-linecap="round"/></symbol>
+<symbol id="i-chk" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="url(#tl)"/><path d="M14 25l7 7 14-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-coin" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="url(#gd)"/><circle cx="24" cy="24" r="14" fill="none" stroke="#b9780f" stroke-width="2.5"/><path d="M24 14v20M19 19c0-3 10-3 10 1s-10 3-10 7 10 4 10 1" stroke="#a96a0a" stroke-width="2.6" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="chv" viewBox="0 0 16 16"><path d="M10.5 3 5.5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div class="app" id="app">
+ <header class="top">
+  <button class="glassbtn" onclick="setMenu(true)" aria-label="باز کردن منو"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="#e8f1ff" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  <div class="logo"><svg viewBox="0 0 150 92"><ellipse cx="75" cy="52" rx="64" ry="17" fill="none" stroke="#c07bff" stroke-width="4" transform="rotate(-12 75 52)" filter="url(#gw)"/><text x="75" y="64" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="62" fill="url(#lg)" stroke="#bfeaff" stroke-width="1" filter="url(#gw)">AI</text></svg><b>AI Creative<br>Earnings</b></div>
+  <div style="display:flex;gap:8px;align-items:center"><span class="bellb"><svg width="36" height="36" style="filter:drop-shadow(0 3px 5px rgba(0,5,30,.7))"><use href="#i-bell"/></svg><i>3</i></span><span class="avatar"><svg viewBox="0 0 48 48" width="42" height="42"><use href="#i-user"/></svg></span></div>
+ </header>
+ <div class="scroll" id="view"></div>
+ <nav class="nav" id="nav"></nav>
+ <div class="scrim" id="scrim" onclick="setMenu(false)"></div>
+ <aside class="drawer" id="drawer"></aside>
+ <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 48 48"><use href="#i-${n}"/></svg>`;
+const chart=`<svg class="art" viewBox="0 0 150 130"><ellipse cx="75" cy="106" rx="68" ry="17" fill="url(#plat)" filter="url(#gw)"/><ellipse cx="75" cy="104" rx="56" ry="11" fill="rgba(20,40,110,.9)" stroke="#6fdcff" stroke-width="1.5"/>
+${[[34,70,22],[58,54,38],[82,36,56],[106,20,72]].map(([x,y,h],i)=>`<g><rect x="${x}" y="${100-h}" width="18" height="${h}" rx="2" fill="url(#b1)"/><path d="M${x+18} ${100-h}l7-4v${h}l-7 4Z" fill="#1636b8"/><path d="M${x} ${100-h}l7-4h18l-7 4Z" fill="#bfeaff"/></g>`).join('')}
+<path d="M26 74 62 54 86 40 118 14" fill="none" stroke="#5ff0ff" stroke-width="4" stroke-linecap="round" filter="url(#gw)"/><path d="M110 12h14v14" fill="none" stroke="#5ff0ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+${[[20,104],[10,98]].map(([x,y])=>`<g><ellipse cx="${x+12}" cy="${y+4}" rx="12" ry="5" fill="#a96a0a"/><ellipse cx="${x+12}" cy="${y}" rx="12" ry="5" fill="url(#gd)"/></g>`).join('')}
+<g><ellipse cx="128" cy="108" rx="12" ry="5" fill="#a96a0a"/><ellipse cx="128" cy="104" rx="12" ry="5" fill="url(#gd)"/><ellipse cx="128" cy="99" rx="12" ry="5" fill="#a96a0a"/><ellipse cx="128" cy="95" rx="12" ry="5" fill="url(#gd)"/></g></svg>`;
+const bigbot=`<svg class="bot" viewBox="0 0 110 100"><ellipse cx="55" cy="90" rx="42" ry="8" fill="url(#plat)"/><path d="M55 6v9" stroke="#9fd0ff" stroke-width="3" stroke-linecap="round"/><circle cx="55" cy="6" r="3.5" fill="#59e6ff" filter="url(#gw)"/><rect x="20" y="15" width="70" height="52" rx="24" fill="url(#wh)"/><rect x="27" y="24" width="56" height="34" rx="16" fill="#0c1a52"/><circle cx="43" cy="41" r="6" fill="#59e6ff" filter="url(#gw)"/><circle cx="67" cy="41" r="6" fill="#59e6ff" filter="url(#gw)"/><rect x="12" y="32" width="8" height="20" rx="4" fill="#4a8dff"/><rect x="90" y="32" width="8" height="20" rx="4" fill="#4a8dff"/><path d="M34 70h42l6 20H28Z" fill="url(#wh)"/><rect x="22" y="15" width="66" height="14" rx="9" fill="url(#gl)" opacity=".6"/></svg>`;
+const walletArt=`<svg viewBox="0 0 92 84"><ellipse cx="46" cy="76" rx="38" ry="7" fill="url(#plat)"/><rect x="8" y="22" width="68" height="48" rx="11" fill="url(#or)"/><rect x="8" y="22" width="68" height="20" rx="11" fill="url(#gl)" opacity=".45"/><path d="M14 22 52 10l5 12" fill="#b86a22"/><rect x="50" y="38" width="30" height="20" rx="8" fill="#7a3a0e"/><circle cx="62" cy="48" r="4.5" fill="url(#gd)"/><ellipse cx="76" cy="14" rx="10" ry="4" fill="url(#gd)"/><ellipse cx="76" cy="9" rx="10" ry="4" fill="url(#gd)"/></svg>`;
+const tile=(i,l,v,d)=>`<div class="panel tile"><div class="row">${ic(i)}<span class="mut" style="font-size:12.5px;color:#d5e3ff">${l}</span></div><div><b>${v}</b><span class="d">${d}</span></div></div>`;
+const it=(i,t,s,r)=>`<div class="it">${ic(i)}<div><b>${t}</b><span class="mut">${s}</span></div>${r}</div>`;
+const SCR={
+home:()=>`<div class="panel hero"><div class="t"><h3>سلام، بهاء ابراهیمی</h3><p class="mut">آماده کسب درآمد هستید؟</p><button class="btn" onclick="go('opps')">مشاهده فرصت‌های جدید <svg class="chev" style="width:14px;height:14px"><use href="#chv"/></svg></button></div>${chart}</div>
+<div class="grid2">${tile('case','سفارش‌های فعال','۱۲','↑ ۸٪+')}${tile('search','فرصت‌های جدید','۲۵','↑ ۱۲٪+')}${tile('wallet','موجودی شما','$248.75','↑ ۱۵٪+')}${tile('bot','وضعیت دستیارها','<span style="font-size:17px;color:var(--g)">همه فعال</span>','✔')}</div>
+<div class="panel hub">${bigbot}<div style="flex:1"><h3><span class="dot"></span> مرکز دستیارهای هوشمند</h3><p class="mut">۵ دستیار حرفه‌ای در خدمت شما</p><button class="btn" onclick="go('ai')" style="margin-top:8px">مشاهده جزئیات</button></div></div>`,
+opps:()=>`<div class="seg"><button class="on">همه</button><button>نوشتن</button><button>طراحی</button><button>ویدئو</button></div><div class="panel list">${it('search','سفارش‌های نوشتن و طراحی (LaborX)','پرداخت رمزارزی · کارمزد ۱۰٪','<span class="chip w">نیازمند بررسی</span>')}${it('txt','فروش مقاله و محتوای دیجیتال (Subnano)','Nano / USDC · کارمزد ۷٫۵٪','<span class="chip w">نیازمند بررسی</span>')}${it('vid','تولید ویدئوی کوتاه برای برندها','نمونه — داده نمایشی','<span class="chip">جدید</span>')}</div><button class="btn" onclick="toast('افزودن فرصت (نمایشی)')">+ افزودن فرصت</button>`,
+jobs:()=>`<div class="seg" id="seg"><button class="on" data-k="0">تصویر</button><button data-k="1">ویدئو</button><button data-k="2">موسیقی</button><button data-k="3">متن</button></div><div class="panel list" id="jl"></div>`,
+ai:()=>`<div class="panel hub">${bigbot}<div><h3><span class="dot"></span> همه دستیارها فعال</h3><p class="mut">خط تولید خودکار با تأیید شما</p></div></div><div class="panel list" id="al"></div>`,
+inc:()=>`<div class="panel bal">${walletArt}<div><span class="mut">موجودی شما</span><b>$248.75</b><span style="color:var(--g);font-weight:700;font-size:12px">↑ ۱۵٪+ این ماه</span></div></div><div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn" onclick="toast('برداشت (نمایشی)')">برداشت</button><button class="btn v" onclick="toast('ثبت درآمد (نمایشی)')">ثبت درآمد</button></div><div class="panel list"><h3>تراکنش‌ها <span class="mut">(نمونه)</span></h3>${it('coin','پرداخت سفارش مقاله','USDC · امروز','<b style="color:var(--g)">+$40</b>')}${it('coin','پرداخت طراحی لوگو','Nano · دیروز','<b style="color:var(--g)">+$85.50</b>')}${it('coin','کارمزد پلتفرم','LaborX','<b style="color:#ff8a9b">-$8.55</b>')}</div>`,
+me:()=>`<div class="panel" style="text-align:center"><div style="width:84px;height:84px;margin:0 auto 6px;border-radius:50%;border:3px solid rgba(110,180,255,.8);box-shadow:0 0 22px rgba(60,140,255,.6);background:#0c1a52;display:grid;place-items:center"><svg width="62" height="62" viewBox="0 0 48 48"><use href="#i-user"/></svg></div><h3>بهاء ابراهیمی</h3><p class="mut">فضای کاری شخصی</p></div><div class="panel list"><div class="it">${ic('bell')}<div><b>اعلان‌ها</b></div><span class="sw on" onclick="this.classList.toggle('on')"></span></div><div class="it">${ic('gear')}<div><b>پشتیبان رمزگذاری‌شده</b><span class="mut">AES-256</span></div><span class="sw on" onclick="this.classList.toggle('on')"></span></div><div class="it">${ic('help')}<div><b>راهنما و پشتیبانی</b></div><svg class="chev" style="width:15px"><use href="#chv"/></svg></div></div>`
+};
+const TITLES={home:'خانه',opps:'فرصت‌ها',jobs:'کارها',ai:'دستیارها',inc:'درآمد',me:'پروفایل'};
+const JOBS=[[['img','پوستر تبلیغاتی محصول','تحویل: ۲ روز',70],['img','تصویر شاخص مقاله','تحویل: امروز',90]],[['vid','ویدئوی معرفی ۳۰ ثانیه','تحویل: ۴ روز',35]],[['mus','موسیقی پس‌زمینه پادکست','تحویل: ۳ روز',50]],[['txt','مقاله سئو (۱۲۰۰ کلمه)','تحویل: فردا',80],['txt','متن تبلیغاتی اینستاگرام','تحویل: امروز',95]]];
+const ASS=[['search','دستیار کشف فرصت','فعال'],['txt','دستیار تولید محتوا','فعال'],['chk','بازبین کیفیت','فعال'],['case','دستیار تحویل','فعال'],['bot','هماهنگ‌کننده','فعال']];
+const NAV=[['home','خانه'],['opps','فرصت‌ها','search'],['jobs','کارها','case'],['ai','دستیارها','bot'],['inc','درآمد','wallet']];
+$('#nav').innerHTML=NAV.map(n=>`<button data-r="${n[0]}" onclick="go('${n[0]}')">${ic(n[2]||'home')}${n[1]}</button>`).join('');
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1500)}
+function setMenu(o){$('#drawer').classList.toggle('open',o);$('#scrim').classList.toggle('on',o)}
+function go(r){cur=r;$('#view').innerHTML=SCR[r]();$('#view').scrollTop=0;
+ document.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===r));setDrawerActive();setMenu(false);
+ if(r==='jobs'){const draw=k=>$('#jl').innerHTML=JOBS[k].map(j=>`<div class="it">${ic(j[0])}<div><b>${j[1]}</b><span class="mut">${j[2]}</span><div class="bar"><i style="width:${j[3]}%"></i></div></div><span class="chip">${j[3]}٪</span></div>`).join('');draw(0);
+  document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');draw(+b.dataset.k)})}
+ if(r==='ai'){$('#al').innerHTML=ASS.map((a,i)=>`<div class="it">${ic(a[0])}<div><b>${a[1]}</b><span class="mut">${a[2]}</span></div><span class="sw on" onclick="this.classList.toggle('on')"></span></div>`).join('')}
+ document.querySelectorAll('.seg button').forEach(b=>{if(!b.dataset.k)b.onclick=()=>{b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}})}
+const DR=[['home','خانه','home'],['opps','فرصت‌ها','search'],['jobs','کارها','case'],['ai','دستیارها','bot'],['inc','درآمد','wallet'],'-',['msg','پیام‌ها','mail','3'],['not','اعلان‌ها','bell'],['me','پروفایل','user'],['set','تنظیمات','gear'],['help','راهنما و پشتیبانی','help']];
+$('#drawer').innerHTML=`<button class="glassbtn close" onclick="setMenu(false)" aria-label="بستن منو"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 4l12 12M16 4 4 16" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button><div class="brand"><svg viewBox="0 0 150 92"><ellipse cx="75" cy="52" rx="64" ry="17" fill="none" stroke="#c07bff" stroke-width="3" transform="rotate(-12 75 52)" filter="url(#gw)"/><text x="75" y="64" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="62" fill="url(#lg)" stroke="#bfeaff" stroke-width="1" filter="url(#gw)">AI</text></svg><div class="t">AI Creative<br>Earnings</div><div class="s">خلق کن • درآمد کسب کن</div></div><nav>${DR.map(d=>d==='-'?'<div class="sep"></div>':`<button class="item" data-d="${d[0]}">${ic(d[2])}<span class="lbl">${d[1]}</span>${d[3]?`<span class="badge">${d[3]}</span>`:'<svg class="chev"><use href="#chv"/></svg>'}</button>`).join('')}</nav><button class="logout" onclick="toast('خروج (نمایشی)')"><svg width="26" height="26"><use href="#i-out"/></svg>خروج</button>`;
+const MAP={home:'home',opps:'opps',jobs:'jobs',ai:'ai',inc:'inc',me:'me'};
+function setDrawerActive(){document.querySelectorAll('.item').forEach(b=>b.classList.toggle('active',b.dataset.d===cur))}
+document.querySelectorAll('.item').forEach(b=>b.onclick=()=>{const d=b.dataset.d;if(MAP[d])go(MAP[d]);else{setMenu(false);toast('«'+b.querySelector('.lbl').textContent+'» (نمایشی)')}});
+addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+let cur='home';go((location.hash.replace('#','').split('+')[0])||'home');if(location.hash.includes('open'))setMenu(true);
+</script></body></html>
