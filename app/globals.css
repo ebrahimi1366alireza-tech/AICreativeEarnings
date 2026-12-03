@@ -934,3 +934,29 @@ body{padding-bottom:0!important}
  .drawer-item .tile-icon{width:54px;height:54px;flex-basis:54px}
  .drawer-item .menu-3d-icon{width:52px;height:52px}
 }
+
+
+/* Reference alignment: metallic AI emblem, orbit ring, and clearer chart-led hero. */
+.header-brand-mark{
+ position:relative;isolation:isolate;overflow:visible;
+ color:#e9ffff;font-size:22px!important;font-weight:950;font-style:italic;
+ letter-spacing:-3px!important;padding-right:3px;
+ text-shadow:0 1px 0 #c9ffff,0 2px 0 #1c86b7,0 4px 0 #174a8c,0 7px 13px rgba(0,0,0,.55),0 0 18px rgba(80,231,255,.72);
+ transform:perspective(110px) rotateY(-13deg);
+}
+.header-brand-mark:before{
+ content:"";position:absolute;z-index:-1;left:-8px;right:-7px;top:14px;height:13px;
+ border:2px solid rgba(163,112,255,.95);border-left-color:#57f2ff;border-right-color:#57f2ff;
+ border-radius:50%;transform:rotate(-24deg);box-shadow:0 0 10px rgba(85,225,255,.72),inset 0 0 7px rgba(126,93,255,.45);
+}
+.header-brand-mark:after{
+ content:"";position:absolute;z-index:-2;inset:2px 0 0 0;border-radius:13px;
+ background:radial-gradient(circle at 28% 15%,rgba(255,255,255,.75),transparent 24%),linear-gradient(145deg,rgba(49,217,255,.52),rgba(33,88,189,.72) 48%,rgba(115,65,211,.76));
+ border:1px solid rgba(168,243,255,.75);box-shadow:inset 0 2px 5px rgba(255,255,255,.55),inset 0 -8px 12px rgba(20,28,89,.55),0 0 24px rgba(55,211,255,.28);
+}
+.dashboard-3d-scene{min-height:280px}
+.dashboard-3d-scene canvas{filter:drop-shadow(0 12px 20px rgba(24,201,255,.18))}
+@media(max-width:760px){
+ .header-brand-mark{font-size:20px!important}
+ .dashboard-3d-scene{min-height:245px}
+}
