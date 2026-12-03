@@ -38,14 +38,17 @@ try {
   }, null, { timeout: 20000 });
   const menuItems = drawer.locator("[data-drawer-target]");
   const count = await menuItems.count();
-  if (count !== 5) throw new Error(`Expected 5 drawer destinations, found ${count}`);
+  if (count !== 5) throw new Error(`Expected 5 primary drawer destinations, found ${count}`);
+  const shortcutCount = await drawer.locator("[data-drawer-shortcut]").count();
+  if (shortcutCount !== 5) throw new Error(`Expected 5 secondary drawer shortcuts, found ${shortcutCount}`);
+  await drawer.getByRole("button", { name: /خروج/ }).waitFor({ state: "visible", timeout: 10000 });
   await page.screenshot({ path: `${outputDir}/02-workspace-navigation.png`, fullPage: false, timeout: 15000 });
   await menuItems.nth(1).click();
   await page.waitForFunction(() => document.querySelector("#opportunities")?.hasAttribute("hidden") === false, null, { timeout: 10000 });
   if (await drawer.getAttribute("aria-hidden") !== "true") throw new Error("Drawer did not close after selecting a destination");
   await page.screenshot({ path: `${outputDir}/03-opportunities.png`, fullPage: false, timeout: 15000 });
   if (errors.length) throw new Error(`Browser errors: ${errors.join(" | ")}`);
-  console.log(JSON.stringify({ status: "passed", viewport: "390x844", drawerItems: count, webglIcons: 5, screenshots: ["01-dashboard-closed.png", "02-workspace-navigation.png", "03-opportunities.png"] }, null, 2));
+  console.log(JSON.stringify({ status: "passed", viewport: "390x844", drawerItems: count, secondaryShortcuts: shortcutCount, webglIcons: 5, screenshots: ["01-dashboard-closed.png", "02-workspace-navigation.png", "03-opportunities.png"] }, null, 2));
 } finally {
   await browser.close();
 }
