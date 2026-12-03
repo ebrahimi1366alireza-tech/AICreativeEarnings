@@ -141,7 +141,8 @@ export default function CloudWorkspaceSync() {
             Boolean(candidate.wallet && typeof candidate.wallet === "object" && !Array.isArray(candidate.wallet)) &&
             (candidate.assistantRuns === undefined || Array.isArray(candidate.assistantRuns)) &&
             (candidate.earningsAudit === undefined || Array.isArray(candidate.earningsAudit)) &&
-            (candidate.kycRecords === undefined || Array.isArray(candidate.kycRecords)) &&\n            (candidate.socialTaskPreferences === undefined || (candidate.socialTaskPreferences !== null && typeof candidate.socialTaskPreferences === "object" && !Array.isArray(candidate.socialTaskPreferences) && Array.isArray(candidate.socialTaskPreferences.platforms) && Array.isArray(candidate.socialTaskPreferences.actions) && typeof candidate.socialTaskPreferences.allowProofPreparation === "boolean" && typeof candidate.socialTaskPreferences.allowProofSubmission === "boolean"));
+            (candidate.kycRecords === undefined || Array.isArray(candidate.kycRecords)) &&
+            (candidate.socialTaskPreferences === undefined || (candidate.socialTaskPreferences !== null && typeof candidate.socialTaskPreferences === "object" && !Array.isArray(candidate.socialTaskPreferences) && Array.isArray(candidate.socialTaskPreferences.platforms) && Array.isArray(candidate.socialTaskPreferences.actions) && typeof candidate.socialTaskPreferences.allowProofPreparation === "boolean" && typeof candidate.socialTaskPreferences.allowProofSubmission === "boolean"));
           if (!validRemote) {
             setStatus("اطلاعات فضای ابری با ساختار فعلی سازگار نیست؛ برای جلوگیری از بازنویسی یا از دست رفتن داده‌ها، همگام‌سازی متوقف شد.");
             return;
