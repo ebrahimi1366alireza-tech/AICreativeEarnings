@@ -450,11 +450,16 @@ export default function Home() {
           <p className="hub-footnote">فید زنده فعلی هشت منبع عمومی دارد: LaborX، Subnano، Superteam Earn، Dealwork AI، Remotive، Himalayas، Remote OK و Taskmarket. سه تابلوی شغلی استخدامی به معنی سفارش فریلنسری یا پرداخت تضمین‌شده نیستند؛ ۱۹ منبع دیگر فقط در کاتالوگ بررسی‌اند و یک منبع به دلیل محدودیت قطعی رد شده است. برای نظرسنجی و داوری موسیقی هنوز همه زیرشاخه‌ها فید اختصاصی متصل ندارند. هیچ درآمدی تضمین‌شده نیست؛ ثبت‌نام، احراز هویت، ارسال سفارش و تأییدهای مالی فقط با تأیید کاربر انجام می‌شود.</p>
         </section></details>
 
-        <div hidden={activeTab !== "opportunities"}><OpportunityDiscovery onAdd={(lead) => setOpportunities(current =>
-          current.some(item => item.id === lead.id || (item.proofUrl && item.proofUrl === lead.proofUrl))
-            ? current
-            : [{ ...lead }, ...current]
-)} /></div>
+        <div hidden={activeTab !== "opportunities"}><OpportunityDiscovery
+          onAdd={(lead) => setOpportunities(current =>
+            current.some(item => item.id === lead.id || (item.proofUrl && item.proofUrl === lead.proofUrl))
+              ? current
+              : [{ ...lead }, ...current]
+          )}
+          onUpdateStatus={(proofUrl, status) => setOpportunities(current =>
+            current.map(item => item.proofUrl === proofUrl ? { ...item, status } : item)
+          )}
+        /></div>
         <div hidden={activeTab !== "production"}><CreativeProducer /><QualityReviewer /><DeliveryAssistant /></div>
         <div hidden={activeTab !== "assistants"}><EarningsAuditor />{isOwner && adminMode && <><AssistantPipeline /><OrchestrationManager /></>}</div>
 

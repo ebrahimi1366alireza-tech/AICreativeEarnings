@@ -26,7 +26,7 @@ function cleanInput(value: unknown) {
   const allowed: Record<string, number> = {
     id: 100, title: 180, taskType: 40, projectGoal: 2400, projectConstraints: 2000, repoContext: 4000, sourceUrl: 1000, countryCheck: 500, citizenshipAcceptance: 500,
     payout: 500, payoutProvider: 180, withdrawalRoute: 500, deposit: 300, paymentAsset: 80, network: 100, minimum: 120, fee: 120,
-    kyc: 300, evidenceText: 5000, contentType: 40, platform: 120, product: 180,
+    kyc: 300, evidenceText: 5000, opportunityUrl: 1000, contentType: 40, platform: 120, product: 180,
     audience: 300, message: 2000, specifications: 2000, existingAssets: 1000,
     requiredAssets: 1000, includedAssets: 1000, rights: 40, rightsEvidenceReference: 1000,
     budget: 40, currency: 20, expectedAmount: 40, orderId: 120, clientName: 120,
@@ -109,6 +109,9 @@ export async function GET(request: NextRequest) {
   const runs = visibleRows.map((row: any) => ({
     id: row.id,
     title: row.title,
+    opportunityUrl: row.payload?.taskType === "opportunity_scan" && typeof row.payload?.opportunityUrl === "string" ? row.payload.opportunityUrl : undefined,
+    opportunityStatus: row.payload?.taskType === "opportunity_scan" ? row.result?.project?.status : undefined,
+    opportunityQueueStatus: row.payload?.taskType === "opportunity_scan" ? row.status : undefined,
     canEnableModelConsent: row.status === "review_required" && row.result?.ok === true && (row.result?.modelExecution?.status === "consent_required" || row.result?.modelExecution == null) && row.payload?.allowExternalProcessing !== true,
     status: row.status,
     createdAt: row.created_at,
