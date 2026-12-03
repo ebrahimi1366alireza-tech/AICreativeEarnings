@@ -37,7 +37,7 @@ export default function PlatformRegistrationManager() {
     try { const raw = localStorage.getItem(key); if (raw) setStages(JSON.parse(raw) as Record<string, Stage>); } catch {}
     setReady(true);
   }, []);
-  useEffect(() => { if (ready) { localStorage.setItem(key, JSON.stringify(stages)); window.dispatchEvent(new Event("creativeops-registration-changed")); } }, [stages, ready]);
+  useEffect(() => { if (ready) { localStorage.setItem(key, JSON.stringify(stages)); window.dispatchEvent(new Event("creativeops-registration-changed")); window.dispatchEvent(new Event("creativeops-workspace-changed")); } }, [stages, ready]);
   const counts = useMemo(() => platforms.reduce((a, p) => { const s = stages[p.name] || (p.signup ? "not_started" : "blocked"); a[s]++; return a; }, { not_started: 0, started: 0, submitted: 0, verified: 0, blocked: 0 } as Record<Stage, number>), [stages]);
   const active = platforms[activeIndex];
   function setStage(name: string, stage: Stage) { setStages(current => ({ ...current, [name]: stage })); }
@@ -49,7 +49,7 @@ export default function PlatformRegistrationManager() {
   return (
     <section className="panel registration-manager" id="platform-registration">
       <div className="panel-head"><div><span className="eyebrow">GROUP SIGN-UP WORKSPACE</span><h2>مدیریت ثبت‌نام پلتفرم‌ها</h2></div><span className="free-tag">کاتالوگ قابل توسعه</span></div>
-      <p className="hub-intro">این فهرست نمونه‌های اولیه است و سقف تعداد پلتفرم‌ها نیست. موارد تازه باید از موتور کشف فرصت‌ها به کاتالوگ اضافه شوند. وضعیت فعلی روی همین دستگاه ذخیره می‌شود. رمز، کد یک‌بارمصرف، پاسپورت یا سلفی را داخل این اپ وارد نکن.</p>
+      <p className="hub-intro">این فهرست نمونه‌های اولیه است و سقف تعداد پلتفرم‌ها نیست. موارد تازه باید از موتور کشف فرصت‌ها به کاتالوگ اضافه شوند. وضعیت ثبت‌نام پس از ورود به حساب در فضای ابری همگام می‌شود. رمز، کد یک‌بارمصرف، پاسپورت یا سلفی را داخل این اپ وارد نکن.</p>
       <div className="registration-counts">
         <div><strong>{counts.not_started}</strong><span>شروع نشده</span></div><div><strong>{counts.started}</strong><span>در حال ثبت‌نام</span></div><div><strong>{counts.submitted}</strong><span>منتظر پاسخ</span></div><div><strong>{counts.verified}</strong><span>تأییدشده</span></div><div><strong>{counts.blocked}</strong><span>متوقف</span></div>
       </div>
@@ -73,7 +73,7 @@ export default function PlatformRegistrationManager() {
           </article>;
         })}
       </div>
-      <p className="hub-footnote">«رفتن به ثبت‌نام بعدی» فقط سایت بعدی را در صف انتخاب می‌کند. برای جلوگیری از ساخت حساب تکراری یا نقض قوانین، ثبت‌نام گروهیِ بی‌اجازه، دورزدن KYC و ارسال خودکار مدارک فعال نشده است. وضعیت حساب‌ها تا زمان اتصال فضای ابری فقط روی همین مرورگر باقی می‌ماند.</p>
+      <p className="hub-footnote">«رفتن به ثبت‌نام بعدی» فقط سایت بعدی را در صف انتخاب می‌کند. برای جلوگیری از ساخت حساب تکراری یا نقض قوانین، ثبت‌نام گروهیِ بی‌اجازه، دورزدن KYC و ارسال خودکار مدارک فعال نشده است. وضعیت‌ها در فضای ابری حساب ذخیره می‌شوند؛ اگر وارد حساب نشده باشی، فقط روی همین مرورگر باقی می‌مانند.</p>
     </section>
   );
 }
