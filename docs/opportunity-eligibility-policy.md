@@ -2,9 +2,9 @@
 
 This policy is mandatory for the opportunity catalogue, discovery feeds, triage engine, filters, and assistant pipeline.
 
-## Non-negotiable rule
+## Non-negotiable rules
 
-**Unknown is not ineligible.** If KYC requirements, Iranian passport acceptance, country of residence, payout method, fees, minimum withdrawal, or any other eligibility condition is unknown or lacks sufficient evidence, keep the opportunity visible in the catalogue with `status: review_required`. Show a clear risk/review label such as «احراز هویت نامشخص» or «نیازمند بررسی شرایط کشور». Do not silently drop it from discovery results.
+**Unknown is not ineligible.** For identity verification, accept only Iranian-issued identity documents. Explicit requirements for non-Iranian documents or local foreign documents (such as a foreign residence permit, local proof of address, local tax ID, or local bank statement) are disqualifying. Generic or unclear document wording remains `review_required` until clarified.\n\n**Crypto-only payout for the current phase.** Accept only platforms that pay in cryptocurrency. A confirmed fiat-only or other non-crypto payout route is `ineligible` for the current phase. An unknown payout route remains `review_required` and must not be assumed to be crypto. If KYC requirements, Iranian passport acceptance, country of residence, payout method, fees, minimum withdrawal, or any other eligibility condition is unknown or lacks sufficient evidence, keep the opportunity visible in the catalogue with `status: review_required`. Show a clear risk/review label such as «احراز هویت نامشخص» or «نیازمند بررسی شرایط کشور». Do not silently drop it from discovery results.
 
 ## Status handling
 
@@ -14,7 +14,7 @@ This policy is mandatory for the opportunity catalogue, discovery feeds, triage 
 
 ## Required distinctions
 
-- Unknown KYC: retain as `review_required`, label «احراز هویت نامشخص».
+- Unknown KYC or unclear identity-document wording: retain as `review_required`, label «نوع مدرک احراز هویت نامشخص».\n- Explicit non-Iranian identity/residency/address/tax/bank document requirement: `ineligible`. Iranian-issued identity documents only.\n- Confirmed fiat-only or other non-crypto payout: `ineligible` for the current phase.\n- Unknown payout route: retain as `review_required`; do not assume crypto.
 - Unknown Iranian-passport acceptance: retain as `review_required`, label «پذیرش پاسپورت ایرانی نامشخص».
 - Unknown Armenia/residence-country eligibility: retain as `review_required`, label «شرایط کشور محل اقامت نامشخص».
 - Unknown payout or withdrawal route: retain as `review_required`, label the payout uncertainty.
