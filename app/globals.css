@@ -832,3 +832,8 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
 .workspace-nav-item>span:last-child{display:grid;gap:4px;min-width:0}.workspace-nav-item strong{font-size:12px;white-space:nowrap}.workspace-nav-item small{font-size:9px;color:#91a9c2;white-space:nowrap}
 @media(max-width:760px){.workspace-nav{grid-template-columns:repeat(5,minmax(112px,1fr));gap:7px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;padding:8px}.workspace-nav-item{min-height:62px;padding:8px;gap:7px;scroll-snap-align:start}.workspace-nav-icon{flex-basis:36px;width:36px;height:36px;font-size:21px}.workspace-nav-item strong{font-size:11px}.workspace-nav-item small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.workspace-nav-item{transition:none}}
+
+/* Three.js metallic navigation icons */
+.workspace-nav-item>.menu-3d-icon{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;border-radius:16px;border:1px solid rgba(132,223,255,.28);background:radial-gradient(circle at 32% 23%,rgba(255,255,255,.18),rgba(31,192,228,.1) 48%,rgba(119,75,224,.18));box-shadow:0 8px 20px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.15)}
+.workspace-nav-item>.menu-3d-icon canvas{display:block;width:56px;height:56px}
+@media(max-width:760px){.workspace-nav-item>.menu-3d-icon{flex-basis:44px;width:44px;height:44px;border-radius:12px}.workspace-nav-item>.menu-3d-icon canvas{width:42px;height:42px}}
