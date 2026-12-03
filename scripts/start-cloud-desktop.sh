@@ -3,12 +3,14 @@ set -Eeuo pipefail
 
 # Optional browser-based Linux desktop for GitHub Codespaces or Google Cloud Shell on Android.
 # The forwarded 6080 port must remain PRIVATE in Codespaces.
+# Chrome DevTools Protocol is bound to localhost only and is never forwarded.
 # Never use this environment for passport/KYC, banking, wallet secrets, or other sensitive data.
 
 STATE_DIR="${TMPDIR:-/tmp}/ai-creative-cloud-desktop"
 DISPLAY_NUM=":1"
 VNC_PORT="5901"
 WEB_PORT="6080"
+CDP_PORT="9222"
 mkdir -p "$STATE_DIR"
 chmod 700 "$STATE_DIR"
 touch "$STATE_DIR/pids"
@@ -27,7 +29,7 @@ cleanup_partial_start() {
 trap cleanup_partial_start EXIT
 
 track_pid() {
-  printf '%s\n' "$1" >> "$STATE_DIR/pids"
+  printf '%s\\n' "$1" >> "$STATE_DIR/pids"
 }
 
 if ! command -v sudo >/dev/null 2>&1; then
@@ -63,8 +65,6 @@ if [[ -f "$STATE_DIR/pids" ]]; then
   rm -f "$STATE_DIR/pids"
 fi
 
-# Classic VNC authentication uses only the first 8 characters. Generate 8
-# alphanumeric characters; the forwarded port must also remain GitHub-private.
 VNC_PASSWORD="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | cut -c1-8)"
 printf "%s\\n" "$VNC_PASSWORD" > "$STATE_DIR/vnc-password"
 chmod 600 "$STATE_DIR/vnc-password"
@@ -101,10 +101,11 @@ for pid in "$XVFB_PID" "$XFCE_PID" "$VNC_PID" "$WEB_PID"; do
   fi
 done
 
-echo "Launching Google Chrome..."
+echo "Launching Google Chrome with localhost-only control..."
 CHROME_PROFILE="$(mktemp -d "$STATE_DIR/chrome-profile.XXXXXX")"
 DISPLAY="$DISPLAY_NUM" google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
-  --disable-dev-shm-usage --start-maximized about:blank \
+  --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 \
+  --remote-debugging-port="$CDP_PORT" --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
 track_pid "$CHROME_PID"
@@ -112,6 +113,10 @@ sleep 2
 if ! kill -0 "$CHROME_PID" 2>/dev/null; then
   echo "Google Chrome did not stay running. Recent Chrome log:" >&2
   tail -n 40 "$STATE_DIR/chrome.log" >&2 || true
+  exit 1
+fi
+if ! curl --fail --silent "http://127.0.0.1:$CDP_PORT/json/version" >/dev/null; then
+  echo "Chrome started but its local control endpoint is not responding." >&2
   exit 1
 fi
 
@@ -124,5 +129,7 @@ else
 fi
 echo "noVNC password: $VNC_PASSWORD"
 echo "Desktop: 1440x900; browser: Google Chrome"
+echo "Local game-control endpoint: http://127.0.0.1:$CDP_PORT (do not forward this port)"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
+echo "Use only public browser games that permit automation. No payments, account sign-ins, CAPTCHA bypass, or anti-cheat evasion."
 echo "The browser profile is temporary. Do not enter sensitive identity, payment, or wallet data."
