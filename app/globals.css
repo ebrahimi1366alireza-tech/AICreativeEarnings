@@ -976,3 +976,33 @@ body{padding-bottom:0!important}
 }
 .dashboard-3d-scene{filter:drop-shadow(0 18px 28px rgba(0,207,255,.22)) drop-shadow(0 0 14px rgba(128,85,255,.12))}
 @media(max-width:760px){.dashboard-3d-scene{height:220px;min-height:220px}}
+
+/* Compact secondary drawer links and explicit account exit action. */
+.drawer-section-secondary{margin-top:2px}
+.drawer-secondary-nav{display:grid;gap:3px}
+.drawer-secondary{display:flex;align-items:center;gap:13px;min-height:36px;padding:4px 13px;border:1px solid transparent;border-radius:12px;background:transparent;color:#d5e4ff;text-align:right;font:inherit;font-size:12px;cursor:pointer;transition:background .18s,border-color .18s}
+.drawer-secondary:hover{background:rgba(31,111,169,.18);border-color:rgba(90,202,239,.28)}
+.secondary-symbol{display:grid;place-items:center;width:27px;flex:0 0 27px;color:#79eaff;font-size:19px;font-weight:800;text-shadow:0 0 10px rgba(71,218,255,.55)}
+.drawer-secondary>span:nth-child(2){flex:1}
+.drawer-secondary>b{font-size:22px;font-weight:400;color:#91dfff}
+.drawer-logout{display:flex;align-items:center;justify-content:center;gap:15px;width:100%;min-height:52px;margin-top:3px;padding:10px 18px;border:1px solid rgba(218,164,255,.65);border-radius:17px;background:linear-gradient(110deg,#6e27d7,#a13cf0 52%,#5c2bc2);color:#fff;font:inherit;font-size:14px;font-weight:900;box-shadow:inset 0 1px 3px rgba(255,255,255,.55),0 8px 22px rgba(112,39,211,.34),0 0 18px rgba(166,91,255,.18);cursor:pointer}
+.drawer-logout span{font-size:21px;line-height:1}
+@media(max-width:760px){
+ .workspace-drawer{gap:9px;padding:12px 13px max(14px,env(safe-area-inset-bottom))}
+ .drawer-command{min-height:70px;padding:9px 11px}
+ .command-orbit{width:55px;height:55px;flex-basis:55px}
+ .drawer-item{min-height:68px;padding:7px 9px}
+ .drawer-item .tile-icon{width:55px;height:55px;flex-basis:55px}
+ .drawer-item .menu-3d-icon{width:53px;height:53px}
+ .drawer-secondary{min-height:30px;padding:3px 11px;font-size:11px}
+ .drawer-logout{min-height:46px;margin-top:1px}
+}
+@media(max-height:760px){
+ .workspace-drawer{gap:7px}
+ .drawer-command{min-height:62px}
+ .drawer-item{min-height:60px}
+ .drawer-item .tile-icon{width:49px;height:49px;flex-basis:49px}
+ .drawer-item .menu-3d-icon{width:47px;height:47px}
+ .drawer-secondary{min-height:27px}
+ .drawer-logout{min-height:42px}
+}
