@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isDisallowedOpportunity, isExplicitlyCountryRestricted, isOutsideAllowedCountries } from "../lib/opportunity-filter.mjs";
+import { isDisallowedOpportunity, isExplicitlyCountryRestricted, isOutsideAllowedCountries, filterDiscoveredOpportunities } from "../lib/opportunity-filter.mjs";
 
 test("blocks game-install and game-testing reward tasks", () => {
   assert.equal(isDisallowedOpportunity("Install a mobile game and earn rewards"), true);
@@ -100,4 +100,24 @@ test("keeps Dealwork listings explicitly marked worldwide for later eligibility 
 test("detects country-only restrictions supplied as an array", () => {
   const jobs = normalizeDealworkJobs([{ ...dealworkBase, eligibleCountries: ["Applicants from United States only"] }]);
   assert.equal(jobs.length, 0);
+});
+
+
+test("recognizes explicit Armenian and Iranian eligibility restrictions", () => {
+  for (const value of ["Armenia only", "Armenian residents only", "Iranian citizens only", "Iranian passport holders only", "Must be based in Armenia"]) {
+    assert.equal(isExplicitlyCountryRestricted(value), true, value);
+  }
+  for (const value of ["Worldwide; applicants may live in Armenia", "Remote worldwide; Iranian nationality not mentioned", "Armenia is the employer's headquarters"]) {
+    assert.equal(isExplicitlyCountryRestricted(value), false, value);
+  }
+});
+
+test("applies hard exclusions consistently to every discovery feed", () => {
+  const rows = [
+    { title: "Logo design", description: "Worldwide freelance brief", location: "Worldwide" },
+    { title: "Install a game", description: "Earn rewards", location: "Worldwide" },
+    { title: "Video editor", description: "Armenian residents only", location: "Remote" },
+    { title: "Article writer", description: "Remote worldwide", location: "Worldwide" }
+  ];
+  assert.deepEqual(filterDiscoveredOpportunities(rows).map(row => row.title), ["Logo design", "Article writer"]);
 });
