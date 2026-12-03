@@ -46,9 +46,9 @@ export default function V3Enhance() {
       setEnabled(false);
       return;
     }
-    if (deviceTooWeak() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setStaticMode(true);
-    }
+    setStaticMode(
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches || deviceTooWeak()
+    );
     const created: HTMLElement[] = [];
     let counter = 0;
     let timer = 0;

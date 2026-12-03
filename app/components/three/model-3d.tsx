@@ -192,41 +192,34 @@ function Model3D({
     scene.add(group);
 
     let raf = 0;
-    let io: IntersectionObserver | null = null;
-    let disposed = false;
+    let visible = true;
+
     if (animated) {
       let t = 0;
-      let visible = true;
-      const animateFrame = () => {
-        if (disposed) return;
-        raf = requestAnimationFrame(animateFrame);
+      const animate = () => {
+        raf = requestAnimationFrame(animate);
         if (!visible) return;
         t += 0.015;
         group.rotation.y = Math.sin(t) * 0.5 + (kind === "logo" ? t * 0.3 : 0);
         group.rotation.x = Math.sin(t * 0.7) * 0.12;
         renderer.render(scene, cam);
       };
-      animateFrame();
-      io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver((entries) => { visible = entries.some(e => e.isIntersecting); }) : null;
-      if (io) io.observe(canvas);
+      animate();
     } else {
       try {
         renderer.render(scene, cam);
       } catch (e) {
-        setError("رندر ثابت مدل سه‌بعدی ناموفق بود: " + (e instanceof Error ? e.message : String(e)));
+        setError("رندر سه‌بعدی ناموفق بود: " + (e instanceof Error ? e.message : String(e)));
+        return () => { renderer.dispose(); };
       }
     }
 
+    const io = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver((entries) => { visible = entries.some(e => e.isIntersecting); }) : null;
+    if (io && animated) io.observe(canvas);
+
     return () => {
-      disposed = true;
       cancelAnimationFrame(raf);
       if (io) io.disconnect();
-      scene.traverse((object) => {
-        const mesh = object as THREE.Mesh;
-        if (mesh.geometry) mesh.geometry.dispose();
-        if (Array.isArray(mesh.material)) mesh.material.forEach((item) => item.dispose());
-        else if (mesh.material) mesh.material.dispose();
-      });
       renderer.dispose();
     };
   }, [kind, animated]);
@@ -241,15 +234,15 @@ function Model3D({
   return <canvas ref={canvasRef} className={className} style={style} aria-hidden="true" />;
 }
 
-export function Logo3D({ className, style, animated }: { className?: string; style?: React.CSSProperties; animated?: boolean }) {
+export function Logo3D({ className, style, animated = true }: { className?: string; style?: React.CSSProperties; animated?: boolean }) {
   return <Model3D kind="logo" className={className} style={style} animated={animated} />;
 }
 
-export function AssistantRobot3D({ className, style, animated }: { className?: string; style?: React.CSSProperties; animated?: boolean }) {
+export function AssistantRobot3D({ className, style, animated = true }: { className?: string; style?: React.CSSProperties; animated?: boolean }) {
   return <Model3D kind="robot" className={className} style={style} animated={animated} />;
 }
 
-export function Icon3D({ kind, className, style, animated }: { kind: Model3DKind; className?: string; style?: React.CSSProperties; animated?: boolean }) {
+export function Icon3D({ kind, className, style, animated = true }: { kind: Model3DKind; className?: string; style?: React.CSSProperties; animated?: boolean }) {
   if (!ICON_KINDS.includes(kind)) {
     return (
       <span role="alert" style={{ fontSize: 10, color: "#fca5a5" }}>
