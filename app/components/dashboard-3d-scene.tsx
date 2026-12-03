@@ -17,15 +17,16 @@ export default function Dashboard3DScene() {
     let visibilityHandler: (() => void) | undefined;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    void import("three").then((THREE) => {
+    void import("three").then(async (THREE) => {
+      const { RoundedBoxGeometry } = await import("three/examples/jsm/geometries/RoundedBoxGeometry.js");
       if (disposed || !canvasRef.current) return;
       const canvas = canvasRef.current;
       scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 60);
       camera.position.set(0, 0.12, 7.4);
       renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
-      renderer.setSize(320, 260, false);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(420, 320, false);
       renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -45,12 +46,12 @@ export default function Dashboard3DScene() {
       goldLight.position.set(2.5, 1, 3);
       scene.add(goldLight);
 
-      const metal = new THREE.MeshStandardMaterial({ color: 0x9af6ff, metalness: 0.9, roughness: 0.14 });
-      const blue = new THREE.MeshStandardMaterial({ color: 0x2479f2, metalness: 0.84, roughness: 0.18 });
-      const violetMat = new THREE.MeshStandardMaterial({ color: 0x875bff, metalness: 0.82, roughness: 0.18 });
-      const gold = new THREE.MeshStandardMaterial({ color: 0xffca61, metalness: 0.94, roughness: 0.16 });
-      const goldDark = new THREE.MeshStandardMaterial({ color: 0x9c5d16, metalness: 0.9, roughness: 0.22 });
-      const dark = new THREE.MeshStandardMaterial({ color: 0x102653, metalness: 0.78, roughness: 0.22 });
+      const metal = new THREE.MeshPhysicalMaterial({ color: 0xa8faff, metalness: 0.94, roughness: 0.11, clearcoat: 1, clearcoatRoughness: 0.06, emissive: 0x063d54, emissiveIntensity: 0.18 });
+      const blue = new THREE.MeshPhysicalMaterial({ color: 0x2479f2, metalness: 0.9, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.07, emissive: 0x071d70, emissiveIntensity: 0.2 });
+      const violetMat = new THREE.MeshPhysicalMaterial({ color: 0x875bff, metalness: 0.88, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.07, emissive: 0x2d0b76, emissiveIntensity: 0.2 });
+      const gold = new THREE.MeshPhysicalMaterial({ color: 0xffd06c, metalness: 0.98, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x6a3300, emissiveIntensity: 0.1 });
+      const goldDark = new THREE.MeshPhysicalMaterial({ color: 0x9c5d16, metalness: 0.94, roughness: 0.18, clearcoat: 0.8 });
+      const dark = new THREE.MeshPhysicalMaterial({ color: 0x102653, metalness: 0.84, roughness: 0.18, clearcoat: 0.9 });
 
       const add = (geometry: import("three").BufferGeometry, material: import("three").Material, parent: import("three").Object3D, position: [number, number, number], scale?: [number, number, number]) => {
         const mesh = new THREE.Mesh(geometry, material);
@@ -58,6 +59,10 @@ export default function Dashboard3DScene() {
         if (scale) mesh.scale.set(...scale);
         parent.add(mesh);
         return mesh;
+      };
+      const roundedBox = (material: import("three").Material, parent: import("three").Object3D, position: [number, number, number], size: [number, number, number]) => {
+        const radius = Math.max(0.012, Math.min(0.065, size[0] * 0.2, size[1] * 0.2, size[2] * 0.28));
+        return add(new RoundedBoxGeometry(...size, 5, radius), material, parent, position);
       };
 
       // A wide metallic presentation plinth keeps the composition grounded.
@@ -75,10 +80,10 @@ export default function Dashboard3DScene() {
       const positions = [-0.82, -0.08, 0.66];
       heights.forEach((height, index) => {
         const material = index === 2 ? metal : blue;
-        const bar = add(new THREE.BoxGeometry(0.48, height, 0.48), material, chart, [positions[index], -1.12 + height / 2, 0.2]);
+        const bar = roundedBox(material, chart, [positions[index], -1.12 + height / 2, 0.2], [0.48, height, 0.48]);
         bars.push(bar);
-        add(new THREE.BoxGeometry(0.5, 0.055, 0.5), violetMat, chart, [positions[index], -1.12 + height + 0.025, 0.2]);
-        add(new THREE.BoxGeometry(0.055, height - 0.12, 0.035), metal, chart, [positions[index] - 0.16, -1.12 + height / 2, 0.455]);
+        roundedBox(violetMat, chart, [positions[index], -1.12 + height + 0.025, 0.2], [0.5, 0.055, 0.5]);
+        roundedBox(metal, chart, [positions[index] - 0.16, -1.12 + height / 2, 0.455], [0.055, height - 0.12, 0.035]);
       });
 
       // A clear upward arrow, the dominant visual cue in the reference.
@@ -122,8 +127,8 @@ export default function Dashboard3DScene() {
       face.rotation.x = Math.PI / 2;
       const rim = add(new THREE.TorusGeometry(0.23, 0.035, 10, 48), goldDark, floatingCoin, [0, 0, 0.075]);
       rim.rotation.x = Math.PI / 2;
-      add(new THREE.BoxGeometry(0.055, 0.2, 0.035), goldDark, floatingCoin, [0, 0, 0.09]);
-      add(new THREE.BoxGeometry(0.16, 0.055, 0.035), goldDark, floatingCoin, [0, 0, 0.09]);
+      roundedBox(goldDark, floatingCoin, [0, 0, 0.09], [0.055, 0.2, 0.035]);
+      roundedBox(goldDark, floatingCoin, [0, 0, 0.09], [0.16, 0.055, 0.035]);
 
       const render = () => { if (!disposed && renderer && scene) renderer.render(scene, camera); };
       const animate = () => {
@@ -173,5 +178,5 @@ export default function Dashboard3DScene() {
     };
   }, []);
 
-  return <div className="dashboard-3d-scene" aria-hidden="true"><canvas ref={canvasRef} width={320} height={260} /><span className="scene-glow" /></div>;
+  return <div className="dashboard-3d-scene" aria-hidden="true"><canvas ref={canvasRef} width={420} height={320} /><span className="scene-glow" /></div>;
 }
