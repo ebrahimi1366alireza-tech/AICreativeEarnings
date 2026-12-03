@@ -2,17 +2,20 @@
 
 A Persian RTL workspace for discovering, reviewing, producing, delivering, and tracking paid creative work. This project is completely separate from AIRDROP AI.
 
-## Seven income streams
+## Ten income streams
 
-1. Paid writing and text services: articles, product copy, editing, and related client work.
-2. AI music and audio production: original tracks, sound effects, and promotional audio.
+1. Paid writing and text services: articles, product copy, editing, translation, and related client work.
+2. AI music and audio production: original tracks, sound effects, voice/audio assets, and promotional audio.
 3. Music evaluation and voting: only legitimate paid rating or judging programs with transparent rules; no fake or manipulated votes.
 4. Paid surveys and market research: only genuine research participation with clear compensation.
 5. AI image and graphic-design services: product visuals, advertising graphics, thumbnails, and creative deliverables.
-6. AI video and motion-graphics services: short videos, editing, and motion assets.
+6. AI video and motion-graphics services: short videos, editing, subtitles, and motion assets.
 7. Browser-only microtasks and website testing: web QA, content/data evaluation, and short tasks usable directly in a mobile browser.
+8. Freelance and direct-client projects: paid contracts and remote projects across creative, writing, media, and data services.
+9. Product and media reviews: honest, disclosed product feedback and evaluation of images, videos, music, and digital content; no fabricated reviews or manipulated ratings.
+10. Paid ad viewing: opt-in, legitimate ad-viewing programs with transparent rewards; no forced purchases/deposits, click fraud, automated replay, or artificial impressions.
 
-The seven streams are product scope, not proof that matching live opportunities or integrations already exist. The compatibility catalogue contains 50 platform reviews. Separately, the discovery-source registry contains 50 entries: 10 connected public feeds, 39 catalogue-only sources, and 1 restricted source. A catalogue entry is never presented as a live integration. Taskmarket now contributes public survey and browser-evaluation tasks when its open listings pass escrow, no-stake, submission-fee, and eligibility filters; dedicated survey-only and music-evaluation providers remain unconnected. Every lead remains unverified until country eligibility, Iranian passport acceptance, identity/KYC document requirements, crypto payout method and destination, asset/network, fees, minimum withdrawal, task requirements, and zero mandatory entry costs are documented. Only Iranian-issued identity documents are acceptable; explicit requirements for non-Iranian/local foreign documents are disqualifying.
+These ten streams are product scope, not proof that matching live opportunities or integrations already exist. The compatibility catalogue contains 50 platform reviews. Separately, the discovery-source registry contains 50 entries: 10 connected public feeds, 39 catalogue-only sources, and 1 restricted source. A catalogue entry is never presented as a live integration. Taskmarket now contributes public survey and browser-evaluation tasks when its open listings pass escrow, no-stake, submission-fee, and eligibility filters; dedicated survey-only, music-evaluation, product/media-review, and paid-ad-viewing providers remain unconnected unless explicitly listed as connected sources. Every lead remains unverified until country eligibility, Iranian passport acceptance, identity/KYC document requirements, crypto payout method and destination, asset/network, fees, minimum withdrawal, task requirements, and zero mandatory entry costs are documented. Only Iranian-issued identity documents are acceptable; explicit requirements for non-Iranian/local foreign documents are disqualifying.
 
 ## Operating rules
 
