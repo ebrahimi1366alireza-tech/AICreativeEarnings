@@ -13,6 +13,35 @@ import AssistantPipeline from "./components/assistant-pipeline";
 import KycPaymentIntelligence from "./components/kyc-payment-intelligence";
 import PlatformReviewCatalog from "./components/platform-review-catalog";
 
+
+type MainNavIcon = "grid" | "compass" | "layers" | "bot" | "wallet" | "user" | "shield";
+function MainGlassIcon({ name, size = 42 }: { name: MainNavIcon; size?: number }) {
+  const paths: Record<MainNavIcon, React.ReactNode> = {
+    grid: <><rect x="7" y="7" width="14" height="14" rx="3"/><rect x="27" y="7" width="14" height="14" rx="3"/><rect x="7" y="27" width="14" height="14" rx="3"/><rect x="27" y="27" width="14" height="14" rx="3"/></>,
+    compass: <><circle cx="24" cy="24" r="17"/><path d="m31 16-5 12-12 5 5-12z"/><circle cx="24" cy="24" r="2"/></>,
+    layers: <><path d="m24 5 19 10-19 10L5 15z"/><path d="m7 23 17 9 17-9"/><path d="m7 31 17 9 17-9"/></>,
+    bot: <><rect x="9" y="13" width="30" height="25" rx="8"/><path d="M24 5v8M18 25h.1M30 25h.1M18 32h12"/><path d="M5 22v8M43 22v8"/></>,
+    wallet: <><rect x="6" y="11" width="36" height="27" rx="6"/><path d="M7 17h29a6 6 0 0 1 6 6v2H29a5 5 0 0 0 0 10h13"/><circle cx="31" cy="30" r="1.8"/></>,
+    user: <><circle cx="24" cy="17" r="9"/><path d="M8 42c1-9 7-14 16-14s15 5 16 14z"/></>,
+    shield: <><path d="M24 5 40 11v12c0 10-7 17-16 21C15 40 8 33 8 23V11z"/><path d="m16 24 6 6 11-13"/></>
+  };
+  return <svg className="main-glass-icon" width={size} height={size} viewBox="0 0 48 48" role="img" aria-hidden="true">
+    <defs><linearGradient id="glassFace" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#ffffff"/><stop offset=".2" stopColor="#8cf4ff"/><stop offset=".58" stopColor="#258bdc"/><stop offset="1" stopColor="#5540b5"/></linearGradient><linearGradient id="glassEdge" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#ffffff"/><stop offset=".45" stopColor="#68dfff"/><stop offset="1" stopColor="#283b92"/></linearGradient></defs>
+    <rect x="3" y="4" width="42" height="42" rx="12" fill="#111b48" opacity=".85"/>
+    <rect x="3" y="2" width="42" height="42" rx="12" fill="url(#glassFace)" stroke="#e8ffff" strokeWidth="1.3"/>
+    <path d="M7 12Q9 4 19 5h17Q42 6 42 13v4Q30 10 7 18z" fill="#fff" opacity=".42"/>
+    <g fill="none" stroke="#f4ffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</g>
+    <path d="M7 34Q22 43 41 33" fill="none" stroke="#fff" strokeWidth="1.2" opacity=".55"/>
+  </svg>;
+}
+const MAIN_NAV = [
+  { id: "home" as const, label: "مرکز فرماندهی", hint: "نمای کلی و وضعیت عملیات", icon: "grid" as const },
+  { id: "opportunities" as const, label: "کشف فرصت‌های درآمد", hint: "فرصت‌ها و بررسی شرایط کشور", icon: "compass" as const },
+  { id: "production" as const, label: "اتاق اجرای سفارش", hint: "تولید، کنترل کیفیت و تحویل", icon: "layers" as const },
+  { id: "assistants" as const, label: "ناوگان دستیارها", hint: "هماهنگی و صف پردازش", icon: "bot" as const },
+  { id: "account" as const, label: "حساب و اتصال‌ها", hint: "کیف پول، ابزارها و همگام‌سازی", icon: "user" as const }
+];
+
 const workflow = [
   { number: "۰۱", title: "کشف فرصت‌ها", detail: "جست‌وجوی زنده در فیدهای عمومی جهانی؛ آگهی‌ها هنوز سفارش تأییدشده نیستند", state: "فعال · بررسی اولیه" },
   { number: "۰۲", title: "غربالگری و تطبیق شرایط", detail: "دستیار آگهی‌های مرتبط را خودکار انتخاب می‌کند؛ وضعیت نامشخص KYC، کشور، پرداخت و هزینه را برچسب می‌زند. تأیید تک‌تک فرصت‌ها لازم نیست.", state: "انتخاب خودکار · اقدام نهایی فقط با اجازه کاربر" },
@@ -345,25 +374,39 @@ export default function Home() {
     }
   }
   return (
-    <main className="shell">
+    <main className={`shell ${menuOpen ? "menu-is-open" : ""}`}>
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
-      <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`}>
+      <aside className={`sidebar command-drawer ${menuOpen ? "drawer-open" : ""}`} aria-label="ناوبری اصلی">
         <div className="drawer-mobile-head">
-          <div className="brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+          <div className="brand command-brand">
+            <span className="brand-icon"><MainGlassIcon name="grid" size={28}/></span>
+            <div><strong>AI Creative Earnings</strong><small>CREATIVE OPERATIONS</small></div>
+          </div>
           <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
         </div>
-        <div className="brand desktop-brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
-        <div className="side-label">منوی اصلی</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span>⌂</span> خانه</button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span>⌕</span> فرصت‌های درآمد</button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span>▧</span> تولید و سفارش‌ها</button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span>✳</span> دستیارها</button>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span>◎</span> حساب من</button>
-        <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
+        <div className="drawer-caption">فضای فرماندهی هوشمند <small>انتخاب یک بخش برای ورود به عملیات</small></div>
+        <div className="drawer-nav-list">
+          {MAIN_NAV.map(item => <button key={item.id} type="button" className={`nav-item ${activeTab === item.id ? "active" : ""}`} onClick={() => { setActiveTab(item.id); setMenuOpen(false); }}>
+            <span className="nav-icon"><MainGlassIcon name={item.icon} size={54}/></span>
+            <span className="nav-copy"><strong>{item.label}</strong><small>{item.hint}</small></span>
+            <span className="nav-chevron">‹</span>
+          </button>)}
+        </div>
+        <button type="button" className="drawer-finance-link" onClick={() => { setActiveTab("home"); setMenuOpen(false); window.setTimeout(() => document.getElementById("finance")?.scrollIntoView({behavior:"smooth",block:"center"}), 80); }}>
+          <MainGlassIcon name="wallet" size={46}/>
+          <span><strong>مرکز مالی</strong><small>درآمد واقعی و تسویه‌ها</small></span>
+        </button>
+        <div className="drawer-security">
+          <MainGlassIcon name="shield" size={46}/>
+          <span><strong>کنترل دسترسی امن</strong><small>اقدام حساس فقط با تأیید شما انجام می‌شود.</small></span>
+        </div>
+        <div className="sidebar-bottom command-sidebar-bottom">
+          <div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div>
+        </div>
       </aside>
 
       <section className="main" id="overview">
-        <header className="topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰ <span>منو</span></button><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
+        <header className="topbar command-topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span></span><span></span><span></span></button><div className="command-heading"><div className="eyebrow">AI CREATIVE EARNINGS / COMMAND CENTER</div><h1>مرکز فرماندهی درآمد خلاق</h1><p>از کشف فرصت تا تولید، تحویل و ثبت درآمد واقعی.</p></div><div className="top-actions"><span className="live-dot">● فضای کاری</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
 
         <section className="hero" hidden={activeTab !== "home"}>
           <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
@@ -372,10 +415,10 @@ export default function Home() {
 
         <div className="section-heading" hidden={activeTab !== "home"}><div><span className="eyebrow">PERFORMANCE</span><h2>نمای کلی عملکرد</h2></div><span className="muted">هنوز سفارش یا درآمدی ثبت نشده است</span></div>
         <section className="stats" hidden={activeTab !== "home"}>
-          <article className="stat-card"><span className="stat-icon purple">⌕</span><span className="stat-label">فرصت‌های ثبت‌شده</span><strong>{opportunities.length}</strong><small>فرصت‌های ذخیره‌شده در این مرورگر</small></article>
-          <article className="stat-card"><span className="stat-icon blue">▧</span><span className="stat-label">سفارش‌های تولید ثبت‌شده</span><strong>{deliveries.length}</strong><small>سفارش‌های ثبت‌شده برای تولید</small></article>
-          <article className="stat-card"><span className="stat-icon green">⇧</span><span className="stat-label">تحویل‌های موفق</span><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><small>تحویل‌های ثبت‌شده</small></article>
-          <article className="stat-card"><span className="stat-icon amber">¤</span><span className="stat-label">درآمد واقعی دریافت‌شده</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" نوع ارز/دارایی" : "۰"}</strong><small>{receivedSummary}</small></article>
+          <article className="stat-card"><span className="stat-icon purple"><MainGlassIcon name="compass" size={27}/></span><span className="stat-label">فرصت‌های ثبت‌شده</span><strong>{opportunities.length}</strong><small>فرصت‌های ذخیره‌شده در این مرورگر</small></article>
+          <article className="stat-card"><span className="stat-icon blue"><MainGlassIcon name="layers" size={27}/></span><span className="stat-label">سفارش‌های تولید ثبت‌شده</span><strong>{deliveries.length}</strong><small>سفارش‌های ثبت‌شده برای تولید</small></article>
+          <article className="stat-card"><span className="stat-icon green"><MainGlassIcon name="bot" size={27}/></span><span className="stat-label">تحویل‌های موفق</span><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><small>تحویل‌های ثبت‌شده</small></article>
+          <article className="stat-card"><span className="stat-icon amber"><MainGlassIcon name="wallet" size={27}/></span><span className="stat-label">درآمد واقعی دریافت‌شده</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" نوع ارز/دارایی" : "۰"}</strong><small>{receivedSummary}</small></article>
         </section>
 
         <section className="content-grid" id="workflow" hidden={activeTab !== "home"}>
