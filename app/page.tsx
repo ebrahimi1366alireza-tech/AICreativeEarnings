@@ -65,6 +65,7 @@ export default function Home() {
   const [isOwner, setIsOwner] = useState(false);
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
   const [walletAddress, setWalletAddress] = useState(DEFAULT_WALLET_ADDRESS);
@@ -353,16 +354,23 @@ export default function Home() {
         <header className="app-header">
           <div className="header-brand"><span className="header-brand-mark">✳</span><span><strong>AI Creative Earnings</strong><small>CREATIVE WORKSPACE</small></span></div>
           <div className="header-context"><span className="context-kicker">WORKSPACE / {activeTab.toUpperCase()}</span><strong>{activeTab === "home" ? "داشبورد هوشمند" : activeTab === "opportunities" ? "مرکز فرصت‌های درآمد" : activeTab === "production" ? "استودیوی تولید محتوا" : activeTab === "assistants" ? "مرکز دستیارهای هوشمند" : "حساب و مدیریت مالی"}</strong></div>
-          <div className="header-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن مدیریت" : "مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div>
+          <div className="header-actions"><button type="button" className="drawer-toggle" aria-label="باز کردن منوی اصلی" aria-expanded={drawerOpen} aria-controls="workspace-drawer" onClick={() => setDrawerOpen(value => !value)}><span></span><span></span><span></span></button><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن مدیریت" : "مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div>
         </header>
 
-        <nav className="workspace-nav" aria-label="ناوبری اصلی" dir="rtl">
-          <button type="button" data-nav-target="home" aria-current={activeTab === "home" ? "page" : undefined} className={activeTab === "home" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("home")}><Menu3DIcon name="home" /><span><strong>داشبورد</strong><small>نمای کلی</small></span></button>
-          <button type="button" data-nav-target="opportunities" aria-current={activeTab === "opportunities" ? "page" : undefined} className={activeTab === "opportunities" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("opportunities")}><Menu3DIcon name="search" /><span><strong>فرصت‌ها</strong><small>کشف سفارش</small></span></button>
-          <button type="button" data-nav-target="production" aria-current={activeTab === "production" ? "page" : undefined} className={activeTab === "production" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("production")}><Menu3DIcon name="production" /><span><strong>تولید</strong><small>ساخت و تحویل</small></span></button>
-          <button type="button" data-nav-target="assistants" aria-current={activeTab === "assistants" ? "page" : undefined} className={activeTab === "assistants" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("assistants")}><Menu3DIcon name="assistant" /><span><strong>دستیارها</strong><small>پردازش هوشمند</small></span></button>
-          <button type="button" data-nav-target="account" aria-current={activeTab === "account" ? "page" : undefined} className={activeTab === "account" ? "workspace-nav-item is-active" : "workspace-nav-item"} onClick={() => setActiveTab("account")}><Menu3DIcon name="account" /><span><strong>حساب</strong><small>درآمد و تسویه</small></span></button>
-        </nav>
+        <div className={drawerOpen ? "drawer-scrim is-open" : "drawer-scrim"} aria-hidden={!drawerOpen} onClick={() => setDrawerOpen(false)}></div>
+        <aside id="workspace-drawer" className={drawerOpen ? "workspace-drawer is-open" : "workspace-drawer"} aria-label="منوی اصلی" aria-hidden={!drawerOpen} dir="rtl">
+          <div className="drawer-head"><div className="header-brand"><span className="header-brand-mark">✳</span><span><strong>AI Creative Earnings</strong><small>CREATIVE WORKSPACE</small></span></div><button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setDrawerOpen(false)}>×</button></div>
+          <div className="drawer-command"><span className="command-orbit"><b>AI</b><i></i><i></i></span><div><small>CREATIVE COMMAND CENTER</small><strong>مرکز فرمان هوشمند</strong><p>همه ابزارها و مسیرهای درآمد در یک‌جا</p></div></div>
+          <div className="drawer-section-label"><span>فضای کاری</span><i></i></div>
+          <nav className="drawer-nav" aria-label="بخش‌های فضای کاری">
+            <button type="button" data-drawer-target="home" className={activeTab === "home" ? "drawer-item is-active" : "drawer-item"} onClick={() => { setActiveTab("home"); setDrawerOpen(false); }}><span className="tile-icon"><Menu3DIcon name="home" /></span><span className="nav-copy"><strong>داشبورد</strong><small>نمای کلی و عملکرد</small></span><b>‹</b></button>
+            <button type="button" data-drawer-target="opportunities" className={activeTab === "opportunities" ? "drawer-item is-active" : "drawer-item"} onClick={() => { setActiveTab("opportunities"); setDrawerOpen(false); }}><span className="tile-icon"><Menu3DIcon name="search" /></span><span className="nav-copy"><strong>فرصت‌های درآمد</strong><small>کشف و بررسی سفارش‌ها</small></span><b>‹</b></button>
+            <button type="button" data-drawer-target="production" className={activeTab === "production" ? "drawer-item is-active" : "drawer-item"} onClick={() => { setActiveTab("production"); setDrawerOpen(false); }}><span className="tile-icon"><Menu3DIcon name="production" /></span><span className="nav-copy"><strong>استودیوی تولید</strong><small>ساخت، کنترل و تحویل محتوا</small></span><b>‹</b></button>
+            <button type="button" data-drawer-target="assistants" className={activeTab === "assistants" ? "drawer-item is-active" : "drawer-item"} onClick={() => { setActiveTab("assistants"); setDrawerOpen(false); }}><span className="tile-icon"><Menu3DIcon name="assistant" /></span><span className="nav-copy"><strong>دستیارهای هوشمند</strong><small>مدیریت پردازش‌ها و تأییدها</small></span><b>‹</b></button>
+            <button type="button" data-drawer-target="account" className={activeTab === "account" ? "drawer-item is-active" : "drawer-item"} onClick={() => { setActiveTab("account"); setDrawerOpen(false); }}><span className="tile-icon"><Menu3DIcon name="account" /></span><span className="nav-copy"><strong>حساب و درآمد</strong><small>کیف پول، دریافتی و تنظیمات</small></span><b>‹</b></button>
+          </nav>
+          <div className="drawer-foot"><span className="drawer-foot-mark">◈</span><span><strong>AI Creative Earnings</strong><small>نسخه فضای کاری هوشمند</small></span></div>
+        </aside>
 
         <div className="workspace-intro" hidden={activeTab !== "home"}><div><span className="eyebrow">YOUR CREATIVE CONTROL CENTER</span><h1>همه مسیرهای درآمد، در یک فضای کاری</h1><p>از کشف سفارش معتبر تا تولید، کنترل کیفیت و ثبت دریافتی واقعی.</p></div><div className="intro-date"><span>امروز</span><strong>{todayLabel || "—"}</strong></div></div>
 
