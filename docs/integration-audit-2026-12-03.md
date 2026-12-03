@@ -48,3 +48,11 @@ The cloud assistant worker and model provider are verified operational. The appl
 - Country names appearing as employer headquarters or ordinary context are not sufficient for exclusion.
 - Regression tests cover both prohibited and non-prohibited examples.
 - This is text-pattern screening only. It does not establish eligibility where the source wording is ambiguous or absent; those records remain review-required.
+
+
+## Assistant pipeline hard-stop — 2026-12-03
+
+- The five-stage assistant pipeline now stops immediately when opportunity triage returns `ineligible`.
+- Creative production, quality review, delivery preparation, and earnings-ledger draft creation are marked blocked/skipped; no downstream module is invoked for a rejected opportunity.
+- Regression coverage was added for a blocked residence country and rejected Iranian nationality.
+- This change is committed on `redesign/navigation-foundation-v1`. GitHub Actions has not yet reported a run for the resulting commit, so the new regression test and build remain pending CI confirmation.
