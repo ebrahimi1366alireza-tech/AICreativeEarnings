@@ -868,3 +868,8 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
 .drawer-foot-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;color:#aaf5ff;background:rgba(57,195,226,.13);font-size:18px}
 .drawer-foot>span:last-child{display:grid;gap:4px}.drawer-foot strong{font-size:10px;color:#dceaff}.drawer-foot small{font-size:8px;color:#8da5d1}
 @media(max-width:520px){.app-header{grid-template-columns:minmax(0,1fr) auto}.header-actions{gap:7px}.drawer-toggle{width:43px;height:43px}.workspace-drawer{padding:16px 14px max(16px,env(safe-area-inset-bottom));gap:14px}.drawer-item{min-height:76px}.drawer-item .tile-icon{flex-basis:62px;width:62px;height:62px}.drawer-item .menu-3d-icon{width:58px;height:58px}}
+
+/* Center drawer identity and anchor the close control on the panel's top-right edge. */
+.drawer-head{position:relative;direction:ltr;justify-content:center;min-height:58px}
+.drawer-head .header-brand{direction:rtl}
+.drawer-head .drawer-close{position:absolute;right:0;top:0}
