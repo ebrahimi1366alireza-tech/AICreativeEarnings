@@ -30,7 +30,7 @@ function classifyPayout(value) {
 }
 export function parseOpportunityEvidence(raw) {
   const result = {};
-  for (const line of String(raw || "").split(/\\r?\\n/)) {
+  for (const line of String(raw || "").split(/\r?\n/)) {
     const separator = line.indexOf("=");
     if (separator < 1) continue;
     const field = line.slice(0, separator).trim().toLowerCase();
