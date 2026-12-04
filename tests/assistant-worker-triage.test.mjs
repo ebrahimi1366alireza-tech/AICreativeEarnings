@@ -47,7 +47,7 @@ test("assistant worker does not prefer crypto over fiat payout", () => {
 });
 
 test("assistant worker parses evidence lines and recognizes BTC and ETH payout labels", () => {
-  const evidence = parseOpportunityEvidence("country=https://example.com/country\\ncitizenship=https://example.com/passport");
+  const evidence = parseOpportunityEvidence("country=https://example.com/country\ncitizenship=https://example.com/passport");
   assert.equal(evidence.country, "https://example.com/country");
   assert.equal(evidence.citizenship, "https://example.com/passport");
   assert.equal(assessOpportunity({ payout: "BTC", deposit: "نامشخص" }).payoutType, "crypto");
