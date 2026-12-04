@@ -14,6 +14,7 @@ import AssistantPipeline from "./components/assistant-pipeline";
 import KycPaymentIntelligence from "./components/kyc-payment-intelligence";
 import PlatformReviewCatalog from "./components/platform-review-catalog";
 import WalletConnectPanel from "./components/wallet-connect-panel";
+import SocialConnections from "./components/social-connections";
 import Menu3DIcon from "./components/menu-3d-icon";
 
 const workflow = [
@@ -63,7 +64,7 @@ export default function Home() {
   const [todayLabel, setTodayLabel] = useState("");
   const [isOwner, setIsOwner] = useState(false);
   const [adminMode, setAdminMode] = useState(false);
-  const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
+  const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account" | "connections">("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutBusy, setLogoutBusy] = useState(false);
   const [logoutError, setLogoutError] = useState("");
@@ -397,6 +398,7 @@ export default function Home() {
         <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span className="nav-chevron">›</span><span>کارها و سفارش‌ها</span><Menu3DIcon name="production" /></button>
         <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span className="nav-chevron">›</span><span>دستیارها</span><Menu3DIcon name="assistant" /></button>
         <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} aria-current={activeTab === "account" ? "page" : undefined} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-chevron">›</span><span>درآمد و کیف پول</span><Menu3DIcon name="wallet" /></button>
+        <button type="button" className={`nav-item ${activeTab === "connections" ? "active" : ""}`} aria-current={activeTab === "connections" ? "page" : undefined} onClick={() => { setActiveTab("connections"); setMenuOpen(false); }}><span className="nav-chevron">›</span><span>اتصالات اجتماعی و کیف پول</span><Menu3DIcon name="wallet" /></button>
         <div className="drawer-divider" />
         <div className="side-label">حساب و پشتیبانی</div>
         <button type="button" className="nav-item nav-item-secondary" disabled title="بخش پیام‌ها هنوز به سرویس پیام‌رسان متصل نشده"><span className="nav-coming-soon">به‌زودی</span><span>پیام‌ها</span><Menu3DIcon name="messages" /></button>
@@ -417,6 +419,11 @@ export default function Home() {
           <div className="reference-header-actions"><button type="button" className="reference-bell" aria-label="اعلان‌ها" title="اعلان‌ها"><span>♢</span><i>3</i></button></div>
           <div className="reference-header-meta"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div>
         </header>
+
+        <section className="connections-workspace" hidden={activeTab !== "connections"}>
+          <SocialConnections />
+          <WalletConnectPanel />
+        </section>
 
         <section className="hero reference-balance" hidden={activeTab !== "home"}>
           <div className="reference-wallet-art" aria-hidden="true"><div className="wallet-body"><span className="wallet-mark">$</span></div><i className="coin coin-one">$</i><i className="coin coin-two">$</i><i className="coin coin-three">$</i><i className="coin coin-four">$</i><span className="wallet-glow"/></div>
@@ -601,7 +608,6 @@ export default function Home() {
           </form>
           <p className="backup-notice" role="status">{walletNotice || "هشدار: ذخیره آدرس به معنی تأیید AML، پشتیبانی همه توکن‌ها یا امن‌بودن شبکه نیست. پیش از دریافت وجه، شبکه و وضعیت آدرس را در سرویس پرداخت بررسی کن."}</p>
         </section>
-        <WalletConnectPanel />
 
         <section className="panel backup-panel" id="backup" hidden={activeTab !== "account"}>
           <div className="panel-head"><div><span className="eyebrow">DATA SAFETY</span><h2>پشتیبان‌گیری و بازیابی اطلاعات</h2></div><span className="free-tag">بدون هزینه</span></div>
