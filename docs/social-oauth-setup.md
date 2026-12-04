@@ -25,6 +25,12 @@ Register the exact callback URL with each provider:
 - TikTok: `https://ai-creative-earnings.vercel.app/api/social/callback/tiktok`
 - Google / YouTube: `https://ai-creative-earnings.vercel.app/api/social/callback/youtube`
 
+Preview branch uses a separate trusted origin and Google redirect URI, so OAuth state cookies stay on the same host during testing. Register these preview callbacks as well if you want to test connections before production:
+
+- Meta / Instagram preview: `https://ai-creative-earnings-git-feature-unified-3d-mo-05a546-alireza58.vercel.app/api/social/callback/instagram`
+- TikTok preview: `https://ai-creative-earnings-git-feature-unified-3d-mo-05a546-alireza58.vercel.app/api/social/callback/tiktok`
+- Google / YouTube preview: `https://ai-creative-earnings-git-feature-unified-3d-mo-05a546-alireza58.vercel.app/api/social/callback/youtube`
+
 ## Requested scopes
 
 - Instagram: `instagram_basic`, `pages_show_list`, `pages_read_engagement`. The Instagram account must be Professional and linked to a Facebook Page.
