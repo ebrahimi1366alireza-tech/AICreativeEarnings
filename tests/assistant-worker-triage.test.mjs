@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assessOpportunity } from "../supabase/functions/assistant-jobs-worker/opportunity-triage.mjs";
+import { assessOpportunity, parseOpportunityEvidence } from "../supabase/functions/assistant-jobs-worker/opportunity-triage.mjs";
 
 test("assistant worker keeps unknown KYC, country, citizenship, and payout as review-required", () => {
   const result = assessOpportunity({
@@ -44,4 +44,12 @@ test("assistant worker does not prefer crypto over fiat payout", () => {
   assert.equal(fiat.status, "review_required");
   assert.equal(fiat.payoutType, "fiat");
   assert.notEqual(fiat.status, "ineligible");
+});
+
+test("assistant worker parses evidence lines and recognizes BTC and ETH payout labels", () => {
+  const evidence = parseOpportunityEvidence("country=https://example.com/country\\ncitizenship=https://example.com/passport");
+  assert.equal(evidence.country, "https://example.com/country");
+  assert.equal(evidence.citizenship, "https://example.com/passport");
+  assert.equal(assessOpportunity({ payout: "BTC", deposit: "نامشخص" }).payoutType, "crypto");
+  assert.equal(assessOpportunity({ payout: "ETH", deposit: "نامشخص" }).payoutType, "crypto");
 });
