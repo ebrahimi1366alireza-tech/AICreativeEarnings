@@ -24,7 +24,7 @@ test("Google and X authorization URLs use PKCE and read-only scopes", () => {
       pkce
     }));
     assert.equal(url.searchParams.get("code_challenge"), "challenge-value");
-    assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+    assert.equal(url.searchParams.has("code_challenge"), false);
     assert.equal(url.searchParams.get("response_type"), "code");
     assert.equal(url.searchParams.get("state"), "signed-state");
   }
@@ -32,7 +32,7 @@ test("Google and X authorization URLs use PKCE and read-only scopes", () => {
   assert.ok(x.scopes.includes("users.read"));
 });
 
-test("TikTok uses client_key and comma-delimited scopes", () => {
+test("TikTok web uses client_key and does not send desktop-only PKCE", () => {
   const config = getSocialOAuthProvider("tiktok", {
     SOCIAL_TIKTOK_CLIENT_KEY: "tiktok-key",
     SOCIAL_TIKTOK_CLIENT_SECRET: "tiktok-secret"
@@ -41,7 +41,7 @@ test("TikTok uses client_key and comma-delimited scopes", () => {
     providerConfig: config,
     redirectUri: "https://example.test/callback",
     state: "state",
-    pkce: { challenge: "challenge" }
+    pkce: null
   }));
   assert.equal(url.searchParams.get("client_key"), "tiktok-key");
   assert.equal(url.searchParams.get("scope"), "user.info.basic");
