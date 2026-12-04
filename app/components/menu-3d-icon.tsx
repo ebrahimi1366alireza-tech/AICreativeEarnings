@@ -111,7 +111,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
           group.rotation.y += 0.003;
           group.rotation.x = -0.12 + Math.sin(performance.now() * 0.0008) * 0.02;
         }
-        renderer.render(scene, camera);
+        renderer.render(activeScene, camera);
         if (!reduceMotion) frame = window.requestAnimationFrame(animate);
       };
       animate();
