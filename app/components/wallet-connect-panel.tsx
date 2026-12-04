@@ -106,6 +106,7 @@ export default function WalletConnectPanel() {
         } else localStorage.removeItem("creativeops-wallet-connection-v1");
       }
     } catch { localStorage.removeItem("creativeops-wallet-connection-v1"); }
+    return () => window.removeEventListener("creativeops-workspace-changed", refreshSavedPayout);
   }, []);
 
   function persist(next: Connection | null) {
