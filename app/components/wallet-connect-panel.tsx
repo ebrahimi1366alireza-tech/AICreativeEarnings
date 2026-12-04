@@ -58,6 +58,14 @@ export default function WalletConnectPanel() {
   const [evm, setEvm] = useState<Array<{ wallet: WalletKind; provider: Eip1193Provider }>>([]);
   const [solana, setSolana] = useState<SolanaProvider | undefined>(undefined);
 
+  function refreshWallets() {
+    const providers = injectedEvm();
+    const solanaProvider = window.okxwallet?.solana ?? window.solana;
+    setEvm(providers);
+    setSolana(solanaProvider);
+    setNotice(providers.length || solanaProvider ? "کیف پول‌های سازگار دوباره شناسایی شدند." : "کیف پولی شناسایی نشد. صفحه را از مرورگر داخلی کیف پول باز کن و دوباره بررسی کن.");
+  }
+
   useEffect(() => {
     const providers = injectedEvm();
     const solanaProvider = window.okxwallet?.solana ?? window.solana;
@@ -166,6 +174,7 @@ export default function WalletConnectPanel() {
           {!evm.length && !solana && <p className="backup-notice">کیف پول سازگار در این مرورگر شناسایی نشد. برنامه را از مرورگر داخلی MetaMask، OKX یا Mises باز کن. اتصال WalletConnect از راه QR/Relay هنوز به شناسه پروژه مستقل نیاز دارد و در این نسخه فعال نیست.</p>}
         </div>
       )}
+      <div className="wallet-discovery-tools"><button type="button" className="secondary-button" onClick={refreshWallets} disabled={busy}>جستجوی دوباره کیف پول‌ها</button></div>
       <p className="backup-notice" role="status">{notice}</p>
       <small>این اتصال به معنی تأیید پرداخت، AML، مالکیت دارایی یا امکان برداشت از هر پلتفرم نیست. هر امضا، پیام یا تراکنش آینده باید جداگانه و با تأیید روشن تو انجام شود.</small>
     </section>
