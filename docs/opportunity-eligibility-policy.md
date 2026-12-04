@@ -4,7 +4,7 @@ This policy applies to the opportunity catalogue, discovery feeds, triage engine
 
 ## Non-negotiable rules
 
-- **No payout-asset priority.** Crypto, fiat, and other legitimate payout routes are evaluated equally. Record the exact provider, asset, network, withdrawal route, fees, and minimums where applicable. Never reject an opportunity merely because it is not crypto.
+- **No payout-asset priority.** Crypto, fiat, and other legitimate payout routes are evaluated equally. Record the exact provider, asset, network, withdrawal route, fees, and minimums where applicable. A platform offering both crypto and fiat is classified as `multiple`, with evidence required for each advertised route. Never reject an opportunity merely because it is not crypto.
 - **Unknown is not ineligible.** Unknown or conflicting country, citizenship, KYC, payout, fee, minimum-withdrawal, or identity-document requirements remain `review_required` and stay visible.
 - **No mandatory entry cost.** A confirmed mandatory deposit, purchase, activation fee, or subscription required to access work is `ineligible`.
 - **Evidence before eligibility.** A listing, a secure URL, or an assistant's opinion is not proof. `eligible` requires relevant official evidence for the actual condition, current applicability, and human approval.
