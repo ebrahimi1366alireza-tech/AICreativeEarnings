@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
 import { createOAuthState, createPkcePair, readVerifiedOAuthState } from "@/lib/social-oauth-security.mjs";
 import { createOAuthAttempt } from "@/lib/social-oauth-storage.mjs";
-import { buildSocialAuthorizationUrl, getSocialOAuthProvider } from "@/lib/social-oauth-providers.mjs";
+import { buildSocialAuthorizationUrl, getSocialOAuthBaseUrl, getSocialOAuthProvider } from "@/lib/social-oauth-providers.mjs";
 import { SOCIAL_PLATFORM_REGISTRY } from "@/lib/social-platform-registry.mjs";
 
 export const runtime = "nodejs";
@@ -29,7 +29,7 @@ export async function GET(
   }
 
   try {
-    const redirectUri = new URL(registered.callback || "", request.nextUrl.origin).toString();
+    const redirectUri = new URL(registered.callback || "", getSocialOAuthBaseUrl()).toString();
     const state = createOAuthState({ provider, userId: user.id });
     const verifiedState = readVerifiedOAuthState(state, { provider, userId: user.id });
     if (!verifiedState) throw new Error("OAuth state creation failed");
