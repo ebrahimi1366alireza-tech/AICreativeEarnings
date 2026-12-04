@@ -1249,3 +1249,14 @@ body{
 .sidebar>a.nav-item>span:not(.menu-3d-icon):not(.nav-chevron):not(.nav-coming-soon){
   direction:rtl!important;text-align:right!important;
 }
+
+
+/* DOM order is now chevron → label → icon, matching the physical left-to-right row of the reference. */
+.sidebar>.nav-item,.sidebar>a.nav-item{
+  direction:ltr!important;flex-direction:row!important;justify-content:flex-start!important;
+}
+.sidebar>.nav-item>span:not(.menu-3d-icon):not(.nav-chevron):not(.nav-coming-soon),
+.sidebar>a.nav-item>span:not(.menu-3d-icon):not(.nav-chevron):not(.nav-coming-soon){
+  direction:rtl!important;text-align:right!important;flex:1 1 auto!important;
+}
+.sidebar .nav-chevron,.sidebar .nav-coming-soon{margin:0!important;flex:0 0 auto!important}
