@@ -1260,3 +1260,25 @@ body{
   direction:rtl!important;text-align:right!important;flex:1 1 auto!important;
 }
 .sidebar .nav-chevron,.sidebar .nav-coming-soon{margin:0!important;flex:0 0 auto!important}
+
+
+/* One mobile navigation control only: a floating menu button in the lower corner. */
+@media(max-width:1024px){
+  .mobile-bottom-nav{display:none!important}
+  .main{padding-bottom:88px!important}
+  .floating-menu-trigger{
+    position:fixed!important;right:18px!important;bottom:calc(18px + env(safe-area-inset-bottom))!important;
+    z-index:120!important;width:58px!important;height:58px!important;border-radius:19px!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    border:1px solid rgba(133,220,255,.72)!important;
+    background:linear-gradient(145deg,#267fe9 0%,#183b9c 55%,#5425a5 100%)!important;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.42),0 8px 24px rgba(0,5,45,.62),0 0 18px rgba(61,177,255,.28)!important;
+    color:#fff!important;cursor:pointer!important;touch-action:manipulation!important;
+  }
+  .floating-menu-trigger .drawer-trigger-icon{width:23px!important;gap:6px!important}
+  .floating-menu-trigger .drawer-trigger-icon i{height:3px!important;border-radius:3px!important;box-shadow:0 1px 2px #07143f99}
+  .floating-menu-trigger .drawer-trigger-icon i:nth-child(2){width:16px!important}
+  .floating-menu-trigger .drawer-trigger-icon i:nth-child(3){width:20px!important}
+  .floating-menu-trigger:active{transform:scale(.94)}
+}
+@media(min-width:1025px){.floating-menu-trigger{display:none!important}}
