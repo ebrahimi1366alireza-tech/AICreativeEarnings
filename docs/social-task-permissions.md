@@ -2,7 +2,7 @@
 
 ## Supported platforms
 
-The first onboarding release covers Instagram, YouTube, Telegram, Discord, and X. Publer is listed as a separate scheduling tool, but signing up for Publer does not establish an app connection.
+The onboarding catalogue covers ten platforms: Instagram, YouTube, Telegram, Discord, X, TikTok, Facebook, LinkedIn, Reddit, and Pinterest. Publer is a separate scheduling tool, not a substitute for direct account authorization. Selecting a platform records interest only; it does not connect an account.
 
 ## Task categories
 
@@ -34,6 +34,8 @@ Preferences are stored in the authenticated workspace snapshot and included in e
 ## Not implemented in this phase
 
 - OAuth client registration or token exchange for any social platform
+- Verified live account connection for any of the ten platforms
+- Platform-specific capabilities beyond the scopes actually approved by each provider
 - Automatic follow, join, like, comment, share, publish, or proof submission
 - Publer API integration
 - Platform-side task completion verification
