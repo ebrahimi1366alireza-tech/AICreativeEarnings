@@ -324,3 +324,92 @@
   border:1px solid rgba(125,205,255,.4);
   background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.28),transparent 48%),linear-gradient(145deg,#246eaa,#40317c);
 }
+
+
+/* Reference-aligned drawer hierarchy and persistent mobile quick navigation */
+.sidebar > button.nav-item::before{content:none!important;display:none!important}
+.sidebar > .nav-item > span:not(.menu-3d-icon){
+  position:static!important;inset:auto!important;
+  width:auto!important;height:auto!important;flex:initial!important;
+  display:inline!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;
+  background:none!important;box-shadow:none!important;
+  color:inherit!important;font-size:inherit!important;
+  text-shadow:none!important;transform:none!important;
+}
+.sidebar > .nav-item > span:not(.menu-3d-icon)::after{content:none!important}
+.sidebar > .nav-item > span:first-of-type:not(.menu-3d-icon){flex:1!important;text-align:right}
+.sidebar > .nav-item .nav-chevron{opacity:.8;font-size:25px!important;line-height:1}
+.drawer-brand{display:flex;align-items:center;justify-content:center;gap:12px;text-align:right;margin:4px 0 18px}
+.drawer-brand .brand-icon{
+  width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;
+  border-radius:18px;font-size:27px;font-weight:950;letter-spacing:-3px;
+  color:#eafaff;background:linear-gradient(145deg,#7cecff 0%,#247bff 48%,#8052ed 100%);
+  border:1px solid rgba(207,248,255,.72);
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.65),inset 0 -8px 14px rgba(11,23,84,.5),0 9px 24px rgba(45,135,255,.42),0 0 22px rgba(89,201,255,.25);
+  text-shadow:0 2px 5px rgba(5,20,70,.65);
+}
+.drawer-brand strong{display:block;font-size:16px;line-height:1.2;color:#f2f7ff}
+.drawer-brand small{display:block;margin-top:5px;font-size:10px;letter-spacing:.5px;color:#b6c8ef}
+.drawer-profile{
+  display:flex;align-items:center;gap:12px;margin:4px 0 16px;padding:12px;
+  border:1px solid rgba(127,183,255,.28);border-radius:18px;
+  background:linear-gradient(145deg,rgba(52,95,177,.28),rgba(34,27,91,.38));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 20px rgba(0,4,28,.2);
+}
+.drawer-profile-avatar{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;border-radius:50%;border:2px solid rgba(98,214,255,.8);background:linear-gradient(145deg,#132e70,#25165e);box-shadow:0 0 18px rgba(66,173,255,.35)}
+.drawer-profile-avatar .menu-3d-icon{width:48px;height:48px;flex:0 0 48px}
+.drawer-profile-avatar canvas{width:48px!important;height:48px!important}
+.drawer-profile-copy{flex:1;min-width:0}
+.drawer-profile-copy strong{display:block;color:#f3f7ff;font-size:13px}
+.drawer-profile-copy small{display:block;margin-top:4px;color:#a9bee8;font-size:10.5px}
+.drawer-profile-check{width:23px;height:23px;display:grid;place-items:center;border-radius:50%;color:#04152d;background:linear-gradient(145deg,#8af5ff,#36a8ff);font-weight:900;box-shadow:0 0 12px rgba(69,214,255,.55)}
+.sidebar .side-label{display:block!important;margin:8px 4px 8px!important;color:#8fb5ed!important;font-size:11px!important;font-weight:850!important;letter-spacing:.5px!important}
+.sidebar > button.nav-item,.sidebar > a.nav-item{
+  display:flex!important;width:100%;min-height:58px;align-items:center;justify-content:flex-start;
+  gap:12px;margin:5px 0;padding:8px 11px;border:1px solid rgba(126,160,255,.12);
+  border-radius:15px;background:rgba(18,35,83,.2);color:#dce8ff;
+  font-size:13px;font-weight:700;text-decoration:none;
+}
+.sidebar > button.nav-item.active{
+  min-height:62px;border-color:rgba(126,230,255,.78);
+  background:linear-gradient(105deg,rgba(23,178,245,.48),rgba(54,91,218,.72),rgba(130,66,206,.56));
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.32),inset 0 -6px 12px rgba(9,24,91,.4),0 8px 22px rgba(42,115,255,.3),0 0 20px rgba(61,188,255,.16);
+  color:#fff;
+}
+.sidebar > button.nav-item-secondary,.sidebar > a.nav-item-secondary{min-height:52px;background:transparent;border-color:transparent;color:#cbd9f7}
+.sidebar > button.nav-item-secondary:disabled{opacity:.55;cursor:not-allowed}
+.nav-coming-soon{font-size:9px!important;color:#b4c5e8!important;white-space:nowrap}
+.drawer-divider{height:1px;margin:12px 5px 9px;background:linear-gradient(90deg,transparent,rgba(132,177,255,.48),transparent)}
+.drawer-help-link:hover{background:rgba(54,92,180,.2)!important}
+.sidebar-bottom{display:flex;flex-direction:column;gap:4px;margin-top:auto;padding:18px 8px 6px;border-top:1px solid rgba(145,181,255,.18);color:#dce8ff}
+.sidebar-bottom strong{font-size:12px}.sidebar-bottom small{font-size:10px;color:#91a9d6}
+.mobile-bottom-nav{display:none}
+@media(max-width:720px){
+  .mobile-bottom-nav{
+    position:fixed;left:10px;right:10px;bottom:max(9px,env(safe-area-inset-bottom));
+    z-index:60;height:76px;display:flex!important;align-items:center;justify-content:space-around;
+    gap:2px;padding:5px 5px 4px;border:1px solid rgba(112,172,255,.46);border-radius:22px;
+    background:linear-gradient(180deg,rgba(27,53,131,.88),rgba(6,14,50,.96));
+    box-shadow:0 -5px 24px rgba(0,4,28,.45),inset 0 1px 0 rgba(255,255,255,.2),0 0 22px rgba(60,120,255,.18);
+    backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);
+  }
+  .mobile-bottom-nav button{
+    position:relative;display:flex;flex:1;min-width:0;height:100%;flex-direction:column;
+    align-items:center;justify-content:center;gap:1px;padding:2px 0 4px;
+    border:0;border-radius:14px;background:transparent;color:#a9bee8;
+    font:700 9.5px/1.2 inherit;white-space:nowrap;
+  }
+  .mobile-bottom-nav .menu-3d-icon{width:34px;height:34px;flex:0 0 34px;border:0;background:transparent;box-shadow:none;border-radius:0}
+  .mobile-bottom-nav .menu-3d-icon canvas{width:34px!important;height:34px!important}
+  .mobile-bottom-nav button.active{color:#fff}
+  .mobile-bottom-nav button.active::after{
+    content:"";position:absolute;bottom:1px;width:27px;height:3px;border-radius:3px;
+    background:linear-gradient(90deg,#52e7ff,#438aff);box-shadow:0 0 10px rgba(75,207,255,.8)
+  }
+  .mobile-bottom-nav button.active .menu-3d-icon{filter:drop-shadow(0 0 8px rgba(73,205,255,.7));transform:translateY(-2px)}
+  body{padding-bottom:100px!important}
+  .main{padding-bottom:104px!important}
+  .drawer-brand{justify-content:flex-start;margin:4px 0 14px}
+  .sidebar .side-label{display:block!important}
+}
