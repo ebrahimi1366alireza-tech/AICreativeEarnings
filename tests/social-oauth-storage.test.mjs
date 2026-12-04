@@ -83,7 +83,7 @@ test("disconnect calls the owner-scoped RPC and does not expose token fields", a
       accessToken: "user-session-token", provider: "youtube", providerAccountId: "channel-1"
     });
     assert.equal(result.status, "revoked");
-    assert.match(request.url, /rpc\\/disconnect_social_connection$/);
+    assert.match(request.url, /rpc\/disconnect_social_connection$/);
     assert.equal(request.headers.Authorization, "Bearer user-session-token");
     assert.equal(request.body.p_provider_account_id, "channel-1");
   } finally {
