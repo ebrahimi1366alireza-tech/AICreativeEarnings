@@ -23,7 +23,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       camera.position.set(0, 0, 4.4);
 
       renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
       renderer.setSize(68, 68, false);
       renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -102,12 +102,15 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
 
       group.rotation.x = -0.12;
       group.rotation.y = -0.28;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const animate = () => {
         if (disposed || !renderer) return;
-        group.rotation.y += 0.004;
-        group.rotation.x = -0.12 + Math.sin(performance.now() * 0.0008) * 0.025;
+        if (!reduceMotion) {
+          group.rotation.y += 0.003;
+          group.rotation.x = -0.12 + Math.sin(performance.now() * 0.0008) * 0.02;
+        }
         renderer.render(scene, camera);
-        frame = window.requestAnimationFrame(animate);
+        if (!reduceMotion) frame = window.requestAnimationFrame(animate);
       };
       animate();
 
@@ -128,6 +131,13 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       disposed = true;
       window.cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
+      scene.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach(material => material.dispose());
+        }
+      });
       renderer?.dispose();
     };
   }, [name]);
