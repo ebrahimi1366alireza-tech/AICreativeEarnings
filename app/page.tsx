@@ -65,6 +65,8 @@ export default function Home() {
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
   const [walletAddress, setWalletAddress] = useState(DEFAULT_WALLET_ADDRESS);
@@ -361,6 +363,20 @@ export default function Home() {
       event.target.value = "";
     }
   }
+  async function handleLogout() {
+    if (logoutBusy) return;
+    setLogoutBusy(true);
+    setLogoutError("");
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error("logout_failed");
+      window.location.assign("/");
+    } catch {
+      setLogoutError("خروج امن انجام نشد. اتصال را بررسی و دوباره تلاش کن.");
+      setLogoutBusy(false);
+    }
+  }
+
   return (
     <main className="shell">
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
@@ -388,6 +404,8 @@ export default function Home() {
         <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="account" /> <span>پروفایل و حساب</span><span className="nav-chevron">›</span></button>
         <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="settings" /> <span>تنظیمات و امنیت</span><span className="nav-chevron">›</span></button>
         <a className="nav-item nav-item-secondary drawer-help-link" href="https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/issues" target="_blank" rel="noreferrer"><Menu3DIcon name="help" /> <span>راهنما و پشتیبانی</span><span className="nav-chevron">↗</span></a>
+        {logoutError && <p className="logout-error" role="alert">{logoutError}</p>}
+        <button type="button" className="logout-button" onClick={handleLogout} disabled={logoutBusy}><Menu3DIcon name="logout" /><span>{logoutBusy ? "در حال خروج..." : "خروج امن از حساب"}</span></button>
         <div className="sidebar-bottom"><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div>
       </aside>
 
