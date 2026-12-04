@@ -1,30 +1,35 @@
 /**
- * Evidence-first, currency-neutral opportunity triage.
- * This is a deterministic review helper, not an AI model or an eligibility guarantee.
- * @typedef {Record<string, string>} EvidenceMap
- * @typedef {{sourceUrl?:string,countryCheck?:string,citizenshipAcceptance?:string,payout?:string,deposit?:string,paymentAsset?:string,network?:string,minimum?:string,fee?:string,kyc?:string,stream?:string,evidenceByField?:EvidenceMap,payoutProvider?:string,withdrawalRoute?:string}} OpportunityInput
+ * Evidence-first opportunity triage for crypto and fiat payout routes.
+ * This deterministic rules engine never verifies external claims or grants eligibility.
  */
 const COMMON_EVIDENCE_FIELDS = ["country","citizenship","kyc","payout","minimum","fee","entryCost"];
 const CRYPTO_EVIDENCE_FIELDS = ["asset","network"];
 const FIAT_EVIDENCE_FIELDS = ["provider","withdrawalRoute"];
 const ALL_EVIDENCE_FIELDS = [...COMMON_EVIDENCE_FIELDS,...CRYPTO_EVIDENCE_FIELDS,...FIAT_EVIDENCE_FIELDS];
-const UNKNOWN_VALUES = new Set(["","نامشخص","هنوز بررسی نشده","بررسی نشده","unknown"]);
+const UNKNOWN_VALUES = new Set(["","نامشخص","هنوز بررسی نشده","بررسی نشده","unknown","نامعلوم","هنوز تأیید نشده","هنوز تایید نشده"]);
+function isUnknown(value) {
+  const text = String(value || "").trim().toLowerCase();
+  return UNKNOWN_VALUES.has(text) || /^(روش پرداخت|مسیر برداشت).*(نامشخص|تأیید نشده|تایید نشده)/i.test(text);
+}
 function isHttpsUrl(value) {
   try {
     const url = new URL(value), hostname = url.hostname.toLowerCase();
-    return url.protocol === "https:" && Boolean(hostname) && !url.username && !url.password && hostname !== "localhost" && !hostname.endsWith(".localhost") && hostname !== "127.0.0.1" && hostname !== "0.0.0.0" && hostname !== "[::1]";
+    return url.protocol === "https:" && Boolean(hostname) && !url.username && !url.password &&
+      hostname !== "localhost" && !hostname.endsWith(".localhost") && hostname !== "127.0.0.1" &&
+      hostname !== "0.0.0.0" && hostname !== "[::1]";
   } catch { return false; }
 }
 function classifyPayout(value) {
   const payout = String(value || "").trim().toLowerCase();
-  if (UNKNOWN_VALUES.has(payout)) return "unknown";
+  if (isUnknown(payout)) return "unknown";
   if (/(fiat|bank|paypal|visa|mastercard|card|wire|transfer|wise|payoneer|بانک|بانکی|کارت|پی.?پال|فیات)/i.test(payout)) return "fiat";
-  if (/(crypto|رمزارز|usdt|usdc|bitcoin|\\bbtc\\b|\\beth\\b|solana|tron|base|token|توکن)/i.test(payout)) return "crypto";
+  if (/(crypto|رمزارز|usdt|usdc|bitcoin|\bbtc\b|\beth\b|solana|tron|base|token|توکن|کیف پول)/i.test(payout)) return "crypto";
   return "other";
 }
+/** Parse one evidence URL per line using "field=https://..." format. */
 export function parseOpportunityEvidence(raw) {
   const result = {};
-  for (const line of String(raw || "").split(/\\r?\\n/)) {
+  for (const line of String(raw || "").split(/\r?\n/)) {
     const separator = line.indexOf("=");
     if (separator < 1) continue;
     const field = line.slice(0, separator).trim().toLowerCase();
@@ -34,27 +39,33 @@ export function parseOpportunityEvidence(raw) {
   }
   return result;
 }
-export function assessOpportunity(input) {
+/**
+ * Unknown details are always review_required. Only explicit documented restrictions
+ * and mandatory entry costs can be marked ineligible. Fiat and crypto are equal routes.
+ */
+export function assessOpportunity(input = {}) {
   const hardReject = [];
   if (input.countryCheck === "کشور مسدود است") hardReject.push("کشور محل اقامت در منبع بررسی‌شده مسدود است.");
   if (input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته نمی‌شود") hardReject.push("تابعیت ایرانی طبق مدرک ثبت‌شده پذیرفته نمی‌شود.");
+  const kycText = String(input.kyc || "").toLowerCase();
+  if (/(proof of address|utility bill|residence permit|residency card|local tax|tax identification|tax id|local bank statement|non-iranian|foreign passport|foreign national id|مدرک آدرس|گواهی آدرس|قبض خدمات|کارت اقامت|اجازه اقامت|اقامت محلی|مدرک مالیاتی|شناسه مالیاتی|صورت.?حساب بانکی محلی|پاسپورت غیرایرانی|مدرک هویتی کشور دیگر)/i.test(kycText)) hardReject.push("احراز هویت به مدرک غیرایرانی یا مدرک اقامت/آدرس محلی نیاز دارد که در اطلاعات فعلی قابل ارائه نیست.");
   if (["سپرده یا خرید اجباری دارد","هزینه ثبت‌نام یا اشتراک اجباری دارد"].includes(input.deposit || "")) hardReject.push("هزینه ورود، اشتراک اجباری، سپرده یا خرید اجباری با سیاست پروژه سازگار نیست.");
+  if (hardReject.length) return {score:0,decision:"رد خودکار",status:"ineligible",reason:hardReject.join(" "),missingEvidence:[],evidenceVerification:"not_verified",payoutType:classifyPayout(input.payout)};
   const payoutType = classifyPayout(input.payout);
-  if (hardReject.length) return {score:0,decision:"رد خودکار",status:"ineligible",reason:hardReject.join(" "),missingEvidence:[],evidenceVerification:"not_verified",payoutType};
   const routeEvidenceFields = payoutType === "crypto" ? CRYPTO_EVIDENCE_FIELDS : FIAT_EVIDENCE_FIELDS;
   const requiredEvidenceFields = [...COMMON_EVIDENCE_FIELDS,...routeEvidenceFields];
   const values = {
     country: input.countryCheck === "مجاز بودن کشور تأیید شده",
     citizenship: input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته می‌شود",
-    kyc: !UNKNOWN_VALUES.has(String(input.kyc || "").trim()),
+    kyc: !isUnknown(input.kyc),
     payout: payoutType !== "unknown",
-    minimum: !UNKNOWN_VALUES.has(String(input.minimum || "").trim()),
-    fee: !UNKNOWN_VALUES.has(String(input.fee || "").trim()),
+    minimum: !isUnknown(input.minimum),
+    fee: !isUnknown(input.fee),
     entryCost: input.deposit === "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",
-    asset: payoutType !== "crypto" || !UNKNOWN_VALUES.has(String(input.paymentAsset || "").trim()),
-    network: payoutType !== "crypto" || !UNKNOWN_VALUES.has(String(input.network || "").trim()),
-    provider: payoutType === "crypto" || !UNKNOWN_VALUES.has(String(input.payoutProvider || "").trim()),
-    withdrawalRoute: payoutType === "crypto" || !UNKNOWN_VALUES.has(String(input.withdrawalRoute || "").trim())
+    asset: payoutType !== "crypto" || !isUnknown(input.paymentAsset),
+    network: payoutType !== "crypto" || !isUnknown(input.network),
+    provider: payoutType === "crypto" || !isUnknown(input.payoutProvider),
+    withdrawalRoute: payoutType === "crypto" || !isUnknown(input.withdrawalRoute)
   };
   const missingEvidence = requiredEvidenceFields.filter(field => !values[field] || !isHttpsUrl(input.evidenceByField?.[field] || ""));
   const sourceIsSecure = isHttpsUrl(input.sourceUrl || "");
@@ -63,8 +74,8 @@ export function assessOpportunity(input) {
   if (missingEvidence.length || !sourceIsSecure) {
     const missing = [...missingEvidence];
     if (!sourceIsSecure) missing.push("source");
-    return {score:Math.min(score,79),decision:"نیازمند بررسی مستند",status:"review_required",reason:"اطلاعات یا سند رسمی برای همه شروط متناسب با روش پرداخت کامل نیست. هیچ فرصت ناقصی واجد شرایط یا تأییدشده محسوب نمی‌شود.",missingEvidence:missing,evidenceVerification:"not_verified",payoutType};
+    return {score:Math.min(score,79),decision:"نیازمند بررسی مستند",status:"review_required",reason:"اطلاعات یا سند رسمی برای همه شروط متناسب با روش پرداخت کامل نیست. کشور محل اقامت ارمنستان، تابعیت ایرانی و مدارک قابل ارائه باید جداگانه بررسی شوند. این فرصت حذف یا واجد شرایط فرض نشده است.",missingEvidence:missing,evidenceVerification:"not_verified",payoutType};
   }
-  return {score:79,decision:"نیازمند راستی‌آزمایی انسانی لینک‌ها",status:"review_required",reason:"برای همه شروط متناسب با روش پرداخت لینک HTTPS ثبت شده، اما محتوای لینک‌ها، رسمی‌بودن منبع و ارتباط هر صفحه با شرط مربوطه هنوز بررسی نشده است. تا زمان راستی‌آزمایی محتوای شواهد، این فرصت نمی‌تواند آماده تأیید نهایی یا واجد شرایط تلقی شود.",missingEvidence:["content_verification"],evidenceVerification:"not_verified",payoutType};
+  return {score:79,decision:"نیازمند راستی‌آزمایی انسانی لینک‌ها",status:"review_required",reason:"لینک‌های HTTPS ثبت شده‌اند، اما محتوای صفحات، رسمی‌بودن منبع و ارتباط آن‌ها با هر شرط هنوز مستقل بررسی نشده است.",missingEvidence:["content_verification"],evidenceVerification:"not_verified",payoutType};
 }
 export const opportunityEvidenceFields = ALL_EVIDENCE_FIELDS;
