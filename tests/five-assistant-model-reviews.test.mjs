@@ -73,7 +73,7 @@ test("does not call the provider without explicit per-job consent", async () => 
   assert.equal(result.status, "consent_required");
   assert.equal(result.externalCalls, 0);
   assert.equal(calls, 0);
-  assert.equal(result.reviews.every(review => review.status === "consent_required"), true);
+  assert.equal(result.reviews.every(review => review.status === "skipped_consent"), true);
 });
 
 test("model-disabled pipeline does not make calls and returns explicit disabled statuses", async () => {
