@@ -338,7 +338,7 @@
   text-shadow:none!important;transform:none!important;
 }
 .sidebar > .nav-item > span:not(.menu-3d-icon)::after{content:none!important}
-.sidebar > .nav-item > span:first-of-type:not(.menu-3d-icon){flex:1!important;text-align:right}
+.sidebar > .nav-item > span:not(.menu-3d-icon):not(.nav-chevron):not(.nav-coming-soon){flex:1!important;text-align:right}
 .sidebar > .nav-item .nav-chevron{opacity:.8;font-size:25px!important;line-height:1}
 .drawer-brand{display:flex;align-items:center;justify-content:center;gap:12px;text-align:right;margin:4px 0 18px}
 .drawer-brand .brand-icon{
