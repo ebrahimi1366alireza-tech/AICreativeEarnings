@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { BufferGeometry, Material } from "three";
 
-type IconName = "home" | "search" | "production" | "assistant" | "account";
+type IconName = "home" | "search" | "production" | "assistant" | "account" | "wallet" | "messages" | "notifications" | "settings" | "help";
 
 export default function Menu3DIcon({ name }: { name: IconName }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -95,6 +95,36 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
         earL.rotation.z = -0.18;
         const earR = sphere(blue, [0.57, 0.05, 0], [0.2, 0.38, 0.23]);
         earR.rotation.z = 0.18;
+      } else if (name === "wallet") {
+        add(new THREE.BoxGeometry(1.3, 0.82, 0.82), blue, [0, -0.06, 0]);
+        add(new THREE.BoxGeometry(1.22, 0.2, 0.78), metal, [0, 0.36, 0.03]);
+        add(new THREE.BoxGeometry(0.64, 0.4, 0.14), purple, [0.38, -0.05, 0.46]);
+        sphere(white, [0.34, -0.05, 0.55], [0.07, 0.07, 0.045]);
+        add(new THREE.BoxGeometry(0.18, 0.12, 0.12), pink, [-0.42, 0.48, 0.12]);
+      } else if (name === "messages") {
+        add(new THREE.BoxGeometry(1.28, 0.86, 0.22), blue, [0, 0, 0]);
+        const flap = add(new THREE.ConeGeometry(0.88, 0.55, 4), metal, [0, 0.08, 0.16]);
+        flap.rotation.z = Math.PI;
+        for (const x of [-0.3, 0, 0.3]) sphere(pink, [x, -0.12, 0.22], [0.07, 0.07, 0.045]);
+      } else if (name === "notifications") {
+        sphere(blue, [0, 0.06, 0], [0.78, 0.82, 0.62]);
+        add(new THREE.CylinderGeometry(0.48, 0.62, 0.2, 28), metal, [0, -0.46, 0]);
+        sphere(pink, [0, -0.68, 0.03], [0.17, 0.17, 0.17]);
+        sphere(white, [0, 0.62, 0], [0.11, 0.11, 0.11]);
+      } else if (name === "settings") {
+        add(new THREE.CylinderGeometry(0.42, 0.42, 0.22, 32), blue, [0, 0, 0]);
+        for (let i = 0; i < 8; i++) {
+          const angle = (Math.PI * 2 * i) / 8;
+          const tooth = add(new THREE.BoxGeometry(0.24, 0.22, 0.2), metal, [Math.cos(angle) * 0.55, Math.sin(angle) * 0.55, 0]);
+          tooth.rotation.z = angle;
+        }
+        add(new THREE.TorusGeometry(0.25, 0.08, 14, 32), purple, [0, 0, 0.16]);
+        sphere(dark, [0, 0, 0.18], [0.16, 0.16, 0.1]);
+      } else if (name === "help") {
+        sphere(blue, [0, 0, 0], [0.92, 0.92, 0.72]);
+        const question = add(new THREE.TorusGeometry(0.24, 0.085, 16, 32, Math.PI * 1.55), white, [0, 0.12, 0.43]);
+        question.rotation.z = -Math.PI / 2;
+        sphere(pink, [0.03, -0.43, 0.48], [0.1, 0.1, 0.08]);
       } else {
         sphere(metal, [0, 0.38, 0.08], [0.52, 0.56, 0.48]);
         sphere(purple, [0, -0.36, -0.02], [0.94, 0.62, 0.55]);
