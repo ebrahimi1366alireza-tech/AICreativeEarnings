@@ -64,3 +64,12 @@ test("every platform exposes a developer portal and required server key names", 
   assert.ok(statuses.every(item => typeof item.developerPortal === "string" && item.developerPortal.startsWith("https://")));
   assert.ok(statuses.every(item => Array.isArray(item.requiredEnv) && item.requiredEnv.length > 0));
 });
+
+test("callback URLs are absolute and use only the trusted application origin", () => {
+  const statuses = getSocialProviderReadiness(secureEnvironment);
+  assert.equal(
+    statuses.find(item => item.id === "youtube")?.callbackUrl,
+    "https://app.example.test/api/social/callback/youtube"
+  );
+  assert.equal(statuses.find(item => item.id === "telegram")?.callbackUrl, null);
+});
