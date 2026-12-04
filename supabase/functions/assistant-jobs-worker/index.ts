@@ -82,8 +82,8 @@ Deno.serve(async (req: Request) => {
 
       const payload = {
         ...(job.payload || {}),
-        // The saved five assistant permissions and separate per-job external-processing
-        // consent are both checked. Discovery jobs intentionally set the latter to false.
+        // Discovery opts into the saved-assistant workflow; the server still verifies
+        // all five owner-scoped consent rows before making any external model call.
         allowExternalProcessing: shouldAllowExternalProcessing(job.payload, consentRows)
       };
       const result = await runAssistantPipeline(payload, { modelClient });
