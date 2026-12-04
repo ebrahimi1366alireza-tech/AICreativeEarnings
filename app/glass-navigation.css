@@ -455,3 +455,115 @@
 
 .sidebar > .logout-button{direction:ltr}
 .sidebar > .logout-button > span:not(.menu-3d-icon){direction:rtl}
+
+
+/* --------------------------------------------------------------------------
+   Distinctive drawer refinement — AI Creative Earnings
+   Design intent: the brand/profile block is the memorable focal point;
+   navigation stays quiet and legible, with depth reserved for the 3D icons
+   and the active destination. Preserve the saved Persian drawer hierarchy.
+   -------------------------------------------------------------------------- */
+:root{
+  --nav-surface-deep:#080f25;
+  --nav-surface-mid:#111d3b;
+  --nav-text-primary:#f2f7ff;
+  --nav-text-muted:#a9bbdf;
+  --nav-focus:#79e7ff;
+}
+.sidebar{
+  color:var(--nav-text-primary);
+  background:
+    radial-gradient(92% 38% at 100% 0%,rgba(48,153,224,.19),transparent 72%),
+    radial-gradient(72% 34% at 0% 100%,rgba(117,73,205,.13),transparent 74%),
+    linear-gradient(160deg,#111e3c 0%,#0b1530 52%,#080f25 100%);
+}
+.drawer-brand{
+  position:relative;
+  isolation:isolate;
+  padding:12px 13px;
+  border:1px solid rgba(132,202,255,.28);
+  border-radius:20px;
+  background:linear-gradient(145deg,rgba(41,79,137,.38),rgba(22,26,67,.32));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 12px 26px rgba(0,5,26,.24);
+}
+.drawer-brand strong{letter-spacing:-.25px}
+.drawer-brand small{color:#c1d3f3}
+.drawer-profile{
+  border-color:rgba(108,205,255,.34);
+  background:linear-gradient(135deg,rgba(27,104,153,.27),rgba(55,42,120,.32));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 24px rgba(0,5,26,.2);
+}
+.sidebar .side-label{
+  margin:14px 7px 7px!important;
+  color:#8fa9d5!important;
+  font-size:10px!important;
+  font-weight:800!important;
+  letter-spacing:.45px!important;
+}
+.sidebar > button.nav-item,.sidebar > a.nav-item{
+  min-height:58px;
+  margin:3px 0!important;
+  padding:7px 10px!important;
+  border-color:transparent!important;
+  border-radius:15px!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:var(--nav-text-muted)!important;
+  transition:background .2s ease,color .2s ease,transform .2s ease;
+}
+.sidebar > button.nav-item .menu-3d-icon,
+.sidebar > a.nav-item .menu-3d-icon{
+  filter:drop-shadow(0 5px 7px rgba(0,7,28,.35));
+}
+.sidebar > button.nav-item:hover:not(:disabled),
+.sidebar > a.nav-item:hover{
+  background:rgba(77,132,203,.12)!important;
+  color:#f2f7ff!important;
+  transform:translateX(-2px);
+}
+.sidebar > button.nav-item.active{
+  min-height:62px;
+  border-color:rgba(111,224,255,.5)!important;
+  background:linear-gradient(100deg,rgba(21,143,181,.25),rgba(62,84,177,.25),rgba(115,75,173,.18))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 7px 20px rgba(0,8,35,.2),0 0 18px rgba(64,183,255,.09)!important;
+  color:#fff!important;
+}
+.sidebar > button.nav-item:focus-visible,
+.sidebar > a.nav-item:focus-visible,
+.sidebar > .logout-button:focus-visible{
+  outline:2px solid var(--nav-focus)!important;
+  outline-offset:3px;
+}
+.sidebar > button.nav-item:disabled{opacity:.46;filter:saturate(.65)}
+.drawer-divider{
+  margin:10px 7px 6px;
+  background:linear-gradient(90deg,transparent,rgba(137,174,229,.28),transparent);
+}
+.sidebar > .logout-button{
+  min-height:52px;
+  margin-top:14px;
+  border-color:rgba(255,132,164,.3);
+  background:linear-gradient(100deg,rgba(108,35,75,.23),rgba(65,28,83,.28));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.sidebar-bottom{
+  padding-top:13px;
+  color:#d7e5ff;
+}
+@media(max-width:720px){
+  .sidebar{
+    width:min(88vw,360px)!important;
+    padding-inline:15px!important;
+  }
+  .drawer-brand{padding:11px 12px;margin-bottom:12px}
+  .drawer-profile{margin-bottom:12px;padding:11px}
+  .sidebar > button.nav-item,.sidebar > a.nav-item{
+    min-height:58px;
+    padding:7px 9px!important;
+  }
+  .sidebar > button.nav-item.active{min-height:60px}
+  .sidebar .side-label{margin-top:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar > button.nav-item,.sidebar > a.nav-item{transition:none!important}
+}
