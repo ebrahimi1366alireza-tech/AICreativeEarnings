@@ -34,3 +34,20 @@ Provider credentials must be configured only in Vercel server environment settin
 ## Remaining external prerequisites
 
 The code cannot create developer applications or obtain provider approval on the user's behalf. Real OAuth tests require the corresponding provider credentials and registered callback URLs. Token refresh/revocation and permission-specific social actions remain separate follow-up work; no external social action is run automatically.
+
+
+## Callback URLs to register
+
+For the production origin configured in Vercel, register these exact redirect URIs in each provider developer console:
+
+- Instagram: /api/social/callback/instagram
+- Facebook: /api/social/callback/facebook
+- Google/YouTube: /api/social/callback/youtube
+- Discord: /api/social/callback/discord
+- X: /api/social/callback/x
+- TikTok: /api/social/callback/tiktok
+- LinkedIn: /api/social/callback/linkedin
+- Reddit: /api/social/callback/reddit
+- Pinterest: /api/social/callback/pinterest
+
+Prepend the exact value of SOCIAL_OAUTH_BASE_URL. Do not register the preview hostname. Telegram has no generic OAuth callback in this implementation.
