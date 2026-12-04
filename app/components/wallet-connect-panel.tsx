@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Eip1193Provider = {
   isMetaMask?: boolean;
@@ -48,6 +48,11 @@ function injectedEvm(): Array<{ wallet: WalletKind; provider: Eip1193Provider }>
 
 export default function WalletConnectPanel() {
   const [connection, setConnection] = useState<Connection | null>(null);
+  const connectionRef = useRef<Connection | null>(null);
+  function setLiveConnection(next: Connection | null) {
+    connectionRef.current = next;
+    setConnection(next);
+  }
   const [notice, setNotice] = useState("اتصال فقط برای خواندن آدرس عمومی است؛ هیچ امضا یا تراکنشی درخواست نمی‌شود.");
   const [busy, setBusy] = useState(false);
   const [evm, setEvm] = useState<Array<{ wallet: WalletKind; provider: Eip1193Provider }>>([]);
@@ -70,7 +75,7 @@ export default function WalletConnectPanel() {
               if (Array.isArray(accounts) && accounts.some(address => address.toLowerCase() === parsed.address.toLowerCase())) {
                 const chain = await match.provider.request({ method: "eth_chainId" });
                 const verified = { ...parsed, chain: String(chain || parsed.chain) };
-                setConnection(verified);
+                setLiveConnection(verified);
                 localStorage.setItem("creativeops-wallet-connection-v1", JSON.stringify(verified));
               } else localStorage.removeItem("creativeops-wallet-connection-v1");
             }).catch(() => localStorage.removeItem("creativeops-wallet-connection-v1"));
@@ -83,7 +88,7 @@ export default function WalletConnectPanel() {
   }, []);
 
   function persist(next: Connection | null) {
-    setConnection(next);
+    setLiveConnection(next);
     if (next) localStorage.setItem("creativeops-wallet-connection-v1", JSON.stringify(next));
     else localStorage.removeItem("creativeops-wallet-connection-v1");
     window.dispatchEvent(new Event("creativeops-workspace-changed"));
@@ -104,22 +109,12 @@ export default function WalletConnectPanel() {
           persist(null);
           return;
         }
-        setConnection(current => {
-          if (!current || current.namespace !== "EVM") return current;
-          const updated = { ...current, address: list[0] };
-          localStorage.setItem("creativeops-wallet-connection-v1", JSON.stringify(updated));
-          window.dispatchEvent(new Event("creativeops-workspace-changed"));
-          return updated;
-        });
+        const current = connectionRef.current;
+        if (current?.namespace === "EVM") persist({ ...current, address: list[0] });
       });
       item.provider.on?.("chainChanged", (value: unknown) => {
-        setConnection(current => {
-          if (!current || current.namespace !== "EVM") return current;
-          const updated = { ...current, chain: String(value) };
-          localStorage.setItem("creativeops-wallet-connection-v1", JSON.stringify(updated));
-          window.dispatchEvent(new Event("creativeops-workspace-changed"));
-          return updated;
-        });
+        const current = connectionRef.current;
+        if (current?.namespace === "EVM") persist({ ...current, chain: String(value) });
       });
       item.provider.on?.("disconnect", () => persist(null));
     } catch (error) {
