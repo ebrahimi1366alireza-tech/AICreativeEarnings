@@ -23,6 +23,11 @@ export async function GET(
   const user = await getSupabaseUser(access);
   if (!user) return NextResponse.json({ error: "برای اتصال شبکه اجتماعی ابتدا وارد حساب شو." }, { status: 401 });
 
+  const baseUrl = getSocialOAuthBaseUrl();
+  if (request.nextUrl.origin !== baseUrl) {
+    return NextResponse.json({ error: "اتصال حساب فقط از دامنه اصلی برنامه مجاز است." }, { status: 403 });
+  }
+
   const providerConfig = getSocialOAuthProvider(provider);
   if (!providerConfig) {
     return NextResponse.json({ error: "اطلاعات توسعه‌دهنده این سرویس هنوز در تنظیمات امن سرور ثبت نشده است." }, { status: 503 });
