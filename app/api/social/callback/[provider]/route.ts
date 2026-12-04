@@ -11,7 +11,10 @@ export const dynamic = "force-dynamic";
 function returnToApp(request: NextRequest, provider: string, result: "connected" | "error") {
   const url = new URL("/", getSocialOAuthBaseUrl());
   url.searchParams.set(result === "connected" ? "social_connected" : "social_error", provider);
-  return NextResponse.redirect(url, 303);
+  const response = NextResponse.redirect(url, 303);
+  response.headers.set("Cache-Control", "no-store, private");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  return response;
 }
 
 export async function GET(
