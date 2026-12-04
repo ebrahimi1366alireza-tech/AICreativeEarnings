@@ -3,6 +3,8 @@ export type SocialProviderReadiness = {
   name: string;
   authMode: string;
   callback: string | null;
+  developerPortal?: string;
+  requiredEnv: string[];
   configurationStatus:
     | "server_setup_incomplete"
     | "credentials_missing"
@@ -19,6 +21,7 @@ export const SOCIAL_PLATFORM_REGISTRY: ReadonlyArray<{
   authMode: string;
   env: readonly string[];
   callback: string | null;
+  developerPortal?: string;
   note: string;
 }>;
 
