@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { SOCIAL_PLATFORM_REGISTRY, getSocialProviderReadiness } from "../lib/social-platform-registry.mjs";
+
+const secureEnvironment = {
+  SOCIAL_OAUTH_BASE_URL: "https://app.example.test",
+  SOCIAL_OAUTH_STATE_SECRET: "state-secret-with-more-than-thirty-two-bytes-123",
+  SOCIAL_TOKEN_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
+  SUPABASE_SERVICE_ROLE_KEY: "server-only-test-key"
+};
 
 test("social registry covers exactly the ten selected platforms", () => {
   assert.deepEqual(SOCIAL_PLATFORM_REGISTRY.map(item => item.id), [
@@ -15,11 +23,31 @@ test("missing provider credentials never mark an account connected", () => {
   assert.ok(statuses.every(item => !("clientSecret" in item) && !("token" in item)));
 });
 
-test("Meta app credentials configure both Instagram and Facebook without claiming connection", () => {
-  const statuses = getSocialProviderReadiness({ SOCIAL_META_APP_ID: "public-id", SOCIAL_META_APP_SECRET: "server-secret" });
+test("Meta requires its app credentials, graph version, and server security configuration", () => {
+  const incomplete = getSocialProviderReadiness({
+    ...secureEnvironment,
+    SOCIAL_META_APP_ID: "public-id",
+    SOCIAL_META_APP_SECRET: "server-secret"
+  });
+  assert.equal(incomplete.find(item => item.id === "instagram")?.configurationStatus, "credentials_missing");
+
+  const statuses = getSocialProviderReadiness({
+    ...secureEnvironment,
+    SOCIAL_META_APP_ID: "public-id",
+    SOCIAL_META_APP_SECRET: "server-secret",
+    SOCIAL_META_GRAPH_VERSION: "v27.0"
+  });
   assert.equal(statuses.find(item => item.id === "instagram")?.configurationStatus, "credentials_configured_not_connected");
   assert.equal(statuses.find(item => item.id === "facebook")?.configurationStatus, "credentials_configured_not_connected");
   assert.equal(statuses.find(item => item.id === "youtube")?.configurationStatus, "credentials_missing");
+});
+
+test("provider credentials are not considered ready until server-side OAuth keys are configured", () => {
+  const statuses = getSocialProviderReadiness({
+    SOCIAL_GOOGLE_CLIENT_ID: "google-id",
+    SOCIAL_GOOGLE_CLIENT_SECRET: "google-secret"
+  });
+  assert.equal(statuses.find(item => item.id === "youtube")?.configurationStatus, "server_setup_incomplete");
 });
 
 test("Telegram remains a distinct bot/login setup rather than generic OAuth", () => {
