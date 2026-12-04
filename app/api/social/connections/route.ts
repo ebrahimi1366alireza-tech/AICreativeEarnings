@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAuthRequest } from "@/lib/supabase-auth";
 import { getSocialProviderReadiness } from "@/lib/social-platform-registry.mjs";
+import { getSocialOAuthBaseUrl } from "@/lib/social-oauth-providers.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,10 +38,12 @@ export async function GET(request: NextRequest) {
     if (typeof row?.provider === "string" && !latestByProvider.has(row.provider)) latestByProvider.set(row.provider, row);
   }
 
+  const canConnect = request.nextUrl.origin === getSocialOAuthBaseUrl();
   const providers = getSocialProviderReadiness().map(provider => {
     const connection = latestByProvider.get(provider.id);
     return {
       ...provider,
+      canConnect,
       connectionState: connection?.status || "disconnected",
       account: connection ? {
         id: connection.provider_account_id,
