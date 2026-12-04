@@ -8,7 +8,7 @@ export type SocialProviderReadiness = {
     | "credentials_configured_not_connected"
     | "manual_setup_required"
     | "bot_credentials_configured_not_connected";
-  connectionState: "disconnected";
+  connectionState: "disconnected" | "connected" | "reauthorization_required" | "revoked" | "error";
   note: string;
 };
 
