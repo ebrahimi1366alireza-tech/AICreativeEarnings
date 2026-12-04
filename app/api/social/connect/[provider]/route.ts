@@ -35,6 +35,7 @@ export async function GET(
     if (!verifiedState) throw new Error("OAuth state creation failed");
     const pkce = providerConfig.pkce ? createPkcePair() : null;
     await createOAuthAttempt({
+      accessToken: access,
       userId: user.id,
       provider,
       nonce: verifiedState.nonce,
