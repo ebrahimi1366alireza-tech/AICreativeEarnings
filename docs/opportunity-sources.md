@@ -1,7 +1,7 @@
 # AI Creative Earnings — Opportunity Sources
 
 Last reviewed: 2026-11-28
-Status: maintained source registry; seven public discovery integrations are currently connected: LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, and Remote OK. The remaining registry entries are catalogue-only or restricted; individual platforms and live campaigns still require eligibility, payout, fee, KYC, and geographic verification before applying.
+Status: maintained source registry; ten public discovery integrations are currently connected: LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, Remote OK, Taskmarket, Jobicy, and We Work Remotely. The registry contains 50 reviewed platforms; the remaining entries are catalogue-only or restricted. Individual platforms and live campaigns still require eligibility, payout, fee, KYC, and geographic verification before applying.
 
 These sources are discovery targets, not guaranteed income. Prioritize work with a defined deliverable and explicit payout. Do not pay deposits, activation fees, or subscription fees to access a task. Never sign a wallet transaction or pay a network fee without the user's explicit review and approval.
 
