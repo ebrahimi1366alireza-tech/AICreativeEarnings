@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 type Eip1193Provider = {
   isMetaMask?: boolean;
@@ -50,10 +50,12 @@ export default function WalletConnectPanel() {
   const [connection, setConnection] = useState<Connection | null>(null);
   const [notice, setNotice] = useState("اتصال فقط برای خواندن آدرس عمومی است؛ هیچ امضا یا تراکنشی درخواست نمی‌شود.");
   const [busy, setBusy] = useState(false);
-  const evm = useMemo(() => typeof window === "undefined" ? [] : injectedEvm(), []);
-  const solana = typeof window !== "undefined" ? (window.okxwallet?.solana ?? window.solana) : undefined;
+  const [evm, setEvm] = useState<Array<{ wallet: WalletKind; provider: Eip1193Provider }>>([]);
+  const [solana, setSolana] = useState<SolanaProvider | undefined>(undefined);
 
   useEffect(() => {
+    setEvm(injectedEvm());
+    setSolana(window.okxwallet?.solana ?? window.solana);
     try {
       const saved = localStorage.getItem("creativeops-wallet-connection-v1");
       if (saved) {
