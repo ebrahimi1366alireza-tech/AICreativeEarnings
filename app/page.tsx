@@ -387,8 +387,8 @@ export default function Home() {
         </div>
         <div className="brand desktop-brand drawer-brand"><span className="brand-icon">AI</span><div><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div></div>
         <div className="drawer-profile">
-          <span className="drawer-profile-avatar"><Menu3DIcon name="account" /></span>
-          <span className="drawer-profile-copy"><strong>حساب اصلی</strong><small>فضای کاری شخصی</small></span>
+          <span className="drawer-profile-avatar"><span className="reference-avatar-initials">BE</span></span>
+          <span className="drawer-profile-copy"><strong>Bahae Ebrahimi</strong><small>کاربر اصلی · فضای کاری شخصی</small></span>
           <span className="drawer-profile-check" aria-label="حساب اصلی">✓</span>
         </div>
         <div className="side-label">مسیرهای اصلی</div>
@@ -418,19 +418,27 @@ export default function Home() {
       </nav>}
 
       <section className="main" id="overview">
-        <header className="topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span className="drawer-trigger-icon" aria-hidden="true"><i/><i/><i/></span><span>منو</span></button><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
+        <header className="topbar reference-topbar">
+          <div className="reference-brand"><span className="reference-logo" aria-hidden="true"><svg viewBox="0 0 80 64"><defs><linearGradient id="brandSwirl" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#35eaff"/><stop offset=".5" stopColor="#347bff"/><stop offset="1" stopColor="#b15bff"/></linearGradient></defs><path d="M8 34C13 8 47 0 66 16 49 5 28 15 25 30c-3 14 13 22 27 12-9 16-32 19-42 5-4-5-5-9-2-13Z" fill="none" stroke="url(#brandSwirl)" strokeWidth="8" strokeLinecap="round"/><path d="M18 48C28 62 53 57 66 39c-7 18-28 26-43 17" fill="none" stroke="#8d63ff" strokeWidth="5" strokeLinecap="round"/></svg></span><div><strong>AI Creative<br/>Earnings</strong><small>درآمد دلاری با هوش مصنوعی</small></div></div>
+          <div className="reference-header-actions"><button type="button" className="reference-bell" aria-label="اعلان‌ها" title="اعلان‌ها"><span>♢</span><i>3</i></button><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span className="drawer-trigger-icon" aria-hidden="true"><i/><i/><i/></span><span>منو</span></button></div>
+          <div className="reference-header-meta"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div>
+        </header>
 
-        <section className="hero" hidden={activeTab !== "home"}>
-          <div className="hero-copy"><span className="pill">شروع بدون سرمایه</span><h2>اول سفارش معتبر،<br/><em>بعد تولید هوشمند.</em></h2><p>فرصت‌های جهانی نگارش، موسیقی، نظرسنجی و داوری، تولید تصویر و ویدئو، میکروتسک و تست وب را بررسی می‌کنیم. هیچ آگهی تا زمان بررسی کشور، احراز هویت، روش واقعی دریافت پول، کارمزد و هزینه ورود تأییدشده محسوب نمی‌شود.</p><a className="hero-link" href="#workflow">مشاهده مسیر اجرا <span>←</span></a></div>
-          <div className="hero-art"><div className="orbit orbit-one"></div><div className="orbit orbit-two"></div><div className="art-core">✳<small>AI</small></div><div className="float-card card-a">✦ تصویر</div><div className="float-card card-b">▶ ویدئو</div><div className="float-card card-c">↗ درآمد</div></div>
+        <section className="hero reference-balance" hidden={activeTab !== "home"}>
+          <div className="reference-wallet-art" aria-hidden="true"><div className="wallet-body"><span className="wallet-mark">$</span></div><i className="coin coin-one">$</i><i className="coin coin-two">$</i><i className="coin coin-three">$</i><i className="coin coin-four">$</i><span className="wallet-glow"/></div>
+          <div className="hero-copy reference-balance-copy"><span className="pill">وضعیت مالی واقعی</span><h2>موجودی دریافت‌شده</h2><strong className="reference-balance-value">{receivedSummary}</strong><p>فقط پرداخت‌هایی نمایش داده می‌شوند که دریافت واقعی آن‌ها ثبت شده باشد. درآمد تخمینی با موجودی کیف پول اشتباه گرفته نمی‌شود.</p><a className="hero-link" href="#finance">جزئیات درآمد <span>←</span></a></div>
         </section>
 
-        <div className="section-heading" hidden={activeTab !== "home"}><div><span className="eyebrow">PERFORMANCE</span><h2>نمای کلی عملکرد</h2></div><span className="muted">هنوز سفارش یا درآمدی ثبت نشده است</span></div>
-        <section className="stats" hidden={activeTab !== "home"}>
-          <article className="stat-card"><span className="stat-icon purple">⌕</span><span className="stat-label">فرصت‌های ثبت‌شده</span><strong>{opportunities.length}</strong><small>فرصت‌های ذخیره‌شده در این مرورگر</small></article>
-          <article className="stat-card"><span className="stat-icon blue">▧</span><span className="stat-label">سفارش‌های تولید ثبت‌شده</span><strong>{deliveries.length}</strong><small>سفارش‌های ثبت‌شده برای تولید</small></article>
-          <article className="stat-card"><span className="stat-icon green">⇧</span><span className="stat-label">تحویل‌های موفق</span><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><small>تحویل‌های ثبت‌شده</small></article>
-          <article className="stat-card"><span className="stat-icon amber">¤</span><span className="stat-label">درآمد واقعی دریافت‌شده</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" نوع ارز/دارایی" : "۰"}</strong><small>{receivedSummary}</small></article>
+        <div className="section-heading reference-section-heading" hidden={activeTab !== "home"}><div><span className="eyebrow">LIVE WORKSPACE</span><h2>نمای کلی فعالیت</h2></div><span className="muted">آمار از داده‌های ثبت‌شده حساب</span></div>
+        <section className="stats reference-stats" hidden={activeTab !== "home"}>
+          <article className="stat-card"><span className="stat-icon purple">▣</span><span className="stat-label">فرصت‌های فعال</span><strong>{opportunities.length}</strong><small>فرصت‌های ذخیره‌شده</small></article>
+          <article className="stat-card"><span className="stat-icon green">✓</span><span className="stat-label">سفارش‌های تکمیل‌شده</span><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><small>تحویل‌های تأییدشده</small></article>
+          <article className="stat-card"><span className="stat-icon blue">↗</span><span className="stat-label">درآمد واقعی</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" دارایی" : "۰"}</strong><small>{receivedSummary}</small></article>
+          <article className="stat-card"><span className="stat-icon amber">◷</span><span className="stat-label">سفارش‌های ثبت‌شده</span><strong>{deliveries.length}</strong><small>در میز تولید</small></article>
+        </section>
+        <section className="reference-promo" hidden={activeTab !== "home"}>
+          <div className="reference-gift" aria-hidden="true"><span>✦</span><b>✧</b><i>🎁</i></div>
+          <div><span className="eyebrow">AI CREATIVE EARNINGS</span><h2>فرصت‌های معتبر، قدم بعدی درآمد تو</h2><p>فرصت‌ها را بررسی کن، شرایط را بسنج و فقط بعد از تأیید خودت اقدام کن.</p><button type="button" onClick={() => setActiveTab("opportunities")}>مشاهده فرصت‌ها <span>←</span></button></div>
         </section>
 
         <section className="content-grid" id="workflow" hidden={activeTab !== "home"}>
