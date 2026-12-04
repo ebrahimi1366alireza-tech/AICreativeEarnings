@@ -92,7 +92,6 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
 }
 
 export async function runFiveAssistantReviews({ input = {}, production, quality, delivery, earnings, opportunity, modelClient } = {}) {
-  const reviews = [];
   if (!modelClient?.enabled) {
     return {
       status: "disabled",
