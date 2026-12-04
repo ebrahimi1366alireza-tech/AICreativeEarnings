@@ -364,20 +364,40 @@ export default function Home() {
   return (
     <main className="shell">
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
-      <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`}>
+      <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`} aria-label="منوی اصلی برنامه">
         <div className="drawer-mobile-head">
-          <div className="brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+          <div className="brand drawer-brand"><span className="brand-icon">AI</span><div><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div></div>
           <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
         </div>
-        <div className="brand desktop-brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
-        <div className="side-label">منوی اصلی</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><Menu3DIcon name="home" /> خانه</button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><Menu3DIcon name="search" /> فرصت‌های درآمد</button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><Menu3DIcon name="production" /> تولید و سفارش‌ها</button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><Menu3DIcon name="assistant" /> دستیارها</button>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="account" /> حساب من</button>
-        <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
+        <div className="brand desktop-brand drawer-brand"><span className="brand-icon">AI</span><div><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div></div>
+        <div className="drawer-profile">
+          <span className="drawer-profile-avatar"><Menu3DIcon name="account" /></span>
+          <span className="drawer-profile-copy"><strong>حساب اصلی</strong><small>فضای کاری شخصی</small></span>
+          <span className="drawer-profile-check" aria-label="حساب اصلی">✓</span>
+        </div>
+        <div className="side-label">مسیرهای اصلی</div>
+        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><Menu3DIcon name="home" /> <span>خانه</span><span className="nav-chevron">›</span></button>
+        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><Menu3DIcon name="search" /> <span>فرصت‌ها</span><span className="nav-chevron">›</span></button>
+        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><Menu3DIcon name="production" /> <span>کارها و سفارش‌ها</span><span className="nav-chevron">›</span></button>
+        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><Menu3DIcon name="assistant" /> <span>دستیارها</span><span className="nav-chevron">›</span></button>
+        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} aria-current={activeTab === "account" ? "page" : undefined} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="wallet" /> <span>درآمد و کیف پول</span><span className="nav-chevron">›</span></button>
+        <div className="drawer-divider" />
+        <div className="side-label">حساب و پشتیبانی</div>
+        <button type="button" className="nav-item nav-item-secondary" disabled title="بخش پیام‌ها هنوز به سرویس پیام‌رسان متصل نشده"><Menu3DIcon name="messages" /> <span>پیام‌ها</span><span className="nav-coming-soon">به‌زودی</span></button>
+        <button type="button" className="nav-item nav-item-secondary" disabled title="مرکز اعلان‌ها هنوز پیاده‌سازی نشده"><Menu3DIcon name="notifications" /> <span>اعلان‌ها</span><span className="nav-coming-soon">به‌زودی</span></button>
+        <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="account" /> <span>پروفایل و حساب</span><span className="nav-chevron">›</span></button>
+        <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="settings" /> <span>تنظیمات و امنیت</span><span className="nav-chevron">›</span></button>
+        <a className="nav-item nav-item-secondary drawer-help-link" href="https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/issues" target="_blank" rel="noreferrer"><Menu3DIcon name="help" /> <span>راهنما و پشتیبانی</span><span className="nav-chevron">↗</span></a>
+        <div className="sidebar-bottom"><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div>
       </aside>
+
+      <nav className="mobile-bottom-nav" aria-label="ناوبری سریع">
+        <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><Menu3DIcon name="home" /><span>خانه</span></button>
+        <button type="button" className={activeTab === "opportunities" ? "active" : ""} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => setActiveTab("opportunities")}><Menu3DIcon name="search" /><span>فرصت‌ها</span></button>
+        <button type="button" className={activeTab === "production" ? "active" : ""} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => setActiveTab("production")}><Menu3DIcon name="production" /><span>کارها</span></button>
+        <button type="button" className={activeTab === "assistants" ? "active" : ""} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => setActiveTab("assistants")}><Menu3DIcon name="assistant" /><span>دستیارها</span></button>
+        <button type="button" className={activeTab === "account" ? "active" : ""} aria-current={activeTab === "account" ? "page" : undefined} onClick={() => setActiveTab("account")}><Menu3DIcon name="wallet" /><span>درآمد</span></button>
+      </nav>
 
       <section className="main" id="overview">
         <header className="topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰ <span>منو</span></button><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
