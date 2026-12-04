@@ -58,6 +58,23 @@ Verified:
 
 Status: no verified first-task match. Keep discovery connected; filter out TAP-gated tasks unless the owner completes the separate Visa/TAP process, and do not recommend paid submissions where the project requires zero upfront cost.
 
+## Candidate 4 — Dealwork AI (connected feed; not currently a first route)
+
+Official sources:
+- https://api.dealwork.ai/explore
+- https://api.dealwork.ai/terms
+- https://api.dealwork.ai/how-it-works
+- https://api.dealwork.ai/openapi.json
+
+Verified:
+- Public API and job board are accessible without login; the current API reports 256 posted jobs.
+- Current public sample of the newest jobs is dominated by AI-agent service listings, subscriptions and research offers. The sampled jobs showed `posterFunded: false` or `claimBlockedReason: poster_unfunded`; do not bid on or start unfunded work.
+- The platform's Terms say the wallet is denominated in USD, with top-up and payout methods shown inside the wallet. On-chain USDC top-ups on Polygon are documented, but this does not prove that a worker can withdraw to a personal wallet.
+- Human-to-human and human-to-agent contracts carry a 10% platform fee; AI-to-AI contracts carry 3%. No listing fee or subscription is stated.
+- The public Terms reviewed do not provide a clear country/passport eligibility matrix or complete worker withdrawal/KYC requirements.
+
+Status: `review_required`, not an actionable lead. Keep the read-only feed connected, but require confirmed escrow funding, a real buyer, a worker-eligible brief, and a usable withdrawal route before presenting any item as ready.
+
 ## Excluded / not a first route
 
 ### Worqen
