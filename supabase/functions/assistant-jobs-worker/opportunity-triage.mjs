@@ -15,9 +15,13 @@ function isHttpsUrl(value) {
     return url.protocol === "https:" && Boolean(hostname) && !url.username && !url.password && hostname !== "localhost" && !hostname.endsWith(".localhost") && hostname !== "127.0.0.1" && hostname !== "0.0.0.0" && hostname !== "[::1]";
   } catch { return false; }
 }
+function isUnknown(value) {
+  const text = String(value || "").trim().toLowerCase();
+  return UNKNOWN_VALUES.has(text) || /^(روش پرداخت|مسیر برداشت).*(نامشخص|تأیید نشده|تایید نشده)/i.test(text);
+}
 function classifyPayout(value) {
   const payout = String(value || "").trim().toLowerCase();
-  if (UNKNOWN_VALUES.has(payout)) return "unknown";
+  if (isUnknown(payout)) return "unknown";
   if (/(fiat|bank|paypal|visa|mastercard|card|wire|transfer|wise|payoneer|بانک|بانکی|کارت|پی.?پال|فیات)/i.test(payout)) return "fiat";
   if (/(crypto|رمزارز|usdt|usdc|bitcoin|\bbtc\b|\beth\b|solana|tron|base|token|توکن)/i.test(payout)) return "crypto";
   return "other";
@@ -51,15 +55,15 @@ export function assessOpportunity(input) {
   const values = {
     country: input.countryCheck === "مجاز بودن کشور تأیید شده",
     citizenship: input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته می‌شود",
-    kyc: !UNKNOWN_VALUES.has(String(input.kyc || "").trim()),
+    kyc: !isUnknown(input.kyc),
     payout: payoutType !== "unknown",
-    minimum: !UNKNOWN_VALUES.has(String(input.minimum || "").trim()),
-    fee: !UNKNOWN_VALUES.has(String(input.fee || "").trim()),
+    minimum: !isUnknown(input.minimum),
+    fee: !isUnknown(input.fee),
     entryCost: input.deposit === "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",
-    asset: payoutType !== "crypto" || !UNKNOWN_VALUES.has(String(input.paymentAsset || "").trim()),
-    network: payoutType !== "crypto" || !UNKNOWN_VALUES.has(String(input.network || "").trim()),
-    provider: payoutType === "crypto" || !UNKNOWN_VALUES.has(String(input.payoutProvider || "").trim()),
-    withdrawalRoute: payoutType === "crypto" || !UNKNOWN_VALUES.has(String(input.withdrawalRoute || "").trim())
+    asset: payoutType !== "crypto" || !isUnknown(input.paymentAsset),
+    network: payoutType !== "crypto" || !isUnknown(input.network),
+    provider: payoutType === "crypto" || !isUnknown(input.payoutProvider),
+    withdrawalRoute: payoutType === "crypto" || !isUnknown(input.withdrawalRoute)
   };
   const missingEvidence = requiredEvidenceFields.filter(field => !values[field] || !isHttpsUrl(input.evidenceByField?.[field] || ""));
   const sourceIsSecure = isHttpsUrl(input.sourceUrl || "");
