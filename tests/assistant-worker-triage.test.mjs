@@ -53,3 +53,28 @@ test("assistant worker parses evidence lines and recognizes BTC and ETH payout l
   assert.equal(assessOpportunity({ payout: "BTC", deposit: "نامشخص" }).payoutType, "crypto");
   assert.equal(assessOpportunity({ payout: "ETH", deposit: "نامشخص" }).payoutType, "crypto");
 });
+
+test("assistant worker keeps proof-of-address-only requirements for human review", () => {
+  const result = assessOpportunity({
+    kyc: "Utility bill or proof of address required",
+    payout: "USDC",
+    deposit: "No mandatory deposit or subscription"
+  });
+  assert.equal(result.status, "review_required");
+  assert.equal(result.reason.includes("مدرک اقامت محلی"), false);
+});
+
+test("assistant worker rejects clearly mandatory entry fees and subscriptions", () => {
+  const deposit = assessOpportunity({
+    kyc: "نامشخص",
+    payout: "PayPal",
+    deposit: "A mandatory registration fee is required before accepting work"
+  });
+  const subscription = assessOpportunity({
+    kyc: "نامشخص",
+    payout: "USDC",
+    deposit: "اشتراک اجباری برای دسترسی به سفارش‌ها دارد"
+  });
+  assert.equal(deposit.status, "ineligible");
+  assert.equal(subscription.status, "ineligible");
+});
