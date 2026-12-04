@@ -49,6 +49,24 @@ export default function SocialTaskPermissions() {
   const [readinessNotice, setReadinessNotice] = useState("وضعیت اتصال پس از ورود به حساب بررسی می‌شود.");
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const connected = params.get("social_connected");
+    const failed = params.get("social_error");
+    const names: Record<string, string> = {
+      instagram: "Instagram", facebook: "Facebook", youtube: "YouTube", discord: "Discord",
+      x: "X", tiktok: "TikTok", linkedin: "LinkedIn", reddit: "Reddit", pinterest: "Pinterest"
+    };
+    if (connected && names[connected]) setNotice("حساب " + names[connected] + " با موفقیت متصل شد.");
+    if (failed && names[failed]) setNotice("اتصال " + names[failed] + " کامل نشد؛ مجوزها و تنظیمات برنامه را بررسی کن.");
+    if (connected || failed) {
+      params.delete("social_connected");
+      params.delete("social_error");
+      const query = params.toString();
+      window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     fetch("/api/social/connections", { cache: "no-store" })
       .then(async response => {
