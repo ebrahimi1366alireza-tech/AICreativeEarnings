@@ -4,7 +4,7 @@ import { decryptSocialToken, encryptSocialToken, hashOAuthState, isSocialProvide
 export const runtime = "nodejs";
 type Token = { access_token?: string; refresh_token?: string; expires_in?: number; scope?: string; data?: { access_token?: string; refresh_token?: string; expires_in?: number; scope?: string } };
 
-function redirect(provider: "instagram" | "tiktok" | "youtube", result: string) {
+function redirect(provider: "instagram" | "facebook" | "tiktok" | "youtube", result: string) {
   const response = NextResponse.redirect(socialRedirectUrl(result, provider));
   response.cookies.set("social_oauth_state", "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
   return response;
@@ -18,7 +18,7 @@ async function rpc(access: string, name: string, payload: object) {
 }
 async function exchange(provider: "instagram" | "tiktok" | "youtube", code: string, verifier: string) {
   const c = socialConfig(provider), body = new URLSearchParams();
-  if (provider === "instagram") {
+  if (provider === "instagram" || provider === "facebook") {
     body.set("client_id", c.clientId); body.set("client_secret", c.clientSecret); body.set("redirect_uri", c.redirectUri); body.set("code", code);
     const r = await fetch(`https://graph.facebook.com/${process.env.SOCIAL_META_GRAPH_VERSION || "v27.0"}/oauth/access_token?${body}`, { cache: "no-store" });
     const d = await r.json() as Token; if (!r.ok || !d.access_token) throw new Error("meta_token_exchange_failed");
