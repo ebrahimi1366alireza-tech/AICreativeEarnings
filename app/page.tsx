@@ -409,18 +409,12 @@ export default function Home() {
         <div className="sidebar-bottom"><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div>
       </aside>
 
-      {!menuOpen && <nav className="mobile-bottom-nav" aria-label="ناوبری سریع">
-        <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><Menu3DIcon name="home" /><span>خانه</span></button>
-        <button type="button" className={activeTab === "opportunities" ? "active" : ""} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => setActiveTab("opportunities")}><Menu3DIcon name="search" /><span>فرصت‌ها</span></button>
-        <button type="button" className={activeTab === "production" ? "active" : ""} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => setActiveTab("production")}><Menu3DIcon name="production" /><span>کارها</span></button>
-        <button type="button" className={activeTab === "assistants" ? "active" : ""} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => setActiveTab("assistants")}><Menu3DIcon name="assistant" /><span>دستیارها</span></button>
-        <button type="button" className={activeTab === "account" ? "active" : ""} aria-current={activeTab === "account" ? "page" : undefined} onClick={() => setActiveTab("account")}><Menu3DIcon name="wallet" /><span>درآمد</span></button>
-      </nav>}
+      {!menuOpen && <button type="button" className="floating-menu-trigger" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span className="drawer-trigger-icon" aria-hidden="true"><i/><i/><i/></span></button>}
 
       <section className="main" id="overview">
         <header className="topbar reference-topbar">
           <div className="reference-brand"><span className="reference-logo" aria-hidden="true"><svg viewBox="0 0 80 64"><defs><linearGradient id="brandSwirl" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#35eaff"/><stop offset=".5" stopColor="#347bff"/><stop offset="1" stopColor="#b15bff"/></linearGradient></defs><path d="M8 34C13 8 47 0 66 16 49 5 28 15 25 30c-3 14 13 22 27 12-9 16-32 19-42 5-4-5-5-9-2-13Z" fill="none" stroke="url(#brandSwirl)" strokeWidth="8" strokeLinecap="round"/><path d="M18 48C28 62 53 57 66 39c-7 18-28 26-43 17" fill="none" stroke="#8d63ff" strokeWidth="5" strokeLinecap="round"/></svg></span><div><strong>AI Creative<br/>Earnings</strong><small>درآمد دلاری با هوش مصنوعی</small></div></div>
-          <div className="reference-header-actions"><button type="button" className="reference-bell" aria-label="اعلان‌ها" title="اعلان‌ها"><span>♢</span><i>3</i></button><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span className="drawer-trigger-icon" aria-hidden="true"><i/><i/><i/></span><span>منو</span></button></div>
+          <div className="reference-header-actions"><button type="button" className="reference-bell" aria-label="اعلان‌ها" title="اعلان‌ها"><span>♢</span><i>3</i></button></div>
           <div className="reference-header-meta"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div>
         </header>
 
