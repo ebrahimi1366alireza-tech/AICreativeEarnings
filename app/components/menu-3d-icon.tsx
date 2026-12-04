@@ -12,7 +12,6 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
     let disposed = false;
     let renderer: import("three").WebGLRenderer | undefined;
     let scene: import("three").Scene | undefined;
-    let frame = 0;
     let resizeObserver: ResizeObserver | undefined;
     let intersectionObserver: IntersectionObserver | undefined;
     let initializing = false;
@@ -146,17 +145,14 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
 
       group.rotation.x = -0.12;
       group.rotation.y = -0.28;
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const animate = () => {
-        if (disposed || !renderer) return;
-        if (!reduceMotion) {
-          group.rotation.y += 0.003;
-          group.rotation.x = -0.12 + Math.sin(performance.now() * 0.0008) * 0.02;
-        }
-        renderer.render(activeScene, camera);
-        if (!reduceMotion) frame = window.requestAnimationFrame(animate);
-      };
-      animate();
+      // Render the dimensional object once. The drawer uses CSS interaction
+      // states for feedback instead of running eleven perpetual WebGL loops.
+      // This keeps the metallic 3D finish while protecting Android battery/GPU.
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        group.rotation.y = -0.28;
+        group.rotation.x = -0.12;
+      }
+      renderer.render(activeScene, camera);
 
       resizeObserver = new ResizeObserver(() => {
         if (!renderer || !canvasRef.current) return;
@@ -185,7 +181,6 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
 
     return () => {
       disposed = true;
-      window.cancelAnimationFrame(frame);
       intersectionObserver?.disconnect();
       resizeObserver?.disconnect();
       scene?.traverse((object) => {
