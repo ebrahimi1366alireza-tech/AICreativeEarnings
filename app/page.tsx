@@ -64,11 +64,27 @@ export default function Home() {
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
   const [walletAddress, setWalletAddress] = useState(DEFAULT_WALLET_ADDRESS);
   const [walletNetwork, setWalletNetwork] = useState("شبکه را مطابق دارایی دیجیتال و پلتفرم وارد کن");
   const [walletNotice, setWalletNotice] = useState("");
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [menuOpen]);
+
   const receivedByAsset = income.filter(item => item.received).reduce<Record<string, number>>((totals, item) => { const asset = item.currency.toUpperCase(); totals[asset] = (totals[asset] || 0) + item.amount; return totals; }, {});
   const receivedSummary = Object.entries(receivedByAsset).map(([asset, amount]) => `${amount.toFixed(4)} ${asset}`).join(" · ") || "هنوز دریافتی ثبت نشده";
   useEffect(() => {
@@ -346,23 +362,52 @@ export default function Home() {
       event.target.value = "";
     }
   }
+  async function handleLogout() {
+    if (logoutBusy) return;
+    setLogoutBusy(true);
+    setLogoutError("");
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error("logout_failed");
+      window.location.assign("/");
+    } catch {
+      setLogoutError("خروج از حساب انجام نشد. اتصال را بررسی و دوباره تلاش کن.");
+      setLogoutBusy(false);
+    }
+  }
+
   return (
     <main className="shell">
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
-      <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`}>
+      <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`} aria-label="منوی اصلی برنامه">
         <div className="drawer-mobile-head">
-          <div className="brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
+          <div className="brand drawer-brand"><span className="brand-icon">AI</span><div><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div></div>
           <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
         </div>
-        <div className="brand desktop-brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
-        <div className="side-label">منوی اصلی</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><Menu3DIcon name="home" /> خانه</button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><Menu3DIcon name="search" /> فرصت‌های درآمد</button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><Menu3DIcon name="production" /> تولید و سفارش‌ها</button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><Menu3DIcon name="assistant" /> دستیارها</button>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="account" /> حساب من</button>
-        <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
+        <div className="brand desktop-brand drawer-brand"><span className="brand-icon">AI</span><div><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div></div>
+        <div className="drawer-profile">
+          <span className="drawer-profile-avatar"><span className="reference-avatar-initials">BE</span></span>
+          <span className="drawer-profile-copy"><strong>Bahae Ebrahimi</strong><small>کاربر اصلی · فضای کاری شخصی</small></span>
+          <span className="drawer-profile-check" aria-label="حساب اصلی">✓</span>
+        </div>
+        <div className="side-label">مسیرهای اصلی</div>
+        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span className="nav-chevron">›</span><span>خانه</span><Menu3DIcon name="home" /></button>
+        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span className="nav-chevron">›</span><span>فرصت‌ها</span><Menu3DIcon name="search" /></button>
+        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span className="nav-chevron">›</span><span>کارها و سفارش‌ها</span><Menu3DIcon name="production" /></button>
+        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span className="nav-chevron">›</span><span>دستیارها</span><Menu3DIcon name="assistant" /></button>
+        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} aria-current={activeTab === "account" ? "page" : undefined} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-chevron">›</span><span>درآمد و کیف پول</span><Menu3DIcon name="wallet" /></button>
+        <div className="drawer-divider" />
+        <div className="side-label">حساب و پشتیبانی</div>
+        <button type="button" className="nav-item nav-item-secondary" disabled title="بخش پیام‌ها هنوز به سرویس پیام‌رسان متصل نشده"><span className="nav-coming-soon">به‌زودی</span><span>پیام‌ها</span><Menu3DIcon name="messages" /></button>
+        <button type="button" className="nav-item nav-item-secondary" disabled title="مرکز اعلان‌ها هنوز پیاده‌سازی نشده"><span className="nav-coming-soon">به‌زودی</span><span>اعلان‌ها</span><Menu3DIcon name="notifications" /></button>
+        <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-chevron">›</span><span>پروفایل و حساب</span><Menu3DIcon name="account" /></button>
+        <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span className="nav-chevron">›</span><span>تنظیمات و امنیت</span><Menu3DIcon name="settings" /></button>
+        <a className="nav-item nav-item-secondary drawer-help-link" href="https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/issues" target="_blank" rel="noreferrer"><span className="nav-chevron">↗</span><span>راهنما و پشتیبانی</span><Menu3DIcon name="help" /></a>
+        {logoutError && <p className="logout-error" role="alert">{logoutError}</p>}
+        <button type="button" className="logout-button" onClick={handleLogout} disabled={logoutBusy}><span>{logoutBusy ? "در حال خروج..." : "خروج از حساب"}</span><Menu3DIcon name="logout" /></button>
+        <div className="sidebar-bottom"><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div>
       </aside>
+      {!menuOpen && <button type="button" className="floating-menu-trigger" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span className="drawer-trigger-icon" aria-hidden="true"><i/><i/><i/></span></button>}
 
       <section className="main" id="overview">
         <header className="topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰ <span>منو</span></button><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
