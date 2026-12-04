@@ -48,6 +48,7 @@ function injectedEvm(): Array<{ wallet: WalletKind; provider: Eip1193Provider }>
 
 export default function WalletConnectPanel() {
   const [connection, setConnection] = useState<Connection | null>(null);
+  const [savedPayout, setSavedPayout] = useState<{ address: string; network: string } | null>(null);
   const connectionRef = useRef<Connection | null>(null);
   function setLiveConnection(next: Connection | null) {
     connectionRef.current = next;
@@ -61,6 +62,10 @@ export default function WalletConnectPanel() {
   function refreshWallets() {
     const providers = injectedEvm();
     const solanaProvider = window.okxwallet?.solana ?? window.solana;
+    try {
+      const payout = localStorage.getItem("creativeops-wallet-v1");
+      if (payout) setSavedPayout(JSON.parse(payout) as { address: string; network: string });
+    } catch { /* keep the wallet connection flow independent of an invalid payout record */ }
     setEvm(providers);
     setSolana(solanaProvider);
     setNotice(providers.length || solanaProvider ? "کیف پول‌های سازگار دوباره شناسایی شدند." : "کیف پولی شناسایی نشد. صفحه را از مرورگر داخلی کیف پول باز کن و دوباره بررسی کن.");
@@ -97,8 +102,14 @@ export default function WalletConnectPanel() {
 
   function persist(next: Connection | null) {
     setLiveConnection(next);
-    if (next) localStorage.setItem("creativeops-wallet-connection-v1", JSON.stringify(next));
-    else localStorage.removeItem("creativeops-wallet-connection-v1");
+    if (next) {
+      localStorage.setItem("creativeops-wallet-connection-v1", JSON.stringify(next));
+      const payout = { address: next.address, network: next.chain, wallet: next.wallet, namespace: next.namespace };
+      localStorage.setItem("creativeops-wallet-v1", JSON.stringify(payout));
+      setSavedPayout(payout);
+    } else {
+      localStorage.removeItem("creativeops-wallet-connection-v1");
+    }
     window.dispatchEvent(new Event("creativeops-workspace-changed"));
   }
 
@@ -155,7 +166,7 @@ export default function WalletConnectPanel() {
       try { await solana?.disconnect?.(); } catch { /* local disconnect remains available */ }
     }
     persist(null);
-    setNotice("اطلاعات اتصال از این برنامه پاک شد. برای لغو دسترسی برنامه در خود کیف پول نیز مجوز سایت را لغو کن.");
+    setNotice("اتصال مرورگر قطع شد؛ آدرس عمومی ذخیره‌شده برای دریافت درآمد حفظ شد. برای لغو کامل مجوز سایت، دسترسی برنامه را در خود کیف پول هم لغو کن.");
   }
 
   return (
@@ -168,11 +179,14 @@ export default function WalletConnectPanel() {
           <button type="button" className="remove-opportunity" onClick={disconnect}>قطع اتصال</button>
         </div>
       ) : (
+        <>
+        {savedPayout?.address && <div className="wallet-saved-payout"><strong>آدرس ذخیره‌شده برای دریافت درآمد</strong><p>{savedPayout.address}</p><small>شبکه: {savedPayout.network || "هنوز مشخص نشده"} · این آدرس از فضای ابری این حساب بازیابی می‌شود و به معنی اتصال زنده کیف پول نیست.</small></div>}
         <div className="wallet-connect-actions">
           {evm.map((item, index) => <button type="button" key={item.wallet + index} disabled={busy} onClick={() => void connectEvm(item)}>اتصال {item.wallet}</button>)}
           {solana && <button type="button" disabled={busy} onClick={() => void connectSolana()}>اتصال کیف پول Solana</button>}
           {!evm.length && !solana && <p className="backup-notice">کیف پول سازگار در این مرورگر شناسایی نشد. برنامه را از مرورگر داخلی MetaMask، OKX یا Mises باز کن. اتصال WalletConnect از راه QR/Relay هنوز به شناسه پروژه مستقل نیاز دارد و در این نسخه فعال نیست.</p>}
         </div>
+        </>
       )}
       <div className="wallet-discovery-tools"><button type="button" className="secondary-button" onClick={refreshWallets} disabled={busy}>جستجوی دوباره کیف پول‌ها</button></div>
       <p className="backup-notice" role="status">{notice}</p>
