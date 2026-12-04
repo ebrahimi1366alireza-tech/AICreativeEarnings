@@ -1164,3 +1164,17 @@ body{
   .reference-stats .stat-card strong{font-size:18px}
   .reference-promo{gap:4px}.reference-gift{width:64px;flex-basis:64px}
 }
+
+
+/* Preserve the reference's RTL row order: 3D icon at the right, label in the middle, chevron at the left. */
+.sidebar{direction:rtl!important}
+.sidebar>.nav-item,.sidebar>a.nav-item{
+  direction:rtl!important;flex-direction:row!important;justify-content:flex-start!important;
+  text-align:right!important;
+}
+.sidebar>.nav-item>span:not(.menu-3d-icon):not(.nav-chevron):not(.nav-coming-soon),
+.sidebar>a.nav-item>span:not(.menu-3d-icon):not(.nav-chevron):not(.nav-coming-soon){
+  flex:1 1 auto!important;width:auto!important;min-width:0;text-align:right!important;
+}
+.sidebar .nav-chevron{margin-inline-start:0!important;margin-inline-end:auto!important;flex:0 0 auto}
+.sidebar .nav-coming-soon{margin-inline-start:0!important;margin-inline-end:auto!important}
