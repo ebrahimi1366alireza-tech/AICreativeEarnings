@@ -8,7 +8,7 @@ const COMMON_EVIDENCE_FIELDS = ["country","citizenship","kyc","payout","minimum"
 const CRYPTO_EVIDENCE_FIELDS = ["asset","network"];
 const FIAT_EVIDENCE_FIELDS = ["provider","withdrawalRoute"];
 const ALL_EVIDENCE_FIELDS = [...COMMON_EVIDENCE_FIELDS,...CRYPTO_EVIDENCE_FIELDS,...FIAT_EVIDENCE_FIELDS];
-const UNKNOWN_VALUES = new Set(["","نامشخص","هنوز بررسی نشده","بررسی نشده","unknown"]);
+const UNKNOWN_VALUES = new Set(["","نامشخص","هنوز بررسی نشده","بررسی نشده","unknown","نامعلوم","هنوز تأیید نشده","هنوز تایید نشده"]);
 function isHttpsUrl(value) {
   try {
     const url = new URL(value), hostname = url.hostname.toLowerCase();
@@ -38,6 +38,8 @@ export function assessOpportunity(input) {
   const hardReject = [];
   if (input.countryCheck === "کشور مسدود است") hardReject.push("کشور محل اقامت در منبع بررسی‌شده مسدود است.");
   if (input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته نمی‌شود") hardReject.push("تابعیت ایرانی طبق مدرک ثبت‌شده پذیرفته نمی‌شود.");
+  const kycText = String(input.kyc || "").toLowerCase();
+  if (/(proof of address|utility bill|residence permit|residency card|local tax|tax identification|tax id|local bank statement|non-iranian|foreign passport|foreign national id|مدرک آدرس|گواهی آدرس|قبض خدمات|کارت اقامت|اجازه اقامت|اقامت محلی|مدرک مالیاتی|شناسه مالیاتی|صورت.?حساب بانکی محلی|پاسپورت غیرایرانی|مدرک هویتی کشور دیگر)/i.test(kycText)) hardReject.push("احراز هویت به مدرک غیرایرانی یا مدرک اقامت/آدرس محلی نیاز دارد که در اطلاعات فعلی قابل ارائه نیست.");
   if (["سپرده یا خرید اجباری دارد","هزینه ثبت‌نام یا اشتراک اجباری دارد"].includes(input.deposit || "")) hardReject.push("هزینه ورود، اشتراک اجباری، سپرده یا خرید اجباری با سیاست پروژه سازگار نیست.");
   const payoutType = classifyPayout(input.payout);
   if (hardReject.length) return {score:0,decision:"رد خودکار",status:"ineligible",reason:hardReject.join(" "),missingEvidence:[],evidenceVerification:"not_verified",payoutType};
