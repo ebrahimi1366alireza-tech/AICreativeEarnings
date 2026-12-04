@@ -5,36 +5,75 @@ import type { BufferGeometry, Material } from "three";
 
 type IconName = "home" | "search" | "production" | "assistant" | "account" | "wallet" | "messages" | "notifications" | "settings" | "help" | "logout";
 
-export default function Menu3DIcon({ name }: { name: IconName }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+let sharedRenderer: import("three").WebGLRenderer | undefined;
+let sharedRendererPromise: Promise<import("three").WebGLRenderer> | undefined;
 
-  useEffect(() => {
-    let disposed = false;
-    let renderer: import("three").WebGLRenderer | undefined;
-    let scene: import("three").Scene | undefined;
-    let resizeObserver: ResizeObserver | undefined;
-    let intersectionObserver: IntersectionObserver | undefined;
-    let initializing = false;
-
-    const initialize = () => {
-      if (disposed || initializing || renderer || !canvasRef.current) return;
-      initializing = true;
-      void import("three").then((THREE) => {
-      if (disposed || !canvasRef.current) return;
-
-      const canvas = canvasRef.current;
-      const activeScene = new THREE.Scene();
-      scene = activeScene;
-      const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
-      camera.position.set(0, 0, 4.4);
-
-      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+function getSharedRenderer(THREE: typeof import("three")) {
+  if (!sharedRendererPromise) {
+    sharedRendererPromise = Promise.resolve().then(() => {
+      const renderer = new THREE.WebGLRenderer({ canvas: document.createElement("canvas"), alpha: true, antialias: true, preserveDrawingBuffer: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
       renderer.setSize(68, 68, false);
       renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.25;
+      sharedRenderer = renderer;
+      return renderer;
+    });
+  }
+  return sharedRendererPromise;
+}
+
+function drawFallback(canvas: HTMLCanvasElement, name: IconName) {
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const gradient = context.createLinearGradient(8, 8, 60, 60);
+  gradient.addColorStop(0, "#a6f5ff");
+  gradient.addColorStop(0.48, "#347dff");
+  gradient.addColorStop(1, "#9562ff");
+  context.clearRect(0, 0, 68, 68);
+  context.shadowColor = "rgba(49, 234, 255, .55)";
+  context.shadowBlur = 12;
+  context.fillStyle = gradient;
+  context.beginPath();
+  context.roundRect(10, 10, 48, 48, 13);
+  context.fill();
+  context.shadowBlur = 0;
+  context.strokeStyle = "rgba(255,255,255,.7)";
+  context.lineWidth = 1.5;
+  context.stroke();
+  const symbols: Record<IconName, string> = { home: "⌂", search: "⌕", production: "▣", assistant: "✦", account: "●", wallet: "▰", messages: "✉", notifications: "♢", settings: "⚙", help: "?", logout: "↗" };
+  context.fillStyle = "#f4fdff";
+  context.font = "bold 30px sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(symbols[name], 34, 35);
+}
+
+export default function Menu3DIcon({ name }: { name: IconName }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    let disposed = false;
+    let scene: import("three").Scene | undefined;
+    let resizeObserver: ResizeObserver | undefined;
+    let intersectionObserver: IntersectionObserver | undefined;
+    let initializing = false;
+
+    const initialize = () => {
+      if (disposed || initializing || !canvasRef.current) return;
+      initializing = true;
+      void import("three").then(async (THREE) => {
+      if (disposed || !canvasRef.current) return;
+
+      const canvas = canvasRef.current;
+      const activeRenderer = await getSharedRenderer(THREE);
+      if (disposed || !canvasRef.current) return;
+      const activeScene = new THREE.Scene();
+      scene = activeScene;
+      const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
+      camera.position.set(0, 0, 4.4);
 
       activeScene.add(new THREE.AmbientLight(0xffffff, 1.45));
       const key = new THREE.DirectionalLight(0xffffff, 3.2);
@@ -152,19 +191,29 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
         group.rotation.y = -0.28;
         group.rotation.x = -0.12;
       }
-      renderer.render(activeScene, camera);
+      const paint = () => {
+        if (disposed || !canvasRef.current) return;
+        activeRenderer.render(activeScene, camera);
+        const context = canvas.getContext("2d");
+        if (context) {
+          context.clearRect(0, 0, 68, 68);
+          context.drawImage(activeRenderer.domElement, 0, 0, 68, 68);
+        }
+      };
+      paint();
 
       resizeObserver = new ResizeObserver(() => {
-        if (!renderer || !canvasRef.current) return;
-        const rect = canvasRef.current.getBoundingClientRect();
-        const size = Math.max(52, Math.round(Math.min(rect.width, rect.height)));
-        renderer.setSize(size, size, false);
+        if (!canvasRef.current) return;
         camera.aspect = 1;
         camera.updateProjectionMatrix();
+        paint();
       });
       resizeObserver.observe(canvas);
       }).catch(() => {
-        if (canvasRef.current) canvasRef.current.dataset.fallback = "true";
+        if (canvasRef.current) {
+          canvasRef.current.dataset.fallback = "true";
+          drawFallback(canvasRef.current, name);
+        }
       });
     };
 
@@ -191,7 +240,6 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
           materials.forEach((material: import("three").Material) => material.dispose());
         }
       });
-      renderer?.dispose();
     };
   }, [name]);
 
