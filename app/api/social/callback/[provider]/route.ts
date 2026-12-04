@@ -60,7 +60,7 @@ export async function GET(
       return returnToApp(request, provider, "error");
     }
 
-    const profile = await fetchSocialProviderProfile({ providerConfig, accessToken });
+    const profile = await fetchSocialProviderProfile({ providerConfig, accessToken, grantedScopes: tokenData.scope });
     const expiresIn = Number(tokenData.expires_in);
     const refreshExpiresIn = Number(tokenData.refresh_expires_in);
     const now = Date.now();
