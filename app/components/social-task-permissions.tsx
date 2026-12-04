@@ -64,7 +64,7 @@ export default function SocialTaskPermissions() {
           }
         }
         setProviderReadiness(next);
-        setReadinessNotice("وضعیت پیکربندی سرور بررسی شد؛ هیچ حسابی هنوز متصل نیست.");
+        setReadinessNotice("وضعیت پیکربندی و اتصال حساب‌ها از سرور دریافت شد.");
       })
       .catch(error => { if (active) setReadinessNotice(error instanceof Error ? error.message : "وضعیت پیکربندی قابل دریافت نیست."); });
     return () => { active = false; };
@@ -113,18 +113,18 @@ export default function SocialTaskPermissions() {
       </div>
       <p className="connection-intro">
         این بخش مشخص می‌کند برای کدام شبکه‌ها و چه نوع تسک‌هایی آمادگی داری. انتخاب‌ها به معنی اتصال حساب یا اجازه اجرای خودکار نیستند.
-        اتصال واقعی فقط از مسیر رسمی هر سرویس و پس از راه‌اندازی OAuth انجام می‌شود.
+        اتصال واقعی فقط از مسیر رسمی هر سرویس و پس از تکمیل OAuth و تأیید مجوزها انجام می‌شود.
       </p>
 
       <div className="connection-grid">
         <div className="connection-card">
           <div className="connection-body">
             <strong>۱. کدام حساب‌ها را می‌خواهی برای تسک‌ها آماده کنی؟</strong>
-            <p>فعلاً هیچ حسابی متصل نیست. فقط شبکه‌های موردنظرت را انتخاب کن.</p>
+            <p>فقط شبکه‌های موردنظرت را انتخاب کن. وضعیت اتصال هر حساب از سرور خوانده می‌شود.</p>
             {platforms.map(platform => (
               <label key={platform.id} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "9px 0", borderBottom: "1px solid var(--line, #777)" }}>
                 <input type="checkbox" checked={preferences.platforms.includes(platform.id)} onChange={event => toggleList("platforms", platform.id, event.target.checked)} />
-                <span><strong>{platform.name}</strong><small style={{ display: "block" }}>{platform.detail}</small><small style={{ display: "block", color: "#d7b96e" }}>وضعیت حساب: {providerReadiness[platform.id]?.connectionState === "connected" ? "متصل" : "متصل نیست"}</small><small style={{ display: "block", color: "#9fb6d6" }}>{providerReadiness[platform.id]?.configurationStatus === "credentials_configured_not_connected" ? "کلیدهای برنامه تنظیم شده، اما OAuth و اتصال واقعی هنوز انجام نشده" : providerReadiness[platform.id]?.configurationStatus === "bot_credentials_configured_not_connected" ? "توکن ربات تنظیم شده، اما نصب و اتصال انجام نشده" : providerReadiness[platform.id]?.configurationStatus === "manual_setup_required" ? "نیازمند راه‌اندازی اختصاصی ربات یا ورود تلگرام" : providerReadiness[platform.id]?.configurationStatus === "credentials_missing" ? "کلیدهای توسعه‌دهنده روی سرور تنظیم نشده" : "برای مشاهده وضعیت، وارد حساب شو"}</small></span>
+                <span><strong>{platform.name}</strong><small style={{ display: "block" }}>{platform.detail}</small><small style={{ display: "block", color: "#d7b96e" }}>وضعیت حساب: {providerReadiness[platform.id]?.connectionState === "connected" ? "متصل" : providerReadiness[platform.id]?.connectionState === "reauthorization_required" ? "نیازمند اتصال مجدد" : providerReadiness[platform.id]?.connectionState === "revoked" ? "دسترسی لغو شده" : providerReadiness[platform.id]?.connectionState === "error" ? "دارای خطا" : "متصل نیست"}</small><small style={{ display: "block", color: "#9fb6d6" }}>{providerReadiness[platform.id]?.configurationStatus === "credentials_configured_not_connected" ? "کلیدهای برنامه تنظیم شده، اما OAuth و اتصال واقعی هنوز انجام نشده" : providerReadiness[platform.id]?.configurationStatus === "bot_credentials_configured_not_connected" ? "توکن ربات تنظیم شده، اما نصب و اتصال انجام نشده" : providerReadiness[platform.id]?.configurationStatus === "manual_setup_required" ? "نیازمند راه‌اندازی اختصاصی ربات یا ورود تلگرام" : providerReadiness[platform.id]?.configurationStatus === "credentials_missing" ? "کلیدهای توسعه‌دهنده روی سرور تنظیم نشده" : "برای مشاهده وضعیت، وارد حساب شو"}</small></span>
               </label>
             ))}
           </div>
