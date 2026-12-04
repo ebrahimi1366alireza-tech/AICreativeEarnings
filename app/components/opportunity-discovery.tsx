@@ -176,7 +176,9 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
               evidenceText: "",
               platform: job.source,
               message: job.description || job.title,
-              allowExternalProcessing: false
+              // The user has already granted all five persistent assistant permissions.
+              // The server re-checks every saved consent before any external model call.
+              allowExternalProcessing: true
             })
           });
           if (reviewResponse.ok) {
