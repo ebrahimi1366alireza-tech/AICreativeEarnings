@@ -1,12 +1,36 @@
-# Social OAuth security primitives
+# Social OAuth security and connection flow
 
-This module provides provider-independent security building blocks for the next OAuth implementation phase.
+The social connection backend now includes the provider-independent security layer, provider adapters, and authenticated connect/callback routes.
+
+## Security
 
 - OAuth state is HMAC-SHA256 signed, bound to one provider and one authenticated user, and expires after ten minutes.
-- PKCE uses a cryptographically random verifier and the S256 challenge method.
-- Provider access and refresh tokens can be encrypted with AES-256-GCM. Authenticated additional data binds ciphertext to the user and provider, preventing cross-account or cross-provider substitution.
-- Encryption fails closed unless `SOCIAL_TOKEN_ENCRYPTION_KEY` is a base64-encoded 32-byte key. State creation and verification fail closed unless `SOCIAL_OAUTH_STATE_SECRET` is configured with at least 32 bytes.
-- These primitives do not themselves create an OAuth connection. A provider callback must validate state, exchange the code server-side, encrypt tokens, store them in a dedicated RLS-protected table, and support revocation before any provider can be marked connected.
-- Never place tokens in browser storage, workspace state, logs, analytics, or client responses.
+- State nonces are hashed before storage and consumed with a single conditional database update, preventing callback replay.
+- PKCE uses S256 for providers that support it in the web authorization-code flow.
+- Access tokens, refresh tokens, and PKCE verifiers are encrypted with AES-256-GCM. Authenticated additional data binds ciphertext to the user and provider.
+- The encryption key must be a base64-encoded 32-byte key. The state secret must contain at least 32 bytes.
+- Callback and redirect URIs use SOCIAL_OAUTH_BASE_URL, a fixed HTTPS origin, rather than a request Host header.
+- Supabase stores connection metadata in an RLS-protected table. Authenticated users can read only their own non-secret metadata. Encrypted token columns and OAuth attempt rows are not directly readable or writable by browser roles.
+- Three SECURITY DEFINER RPCs perform owner-scoped attempt creation, one-time consumption, and encrypted connection persistence. Each uses auth.uid(); the OAuth flow does not require exposing a service-role key to this feature.
+- Tokens never enter browser storage, workspace backups, logs, analytics, or API responses.
 
-Generate a key outside chat and configure it only as a server-side Vercel environment variable. Never paste it into a conversation or commit it to the repository.
+## Provider adapters
+
+Provider-specific authorization, token exchange, and profile lookup are implemented for Instagram, Facebook, YouTube/Google, Discord, X, TikTok, LinkedIn, Reddit, and Pinterest. Initial scopes are limited to identity or read-oriented access. Connecting an account does not perform follows, likes, comments, joins, reposts, publishing, or submissions.
+
+Telegram is intentionally not treated as generic user OAuth. Its bot installation or Telegram Login flow must be implemented separately for the exact use case.
+
+## Required server configuration
+
+- SOCIAL_OAUTH_BASE_URL: trusted application origin, with no path or query string.
+- SOCIAL_OAUTH_STATE_SECRET: at least 32 random bytes.
+- SOCIAL_TOKEN_ENCRYPTION_KEY: base64-encoded 32 random bytes.
+- Provider-specific client ID/key and client secret, registered with the provider.
+- SOCIAL_META_GRAPH_VERSION for Meta integrations.
+- Existing NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.
+
+Provider credentials must be configured only in Vercel server environment settings. Never paste secrets into chat or commit them. The provider app must register the exact callback URI shown in the registry. Some providers require app review, approved scopes, or a specific API access tier before real accounts can connect.
+
+## Remaining external prerequisites
+
+The code cannot create developer applications or obtain provider approval on the user's behalf. Real OAuth tests require the corresponding provider credentials and registered callback URLs. Token refresh/revocation and permission-specific social actions remain separate follow-up work; no external social action is run automatically.
