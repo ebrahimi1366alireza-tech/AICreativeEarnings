@@ -1,34 +1,51 @@
 # Opportunity eligibility and unknown-information policy
 
-This policy is mandatory for the opportunity catalogue, discovery feeds, triage engine, filters, and assistant pipeline.
+This policy applies to the opportunity catalogue, discovery feeds, triage engine, filters, and assistant pipeline.
 
 ## Non-negotiable rules
 
-**Unknown is not ineligible.** For identity verification, accept only Iranian-issued identity documents. Explicit requirements for non-Iranian documents or local foreign documents (such as a foreign residence permit, local proof of address, local tax ID, or local bank statement) are disqualifying. Generic or unclear document wording remains `review_required` until clarified.\n\n**Crypto-only payout for the current phase.** Accept only platforms that pay in cryptocurrency. A confirmed fiat-only or other non-crypto payout route is `ineligible` for the current phase. An unknown payout route remains `review_required` and must not be assumed to be crypto. If KYC requirements, Iranian passport acceptance, country of residence, payout method, fees, minimum withdrawal, or any other eligibility condition is unknown or lacks sufficient evidence, keep the opportunity visible in the catalogue with `status: review_required`. Show a clear risk/review label such as «احراز هویت نامشخص» or «نیازمند بررسی شرایط کشور». Do not silently drop it from discovery results.
+- **No payout-asset priority.** Crypto, fiat, and other legitimate payout routes are evaluated equally. Record the exact provider, asset, network, withdrawal route, fees, and minimums where applicable. Never reject an opportunity merely because it is not crypto.
+- **Unknown is not ineligible.** Unknown or conflicting country, citizenship, KYC, payout, fee, minimum-withdrawal, or identity-document requirements remain `review_required` and stay visible.
+- **No mandatory entry cost.** A confirmed mandatory deposit, purchase, activation fee, or subscription required to access work is `ineligible`.
+- **Evidence before eligibility.** A listing, a secure URL, or an assistant's opinion is not proof. `eligible` requires relevant official evidence for the actual condition, current applicability, and human approval.
+- **No evasion.** Never bypass geographic, sanctions, identity, KYC, or platform restrictions through VPN concealment, false information, rented accounts, or another person's identity.
+- **No autonomous external actions.** Registration, identity submission, applications, contract acceptance, public posting, client delivery, wallet signatures, purchases, and financial transactions require explicit user approval at the relevant step.
+
+## User-specific checks
+
+Assess nationality and residence independently. The current review profile is Iranian citizenship with residence in Armenia and no Armenian residence permit. Do not assume that accepting Armenian residents means accepting an Iranian passport, or vice versa.
+
+For identity checks:
+- Explicit acceptance of Iranian-issued identity documents may satisfy the document-type question, but does not prove country eligibility or account approval.
+- Explicit requirements for a foreign residence permit, local proof of address, local tax ID, or local bank statement are disqualifying when the user cannot provide that document.
+- Generic or unclear identity wording remains `review_required`.
 
 ## Status handling
 
-- `review_required`: information is unknown, incomplete, conflicting, or not yet supported by adequate evidence. Keep it visible and explain what needs checking.
-- `eligible`: never infer this from missing restrictions or from a listing alone. Require verified evidence for the relevant conditions and the required human approval.
-- `ineligible`: use only when a reliable, relevant source explicitly confirms a disqualifying restriction, such as Iranian citizenship being rejected, the user's residence country being blocked, or a mandatory deposit/entry fee that violates project rules.
+- `review_required`: unknown, incomplete, conflicting, stale, or not adequately evidenced. Keep visible and explain missing checks.
+- `eligible`: only after relevant official evidence supports the required conditions and the user has approved the decision.
+- `ineligible`: only when reliable, relevant evidence confirms a disqualifying restriction or mandatory entry cost.
 
 ## Required distinctions
 
-- Unknown KYC or unclear identity-document wording: retain as `review_required`, label «نوع مدرک احراز هویت نامشخص».\n- Explicit non-Iranian identity/residency/address/tax/bank document requirement: `ineligible`. Iranian-issued identity documents only.\n- Confirmed fiat-only or other non-crypto payout: `ineligible` for the current phase.\n- Unknown payout route: retain as `review_required`; do not assume crypto.
-- Unknown Iranian-passport acceptance: retain as `review_required`, label «پذیرش پاسپورت ایرانی نامشخص».
-- Unknown Armenia/residence-country eligibility: retain as `review_required`, label «شرایط کشور محل اقامت نامشخص».
-- Unknown payout or withdrawal route: retain as `review_required`, label the payout uncertainty.
-- Explicitly rejected Iranian citizenship or explicitly blocked residence country: mark `ineligible` only with source evidence.
-- Conflicting or stale evidence: retain as `review_required` until reconciled.
+- Unknown KYC or identity-document wording: `review_required`.
+- Unknown Iranian-passport acceptance: `review_required`.
+- Unknown Armenia/residence-country eligibility: `review_required`.
+- Unknown payout method, provider, asset, network, or withdrawal route: `review_required`.
+- Unknown fees or minimum withdrawal: `review_required`.
+- Explicit rejection of Iranian citizenship or explicit blocking of the residence country: `ineligible`, with source evidence.
+- Mandatory deposit, purchase, activation fee, or subscription: `ineligible`, with source evidence.
+- Fiat-only, crypto-only, or another payout type is not by itself a rejection. Evaluate practical accessibility, identity requirements, fees, minimums, and withdrawal route.
 
 ## Product and implementation requirements
 
-1. Catalogue and discovery filters must not hide `review_required` records by default.
-2. Unknown values must not be converted into a rejection by assistant prompts, API adapters, ranking, or UI filters.
-3. Every review-required record should expose the missing fields and available source links.
-4. Never label an unresolved opportunity as verified, eligible, or ready to apply.
-5. Human review and user approval remain required before registration, document submission, payment, wallet connection, or application submission.
+1. Do not hide `review_required` records by default.
+2. Do not convert unknown values into rejection in adapters, ranking, assistant prompts, or UI filters.
+3. Show missing evidence and source links for every review-required record.
+4. Do not label unresolved opportunities verified, eligible, or ready to apply.
+5. Keep expected, pending, awarded, and received earnings distinct. Only verified received payments count as received income.
+6. Keep human approval before external registration, document submission, payment, wallet connection, or application submission.
 
 ## Regression coverage
 
-`tests/opportunity-triage.test.mjs` must verify that unknown KYC, citizenship, country, and payout conditions remain `review_required`, and that only explicit hard restrictions trigger `ineligible`.
+`tests/opportunity-triage.test.mjs` must verify unknown facts remain `review_required`, fiat and crypto routes are treated equally, and only explicit restrictions or mandatory entry costs trigger `ineligible`.
