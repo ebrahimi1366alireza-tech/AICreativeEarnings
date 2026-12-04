@@ -24,7 +24,7 @@ test("Google and X authorization URLs use PKCE and read-only scopes", () => {
       pkce
     }));
     assert.equal(url.searchParams.get("code_challenge"), "challenge-value");
-    assert.equal(url.searchParams.has("code_challenge"), false);
+    assert.equal(url.searchParams.get("code_challenge_method"), "S256");
     assert.equal(url.searchParams.get("response_type"), "code");
     assert.equal(url.searchParams.get("state"), "signed-state");
   }
@@ -45,7 +45,7 @@ test("TikTok web uses client_key and does not send desktop-only PKCE", () => {
   }));
   assert.equal(url.searchParams.get("client_key"), "tiktok-key");
   assert.equal(url.searchParams.get("scope"), "user.info.basic");
-  assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(url.searchParams.has("code_challenge"), false);
 });
 
 test("Meta providers require an explicit API version and Telegram has no generic OAuth adapter", () => {
