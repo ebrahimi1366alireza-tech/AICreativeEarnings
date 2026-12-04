@@ -58,3 +58,9 @@ test("Telegram remains a distinct bot/login setup rather than generic OAuth", ()
   assert.equal(telegram?.callback, null);
   assert.equal(telegram?.connectionState, "disconnected");
 });
+
+test("every platform exposes a developer portal and required server key names", () => {
+  const statuses = getSocialProviderReadiness(secureEnvironment);
+  assert.ok(statuses.every(item => typeof item.developerPortal === "string" && item.developerPortal.startsWith("https://")));
+  assert.ok(statuses.every(item => Array.isArray(item.requiredEnv) && item.requiredEnv.length > 0));
+});
