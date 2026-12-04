@@ -1,0 +1,24 @@
+export type SocialProviderReadiness = {
+  id: string;
+  name: string;
+  authMode: string;
+  callback: string | null;
+  configurationStatus:
+    | "credentials_missing"
+    | "credentials_configured_not_connected"
+    | "manual_setup_required"
+    | "bot_credentials_configured_not_connected";
+  connectionState: "disconnected";
+  note: string;
+};
+
+export const SOCIAL_PLATFORM_REGISTRY: ReadonlyArray<{
+  id: string;
+  name: string;
+  authMode: string;
+  env: readonly string[];
+  callback: string | null;
+  note: string;
+}>;
+
+export function getSocialProviderReadiness(env?: Record<string, string | undefined>): SocialProviderReadiness[];
