@@ -26,29 +26,70 @@ function getSharedRenderer(THREE: typeof import("three")) {
 }
 
 function drawFallback(canvas: HTMLCanvasElement, name: IconName) {
-  const context = canvas.getContext("2d");
-  if (!context) return;
-  const gradient = context.createLinearGradient(8, 8, 60, 60);
-  gradient.addColorStop(0, "#a6f5ff");
-  gradient.addColorStop(0.48, "#347dff");
-  gradient.addColorStop(1, "#9562ff");
-  context.clearRect(0, 0, 68, 68);
-  context.shadowColor = "rgba(49, 234, 255, .55)";
-  context.shadowBlur = 12;
-  context.fillStyle = gradient;
-  context.beginPath();
-  context.roundRect(10, 10, 48, 48, 13);
-  context.fill();
-  context.shadowBlur = 0;
-  context.strokeStyle = "rgba(255,255,255,.7)";
-  context.lineWidth = 1.5;
-  context.stroke();
-  const symbols: Record<IconName, string> = { home: "⌂", search: "⌕", production: "▣", assistant: "✦", account: "●", wallet: "▰", messages: "✉", notifications: "♢", settings: "⚙", help: "?", logout: "↗" };
-  context.fillStyle = "#f4fdff";
-  context.font = "bold 30px sans-serif";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(symbols[name], 34, 35);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const clear = () => ctx.clearRect(0, 0, 68, 68);
+  const gradient = (x1: number, y1: number, x2: number, y2: number, stops: [number, string][]) => {
+    const g = ctx.createLinearGradient(x1, y1, x2, y2);
+    stops.forEach(([at, color]) => g.addColorStop(at, color));
+    return g;
+  };
+  const rounded = (x: number, y: number, w: number, h: number, r: number, fill: CanvasGradient | string) => {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = fill; ctx.fill();
+  };
+  const sphere = (x: number, y: number, radius: number, colors: [number, string][]) => {
+    const g = ctx.createRadialGradient(x - radius * .38, y - radius * .48, 1, x, y, radius * 1.2);
+    colors.forEach(([at, color]) => g.addColorStop(at, color));
+    ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.3; ctx.stroke();
+  };
+  const face = gradient(10, 8, 58, 60, [[0,"#e9ffff"],[.2,"#72eaff"],[.58,"#347dff"],[1,"#6542c9"]]);
+  const violet = gradient(12, 8, 58, 60, [[0,"#f0c4ff"],[.35,"#b17bff"],[1,"#5535bd"]]);
+  const gold = gradient(12, 8, 56, 60, [[0,"#fff3ad"],[.35,"#ffc84a"],[1,"#d97816"]]);
+  ctx.save();
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.shadowColor = "rgba(20,220,255,.5)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+  if (name === "home") {
+    ctx.beginPath(); ctx.moveTo(9,31); ctx.lineTo(34,9); ctx.lineTo(59,31); ctx.lineTo(54,36); ctx.lineTo(34,19); ctx.lineTo(14,36); ctx.closePath(); ctx.fillStyle = violet; ctx.fill();
+    rounded(16,29,36,29,6,face); rounded(29,39,11,19,2,"#17315f");
+    rounded(20,35,7,8,2,"#c7fbff"); rounded(42,35,7,8,2,"#c7fbff");
+  } else if (name === "search") {
+    ctx.beginPath(); ctx.arc(28,27,15,0,Math.PI*2); ctx.lineWidth=7; ctx.strokeStyle=face; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(39,39); ctx.lineTo(56,56); ctx.lineWidth=9; ctx.strokeStyle=violet; ctx.stroke();
+    ctx.beginPath(); ctx.arc(23,21,5,0,Math.PI*2); ctx.fillStyle="rgba(255,255,255,.75)"; ctx.fill();
+  } else if (name === "production") {
+    rounded(11,22,46,35,7,face); rounded(9,17,50,12,5,gold);
+    rounded(28,28,13,10,3,violet); rounded(30,30,9,6,2,"#e9ffff");
+    ctx.beginPath(); ctx.arc(34,17,8,Math.PI,0); ctx.lineWidth=5; ctx.strokeStyle=violet; ctx.stroke();
+  } else if (name === "assistant") {
+    rounded(13,20,42,37,12,violet); sphere(14,36,7,[[0,"#fff"],[.3,"#7cecff"],[1,"#2366c9"]]); sphere(54,36,7,[[0,"#fff"],[.3,"#7cecff"],[1,"#2366c9"]]);
+    rounded(21,31,26,16,6,"#162a58"); sphere(28,38,3,[[0,"#fff"],[1,"#42e8ff"]]); sphere(40,38,3,[[0,"#fff"],[1,"#42e8ff"]]);
+    ctx.beginPath(); ctx.moveTo(34,20); ctx.lineTo(34,12); ctx.lineWidth=4; ctx.strokeStyle=gold; ctx.stroke(); sphere(34,10,4,[[0,"#fff"],[.4,"#ff8fd1"],[1,"#a33ca5"]]);
+  } else if (name === "account") {
+    sphere(34,23,12,[[0,"#fff"],[.3,"#9ceeff"],[1,"#3774db"]]);
+    ctx.beginPath(); ctx.moveTo(12,58); ctx.quadraticCurveTo(13,37,34,37); ctx.quadraticCurveTo(55,37,56,58); ctx.closePath(); ctx.fillStyle=violet; ctx.fill(); ctx.strokeStyle="rgba(255,255,255,.6)"; ctx.stroke();
+  } else if (name === "wallet") {
+    rounded(9,18,50,39,8,face); rounded(27,29,32,19,5,violet); rounded(37,34,17,10,4,gold); sphere(42,39,2.5,[[0,"#fff"],[1,"#e3a42d"]]);
+    rounded(14,14,38,8,4,"rgba(255,255,255,.7)");
+  } else if (name === "messages") {
+    rounded(9,17,50,37,7,face);
+    ctx.beginPath(); ctx.moveTo(11,22); ctx.lineTo(34,40); ctx.lineTo(57,22); ctx.lineWidth=5; ctx.strokeStyle=violet; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12,51); ctx.lineTo(27,37); ctx.moveTo(56,51); ctx.lineTo(41,37); ctx.lineWidth=4; ctx.strokeStyle="#e9ffff"; ctx.stroke();
+  } else if (name === "notifications") {
+    ctx.beginPath(); ctx.moveTo(17,47); ctx.quadraticCurveTo(23,40,22,27); ctx.quadraticCurveTo(23,13,34,13); ctx.quadraticCurveTo(46,13,46,27); ctx.quadraticCurveTo(45,40,51,47); ctx.closePath(); ctx.fillStyle=gold; ctx.fill(); ctx.strokeStyle="rgba(255,255,255,.75)"; ctx.lineWidth=2; ctx.stroke();
+    rounded(14,46,40,7,4,violet); sphere(34,57,5,[[0,"#fff"],[1,"#ed78c8"]]); sphere(34,9,3,[[0,"#fff"],[1,"#50eaff"]]);
+  } else if (name === "settings") {
+    ctx.save(); ctx.translate(34,34); ctx.beginPath();
+    for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2===0?24:18;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+    ctx.closePath(); ctx.fillStyle=face; ctx.fill(); ctx.strokeStyle="rgba(255,255,255,.65)"; ctx.lineWidth=2; ctx.stroke(); ctx.beginPath(); ctx.arc(0,0,9,0,Math.PI*2); ctx.fillStyle=violet; ctx.fill(); ctx.restore();
+  } else if (name === "help") {
+    sphere(34,34,24,[[0,"#fff"],[.2,"#8cecff"],[.6,"#397df0"],[1,"#4a319e"]]);
+    ctx.shadowBlur=0; ctx.fillStyle="#fff"; ctx.font="bold 34px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("?",34,35);
+  } else if (name === "logout") {
+    rounded(10,11,29,47,5,face); rounded(17,17,16,35,2,"#142d59");
+    ctx.beginPath(); ctx.moveTo(29,34); ctx.lineTo(55,34); ctx.moveTo(45,24); ctx.lineTo(56,34); ctx.lineTo(45,44); ctx.lineWidth=6; ctx.strokeStyle=gold; ctx.stroke();
+  }
+  ctx.restore();
 }
 
 export default function Menu3DIcon({ name }: { name: IconName }) {
