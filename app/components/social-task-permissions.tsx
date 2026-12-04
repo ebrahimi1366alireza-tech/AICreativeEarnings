@@ -148,12 +148,15 @@ export default function SocialTaskPermissions() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ providerAccountId: accountId })
       });
-      if (!response.ok) throw new Error("قطع اتصال انجام نشد.");
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "قطع اتصال انجام نشد.");
       setProviderReadiness(current => ({
         ...current,
         [provider]: { ...current[provider], connectionState: "revoked", accountLabel: null, accountId: null }
       }));
-      setReadinessNotice("دسترسی این حساب از داخل برنامه پاک شد. برای لغو مجوز در خود سرویس نیز بخش برنامه‌های متصل آن سرویس را بررسی کن.");
+      setReadinessNotice(data.providerRevoked === true
+        ? "توکن در سرویس اصلی لغو شد و اتصال از برنامه نیز پاک شد."
+        : "اتصال از برنامه پاک شد؛ این سرویس لغو مستقیم توکن را از مسیر فعلی پشتیبانی نمی‌کند. برای لغو مجوز بیرونی، بخش برنامه‌های متصل آن سرویس را بررسی کن.");
     } catch (error) {
       setReadinessNotice(error instanceof Error ? error.message : "قطع اتصال انجام نشد.");
     }
