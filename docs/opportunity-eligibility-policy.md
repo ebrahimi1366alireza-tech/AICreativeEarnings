@@ -17,7 +17,7 @@ Assess nationality and residence independently. The current review profile is Ir
 
 For identity checks:
 - Explicit acceptance of Iranian-issued identity documents may satisfy the document-type question, but does not prove country eligibility or account approval.
-- Explicit requirements for a foreign residence permit, local proof of address, local tax ID, or local bank statement are disqualifying when the user cannot provide that document.
+- Explicit requirements for a foreign residence permit, local tax ID, or local bank statement are disqualifying when the user cannot provide that document. A proof-of-address or utility-bill requirement is a separate fact: keep it `review_required` until the user confirms whether an acceptable document is available. Never infer that lacking a residence permit also means lacking proof of address.
 - Generic or unclear identity wording remains `review_required`.
 
 ## Status handling
