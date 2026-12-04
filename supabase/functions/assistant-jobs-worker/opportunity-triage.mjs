@@ -9,6 +9,22 @@ const CRYPTO_EVIDENCE_FIELDS = ["asset","network"];
 const FIAT_EVIDENCE_FIELDS = ["provider","withdrawalRoute"];
 const ALL_EVIDENCE_FIELDS = [...COMMON_EVIDENCE_FIELDS,...CRYPTO_EVIDENCE_FIELDS,...FIAT_EVIDENCE_FIELDS];
 const UNKNOWN_VALUES = new Set(["","نامشخص","هنوز بررسی نشده","بررسی نشده","unknown","نامعلوم","هنوز تأیید نشده","هنوز تایید نشده"]);
+function hasMandatoryEntryCost(value) {
+  const evidence = String(value || "").trim().toLowerCase()
+    .replace(/بدون هزینه ثبت.?نام\\s*\\/\\s*اشتراک،?\\s*سپرده\\s*(?:یا|و)\\s*خرید اجباری/gi, " ")
+    .replace(/بدون هزینه ثبت.?نام(?:\\s*\\/\\s*اشتراک)?/gi, " ")
+    .replace(/بدون\\s+(?:سپرده|خرید اجباری|اشتراک|هزینه فعال.?سازی)/gi, " ")
+    .replace(/no mandatory deposit or subscription/gi, " ")
+    .replace(/no deposit or subscription required/gi, " ")
+    .replace(/no\\s+(?:mandatory\\s+)?deposit/gi, " ")
+    .replace(/no subscription required/gi, " ")
+    .replace(/no registration fee/gi, " ")
+    .replace(/no activation fee/gi, " ")
+    .replace(/free to join/gi, " ");
+  const english = /\\b(?:mandatory|required|must pay)\\b.{0,50}\\b(?:deposit|purchase|activation fee|subscription|registration fee)\\b|\\b(?:deposit|purchase|activation fee|subscription fee|registration fee)\\b.{0,50}\\b(?:required|mandatory|must pay)\\b/i;
+  const persian = /(?:هزینه ثبت.?نام|هزینه فعال.?سازی|اشتراک|سپرده|خرید).{0,40}(?:اجباری|الزامی|باید پرداخت|نیاز به پرداخت|لازم است|دارد)|(?:اجباری|الزامی).{0,40}(?:هزینه ثبت.?نام|هزینه فعال.?سازی|اشتراک|سپرده|خرید)/i;
+  return english.test(evidence) || persian.test(evidence);
+}
 function isHttpsUrl(value) {
   try {
     const url = new URL(value), hostname = url.hostname.toLowerCase();
@@ -44,10 +60,7 @@ export function assessOpportunity(input) {
   if (input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته نمی‌شود") hardReject.push("تابعیت ایرانی طبق مدرک ثبت‌شده پذیرفته نمی‌شود.");
   const kycText = String(input.kyc || "").toLowerCase();
   if (/(residence permit|residency card|local tax|tax identification|tax id|local bank statement|non-iranian|foreign passport|foreign national id|کارت اقامت|اجازه اقامت|اقامت محلی|مدرک مالیاتی|شناسه مالیاتی|صورت.?حساب بانکی محلی|پاسپورت غیرایرانی|مدرک هویتی کشور دیگر)/i.test(kycText)) hardReject.push("احراز هویت به مدرک غیرایرانی، مجوز اقامت محلی، شناسه مالیاتی محلی یا صورت‌حساب بانکی محلی نیاز دارد که در اطلاعات فعلی قابل ارائه نیست.");
-  const depositText = String(input.deposit || "").trim().toLowerCase();
-  const explicitlyNoEntryCost = /(بدون هزینه|بدون سپرده|بدون خرید اجباری|no mandatory|no deposit|no required purchase|no activation fee|no subscription required|free to join)/i.test(depositText);
-  const mandatoryEntryCost = !explicitlyNoEntryCost && (/(mandatory|required|must pay|deposit required|purchase required|activation fee|subscription fee|registration fee|اجباری|الزامی|باید پرداخت|نیاز به پرداخت|سپرده لازم|هزینه ثبت.?نام|هزینه فعال.?سازی|اشتراک اجباری)/i.test(depositText));
-  if (mandatoryEntryCost) hardReject.push("هزینه ورود، اشتراک اجباری، سپرده یا خرید اجباری با سیاست پروژه سازگار نیست.");
+  if (hasMandatoryEntryCost(input.deposit)) hardReject.push("هزینه ورود، اشتراک اجباری، سپرده یا خرید اجباری با سیاست پروژه سازگار نیست.");
   const payoutType = classifyPayout(input.payout);
   if (hardReject.length) return {score:0,decision:"رد خودکار",status:"ineligible",reason:hardReject.join(" "),missingEvidence:[],evidenceVerification:"not_verified",payoutType};
   const routeEvidenceFields = payoutType === "crypto" ? CRYPTO_EVIDENCE_FIELDS : FIAT_EVIDENCE_FIELDS;
