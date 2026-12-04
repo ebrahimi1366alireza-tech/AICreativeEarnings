@@ -41,4 +41,4 @@ Provider app review, redirect URI registration, account eligibility, and provide
 
 ## Database
 
-The live Supabase project already contains `social_connections`, `social_oauth_attempts`, and the owner-scoped RPCs `create_social_oauth_attempt`, `consume_social_oauth_attempt`, `save_social_connection`, and `disconnect_social_connection`. The OAuth API uses those existing tables and functions. Do not create a second `social_accounts` table.
+The live Supabase project already contains `social_connections`, `social_oauth_attempts`, and the owner-scoped RPCs `create_social_oauth_attempt`, `consume_social_oauth_attempt`, `save_social_connection`, and `disconnect_social_connection`. A new `list_social_connections` RPC returns only owner-scoped, non-secret metadata because authenticated users have no direct table access. The OAuth API uses these tables and functions. Do not create a second `social_accounts` table.
