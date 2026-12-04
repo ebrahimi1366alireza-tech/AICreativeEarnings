@@ -27,7 +27,7 @@ test("passport KYC remains reviewable, not auto-approved", () => {
  const r=assessOpportunity({...eligibleForReview,kyc:"مدرک هویتی/پاسپورت"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("content_verification")); assert.equal(r.evidenceVerification,"not_verified");
 });
 test("additional local address or tax documents are rejected", () => {
- const r=assessOpportunity({...eligibleForReview,kyc:"مدرک آدرس/مالیات"}); assert.equal(r.status,"ineligible"); assert.match(r.reason,/مدرک غیرایرانی/);
+ const r=assessOpportunity({...eligibleForReview,kyc:"کارت اقامت/مدرک مالیاتی"}); assert.equal(r.status,"ineligible"); assert.match(r.reason,/مدرک غیرایرانی/);
 });
 test("unknown KYC requirements remain unresolved", () => { const r=assessOpportunity({...eligibleForReview,kyc:"نامشخص"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("kyc")); });
 test("non-HTTPS evidence cannot satisfy a requirement", () => {
@@ -63,3 +63,15 @@ test("unknown KYC, citizenship, country, and payout facts stay visible for human
 });
 
 test("discovery placeholder payout is treated as unknown, never as a rejection", () => { const r=assessOpportunity({...eligibleForReview,payout:"روش پرداخت و مسیر برداشت هنوز برای این حساب تأیید نشده"}); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"unknown"); });
+
+test("proof-of-address-only wording remains review-required", () => {
+ const r=assessOpportunity({...eligibleForReview,kyc:"Utility bill or proof of address required"});
+ assert.equal(r.status,"review_required");
+ assert.ok(r.missingEvidence.includes("content_verification"));
+});
+test("mandatory English and Persian entry costs are rejected", () => {
+ const english=assessOpportunity({...eligibleForReview,deposit:"A mandatory registration fee is required before accepting work"});
+ const persian=assessOpportunity({...eligibleForReview,deposit:"اشتراک اجباری برای دسترسی به سفارش‌ها دارد"});
+ assert.equal(english.status,"ineligible");
+ assert.equal(persian.status,"ineligible");
+});
