@@ -391,7 +391,7 @@ export default function Home() {
 
         <details className="compact-section" id="income-hub" hidden={activeTab !== "account"}><summary>مسیرهای درآمدی و امکانات پروژه</summary><section className="panel income-hub">
           <div className="panel-head"><div><span className="eyebrow">MULTI-STREAM INCOME</span><h2>مرکز درآمد چندگانه · AI Income Hub</h2><p className="hub-intro">پروژه مستقل AI Creative Earnings؛ هیچ بخش ایردراپ یا تسک رمزارزی AIRDROP AI در این داشبورد ادغام نمی‌شود.</p></div><span className="free-tag">شروع با هزینه صفر</span></div>
-          <p className="hub-intro">هفت مسیر درآمدی: نگارش متن و مقاله، تولید موسیقی، رأی‌گیری و داوری آهنگ، نظرسنجی و تحقیقات بازار، تولید تصویر، تولید ویدئو، و میکروتسک و تست وب‌سایت در مرورگر. این پروژه کاملاً جدا از AIRDROP AI است؛ اطلاعات، کیف پول‌ها و گزارش‌های ایردراپ وارد این پروژه نمی‌شوند. هر فرصت پیش از شروع از نظر اعتبار، کشور مجاز، زمان، حداقل برداشت و روش پرداخت بررسی می‌شود.</p>
+          <p className="hub-intro">ده مسیر درآمدی: نگارش متن و مقاله، تولید موسیقی، رأی‌گیری و داوری آهنگ، نظرسنجی و تحقیقات بازار، تولید تصویر، تولید ویدئو، میکروتسک و تست وب، فریلنسری و سفارش مستقیم، نقد و ارزیابی محصول و محتوای رسانه‌ای، و مشاهده تبلیغات پولی معتبر. این پروژه کاملاً جدا از AIRDROP AI است؛ اطلاعات، کیف پول‌ها و گزارش‌های ایردراپ وارد این پروژه نمی‌شوند. هر فرصت پیش از شروع از نظر اعتبار، کشور مجاز، زمان، حداقل برداشت و روش پرداخت بررسی می‌شود.</p>
           <div className="crypto-only-policy"><strong>قانون پرداخت: هیچ ارز یا روش دریافتی اولویت ندارد</strong><p>رمزارز و پرداخت فیات هر دو قابل بررسی‌اند. روش مناسب بر اساس پذیرش کشور، تابعیت و مدارک، KYC، مالکیت حساب یا کیف پول، کارمزد، حداقل برداشت، زمان تسویه و امکان دریافت واقعی انتخاب می‌شود. نوع ارز، توکن یا شبکه به‌تنهایی اولویت ایجاد نمی‌کند. سپرده، خرید، اشتراک یا هزینه اجباری برای بازکردن تسک یا آزادسازی برداشت پذیرفته نیست.</p></div>
           <div className="income-module-grid">
             <article className="income-module">
@@ -443,10 +443,31 @@ export default function Home() {
               <span className="module-status">مرحله فعلی: فهرست پلتفرم‌ها موجود است؛ سازگاری مرورگر، کشور و پرداخت باید برای هر تسک تأیید شود</span>
               <a href="#opportunities">ثبت میکروتسک یا تست وب ←</a>
             </article>
+            <article className="income-module">
+              <div className="module-icon writing">⌘</div><div className="module-kicker">08 · FREELANCE & CLIENT PROJECTS</div><h3>فریلنسری و سفارش مستقیم مشتری</h3>
+              <p>پیداکردن پروژه و کارفرمای واقعی برای انجام سفارش‌های مستقل، قراردادهای کوتاه‌مدت و همکاری دورکار.</p>
+              <ul><li>پروژه‌های طراحی، تصویر، ویدئو و موسیقی</li><li>نگارش، ترجمه، مقاله و ورود/ارزیابی داده</li><li>بررسی قرارداد، کارمزد، امانت‌داری و پرداخت پیش از پذیرش</li></ul>
+              <span className="module-status">مرحله فعلی: منابع فریلنسری در کاتالوگ و فیدها؛ احراز شرایط هر سفارش الزامی</span>
+              <a href="#opportunities">مشاهده پروژه‌های فریلنسری ←</a>
+            </article>
+            <article className="income-module">
+              <div className="module-icon survey">◎</div><div className="module-kicker">09 · PRODUCT & MEDIA REVIEW</div><h3>نقد و ارزیابی محصول و رسانه</h3>
+              <p>دریافت پاداش برای بازخورد واقعی و مستقل درباره محصولات، عکس‌ها، ویدئوها، موسیقی و محتوای دیجیتال.</p>
+              <ul><li>بررسی و امتیازدهی صادقانه محصول و تجربه کاربری</li><li>ارزیابی کیفیت عکس، ویدئو، موسیقی و محتوای AI</li><li>داوری و بازخورد متنی با معیارهای شفاف</li></ul>
+              <span className="module-status">مرحله فعلی: فرصت‌ها باید از نظر پرداخت، کشور و منع دست‌کاری امتیاز بررسی شوند</span>
+              <a href="#opportunities">مشاهده تسک‌های نقد و ارزیابی ←</a>
+            </article>
+            <article className="income-module">
+              <div className="module-icon music">▶</div><div className="module-kicker">10 · PAID AD VIEWING</div><h3>مشاهده تبلیغات و پاداش</h3>
+              <p>مشاهده تبلیغات یا ویدئوهای تبلیغاتی در برنامه‌های معتبر که برای تماشای واقعی، پاداش شفاف و قابل برداشت می‌دهند.</p>
+              <ul><li>تماشای تبلیغ در سرویس مجاز و ثبت پاداش واقعی</li><li>بررسی حداقل برداشت، کشور، KYC و روش پرداخت</li><li>رد طرح‌های نیازمند خرید، سپرده، کلیک جعلی یا تکرار خودکار</li></ul>
+              <span className="module-status">مرحله فعلی: دسته‌بندی اضافه شد؛ ارائه‌دهنده معتبر و قابل استفاده باید جداگانه تأیید شود</span>
+              <a href="#opportunities">مشاهده فرصت‌های تبلیغاتی ←</a>
+            </article>
           </div>
           <div className="income-manager" id="income-manager">
             <div><span className="eyebrow">INCOME MANAGER</span><h3>مدیریت یکپارچه درآمد</h3><p>درآمد هر مسیر جداگانه ثبت می‌شود؛ هر ارز یا دارایی با نماد خودش نگهداری می‌شود و مقادیر متفاوت بدون نرخ تبدیل تأییدشده با هم مخلوط نمی‌شوند.</p></div>
-            <div className="income-manager-stats"><div><small>مسیرهای درآمدی</small><strong>۷</strong></div><div><small>درآمد تأییدشده</small><strong>{receivedSummary}</strong></div><div><small>هزینه ابزار</small><strong>ثبت نشده</strong></div></div>
+            <div className="income-manager-stats"><div><small>مسیرهای درآمدی</small><strong>۱۰</strong></div><div><small>درآمد تأییدشده</small><strong>{receivedSummary}</strong></div><div><small>هزینه ابزار</small><strong>ثبت نشده</strong></div></div>
           </div>
           <p className="hub-footnote">فید زنده فعلی هشت منبع عمومی دارد: LaborX، Subnano، Superteam Earn، Dealwork AI، Remotive، Himalayas، Remote OK و Taskmarket. سه تابلوی شغلی استخدامی به معنی سفارش فریلنسری یا پرداخت تضمین‌شده نیستند؛ ۱۹ منبع دیگر فقط در کاتالوگ بررسی‌اند و یک منبع به دلیل محدودیت قطعی رد شده است. برای نظرسنجی و داوری موسیقی هنوز همه زیرشاخه‌ها فید اختصاصی متصل ندارند. هیچ درآمدی تضمین‌شده نیست؛ ثبت‌نام، احراز هویت، ارسال سفارش و تأییدهای مالی فقط با تأیید کاربر انجام می‌شود.</p>
         </section></details>
@@ -480,7 +501,7 @@ export default function Home() {
               <input name="title" required placeholder="عنوان فرصت / سفارش" aria-label="عنوان فرصت"/>
               <input name="platform" placeholder="نام پلتفرم / کارفرما" aria-label="پلتفرم"/>
               <input name="pay" placeholder="مبلغ و واحد پاداش" aria-label="مبلغ و پاداش"/>
-              <select name="stream" aria-label="مسیر درآمدی"><option value="نوشتن و مقاله">نوشتن و مقاله</option><option value="موسیقی و صدا">موسیقی و صدا</option><option value="رأی‌گیری آهنگ">رأی‌گیری آهنگ</option><option value="نظرسنجی">نظرسنجی و تحقیقات بازار</option><option value="عکس و ویدئو">عکس و ویدئو</option><option value="میکروتسک و تست وب">میکروتسک و تست وب</option></select>
+              <select name="stream" aria-label="مسیر درآمدی"><option value="نوشتن و مقاله">نوشتن و مقاله</option><option value="موسیقی و صدا">موسیقی و صدا</option><option value="رأی‌گیری آهنگ">رأی‌گیری آهنگ</option><option value="نظرسنجی">نظرسنجی و تحقیقات بازار</option><option value="عکس و ویدئو">عکس و ویدئو</option><option value="میکروتسک و تست وب">میکروتسک و تست وب</option><option value="فریلنسری و سفارش مستقیم">فریلنسری و سفارش مستقیم</option><option value="نقد و ارزیابی محصول و رسانه">نقد و ارزیابی محصول و رسانه</option><option value="مشاهده تبلیغات پولی">مشاهده تبلیغات پولی</option><option value="تسک شبکه‌های اجتماعی و کامیونیتی">تسک شبکه‌های اجتماعی و کامیونیتی</option></select>
               <input name="country" placeholder="کشورهای مجاز / محدودیت کشور" aria-label="کشورهای مجاز"/>
               <select name="payout" aria-label="روش برداشت"><option value="نامشخص">روش برداشت نامشخص</option><option value="کیف پول مستقیم">رمزارز مستقیم به کیف پول شخصی</option><option value="رمزارز از طریق قرارداد به کیف پول">رمزارز از طریق قرارداد/امانت به کیف پول شخصی</option><option value="انتقال بانکی">انتقال بانکی</option><option value="PayPal">PayPal</option><option value="Payoneer">Payoneer</option><option value="Wise">Wise</option><option value="کارت بانکی">کارت بانکی</option><option value="کارت هدیه">کارت هدیه</option><option value="سایر">سایر</option></select>
               <input name="payoutProvider" placeholder="ارائه‌دهنده پرداخت" aria-label="ارائه‌دهنده پرداخت"/>
