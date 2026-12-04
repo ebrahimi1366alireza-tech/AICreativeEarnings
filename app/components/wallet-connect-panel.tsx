@@ -74,6 +74,14 @@ export default function WalletConnectPanel() {
   useEffect(() => {
     const providers = injectedEvm();
     const solanaProvider = window.okxwallet?.solana ?? window.solana;
+    const refreshSavedPayout = () => {
+      try {
+        const payout = localStorage.getItem("creativeops-wallet-v1");
+        setSavedPayout(payout ? JSON.parse(payout) as { address: string; network: string } : null);
+      } catch { setSavedPayout(null); }
+    };
+    refreshSavedPayout();
+    window.addEventListener("creativeops-workspace-changed", refreshSavedPayout);
     setEvm(providers);
     setSolana(solanaProvider);
     try {
