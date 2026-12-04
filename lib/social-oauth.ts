@@ -34,7 +34,7 @@ export function socialConfig(provider: SocialProvider) {
     configured: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.SOCIAL_OAUTH_STATE_SECRET && process.env.SOCIAL_TOKEN_ENCRYPTION_KEY && redirectUri),
     clientId: process.env.GOOGLE_CLIENT_ID || "",
     clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
-    redirectUri: process.env.GOOGLE_REDIRECT_URI || redirectUri,
+    redirectUri,
     authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
     scopes: ["openid", "email", "profile", "https://www.googleapis.com/auth/youtube.readonly"]
   };
@@ -62,7 +62,7 @@ export function verifyOAuthState(value: string) {
   try {
     const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
     if (!payload || typeof payload !== "object" || typeof payload.userId !== "string" || typeof payload.provider !== "string" || typeof payload.exp !== "number" || payload.exp < Date.now()) return null;
-    return payload as { userId: string; provider: SocialProvider; exp: number };
+    return payload as { userId: string; provider: SocialProvider; exp: number; verifier?: string };
   } catch { return null; }
 }
 
