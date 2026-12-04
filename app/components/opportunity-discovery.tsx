@@ -175,7 +175,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
               evidenceText: "",
               platform: job.source,
               message: job.description || job.title,
-              allowExternalProcessing: false
+              allowExternalProcessing: true
             })
           });
           if (!response.ok) return false;
