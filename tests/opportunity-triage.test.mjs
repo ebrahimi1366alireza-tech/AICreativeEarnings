@@ -86,7 +86,7 @@ test("a clear no-entry-cost statement remains reviewable", () => {
 });
 
 test("mixed crypto and fiat payout requires evidence for both routes", () => {
- const result=assessOpportunity({...eligibleForReview,payout:"USDC or PayPal",paymentAsset:"USDC",network:"Polygon",payoutProvider:"PayPal",withdrawalRoute:"PayPal account"});
+ const result=assessOpportunity({...eligibleForReview,payout:"USDC or PayPal",paymentAsset:"USDC",network:"Polygon",payoutProvider:"PayPal",withdrawalRoute:"PayPal account",evidenceByField:{}});
  assert.equal(result.payoutType,"multiple");
  assert.ok(result.missingEvidence.includes("asset"));
  assert.ok(result.missingEvidence.includes("network"));
