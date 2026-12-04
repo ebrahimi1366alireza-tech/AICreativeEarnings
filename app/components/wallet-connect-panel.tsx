@@ -100,11 +100,26 @@ export default function WalletConnectPanel() {
       setNotice("کیف پول متصل شد. فقط آدرس عمومی و شناسه شبکه خوانده شد؛ هیچ امضایی انجام نشد.");
       item.provider.on?.("accountsChanged", (value: unknown) => {
         const list = value as string[];
-        if (!Array.isArray(list) || !list[0]) persist(null);
-        else persist({ ...next, address: list[0] });
+        if (!Array.isArray(list) || !list[0]) {
+          persist(null);
+          return;
+        }
+        setConnection(current => {
+          if (!current || current.namespace !== "EVM") return current;
+          const updated = { ...current, address: list[0] };
+          localStorage.setItem("creativeops-wallet-connection-v1", JSON.stringify(updated));
+          window.dispatchEvent(new Event("creativeops-workspace-changed"));
+          return updated;
+        });
       });
       item.provider.on?.("chainChanged", (value: unknown) => {
-        setConnection(current => { if (!current) return current; const updated = { ...current, chain: String(value) }; localStorage.setItem("creativeops-wallet-connection-v1", JSON.stringify(updated)); return updated; });
+        setConnection(current => {
+          if (!current || current.namespace !== "EVM") return current;
+          const updated = { ...current, chain: String(value) };
+          localStorage.setItem("creativeops-wallet-connection-v1", JSON.stringify(updated));
+          window.dispatchEvent(new Event("creativeops-workspace-changed"));
+          return updated;
+        });
       });
       item.provider.on?.("disconnect", () => persist(null));
     } catch (error) {
