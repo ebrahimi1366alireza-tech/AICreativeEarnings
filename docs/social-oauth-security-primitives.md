@@ -69,3 +69,6 @@ Prepend the exact value of SOCIAL_OAUTH_BASE_URL. Do not register the preview ho
 | Telegram | Not generic OAuth | Bot install or Telegram Login requires a separate flow. |
 
 Write scopes are deliberately excluded from the initial connection. They must be added only after provider approval and only for a specific user-approved action.
+
+
+OAuth initiation is enabled only when the current request origin exactly matches SOCIAL_OAUTH_BASE_URL. Preview and alternate Vercel hostnames intentionally do not show the connect action, so the OAuth cookie and callback stay on the same canonical domain.
