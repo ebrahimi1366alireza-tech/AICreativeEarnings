@@ -303,3 +303,24 @@
  .sidebar > button.nav-item{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  .sidebar > button.nav-item:focus-visible,.drawer-close:focus-visible,.drawer-trigger:focus-visible{outline:2px solid #70eaff!important;outline-offset:3px}
 }
+
+
+/* Keep the real WebGL object aligned to its glass tile on desktop.
+   Mobile overrides intentionally enlarge the same 3D object to 62px. */
+.nav-item .menu-3d-icon{
+  width:44px;
+  height:44px;
+  flex:0 0 44px;
+  display:grid;
+  place-items:center;
+  overflow:visible;
+}
+.nav-item .menu-3d-icon canvas{
+  display:block;
+  width:44px;
+  height:44px;
+}
+.nav-item .menu-3d-icon[data-fallback="true"]{
+  border:1px solid rgba(125,205,255,.4);
+  background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.28),transparent 48%),linear-gradient(145deg,#246eaa,#40317c);
+}
