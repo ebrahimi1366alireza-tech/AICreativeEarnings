@@ -20,7 +20,7 @@ These ten streams are product scope, not proof that matching live opportunities 
 ## Operating rules
 
 - Start with free tools and free quotas. No registration fees, deposits, required purchases, or subscriptions to unlock tasks.
-- Current payout rule: accept crypto payouts only. Confirmed fiat-only, gift-card, or other non-crypto payout routes are excluded for this phase; unknown payout methods remain visible as `review_required` until verified. Record the exact crypto asset, network, withdrawal route, fees, and minimum withdrawal from official sources. Never infer that an unknown payout route is crypto.
+- Payout methods are currency-neutral: crypto, bank transfer, PayPal, cards, and other routes have no automatic priority or rejection based only on payout type. Evaluate each route on its own official evidence, country availability, Iranian-document/KYC requirements, fees, minimum withdrawal, and practical access. Unknown or conflicting details remain visible as `review_required`; never infer that a route is usable. Do not claim revenue until payment is actually received.
 - Never claim revenue until payment has actually arrived.
 - Human approval is required for account verification, contracts, and financial actions.
 - Never use fake votes, fake reviews, bots, or duplicate accounts to manipulate a platform.
@@ -232,4 +232,4 @@ Cloud Shell is free for users with a Google Cloud account. The documented defaul
 
 ## Mandatory opportunity eligibility policy
 
-Unknown identity-document wording, KYC, Iranian passport acceptance, residence-country, or payout conditions must never cause an opportunity to disappear. Keep such listings visible as `review_required`. Accept only Iranian-issued identity documents; explicit requirements for foreign/local documents are `ineligible`. For this phase, only crypto payout is accepted; confirmed non-crypto-only routes are `ineligible`, while unknown payout remains `review_required`. See [the full opportunity eligibility policy](docs/opportunity-eligibility-policy.md). Regression tests cover unknown KYC, citizenship, country, and payout states.
+Unknown identity-document wording, KYC, Iranian passport acceptance, residence-country, or payout conditions must never cause an opportunity to disappear. Keep such listings visible as `review_required`. Accept only Iranian-issued identity documents; explicit requirements for foreign/local documents are `ineligible`. Payout methods are currency-neutral: no payout type is preferred or rejected solely because it is fiat, crypto, or another method. A route is considered usable only after its provider, withdrawal path, country availability, fees, minimum, and relevant identity requirements are evidenced. Unknown or conflicting details remain `review_required`. See [the full opportunity eligibility policy](docs/opportunity-eligibility-policy.md). Regression tests cover unknown KYC, citizenship, country, and payout states.
