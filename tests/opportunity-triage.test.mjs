@@ -75,3 +75,12 @@ test("mandatory English and Persian entry costs are rejected", () => {
  assert.equal(english.status,"ineligible");
  assert.equal(persian.status,"ineligible");
 });
+
+test("a free-entry statement does not hide a separate mandatory subscription", () => {
+ const result=assessOpportunity({...eligibleForReview,deposit:"بدون سپرده ولی اشتراک اجباری برای دسترسی به کار دارد"});
+ assert.equal(result.status,"ineligible");
+});
+test("a clear no-entry-cost statement remains reviewable", () => {
+ const result=assessOpportunity({...eligibleForReview,deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری"});
+ assert.equal(result.status,"review_required");
+});
