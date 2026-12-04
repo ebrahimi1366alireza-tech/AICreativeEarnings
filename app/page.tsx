@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Menu3DIcon from "./components/menu-3d-icon";
 import AccountConnections from "./components/account-connections";
 import CloudWorkspaceSync from "./components/cloud-workspace-sync";
 import OpportunityDiscovery from "./components/opportunity-discovery";
@@ -355,11 +356,11 @@ export default function Home() {
         </div>
         <div className="brand desktop-brand"><span className="brand-icon">✳</span><div><strong>CreativeOps</strong><small>AI EARNINGS STUDIO</small></div></div>
         <div className="side-label">منوی اصلی</div>
-        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><span>⌂</span> خانه</button>
-        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><span>⌕</span> فرصت‌های درآمد</button>
-        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><span>▧</span> تولید و سفارش‌ها</button>
-        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><span>✳</span> دستیارها</button>
-        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><span>◎</span> حساب من</button>
+        <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}><Menu3DIcon name="home" /> خانه</button>
+        <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}><Menu3DIcon name="search" /> فرصت‌های درآمد</button>
+        <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}><Menu3DIcon name="production" /> تولید و سفارش‌ها</button>
+        <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><Menu3DIcon name="assistant" /> دستیارها</button>
+        <button type="button" className={`nav-item ${activeTab === "account" ? "active" : ""}`} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="account" /> حساب من</button>
         <div className="sidebar-bottom"><div className="avatar">AI</div><div><strong>AI Creative Earnings</strong><small>فضای کاری شخصی</small></div></div>
       </aside>
 
