@@ -109,6 +109,18 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       if (disposed || !canvasRef.current) return;
 
       const canvas = canvasRef.current;
+      // Some mobile browsers and restricted preview environments expose the
+      // WebGL API but cannot create a GPU context. Detect that before Three.js
+      // logs a renderer error; the dimensional 2D canvas fallback is reliable.
+      const probe = document.createElement("canvas");
+      const webgl = probe.getContext("webgl2") || probe.getContext("webgl");
+      if (!webgl) {
+        canvas.dataset.fallback = "true";
+        drawFallback(canvas, name);
+        initializing = false;
+        return;
+      }
+      webgl.getExtension("WEBGL_lose_context")?.loseContext();
       const activeRenderer = await getSharedRenderer(THREE);
       if (disposed || !canvasRef.current) return;
       const activeScene = new THREE.Scene();
