@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
 import { socialConfig } from "@/lib/social-oauth";
 export const runtime = "nodejs";
-const providers = ["instagram", "tiktok", "youtube"] as const;
+const providers = ["instagram", "facebook", "tiktok", "youtube"] as const;
 
 export async function GET(request: NextRequest) {
   const configured = Object.fromEntries(providers.map(provider => [provider, socialConfig(provider).configured]));
