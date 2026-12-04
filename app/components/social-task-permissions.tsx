@@ -45,7 +45,7 @@ export default function SocialTaskPermissions() {
   const [preferences, setPreferences] = useState<Preferences>(defaults);
   const [loaded, setLoaded] = useState(false);
   const [notice, setNotice] = useState("");
-  const [providerReadiness, setProviderReadiness] = useState<Record<string, { configurationStatus: string; connectionState: string }>>({});
+  const [providerReadiness, setProviderReadiness] = useState<Record<string, { configurationStatus: string; connectionState: string; accountLabel?: string | null }>>({});
   const [readinessNotice, setReadinessNotice] = useState("وضعیت اتصال پس از ورود به حساب بررسی می‌شود.");
 
   useEffect(() => {
@@ -57,10 +57,10 @@ export default function SocialTaskPermissions() {
       })
       .then(data => {
         if (!active || !Array.isArray(data.providers)) return;
-        const next: Record<string, { configurationStatus: string; connectionState: string }> = {};
+        const next: Record<string, { configurationStatus: string; connectionState: string; accountLabel?: string | null }> = {};
         for (const provider of data.providers) {
           if (provider && typeof provider.id === "string" && typeof provider.configurationStatus === "string" && typeof provider.connectionState === "string") {
-            next[provider.id] = { configurationStatus: provider.configurationStatus, connectionState: provider.connectionState };
+            next[provider.id] = { configurationStatus: provider.configurationStatus, connectionState: provider.connectionState, accountLabel: typeof provider.account?.label === "string" ? provider.account.label : null };
           }
         }
         setProviderReadiness(next);
@@ -124,7 +124,7 @@ export default function SocialTaskPermissions() {
             {platforms.map(platform => (
               <label key={platform.id} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "9px 0", borderBottom: "1px solid var(--line, #777)" }}>
                 <input type="checkbox" checked={preferences.platforms.includes(platform.id)} onChange={event => toggleList("platforms", platform.id, event.target.checked)} />
-                <span><strong>{platform.name}</strong><small style={{ display: "block" }}>{platform.detail}</small><small style={{ display: "block", color: "#d7b96e" }}>وضعیت حساب: {providerReadiness[platform.id]?.connectionState === "connected" ? "متصل" : providerReadiness[platform.id]?.connectionState === "reauthorization_required" ? "نیازمند اتصال مجدد" : providerReadiness[platform.id]?.connectionState === "revoked" ? "دسترسی لغو شده" : providerReadiness[platform.id]?.connectionState === "error" ? "دارای خطا" : "متصل نیست"}</small><small style={{ display: "block", color: "#9fb6d6" }}>{providerReadiness[platform.id]?.configurationStatus === "credentials_configured_not_connected" ? "کلیدهای برنامه تنظیم شده، اما OAuth و اتصال واقعی هنوز انجام نشده" : providerReadiness[platform.id]?.configurationStatus === "bot_credentials_configured_not_connected" ? "توکن ربات تنظیم شده، اما نصب و اتصال انجام نشده" : providerReadiness[platform.id]?.configurationStatus === "manual_setup_required" ? "نیازمند راه‌اندازی اختصاصی ربات یا ورود تلگرام" : providerReadiness[platform.id]?.configurationStatus === "credentials_missing" ? "کلیدهای توسعه‌دهنده روی سرور تنظیم نشده" : "برای مشاهده وضعیت، وارد حساب شو"}</small></span>
+                <span><strong>{platform.name}</strong><small style={{ display: "block" }}>{platform.detail}</small><small style={{ display: "block", color: "#d7b96e" }}>وضعیت حساب: {providerReadiness[platform.id]?.connectionState === "connected" ? "متصل" : providerReadiness[platform.id]?.connectionState === "reauthorization_required" ? "نیازمند اتصال مجدد" : providerReadiness[platform.id]?.connectionState === "revoked" ? "دسترسی لغو شده" : providerReadiness[platform.id]?.connectionState === "error" ? "دارای خطا" : "متصل نیست"}</small><small style={{ display: "block", color: "#a6d9d1" }}>{providerReadiness[platform.id]?.accountLabel ? `حساب: ${providerReadiness[platform.id]?.accountLabel}` : ""}</small><small style={{ display: "block", color: "#9fb6d6" }}>{providerReadiness[platform.id]?.configurationStatus === "credentials_configured_not_connected" ? "کلیدهای برنامه تنظیم شده، اما OAuth و اتصال واقعی هنوز انجام نشده" : providerReadiness[platform.id]?.configurationStatus === "bot_credentials_configured_not_connected" ? "توکن ربات تنظیم شده، اما نصب و اتصال انجام نشده" : providerReadiness[platform.id]?.configurationStatus === "manual_setup_required" ? "نیازمند راه‌اندازی اختصاصی ربات یا ورود تلگرام" : providerReadiness[platform.id]?.configurationStatus === "credentials_missing" ? "کلیدهای توسعه‌دهنده روی سرور تنظیم نشده" : "برای مشاهده وضعیت، وارد حساب شو"}</small></span>
               </label>
             ))}
           </div>
