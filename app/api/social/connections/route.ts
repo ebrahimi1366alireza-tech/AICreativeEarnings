@@ -18,9 +18,9 @@ export async function GET(request: NextRequest) {
   }
 
   const query = new URLSearchParams({
-    select: "provider,provider_account_id,account_label,scopes,status,connected_at,token_expires_at,last_refreshed_at,revoked_at",
+    select: "provider,provider_account_id,account_label,scopes,status,connected_at,token_expires_at,last_refreshed_at,revoked_at,updated_at",
     owner_id: `eq.${String(user.data.id)}`,
-    order: "connected_at.desc"
+    order: "updated_at.desc"
   });
   const response = await fetch(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/social_connections?${query}`, {
     headers: { apikey: publishableKey, Authorization: `Bearer ${access}` },
