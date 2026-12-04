@@ -1,11 +1,11 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
-export type SocialProvider = "instagram" | "tiktok" | "youtube";
+export type SocialProvider = "instagram" | "facebook" | "tiktok" | "youtube";
 export type EncryptedToken = { algorithm: "aes-256-gcm"; version: "1"; iv: string; ciphertext: string; tag: string };
 const CALLBACK_PATH = "/api/social/callback";
 
 export function isSocialProvider(value: string): value is SocialProvider {
-  return value === "instagram" || value === "tiktok" || value === "youtube";
+  return value === "instagram" || value === "facebook" || value === "tiktok" || value === "youtube";
 }
 
 export function socialConfig(provider: SocialProvider) {
@@ -14,11 +14,11 @@ export function socialConfig(provider: SocialProvider) {
     ? process.env.GOOGLE_REDIRECT_URI
     : base ? `${base}${CALLBACK_PATH}/${provider}` : "";
   const common = Boolean(process.env.SOCIAL_TOKEN_ENCRYPTION_KEY && redirectUri);
-  if (provider === "instagram") return {
+  if (provider === "instagram" || provider === "facebook") return {
     configured: Boolean(common && process.env.META_APP_ID && process.env.META_APP_SECRET),
     clientId: process.env.META_APP_ID || "", clientSecret: process.env.META_APP_SECRET || "", redirectUri,
     authorizeUrl: "https://www.facebook.com/v27.0/dialog/oauth",
-    scopes: ["instagram_basic", "pages_show_list", "pages_read_engagement"]
+    scopes: provider === "instagram" ? ["instagram_basic", "pages_show_list", "pages_read_engagement"] : ["pages_show_list", "pages_read_engagement"]
   };
   if (provider === "tiktok") return {
     configured: Boolean(common && process.env.TIKTOK_CLIENT_KEY && process.env.TIKTOK_CLIENT_SECRET),
