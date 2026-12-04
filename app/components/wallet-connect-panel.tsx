@@ -189,7 +189,7 @@ export default function WalletConnectPanel() {
         </div>
       ) : (
         <>
-        {savedPayout?.address && <div className="wallet-saved-payout"><strong>آدرس ذخیره‌شده برای دریافت درآمد</strong><p>{savedPayout.address}</p><small>شبکه: {savedPayout.network || "هنوز مشخص نشده"} · این آدرس از فضای ابری این حساب بازیابی می‌شود و به معنی اتصال زنده کیف پول نیست.</small></div>}
+        {savedPayout?.address && <div className="wallet-saved-payout"><strong>آدرس ذخیره‌شده برای دریافت درآمد</strong><p>{savedPayout.address}</p><small>شبکه: {savedPayout.network || "هنوز مشخص نشده"} · این آدرس در فضای ابری حساب همگام می‌شود، اگر وارد حساب شده باشی؛ به معنی اتصال زنده کیف پول نیست.</small></div>}
         <div className="wallet-connect-actions">
           {evm.map((item, index) => <button type="button" key={item.wallet + index} disabled={busy} onClick={() => void connectEvm(item)}>اتصال {item.wallet}</button>)}
           {solana && <button type="button" disabled={busy} onClick={() => void connectSolana()}>اتصال کیف پول Solana</button>}
