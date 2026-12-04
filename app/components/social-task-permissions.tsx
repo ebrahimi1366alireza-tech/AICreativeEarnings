@@ -45,8 +45,26 @@ export default function SocialTaskPermissions() {
   const [preferences, setPreferences] = useState<Preferences>(defaults);
   const [loaded, setLoaded] = useState(false);
   const [notice, setNotice] = useState("");
-  const [providerReadiness, setProviderReadiness] = useState<Record<string, { configurationStatus: string; connectionState: string }>>({});
+  const [providerReadiness, setProviderReadiness] = useState<Record<string, { configurationStatus: string; connectionState: string; accountLabel?: string | null; accountId?: string | null; developerPortal?: string | null; requiredEnv?: string[]; callbackUrl?: string | null; canConnect?: boolean }>>({});
   const [readinessNotice, setReadinessNotice] = useState("وضعیت اتصال پس از ورود به حساب بررسی می‌شود.");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const connected = params.get("social_connected");
+    const failed = params.get("social_error");
+    const names: Record<string, string> = {
+      instagram: "Instagram", facebook: "Facebook", youtube: "YouTube", discord: "Discord",
+      x: "X", tiktok: "TikTok", linkedin: "LinkedIn", reddit: "Reddit", pinterest: "Pinterest"
+    };
+    if (connected && names[connected]) setNotice("حساب " + names[connected] + " با موفقیت متصل شد.");
+    if (failed && names[failed]) setNotice("اتصال " + names[failed] + " کامل نشد؛ مجوزها و تنظیمات برنامه را بررسی کن.");
+    if (connected || failed) {
+      params.delete("social_connected");
+      params.delete("social_error");
+      const query = params.toString();
+      window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -57,14 +75,14 @@ export default function SocialTaskPermissions() {
       })
       .then(data => {
         if (!active || !Array.isArray(data.providers)) return;
-        const next: Record<string, { configurationStatus: string; connectionState: string }> = {};
+        const next: Record<string, { configurationStatus: string; connectionState: string; accountLabel?: string | null; accountId?: string | null; developerPortal?: string | null; requiredEnv?: string[]; callbackUrl?: string | null; canConnect?: boolean }> = {};
         for (const provider of data.providers) {
           if (provider && typeof provider.id === "string" && typeof provider.configurationStatus === "string" && typeof provider.connectionState === "string") {
-            next[provider.id] = { configurationStatus: provider.configurationStatus, connectionState: provider.connectionState };
+            next[provider.id] = { configurationStatus: provider.configurationStatus, connectionState: provider.connectionState, accountLabel: typeof provider.account?.label === "string" ? provider.account.label : null, accountId: typeof provider.account?.id === "string" ? provider.account.id : null, developerPortal: typeof provider.developerPortal === "string" ? provider.developerPortal : null, requiredEnv: Array.isArray(provider.requiredEnv) ? provider.requiredEnv.filter((value: unknown): value is string => typeof value === "string") : [], callbackUrl: typeof provider.callbackUrl === "string" ? provider.callbackUrl : null, canConnect: provider.canConnect === true };
           }
         }
         setProviderReadiness(next);
-        setReadinessNotice("وضعیت پیکربندی سرور بررسی شد؛ هیچ حسابی هنوز متصل نیست.");
+        setReadinessNotice("وضعیت پیکربندی و اتصال حساب‌ها از سرور دریافت شد.");
       })
       .catch(error => { if (active) setReadinessNotice(error instanceof Error ? error.message : "وضعیت پیکربندی قابل دریافت نیست."); });
     return () => { active = false; };
@@ -96,10 +114,58 @@ export default function SocialTaskPermissions() {
     setNotice("");
   }
 
+  async function copyCallbackUrl(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setReadinessNotice("نشانی بازگشت برای ثبت در پنل توسعه‌دهنده کپی شد.");
+    } catch {
+      setReadinessNotice("کپی خودکار در دسترس نیست؛ نشانی بازگشت را انتخاب و دستی کپی کن.");
+    }
+  }
+
+  async function refreshPlatform(provider: string) {
+    try {
+      const response = await fetch("/api/social/connections/" + provider + "/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "تمدید دسترسی انجام نشد.");
+      setNotice("دسترسی حساب با موفقیت تمدید شد.");
+      window.location.reload();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "تمدید دسترسی انجام نشد.");
+    }
+  }
+
+  async function disconnectPlatform(provider: string) {
+    const accountId = providerReadiness[provider]?.accountId;
+    if (!accountId) return;
+    setReadinessNotice("در حال قطع اتصال حساب...");
+    try {
+      const response = await fetch("/api/social/connections/" + provider + "/disconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ providerAccountId: accountId })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "قطع اتصال انجام نشد.");
+      setProviderReadiness(current => ({
+        ...current,
+        [provider]: { ...current[provider], connectionState: "revoked", accountLabel: null, accountId: null }
+      }));
+      setReadinessNotice(data.providerRevoked === true
+        ? "توکن در سرویس اصلی لغو شد و اتصال از برنامه نیز پاک شد."
+        : "اتصال از برنامه پاک شد؛ این سرویس لغو مستقیم توکن را از مسیر فعلی پشتیبانی نمی‌کند. برای لغو مجوز بیرونی، بخش برنامه‌های متصل آن سرویس را بررسی کن.");
+    } catch (error) {
+      setReadinessNotice(error instanceof Error ? error.message : "قطع اتصال انجام نشد.");
+    }
+  }
+
   function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
     window.dispatchEvent(new Event("creativeops-workspace-changed"));
-    setNotice("ترجیحات تسک‌های اجتماعی در همین دستگاه ذخیره شد. هیچ حسابی متصل نشده و هیچ اقدامی اجرا نشده است.");
+    setNotice("ترجیحات تسک‌های اجتماعی در همین دستگاه ذخیره شد. هیچ اقدام اجتماعی اجرا نشده است.");
   }
 
   return (
@@ -113,18 +179,18 @@ export default function SocialTaskPermissions() {
       </div>
       <p className="connection-intro">
         این بخش مشخص می‌کند برای کدام شبکه‌ها و چه نوع تسک‌هایی آمادگی داری. انتخاب‌ها به معنی اتصال حساب یا اجازه اجرای خودکار نیستند.
-        اتصال واقعی فقط از مسیر رسمی هر سرویس و پس از راه‌اندازی OAuth انجام می‌شود.
+        اتصال واقعی فقط از مسیر رسمی هر سرویس و پس از تکمیل OAuth و تأیید مجوزها انجام می‌شود.
       </p>
 
       <div className="connection-grid">
         <div className="connection-card">
           <div className="connection-body">
             <strong>۱. کدام حساب‌ها را می‌خواهی برای تسک‌ها آماده کنی؟</strong>
-            <p>فعلاً هیچ حسابی متصل نیست. فقط شبکه‌های موردنظرت را انتخاب کن.</p>
+            <p>فقط شبکه‌های موردنظرت را انتخاب کن. وضعیت اتصال هر حساب از سرور خوانده می‌شود.</p>
             {platforms.map(platform => (
               <label key={platform.id} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "9px 0", borderBottom: "1px solid var(--line, #777)" }}>
                 <input type="checkbox" checked={preferences.platforms.includes(platform.id)} onChange={event => toggleList("platforms", platform.id, event.target.checked)} />
-                <span><strong>{platform.name}</strong><small style={{ display: "block" }}>{platform.detail}</small><small style={{ display: "block", color: "#d7b96e" }}>وضعیت حساب: {providerReadiness[platform.id]?.connectionState === "connected" ? "متصل" : "متصل نیست"}</small><small style={{ display: "block", color: "#9fb6d6" }}>{providerReadiness[platform.id]?.configurationStatus === "credentials_configured_not_connected" ? "کلیدهای برنامه تنظیم شده، اما OAuth و اتصال واقعی هنوز انجام نشده" : providerReadiness[platform.id]?.configurationStatus === "bot_credentials_configured_not_connected" ? "توکن ربات تنظیم شده، اما نصب و اتصال انجام نشده" : providerReadiness[platform.id]?.configurationStatus === "manual_setup_required" ? "نیازمند راه‌اندازی اختصاصی ربات یا ورود تلگرام" : providerReadiness[platform.id]?.configurationStatus === "credentials_missing" ? "کلیدهای توسعه‌دهنده روی سرور تنظیم نشده" : "برای مشاهده وضعیت، وارد حساب شو"}</small></span>
+                <span><strong>{platform.name}</strong><small style={{ display: "block" }}>{platform.detail}</small><small style={{ display: "block", color: "#d7b96e" }}>وضعیت حساب: {providerReadiness[platform.id]?.connectionState === "connected" ? "متصل" : providerReadiness[platform.id]?.connectionState === "reauthorization_required" ? "نیازمند اتصال مجدد" : providerReadiness[platform.id]?.connectionState === "revoked" ? "دسترسی لغو شده" : providerReadiness[platform.id]?.connectionState === "error" ? "دارای خطا" : "متصل نیست"}</small><small style={{ display: "block", color: "#a6d9d1" }}>{providerReadiness[platform.id]?.accountLabel ? `حساب: ${providerReadiness[platform.id]?.accountLabel}` : ""}</small><small style={{ display: "block", color: "#9fb6d6" }}>{providerReadiness[platform.id]?.configurationStatus === "credentials_configured_not_connected" ? "کلیدهای برنامه تنظیم شده، اما OAuth و اتصال واقعی هنوز انجام نشده" : providerReadiness[platform.id]?.configurationStatus === "bot_credentials_configured_not_connected" ? "توکن ربات تنظیم شده، اما نصب و اتصال انجام نشده" : providerReadiness[platform.id]?.configurationStatus === "manual_setup_required" ? "نیازمند راه‌اندازی اختصاصی ربات یا ورود تلگرام" : providerReadiness[platform.id]?.configurationStatus === "credentials_missing" ? "کلیدهای توسعه‌دهنده این سرویس روی سرور تنظیم نشده" : providerReadiness[platform.id]?.configurationStatus === "server_setup_incomplete" ? "کلیدهای امنیتی و نشانی امن برنامه روی سرور کامل نشده" : "برای مشاهده وضعیت، وارد حساب شو"}</small>{providerReadiness[platform.id]?.configurationStatus === "credentials_missing" && providerReadiness[platform.id]?.requiredEnv?.length ? <small style={{ display: "block", color: "#9fb6d6" }}>متغیرهای لازم: {providerReadiness[platform.id]?.requiredEnv?.join(", ")}</small> : null}{providerReadiness[platform.id]?.callbackUrl ? <><small style={{ display: "block", color: "#9fb6d6", overflowWrap: "anywhere" }}>Redirect URI: {providerReadiness[platform.id]?.callbackUrl}</small><button type="button" onClick={() => copyCallbackUrl(providerReadiness[platform.id]?.callbackUrl || "")} style={{ display: "inline-block", marginTop: 4 }}>کپی نشانی بازگشت</button></> : null}{providerReadiness[platform.id]?.developerPortal && providerReadiness[platform.id]?.connectionState !== "connected" ? <a href={providerReadiness[platform.id]?.developerPortal || "#"} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 6 }}>پنل توسعه‌دهنده ↗</a> : null}{platform.id !== "telegram" && providerReadiness[platform.id]?.canConnect === true && providerReadiness[platform.id]?.configurationStatus === "credentials_configured_not_connected" && providerReadiness[platform.id]?.connectionState !== "connected" ? <a href={"/api/social/connect/" + platform.id} style={{ display: "inline-block", marginTop: 6 }}>اتصال امن حساب</a> : null}{providerReadiness[platform.id]?.connectionState === "connected" && providerReadiness[platform.id]?.accountId ? <><button type="button" onClick={() => refreshPlatform(platform.id)} style={{ display: "inline-block", marginTop: 6 }}>تمدید دسترسی</button><button type="button" onClick={() => disconnectPlatform(platform.id)} style={{ display: "inline-block", marginTop: 6 }}>قطع اتصال از برنامه</button></> : null}</span>
               </label>
             ))}
           </div>
