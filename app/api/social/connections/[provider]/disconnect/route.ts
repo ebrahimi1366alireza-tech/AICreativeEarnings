@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
-import { disconnectSocialConnection } from "@/lib/social-oauth-storage.mjs";
-import { getSocialOAuthBaseUrl } from "@/lib/social-oauth-providers.mjs";
+import { decryptSocialToken } from "@/lib/social-oauth-security.mjs";
+import { disconnectSocialConnection, getSocialConnectionTokens } from "@/lib/social-oauth-storage.mjs";
+import { getSocialOAuthBaseUrl, getSocialOAuthProvider, revokeSocialAccessToken } from "@/lib/social-oauth-providers.mjs";
 import { SOCIAL_PLATFORM_REGISTRY } from "@/lib/social-platform-registry.mjs";
 
 export const runtime = "nodejs";
@@ -32,12 +33,30 @@ export async function POST(
   }
 
   try {
+    const connection = await getSocialConnectionTokens({ accessToken: access, provider });
+    if (!connection || connection.providerAccountId !== providerAccountId) {
+      return NextResponse.json({ error: "حساب متصل پیدا نشد." }, { status: 404 });
+    }
+
+    let providerRevoked = false;
+    const providerConfig = getSocialOAuthProvider(provider);
+    if (providerConfig && connection.accessTokenEncrypted) {
+      const token = decryptSocialToken(connection.accessTokenEncrypted, { userId: user.id, provider });
+      const revocation = await revokeSocialAccessToken({ providerConfig, accessToken: token });
+      providerRevoked = revocation.revoked;
+    }
+
     const disconnected = await disconnectSocialConnection({ accessToken: access, provider, providerAccountId });
-    if (!disconnected) return NextResponse.json({ error: "حساب متصل پیدا نشد." }, { status: 404 });
-    return NextResponse.json({ success: true, provider: disconnected.provider, status: disconnected.status }, {
-      headers: { "Cache-Control": "no-store, private" }
-    });
+    if (!disconnected) return NextResponse.json({ error: "قطع اتصال محلی انجام نشد." }, { status: 503 });
+    return NextResponse.json({
+      success: true,
+      provider: disconnected.provider,
+      status: disconnected.status,
+      providerRevoked
+    }, { headers: { "Cache-Control": "no-store, private" } });
   } catch {
-    return NextResponse.json({ error: "قطع اتصال در برنامه انجام نشد." }, { status: 503 });
+    return NextResponse.json({
+      error: "لغو دسترسی در سرویس یا پاک‌سازی اتصال کامل نشد. اتصال در برنامه حفظ شده تا امکان تلاش دوباره وجود داشته باشد."
+    }, { status: 502, headers: { "Cache-Control": "no-store, private" } });
   }
 }
