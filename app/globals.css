@@ -760,3 +760,33 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
   .panel{border-radius:17px}
   .sidebar{background:linear-gradient(155deg,rgba(10,133,159,.99),rgba(55,57,163,.99),rgba(137,43,137,.99))!important}
 }
+
+
+/* Non-custodial wallet connection panel */
+.wallet-connect-card{
+  margin-top:18px;padding:20px;border-radius:20px;
+  border:1px solid rgba(125,205,255,.28);
+  background:linear-gradient(145deg,rgba(13,29,65,.94),rgba(25,27,77,.9),rgba(47,25,76,.88));
+  box-shadow:0 16px 38px rgba(2,8,30,.22),inset 0 1px 0 rgba(255,255,255,.12);
+}
+.wallet-connect-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.wallet-connect-actions button{
+  min-height:46px;padding:10px 16px;border-radius:13px;
+  color:#f4fbff;font-weight:700;border:1px solid rgba(135,220,255,.42);
+  background:linear-gradient(115deg,rgba(9,167,190,.3),rgba(93,83,220,.42),rgba(173,65,169,.28));
+}
+.wallet-connect-actions button:disabled{opacity:.55}
+.wallet-connected-state{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:14px 0;padding:14px;border-radius:15px;
+  border:1px solid rgba(90,226,200,.35);background:rgba(17,105,106,.16);
+  overflow-wrap:anywhere;
+}
+.wallet-connected-state p{margin:7px 0;word-break:break-all}
+.wallet-connected-state small,.wallet-connect-card>small{color:rgba(230,242,255,.72);line-height:1.8}
+@media(max-width:720px){
+  .wallet-connect-card{padding:15px;border-radius:17px}
+  .wallet-connect-actions{display:grid;grid-template-columns:1fr}
+  .wallet-connect-actions button{width:100%}
+  .wallet-connected-state{align-items:flex-start;flex-direction:column}
+}
