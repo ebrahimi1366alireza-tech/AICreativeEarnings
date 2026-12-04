@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { encryptSocialToken, hashOAuthNonce, readOAuthStateContext } from "@/lib/social-oauth-security.mjs";
 import { consumeOAuthAttempt, saveSocialConnection } from "@/lib/social-oauth-storage.mjs";
-import { exchangeSocialAuthorizationCode, fetchSocialProviderProfile, getSocialOAuthProvider } from "@/lib/social-oauth-providers.mjs";
+import { exchangeSocialAuthorizationCode, fetchSocialProviderProfile, getSocialOAuthBaseUrl, getSocialOAuthProvider } from "@/lib/social-oauth-providers.mjs";
 import { SOCIAL_PLATFORM_REGISTRY } from "@/lib/social-platform-registry.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function returnToApp(request: NextRequest, provider: string, result: "connected" | "error") {
-  const url = new URL("/", request.nextUrl.origin);
+  const url = new URL("/", getSocialOAuthBaseUrl());
   url.searchParams.set(result === "connected" ? "social_connected" : "social_error", provider);
   return NextResponse.redirect(url, 303);
 }
@@ -44,7 +44,7 @@ export async function GET(
 
     const providerConfig = getSocialOAuthProvider(provider);
     if (!providerConfig) return returnToApp(request, provider, "error");
-    const redirectUri = new URL(registered.callback, request.nextUrl.origin).toString();
+    const redirectUri = new URL(registered.callback, getSocialOAuthBaseUrl()).toString();
     const tokenResponse = await exchangeSocialAuthorizationCode({
       providerConfig,
       code,
