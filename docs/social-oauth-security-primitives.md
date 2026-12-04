@@ -51,3 +51,21 @@ For the production origin configured in Vercel, register these exact redirect UR
 - Pinterest: /api/social/callback/pinterest
 
 Prepend the exact value of SOCIAL_OAUTH_BASE_URL. Do not register the preview hostname. Telegram has no generic OAuth callback in this implementation.
+
+
+## Initial provider scopes
+
+| Provider | Initial scopes | Notes |
+|---|---|---|
+| Instagram | instagram_business_basic | Instagram Login for professional accounts; product and account eligibility apply. |
+| Facebook | public_profile, email | Facebook Page access is not included in this first identity-only connection. |
+| YouTube | openid, email, profile, youtube.readonly | Enable YouTube Data API in the Google Cloud project. |
+| Discord | identify, email | Does not install a bot or join a guild. |
+| X | users.read, tweet.read, offline.access | Read-oriented access; API tier and pricing still apply. |
+| TikTok | user.info.basic | Add Login Kit for Web and register the production redirect URI. |
+| LinkedIn | openid, profile, email | Requires the relevant OpenID Connect sign-in product. |
+| Reddit | identity | Confirm the current Developer Platform registration and API access rules before launch. |
+| Pinterest | user_accounts:read | Account identity only; no pin creation or management. |
+| Telegram | Not generic OAuth | Bot install or Telegram Login requires a separate flow. |
+
+Write scopes are deliberately excluded from the initial connection. They must be added only after provider approval and only for a specific user-approved action.
