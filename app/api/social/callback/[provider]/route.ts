@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSupabaseUser } from "@/lib/supabase-auth";
 import { encryptSocialToken, hashOAuthNonce, readOAuthStateContext } from "@/lib/social-oauth-security.mjs";
 import { consumeOAuthAttempt, saveSocialConnection } from "@/lib/social-oauth-storage.mjs";
 import { exchangeSocialAuthorizationCode, fetchSocialProviderProfile, getSocialOAuthBaseUrl, getSocialOAuthProvider } from "@/lib/social-oauth-providers.mjs";
@@ -34,7 +35,13 @@ export async function GET(
   try {
     const stateContext = readOAuthStateContext(state, { provider });
     if (!stateContext) return returnToApp(request, provider, "error");
+    const access = request.cookies.get("creativeops_supabase_access")?.value;
+    const signedInUser = await getSupabaseUser(access);
+    if (!access || !signedInUser || signedInUser.id !== stateContext.userId) {
+      return returnToApp(request, provider, "error");
+    }
     const attempt = await consumeOAuthAttempt({
+      accessToken: access,
       provider,
       nonceHash: hashOAuthNonce(stateContext.nonce)
     });
@@ -65,6 +72,7 @@ export async function GET(
     const refreshExpiresIn = Number(tokenData.refresh_expires_in);
     const now = Date.now();
     await saveSocialConnection({
+      accessToken: access,
       userId: attempt.userId,
       provider,
       providerAccountId: profile.id,
