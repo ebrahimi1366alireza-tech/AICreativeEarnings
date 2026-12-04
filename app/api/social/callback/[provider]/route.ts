@@ -75,7 +75,7 @@ async function resolveAccount(provider: "instagram" | "tiktok" | "youtube", acce
 export async function GET(request: NextRequest, context: { params: Promise<{ provider: string }> }) {
   const { provider: raw } = await context.params;
   if (!isSocialProvider(raw)) return NextResponse.json({ error: "ارائه‌دهنده اجتماعی معتبر نیست." }, { status: 404 });
-  const fail = (reason: string) => NextResponse.redirect(socialRedirectUrl(reason, raw));
+  const fail = (reason: string) => { const response = NextResponse.redirect(socialRedirectUrl(reason, raw)); response.cookies.set("social_oauth_state", "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 }); return response; };
   const code = request.nextUrl.searchParams.get("code");
   const stateValue = request.nextUrl.searchParams.get("state") || "";
   const cookieState = request.cookies.get("social_oauth_state")?.value || "";
@@ -110,10 +110,9 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pro
     return NextResponse.redirect(socialRedirectUrl("connected", raw));
   } catch (error) {
     const url = new URL(socialRedirectUrl("error", raw));
-    url.searchParams.set("reason", error instanceof Error ? error.message.slice(0, 180) : "unknown");
-    return NextResponse.redirect(url);
-  } finally {
-    const response = NextResponse.redirect(socialRedirectUrl("complete", raw));
+    url.searchParams.set("reason", error instanceof Error ? error.message.slice(0, 90) : "unknown");
+    const response = NextResponse.redirect(url);
     response.cookies.set("social_oauth_state", "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
+    return response;
   }
 }
