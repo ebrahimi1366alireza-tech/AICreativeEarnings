@@ -413,3 +413,10 @@
   .drawer-brand{justify-content:flex-start;margin:4px 0 14px}
   .sidebar .side-label{display:block!important}
 }
+
+@media(max-width:720px){
+  .sidebar > button.nav-item-secondary .menu-3d-icon,
+  .sidebar > a.nav-item-secondary .menu-3d-icon{width:42px!important;height:42px!important;flex:0 0 42px!important}
+  .sidebar > button.nav-item-secondary .menu-3d-icon canvas,
+  .sidebar > a.nav-item-secondary .menu-3d-icon canvas{width:42px!important;height:42px!important}
+}
