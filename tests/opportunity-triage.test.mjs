@@ -27,7 +27,7 @@ test("passport KYC remains reviewable, not auto-approved", () => {
  const r=assessOpportunity({...eligibleForReview,kyc:"مدرک هویتی/پاسپورت"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("content_verification")); assert.equal(r.evidenceVerification,"not_verified");
 });
 test("additional local address or tax documents are rejected", () => {
- const r=assessOpportunity({...eligibleForReview,kyc:"مدرک آدرس/مالیات"}); assert.equal(r.status,"ineligible"); assert.match(r.reason,/مدرک غیرایرانی/);
+ const r=assessOpportunity({...eligibleForReview,kyc:"کارت اقامت/مدرک مالیاتی"}); assert.equal(r.status,"ineligible"); assert.match(r.reason,/مدرک غیرایرانی/);
 });
 test("unknown KYC requirements remain unresolved", () => { const r=assessOpportunity({...eligibleForReview,kyc:"نامشخص"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("kyc")); });
 test("non-HTTPS evidence cannot satisfy a requirement", () => {
@@ -63,3 +63,33 @@ test("unknown KYC, citizenship, country, and payout facts stay visible for human
 });
 
 test("discovery placeholder payout is treated as unknown, never as a rejection", () => { const r=assessOpportunity({...eligibleForReview,payout:"روش پرداخت و مسیر برداشت هنوز برای این حساب تأیید نشده"}); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"unknown"); });
+
+test("proof-of-address-only wording remains review-required", () => {
+ const r=assessOpportunity({...eligibleForReview,kyc:"Utility bill or proof of address required"});
+ assert.equal(r.status,"review_required");
+ assert.ok(r.missingEvidence.includes("content_verification"));
+});
+test("mandatory English and Persian entry costs are rejected", () => {
+ const english=assessOpportunity({...eligibleForReview,deposit:"A mandatory registration fee is required before accepting work"});
+ const persian=assessOpportunity({...eligibleForReview,deposit:"اشتراک اجباری برای دسترسی به سفارش‌ها دارد"});
+ assert.equal(english.status,"ineligible");
+ assert.equal(persian.status,"ineligible");
+});
+
+test("a free-entry statement does not hide a separate mandatory subscription", () => {
+ const result=assessOpportunity({...eligibleForReview,deposit:"بدون سپرده ولی اشتراک اجباری برای دسترسی به کار دارد"});
+ assert.equal(result.status,"ineligible");
+});
+test("a clear no-entry-cost statement remains reviewable", () => {
+ const result=assessOpportunity({...eligibleForReview,deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری"});
+ assert.equal(result.status,"review_required");
+});
+
+test("mixed crypto and fiat payout requires evidence for both routes", () => {
+ const result=assessOpportunity({...eligibleForReview,payout:"USDC or PayPal",paymentAsset:"USDC",network:"Polygon",payoutProvider:"PayPal",withdrawalRoute:"PayPal account",evidenceByField:{}});
+ assert.equal(result.payoutType,"multiple");
+ assert.ok(result.missingEvidence.includes("asset"));
+ assert.ok(result.missingEvidence.includes("network"));
+ assert.ok(result.missingEvidence.includes("provider"));
+ assert.ok(result.missingEvidence.includes("withdrawalRoute"));
+});

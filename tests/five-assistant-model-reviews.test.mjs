@@ -123,3 +123,25 @@ test("non-retryable provider failures are recorded without repeated calls", asyn
   assert.equal(result.reviews[2].attempts, 1);
   assert.equal(result.externalCalls, 5);
 });
+
+
+test("runs all five consented assistant model reviews concurrently", async () => {
+  let inFlight = 0;
+  let peak = 0;
+  const result = await runFiveAssistantReviews({
+    input,
+    modelClient: {
+      enabled: true,
+      async complete() {
+        inFlight++;
+        peak = Math.max(peak, inFlight);
+        await new Promise(resolve => setTimeout(resolve, 15));
+        inFlight--;
+        return { ok: true, content: "parallel review", model: "test-model" };
+      }
+    }
+  });
+  assert.equal(result.status, "all_advisories_generated");
+  assert.equal(result.externalCalls, 5);
+  assert.equal(peak, 5);
+});

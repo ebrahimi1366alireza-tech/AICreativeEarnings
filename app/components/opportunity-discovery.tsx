@@ -147,14 +147,13 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       // Automatically queue a small, bounded batch of paid freelance/request leads
       // for the deterministic five-assistant review. Employment listings stay out of
       // this income workflow; external-model processing is explicitly disabled.
-      let queuedReviews = 0;
       const reviewCandidates = [...discoveredJobs]
         .filter(job => job.sourceType !== "employment")
         .sort((a, b) => b.score - a.score)
         .slice(0, 5);
-      for (const job of reviewCandidates) {
+      const reviewResults = await Promise.all(reviewCandidates.map(async job => {
         try {
-          const reviewResponse = await fetch("/api/assistants/run", {
+          const response = await fetch("/api/assistants/run", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -176,19 +175,17 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
               evidenceText: "",
               platform: job.source,
               message: job.description || job.title,
-              // The user has already granted all five persistent assistant permissions.
-              // The server re-checks every saved consent before any external model call.
               allowExternalProcessing: true
             })
           });
-          if (reviewResponse.ok) {
-            const reviewResult = await reviewResponse.json().catch(() => ({}));
-            if (reviewResult.ok === true) queuedReviews += 1;
-          }
+          if (!response.ok) return false;
+          const result = await response.json().catch(() => ({}));
+          return result.ok === true;
         } catch {
-          // The lead remains in the radar if the durable assistant queue is unavailable.
+          return false;
         }
-      }
+      }));
+      const queuedReviews = reviewResults.filter(Boolean).length;
 
       // Automatically add every relevant, non-prohibited public listing to the user's radar.
       // Unknown KYC/country/payout details stay clearly marked as unverified, not discarded.
