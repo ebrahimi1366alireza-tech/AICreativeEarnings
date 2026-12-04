@@ -14,8 +14,13 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
     let scene: import("three").Scene | undefined;
     let frame = 0;
     let resizeObserver: ResizeObserver | undefined;
+    let intersectionObserver: IntersectionObserver | undefined;
+    let initializing = false;
 
-    void import("three").then((THREE) => {
+    const initialize = () => {
+      if (disposed || initializing || renderer || !canvasRef.current) return;
+      initializing = true;
+      void import("three").then((THREE) => {
       if (disposed || !canvasRef.current) return;
 
       const canvas = canvasRef.current;
@@ -155,13 +160,26 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
         camera.updateProjectionMatrix();
       });
       resizeObserver.observe(canvas);
-    }).catch(() => {
-      if (canvasRef.current) canvasRef.current.dataset.fallback = "true";
-    });
+      }).catch(() => {
+        if (canvasRef.current) canvasRef.current.dataset.fallback = "true";
+      });
+    };
+
+    const canvas = canvasRef.current;
+    if (canvas && typeof IntersectionObserver !== "undefined") {
+      intersectionObserver = new IntersectionObserver((entries) => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          intersectionObserver?.disconnect();
+          initialize();
+        }
+      }, { rootMargin: "48px" });
+      intersectionObserver.observe(canvas);
+    } else initialize();
 
     return () => {
       disposed = true;
       window.cancelAnimationFrame(frame);
+      intersectionObserver?.disconnect();
       resizeObserver?.disconnect();
       scene?.traverse((object) => {
         const mesh = object as import("three").Mesh;
