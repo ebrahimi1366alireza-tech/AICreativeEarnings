@@ -372,7 +372,7 @@ export default function Home() {
       if (!response.ok) throw new Error("logout_failed");
       window.location.assign("/");
     } catch {
-      setLogoutError("خروج امن انجام نشد. اتصال را بررسی و دوباره تلاش کن.");
+      setLogoutError("خروج از حساب انجام نشد. اتصال را بررسی و دوباره تلاش کن.");
       setLogoutBusy(false);
     }
   }
@@ -405,7 +405,7 @@ export default function Home() {
         <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="settings" /> <span>تنظیمات و امنیت</span><span className="nav-chevron">›</span></button>
         <a className="nav-item nav-item-secondary drawer-help-link" href="https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/issues" target="_blank" rel="noreferrer"><Menu3DIcon name="help" /> <span>راهنما و پشتیبانی</span><span className="nav-chevron">↗</span></a>
         {logoutError && <p className="logout-error" role="alert">{logoutError}</p>}
-        <button type="button" className="logout-button" onClick={handleLogout} disabled={logoutBusy}><Menu3DIcon name="logout" /><span>{logoutBusy ? "در حال خروج..." : "خروج امن از حساب"}</span></button>
+        <button type="button" className="logout-button" onClick={handleLogout} disabled={logoutBusy}><Menu3DIcon name="logout" /><span>{logoutBusy ? "در حال خروج..." : "خروج از حساب"}</span></button>
         <div className="sidebar-bottom"><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div>
       </aside>
 
