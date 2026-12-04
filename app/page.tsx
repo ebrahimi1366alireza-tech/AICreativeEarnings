@@ -13,6 +13,7 @@ import OrchestrationManager from "./components/orchestration-manager";
 import AssistantPipeline from "./components/assistant-pipeline";
 import KycPaymentIntelligence from "./components/kyc-payment-intelligence";
 import PlatformReviewCatalog from "./components/platform-review-catalog";
+import WalletConnectPanel from "./components/wallet-connect-panel";
 
 const workflow = [
   { number: "۰۱", title: "کشف فرصت‌ها", detail: "جست‌وجوی زنده در فیدهای عمومی جهانی؛ آگهی‌ها هنوز سفارش تأییدشده نیستند", state: "فعال · بررسی اولیه" },
@@ -540,6 +541,7 @@ export default function Home() {
           </form>
           <p className="backup-notice" role="status">{walletNotice || "هشدار: ذخیره آدرس به معنی تأیید AML، پشتیبانی همه توکن‌ها یا امن‌بودن شبکه نیست. پیش از دریافت وجه، شبکه و وضعیت آدرس را در سرویس پرداخت بررسی کن."}</p>
         </section>
+        <WalletConnectPanel />
 
         <section className="panel backup-panel" id="backup" hidden={activeTab !== "account"}>
           <div className="panel-head"><div><span className="eyebrow">DATA SAFETY</span><h2>پشتیبان‌گیری و بازیابی اطلاعات</h2></div><span className="free-tag">بدون هزینه</span></div>
