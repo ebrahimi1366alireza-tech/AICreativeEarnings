@@ -11,6 +11,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
   useEffect(() => {
     let disposed = false;
     let renderer: import("three").WebGLRenderer | undefined;
+    let scene: import("three").Scene | undefined;
     let frame = 0;
     let resizeObserver: ResizeObserver | undefined;
 
@@ -18,7 +19,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       if (disposed || !canvasRef.current) return;
 
       const canvas = canvasRef.current;
-      const scene = new THREE.Scene();
+      scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
       camera.position.set(0, 0, 4.4);
 
@@ -131,7 +132,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       disposed = true;
       window.cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
-      scene.traverse((object) => {
+      scene?.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
           const materials = Array.isArray(object.material) ? object.material : [object.material];
