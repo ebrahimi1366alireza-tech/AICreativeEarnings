@@ -452,3 +452,6 @@
 .sidebar > .logout-button canvas{width:42px!important;height:42px!important}
 .logout-error{margin:8px 0;padding:9px;border:1px solid rgba(255,120,145,.4);border-radius:10px;color:#ffd4de;font-size:11px;line-height:1.6}
 .sidebar-bottom{margin-top:10px}
+
+.sidebar > .logout-button{direction:ltr}
+.sidebar > .logout-button > span:not(.menu-3d-icon){direction:rtl}
