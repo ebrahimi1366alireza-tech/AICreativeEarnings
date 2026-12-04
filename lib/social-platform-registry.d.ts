@@ -4,6 +4,7 @@ export type SocialProviderReadiness = {
   authMode: string;
   callback: string | null;
   configurationStatus:
+    | "server_setup_incomplete"
     | "credentials_missing"
     | "credentials_configured_not_connected"
     | "manual_setup_required"
