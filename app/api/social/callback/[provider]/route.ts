@@ -16,7 +16,7 @@ async function rpc(access: string, name: string, payload: object) {
   if (!response.ok) throw new Error(`${name}_failed`);
   return response.json();
 }
-async function exchange(provider: "instagram" | "tiktok" | "youtube", code: string, verifier: string) {
+async function exchange(provider: "instagram" | "facebook" | "tiktok" | "youtube", code: string, verifier: string) {
   const c = socialConfig(provider), body = new URLSearchParams();
   if (provider === "instagram" || provider === "facebook") {
     body.set("client_id", c.clientId); body.set("client_secret", c.clientSecret); body.set("redirect_uri", c.redirectUri); body.set("code", code);
