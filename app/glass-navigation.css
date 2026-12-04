@@ -567,3 +567,206 @@
 @media(prefers-reduced-motion:reduce){
   .sidebar > button.nav-item,.sidebar > a.nav-item{transition:none!important}
 }
+
+
+/* Final navigation composition: one strong brand mark, quiet routes,
+   tactile active state, and legible Persian labels. */
+.sidebar{
+  isolation:isolate;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(112,174,255,.36) transparent;
+}
+.sidebar::-webkit-scrollbar{width:5px}
+.sidebar::-webkit-scrollbar-thumb{border-radius:8px;background:rgba(112,174,255,.32)}
+.sidebar .drawer-mobile-head{align-items:center;gap:10px}
+.sidebar .drawer-mobile-head .drawer-brand{
+  flex:1;justify-content:flex-start;min-width:0;
+  border:1px solid rgba(114,207,255,.26);
+  background:linear-gradient(125deg,rgba(28,83,133,.32),rgba(36,34,92,.28));
+}
+.sidebar .drawer-mobile-head .drawer-brand strong{
+  font-size:14px;white-space:nowrap;letter-spacing:-.35px;
+}
+.sidebar .drawer-mobile-head .drawer-brand small{font-size:10px}
+.sidebar .drawer-mobile-head .drawer-brand .brand-icon{
+  width:48px;height:48px;flex-basis:48px;border-radius:15px;font-size:22px;
+}
+.sidebar .drawer-close{
+  flex:0 0 38px;width:38px;height:38px;
+  display:grid;place-items:center;font-size:23px;
+}
+.sidebar .drawer-profile{
+  min-height:76px;
+  border-radius:17px;
+  background:
+    radial-gradient(100% 130% at 0% 0%,rgba(42,198,225,.13),transparent 70%),
+    linear-gradient(125deg,rgba(30,70,119,.38),rgba(35,30,89,.42));
+}
+.sidebar .drawer-profile-avatar{
+  overflow:hidden;
+  border-color:rgba(114,226,255,.68);
+  background:radial-gradient(circle at 35% 25%,rgba(104,231,255,.22),transparent 48%),linear-gradient(145deg,#142f69,#27195c);
+}
+.sidebar .side-label{
+  display:flex!important;align-items:center;gap:9px;
+  margin:13px 7px 6px!important;
+  padding:0 2px!important;
+  color:#91afd9!important;
+  font-size:10px!important;
+  font-weight:800!important;
+  letter-spacing:.25px!important;
+}
+.sidebar .side-label::after{
+  content:"";height:1px;flex:1;
+  background:linear-gradient(90deg,rgba(115,165,221,.02),rgba(115,165,221,.26));
+}
+.sidebar > button.nav-item,
+.sidebar > a.nav-item{
+  min-height:56px!important;
+  gap:11px!important;
+  margin:3px 0!important;
+  padding:6px 9px!important;
+  border:1px solid transparent!important;
+  border-radius:14px!important;
+  background:transparent!important;
+  color:#c1d1ec!important;
+  box-shadow:none!important;
+  font-size:13px!important;
+  font-weight:700!important;
+  line-height:1.35!important;
+  text-decoration:none!important;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease!important;
+}
+.sidebar > button.nav-item .menu-3d-icon,
+.sidebar > a.nav-item .menu-3d-icon{
+  width:46px!important;height:46px!important;flex:0 0 46px!important;
+  display:grid!important;place-items:center;
+  border:1px solid rgba(126,190,255,.16);
+  border-radius:13px!important;
+  background:linear-gradient(145deg,rgba(40,78,132,.24),rgba(25,31,78,.2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 5px 12px rgba(0,5,25,.2);
+  transition:transform .18s ease,filter .18s ease,border-color .18s ease;
+}
+.sidebar > button.nav-item .menu-3d-icon canvas,
+.sidebar > a.nav-item .menu-3d-icon canvas{
+  width:44px!important;height:44px!important;
+}
+.sidebar > button.nav-item > span:not(.menu-3d-icon),
+.sidebar > a.nav-item > span:not(.menu-3d-icon){
+  min-width:0;flex:1!important;text-align:right!important;
+  color:inherit!important;font-size:13px!important;
+}
+.sidebar > button.nav-item .nav-chevron,
+.sidebar > a.nav-item .nav-chevron{
+  flex:0 0 auto!important;
+  color:#86a9d8!important;
+  font-size:20px!important;
+}
+.sidebar > button.nav-item:hover:not(:disabled),
+.sidebar > a.nav-item:hover{
+  transform:translateX(-2px)!important;
+  border-color:rgba(111,183,240,.18)!important;
+  background:rgba(52,104,166,.13)!important;
+  color:#f4f8ff!important;
+}
+.sidebar > button.nav-item:hover .menu-3d-icon,
+.sidebar > a.nav-item:hover .menu-3d-icon{
+  transform:translateY(-2px) rotate(-2deg);
+  border-color:rgba(105,213,255,.38);
+  filter:drop-shadow(0 5px 8px rgba(45,156,232,.18));
+}
+.sidebar > button.nav-item.active{
+  min-height:60px!important;
+  border-color:rgba(105,220,255,.42)!important;
+  background:
+    linear-gradient(100deg,rgba(25,154,191,.22),rgba(65,91,175,.25) 62%,rgba(116,70,166,.2))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 7px 18px rgba(0,8,35,.2)!important;
+  color:#fff!important;
+}
+.sidebar > button.nav-item.active::after{
+  inset-inline-start:auto!important;inset-inline-end:0!important;
+  top:17%!important;bottom:17%!important;width:3px!important;
+  background:linear-gradient(180deg,#69edff,#8d7aff)!important;
+  box-shadow:0 0 12px rgba(91,208,255,.65)!important;
+}
+.sidebar > button.nav-item.active .menu-3d-icon{
+  border-color:rgba(105,220,255,.4);
+  background:linear-gradient(145deg,rgba(42,131,173,.32),rgba(73,65,148,.32));
+}
+.sidebar > button.nav-item-secondary,
+.sidebar > a.nav-item-secondary{
+  min-height:50px!important;
+  color:#aebfdf!important;
+}
+.sidebar > button.nav-item-secondary .menu-3d-icon,
+.sidebar > a.nav-item-secondary .menu-3d-icon{
+  width:40px!important;height:40px!important;flex-basis:40px!important;
+  border-radius:12px!important;opacity:.88;
+}
+.sidebar > button.nav-item-secondary .menu-3d-icon canvas,
+.sidebar > a.nav-item-secondary .menu-3d-icon canvas{
+  width:38px!important;height:38px!important;
+}
+.sidebar > button.nav-item-secondary:disabled{
+  opacity:.43!important;
+}
+.sidebar .nav-coming-soon{
+  padding:4px 7px;border:1px solid rgba(145,170,214,.18);
+  border-radius:8px;background:rgba(93,115,160,.09);
+  color:#9eafd0!important;font-size:9px!important;
+}
+.sidebar .drawer-divider{
+  height:1px;margin:12px 5px 8px;
+  background:linear-gradient(90deg,transparent,rgba(120,171,225,.28),transparent);
+}
+.sidebar > .logout-button{
+  min-height:50px!important;margin-top:12px!important;
+  border-radius:14px!important;
+  border-color:rgba(235,118,160,.24)!important;
+  background:linear-gradient(105deg,rgba(113,40,83,.18),rgba(70,32,88,.22))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important;
+}
+.sidebar > .logout-button .menu-3d-icon{
+  width:40px!important;height:40px!important;flex-basis:40px!important;
+}
+.sidebar > .logout-button canvas{width:38px!important;height:38px!important}
+.sidebar-bottom{
+  padding:12px 7px 2px!important;
+  border-color:rgba(126,160,255,.14)!important;
+}
+.sidebar-bottom strong{font-size:11px!important;letter-spacing:.2px}
+.sidebar-bottom small{font-size:9px!important;color:#8199c1!important}
+.mobile-bottom-nav button{
+  min-height:60px;
+  -webkit-tap-highlight-color:transparent;
+}
+.mobile-bottom-nav button:focus-visible{
+  outline:2px solid #78eaff;outline-offset:-3px;border-radius:14px;
+}
+@media(max-width:720px){
+  .sidebar{
+    width:min(88vw,360px)!important;
+    padding: max(13px,env(safe-area-inset-top)) 14px max(13px,env(safe-area-inset-bottom))!important;
+  }
+  .sidebar .drawer-mobile-head{padding:0 0 11px!important}
+  .sidebar .drawer-mobile-head .drawer-brand{padding:8px 9px!important;margin:0!important}
+  .sidebar .drawer-profile{margin:2px 0 10px!important;padding:9px 10px!important}
+  .sidebar .side-label{margin:10px 6px 4px!important}
+  .sidebar > button.nav-item,.sidebar > a.nav-item{
+    min-height:53px!important;padding:5px 8px!important;
+  }
+  .sidebar > button.nav-item.active{min-height:56px!important}
+  .sidebar > button.nav-item .menu-3d-icon,
+  .sidebar > a.nav-item .menu-3d-icon{width:43px!important;height:43px!important;flex-basis:43px!important}
+  .sidebar > button.nav-item .menu-3d-icon canvas,
+  .sidebar > a.nav-item .menu-3d-icon canvas{width:41px!important;height:41px!important}
+  .sidebar > button.nav-item-secondary,
+  .sidebar > a.nav-item-secondary{min-height:46px!important}
+  .sidebar > .logout-button{margin-top:8px!important}
+  .sidebar-bottom{margin-top:8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar > button.nav-item,.sidebar > a.nav-item,
+  .sidebar > button.nav-item .menu-3d-icon,
+  .sidebar > a.nav-item .menu-3d-icon{transition:none!important}
+}
