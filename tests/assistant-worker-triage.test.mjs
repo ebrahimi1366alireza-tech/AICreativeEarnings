@@ -88,3 +88,12 @@ test("assistant worker recognizes the discovery payout placeholder as unknown", 
   assert.equal(result.payoutType, "unknown");
   assert.ok(result.missingEvidence.includes("payout"));
 });
+
+test("assistant worker detects a mandatory subscription even when deposit is waived", () => {
+ const result=assessOpportunity({kyc:"نامشخص",payout:"USDC",deposit:"بدون سپرده ولی اشتراک اجباری برای دسترسی به کار دارد"});
+ assert.equal(result.status,"ineligible");
+});
+test("assistant worker accepts an explicit no-entry-cost statement for review", () => {
+ const result=assessOpportunity({kyc:"نامشخص",payout:"USDC",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری"});
+ assert.equal(result.status,"review_required");
+});
