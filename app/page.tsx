@@ -391,13 +391,13 @@ export default function Home() {
         <div className="sidebar-bottom"><strong>AI Creative Earnings</strong><small>خلق کن • درآمد کسب کن</small></div>
       </aside>
 
-      <nav className="mobile-bottom-nav" aria-label="ناوبری سریع">
+      {!menuOpen && <nav className="mobile-bottom-nav" aria-label="ناوبری سریع">
         <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><Menu3DIcon name="home" /><span>خانه</span></button>
         <button type="button" className={activeTab === "opportunities" ? "active" : ""} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => setActiveTab("opportunities")}><Menu3DIcon name="search" /><span>فرصت‌ها</span></button>
         <button type="button" className={activeTab === "production" ? "active" : ""} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => setActiveTab("production")}><Menu3DIcon name="production" /><span>کارها</span></button>
         <button type="button" className={activeTab === "assistants" ? "active" : ""} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => setActiveTab("assistants")}><Menu3DIcon name="assistant" /><span>دستیارها</span></button>
         <button type="button" className={activeTab === "account" ? "active" : ""} aria-current={activeTab === "account" ? "page" : undefined} onClick={() => setActiveTab("account")}><Menu3DIcon name="wallet" /><span>درآمد</span></button>
-      </nav>
+      </nav>}
 
       <section className="main" id="overview">
         <header className="topbar"><button type="button" className="drawer-trigger" aria-label="بازکردن منو" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>☰ <span>منو</span></button><div><div className="eyebrow">WORKSPACE / OVERVIEW</div><h1>استودیوی درآمد خلاق</h1><p>از پیدا کردن سفارش تا آماده‌سازی خروجی، همه‌چیز در یک جا.</p></div><div className="top-actions"><span className="live-dot">● محیط آزمایشی</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
