@@ -84,3 +84,12 @@ test("a clear no-entry-cost statement remains reviewable", () => {
  const result=assessOpportunity({...eligibleForReview,deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری"});
  assert.equal(result.status,"review_required");
 });
+
+test("mixed crypto and fiat payout requires evidence for both routes", () => {
+ const result=assessOpportunity({...eligibleForReview,payout:"USDC or PayPal",paymentAsset:"USDC",network:"Polygon",payoutProvider:"PayPal",withdrawalRoute:"PayPal account"});
+ assert.equal(result.payoutType,"multiple");
+ assert.ok(result.missingEvidence.includes("asset"));
+ assert.ok(result.missingEvidence.includes("network"));
+ assert.ok(result.missingEvidence.includes("provider"));
+ assert.ok(result.missingEvidence.includes("withdrawalRoute"));
+});
