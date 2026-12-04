@@ -99,9 +99,9 @@ export default function AccountConnections() {
             <strong>کیف پول دریافت درآمد</strong>
             <p>فقط آدرس عمومی؛ عبارت بازیابی و کلید خصوصی را وارد نکن.</p>
             <input value={wallet} onChange={e => { setWallet(e.target.value); setSaved(false); }} placeholder="آدرس عمومی کیف پول (اختیاری)" aria-label="آدرس عمومی کیف پول" autoComplete="off" />
-            <button type="button" onClick={saveWallet}>ذخیره آدرس در این دستگاه</button>
+            <button type="button" onClick={saveWallet}>ذخیره آدرس دریافت درآمد</button>
             <a href="https://www.okx.com/web3" target="_blank" rel="noreferrer">باز کردن OKX Web3 ↗</a>
-            {saved && <small>آدرس در همین مرورگر ذخیره شد.</small>}
+            {saved && <small>آدرس محلی ذخیره شد؛ پس از ورود به حساب، با فضای ابری همگام می‌شود.</small>}
           </div>
         </div>
       </div>
