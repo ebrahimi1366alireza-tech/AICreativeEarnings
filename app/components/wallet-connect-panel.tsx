@@ -81,7 +81,7 @@ export default function WalletConnectPanel() {
             }).catch(() => localStorage.removeItem("creativeops-wallet-connection-v1"));
           } else localStorage.removeItem("creativeops-wallet-connection-v1");
         } else if (parsed.namespace === "Solana" && solanaProvider?.publicKey?.toString() === parsed.address) {
-          setConnection(parsed);
+          setLiveConnection(parsed);
         } else localStorage.removeItem("creativeops-wallet-connection-v1");
       }
     } catch { localStorage.removeItem("creativeops-wallet-connection-v1"); }
