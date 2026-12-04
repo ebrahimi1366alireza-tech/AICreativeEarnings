@@ -3,6 +3,7 @@ export type SocialProviderReadiness = {
   name: string;
   authMode: string;
   callback: string | null;
+  callbackUrl: string | null;
   developerPortal?: string;
   requiredEnv: string[];
   configurationStatus:
