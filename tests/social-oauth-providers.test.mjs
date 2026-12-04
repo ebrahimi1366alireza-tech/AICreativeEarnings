@@ -134,3 +134,62 @@ test("refresh adapter refuses providers without a refresh token", async () => {
     /refresh token/
   );
 });
+
+
+test("Google revocation sends the access token only to the official revocation endpoint", async () => {
+  const { revokeSocialAccessToken } = await import("../lib/social-oauth-providers.mjs");
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), options };
+    return new Response(null, { status: 200 });
+  };
+  try {
+    const result = await revokeSocialAccessToken({
+      providerConfig: { provider: "youtube", clientId: "google-id", clientSecret: "google-secret" },
+      accessToken: "google-access-token"
+    });
+    assert.deepEqual(result, { revoked: true, provider: "youtube" });
+    assert.equal(captured.url, "https://oauth2.googleapis.com/revoke");
+    assert.equal(new URLSearchParams(captured.options.body).get("token"), "google-access-token");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("TikTok revocation sends client credentials and access token using form encoding", async () => {
+  const { revokeSocialAccessToken } = await import("../lib/social-oauth-providers.mjs");
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, options) => {
+    captured = { url: String(url), options };
+    return new Response("{}", { status: 200 });
+  };
+  try {
+    const result = await revokeSocialAccessToken({
+      providerConfig: { provider: "tiktok", clientId: "tiktok-key", clientSecret: "tiktok-secret" },
+      accessToken: "tiktok-access-token"
+    });
+    assert.deepEqual(result, { revoked: true, provider: "tiktok" });
+    assert.equal(captured.url, "https://open.tiktokapis.com/v2/oauth/revoke/");
+    const form = new URLSearchParams(captured.options.body);
+    assert.equal(form.get("client_key"), "tiktok-key");
+    assert.equal(form.get("client_secret"), "tiktok-secret");
+    assert.equal(form.get("token"), "tiktok-access-token");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("providers without a verified revocation adapter are reported as local-only", async () => {
+  const { revokeSocialAccessToken } = await import("../lib/social-oauth-providers.mjs");
+  const result = await revokeSocialAccessToken({
+    providerConfig: { provider: "reddit" },
+    accessToken: "opaque-token"
+  });
+  assert.deepEqual(result, {
+    revoked: false,
+    provider: "reddit",
+    reason: "provider_revocation_not_supported"
+  });
+});
