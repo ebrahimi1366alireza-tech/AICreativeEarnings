@@ -69,51 +69,40 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  const { data: jobs, error: claimError } = await admin.rpc("claim_assistant_jobs", { p_limit: 1 });
+  const { data: jobs, error: claimError } = await admin.rpc("claim_assistant_jobs", { p_limit: 2 });
   if (claimError) return Response.json({ error: "Could not claim assistant jobs" }, { status: 500 });
 
-  let completed = 0;
-  let failed = 0;
-  for (const job of jobs || []) {
+  const outcomes = await Promise.all((jobs || []).map(async (job) => {
     try {
-      // The five in-app consent switches are persisted per user and assistant.
-      // Use them as the source of truth instead of looking only for a transient
-      // allowExternalProcessing flag in the queued payload.
       const { data: consentRows, error: consentError } = await admin
         .from("assistant_consents")
         .select("assistant_id, granted")
         .eq("user_id", job.owner_id);
-
       if (consentError) throw new Error("Could not verify saved assistant consents.");
 
       const payload = {
         ...(job.payload || {}),
-        // External model processing requires BOTH the separate explicit per-job
-        // checkbox and all five saved assistant permissions. Missing consent is denial.
+        // The saved five assistant permissions and separate per-job external-processing
+        // consent are both checked. Discovery jobs intentionally set the latter to false.
         allowExternalProcessing: shouldAllowExternalProcessing(job.payload, consentRows)
       };
-
       const result = await runAssistantPipeline(payload, { modelClient });
       if (!result?.ok) throw new Error(result?.error || "Assistant pipeline returned an invalid result");
       const { error } = await admin.rpc("finish_assistant_job", {
-        p_job_id: job.id,
-        p_status: "review_required",
-        p_result: result,
-        p_error: null
+        p_job_id: job.id, p_status: "review_required", p_result: result, p_error: null
       });
       if (error) throw error;
-      completed++;
+      return "completed";
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown assistant worker error";
       await admin.rpc("finish_assistant_job", {
-        p_job_id: job.id,
-        p_status: "failed",
-        p_result: null,
-        p_error: message.slice(0, 1800)
+        p_job_id: job.id, p_status: "failed", p_result: null, p_error: message.slice(0, 1800)
       });
-      failed++;
+      return "failed";
     }
-  }
+  }));
+  const completed = outcomes.filter(status => status === "completed").length;
+  const failed = outcomes.filter(status => status === "failed").length;
 
   return Response.json({
     ok: true, claimed: (jobs || []).length, completed, failed,
