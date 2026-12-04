@@ -439,3 +439,16 @@
 
 .drawer-trigger-icon{width:30px;height:26px;display:flex;flex-direction:column;justify-content:center;gap:5px}
 .drawer-trigger-icon i{display:block;width:25px;height:3px;border-radius:3px;background:linear-gradient(90deg,#dffaff,#52cfff 55%,#8f75ff);box-shadow:0 1px 0 rgba(255,255,255,.6),0 3px 7px rgba(32,129,255,.55),inset 0 -1px 0 rgba(17,55,140,.7)}
+
+.sidebar > .logout-button{
+  display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;
+  margin-top:auto;padding:8px 12px;border:1px solid rgba(255,132,164,.42);border-radius:16px;
+  color:#ffe8ef;background:linear-gradient(110deg,rgba(120,31,81,.34),rgba(77,25,79,.5));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 18px rgba(35,4,31,.22);
+  font-size:12px;font-weight:800
+}
+.sidebar > .logout-button:disabled{opacity:.65;cursor:wait}
+.sidebar > .logout-button .menu-3d-icon{width:42px;height:42px;flex:0 0 42px}
+.sidebar > .logout-button canvas{width:42px!important;height:42px!important}
+.logout-error{margin:8px 0;padding:9px;border:1px solid rgba(255,120,145,.4);border-radius:10px;color:#ffd4de;font-size:11px;line-height:1.6}
+.sidebar-bottom{margin-top:10px}
