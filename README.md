@@ -42,7 +42,7 @@ The `/job-intelligence` route is part of this application but is private to the 
 - Opportunity radar with manual lead entry, source links, and review statuses.
 - Production-order and delivery tracking.
 - Income ledger that distinguishes pending from actually received payments.
-- Public wallet-address and network settings for different supported crypto assets; the app does not connect to or control the wallet.
+- Public wallet-address and network settings, plus optional non-custodial injected-wallet connection (MetaMask, OKX, Mises, and supported Solana providers). The app reads public address/network metadata only and never requests private keys, signatures, or transactions.
 - JSON backup and restore. New exports use AES-256-GCM encryption with a PBKDF2-SHA-256 derived key (310,000 iterations), random salt, and random IV. A password of at least 12 characters is required and is never stored. Legacy plaintext schema-v1 imports require an explicit warning confirmation. Automatic pre-import backups are encrypted as well.
 - Email/password signup and login through Supabase Auth. Passwords are handled by Supabase and are never stored by this app.
 - Supabase access and refresh tokens are stored in HTTP-only cookies.
