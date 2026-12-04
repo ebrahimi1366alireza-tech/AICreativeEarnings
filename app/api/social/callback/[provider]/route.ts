@@ -69,7 +69,7 @@ export async function GET(
 
     const profile = await fetchSocialProviderProfile({ providerConfig, accessToken, grantedScopes: tokenData.scope });
     const expiresIn = Number(tokenData.expires_in);
-    const refreshExpiresIn = Number(tokenData.refresh_expires_in);
+    const refreshExpiresIn = Number(tokenData.refresh_expires_in ?? tokenData.refresh_token_expires_in);
     const now = Date.now();
     await saveSocialConnection({
       accessToken: access,
