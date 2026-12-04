@@ -47,7 +47,10 @@ export async function GET(
       pkceVerifier: pkce?.verifier || null
     });
     const authorizationUrl = buildSocialAuthorizationUrl({ providerConfig, redirectUri, state, pkce });
-    return NextResponse.redirect(authorizationUrl, 302);
+    const response = NextResponse.redirect(authorizationUrl, 302);
+    response.headers.set("Cache-Control", "no-store, private");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
   } catch {
     return NextResponse.json({ error: "شروع اتصال امن انجام نشد. تنظیمات سرور و کلیدهای رمزنگاری را بررسی کن." }, { status: 503 });
   }
