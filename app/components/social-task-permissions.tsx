@@ -132,7 +132,7 @@ export default function SocialTaskPermissions() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "تمدید دسترسی انجام نشد.");
       setNotice("دسترسی حساب با موفقیت تمدید شد.");
-      await loadProviderReadiness();
+      window.location.reload();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "تمدید دسترسی انجام نشد.");
     }
