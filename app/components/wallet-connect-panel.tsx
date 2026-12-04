@@ -54,15 +54,32 @@ export default function WalletConnectPanel() {
   const [solana, setSolana] = useState<SolanaProvider | undefined>(undefined);
 
   useEffect(() => {
-    setEvm(injectedEvm());
-    setSolana(window.okxwallet?.solana ?? window.solana);
+    const providers = injectedEvm();
+    const solanaProvider = window.okxwallet?.solana ?? window.solana;
+    setEvm(providers);
+    setSolana(solanaProvider);
     try {
       const saved = localStorage.getItem("creativeops-wallet-connection-v1");
       if (saved) {
         const parsed = JSON.parse(saved) as Connection;
-        if (parsed && typeof parsed.address === "string" && typeof parsed.wallet === "string") setConnection(parsed);
+        if (parsed.namespace === "EVM") {
+          const match = providers.find(item => item.wallet === parsed.wallet);
+          if (match) {
+            void match.provider.request({ method: "eth_accounts" }).then(async value => {
+              const accounts = value as string[];
+              if (Array.isArray(accounts) && accounts.some(address => address.toLowerCase() === parsed.address.toLowerCase())) {
+                const chain = await match.provider.request({ method: "eth_chainId" });
+                const verified = { ...parsed, chain: String(chain || parsed.chain) };
+                setConnection(verified);
+                localStorage.setItem("creativeops-wallet-connection-v1", JSON.stringify(verified));
+              } else localStorage.removeItem("creativeops-wallet-connection-v1");
+            }).catch(() => localStorage.removeItem("creativeops-wallet-connection-v1"));
+          } else localStorage.removeItem("creativeops-wallet-connection-v1");
+        } else if (parsed.namespace === "Solana" && solanaProvider?.publicKey?.toString() === parsed.address) {
+          setConnection(parsed);
+        } else localStorage.removeItem("creativeops-wallet-connection-v1");
       }
-    } catch { /* ignore invalid connection metadata */ }
+    } catch { localStorage.removeItem("creativeops-wallet-connection-v1"); }
   }, []);
 
   function persist(next: Connection | null) {
@@ -87,7 +104,7 @@ export default function WalletConnectPanel() {
         else persist({ ...next, address: list[0] });
       });
       item.provider.on?.("chainChanged", (value: unknown) => {
-        setConnection(current => current ? { ...current, chain: String(value) } : current);
+        setConnection(current => { if (!current) return current; const updated = { ...current, chain: String(value) }; localStorage.setItem("creativeops-wallet-connection-v1", JSON.stringify(updated)); return updated; });
       });
       item.provider.on?.("disconnect", () => persist(null));
     } catch (error) {
