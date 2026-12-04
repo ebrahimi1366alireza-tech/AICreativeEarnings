@@ -12,7 +12,7 @@ const messages: Record<string,string> = { connected:"حساب با موفقیت 
 export default function SocialConnections() {
  const [status,setStatus]=useState<Status|null>(null),[message,setMessage]=useState(""),[busy,setBusy]=useState<string|null>(null);
  const load=useCallback(async()=>{try{const r=await fetch("/api/social/status",{cache:"no-store"});setStatus(await r.json() as Status);}catch{setMessage("وضعیت اتصال‌ها دریافت نشد.");}},[]);
- useEffect(()=>{void load();const p=new URLSearchParams(window.location.search),s=p.get("social");if(s){setMessage(messages[s]||messages.error);window.history.replaceState({},"","/#connections");}},[load]);
+ useEffect(()=>{void load();const p=new URLSearchParams(window.location.search),s=p.get("social");if(s){setMessage(messages[s]||messages.error);}},[load]);
  async function disconnect(a:Account){const id=a.provider+a.provider_account_id;setBusy(id);try{const r=await fetch("/api/social/disconnect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider:a.provider,providerAccountId:a.provider_account_id})});if(!r.ok)throw new Error();setMessage("توکن از برنامه پاک شد. برای لغو کامل دسترسی، مجوز برنامه را در تنظیمات سرویس هم لغو کن.");await load();}catch{setMessage("قطع اتصال انجام نشد.");}finally{setBusy(null);}}
  return <section className="panel social-connections-panel" id="connections" aria-labelledby="social-connections-title">
   <div className="panel-head"><div><span className="eyebrow">SOCIAL ACCOUNT CONNECTIONS</span><h2 id="social-connections-title">اتصال شبکه‌های اجتماعی</h2></div><span className="free-tag">OAuth رسمی و امن</span></div>
