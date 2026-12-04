@@ -38,9 +38,11 @@ function isUnknown(value) {
 function classifyPayout(value) {
   const payout = String(value || "").trim().toLowerCase();
   if (isUnknown(payout)) return "unknown";
-  if (/(fiat|bank|paypal|visa|mastercard|card|wire|transfer|wise|payoneer|بانک|بانکی|کارت|پی.?پال|فیات)/i.test(payout)) return "fiat";
-  if (/(crypto|رمزارز|usdt|usdc|bitcoin|\bbtc\b|\beth\b|solana|tron|base|token|توکن)/i.test(payout)) return "crypto";
-  return "other";
+  const hasFiat = /(fiat|bank|paypal|visa|mastercard|card|wire|transfer|wise|payoneer|بانک|بانکی|کارت|پی.?پال|فیات)/i.test(payout);
+  const hasCrypto = /(crypto|رمزارز|usdt|usdc|bitcoin|\bbtc\b|\beth\b|solana|tron|base|token|توکن|کیف پول)/i.test(payout);
+  if (hasFiat && hasCrypto) return "multiple";
+  if (hasCrypto) return "crypto";
+  if (hasFiat) return "fiat";
 }
 export function parseOpportunityEvidence(raw) {
   const result = {};
