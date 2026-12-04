@@ -359,3 +359,15 @@
     border-top:1px solid rgba(145,181,255,.18)!important;
   }
 }
+
+
+/* Touch accessibility and safe-area handling on Android devices */
+@media(max-width:720px){
+  .sidebar{padding-top:max(16px,env(safe-area-inset-top))!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important;}
+  .sidebar > button.nav-item{min-height:68px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+  .sidebar > button.nav-item:focus-visible,.drawer-close:focus-visible,.drawer-trigger:focus-visible{
+    outline:2px solid #70eaff!important;
+    outline-offset:3px;
+  }
+  .sidebar .side-label{scroll-margin-top:16px;}
+}
