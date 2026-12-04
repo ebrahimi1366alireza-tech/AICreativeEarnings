@@ -63,7 +63,11 @@ export function assessOpportunity(input) {
   if (hasMandatoryEntryCost(input.deposit)) hardReject.push("هزینه ورود، اشتراک اجباری، سپرده یا خرید اجباری با سیاست پروژه سازگار نیست.");
   const payoutType = classifyPayout(input.payout);
   if (hardReject.length) return {score:0,decision:"رد خودکار",status:"ineligible",reason:hardReject.join(" "),missingEvidence:[],evidenceVerification:"not_verified",payoutType};
-  const routeEvidenceFields = payoutType === "crypto" ? CRYPTO_EVIDENCE_FIELDS : FIAT_EVIDENCE_FIELDS;
+  const needsCryptoRoute = payoutType === "crypto" || payoutType === "multiple";
+  const needsFiatRoute = payoutType === "fiat" || payoutType === "multiple";
+  const routeEvidenceFields = payoutType === "crypto" ? CRYPTO_EVIDENCE_FIELDS
+    : payoutType === "fiat" ? FIAT_EVIDENCE_FIELDS
+    : payoutType === "multiple" ? [...CRYPTO_EVIDENCE_FIELDS, ...FIAT_EVIDENCE_FIELDS] : [];
   const requiredEvidenceFields = [...COMMON_EVIDENCE_FIELDS,...routeEvidenceFields];
   const values = {
     country: input.countryCheck === "مجاز بودن کشور تأیید شده",
@@ -73,10 +77,10 @@ export function assessOpportunity(input) {
     minimum: !isUnknown(input.minimum),
     fee: !isUnknown(input.fee),
     entryCost: input.deposit === "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",
-    asset: payoutType !== "crypto" || !isUnknown(input.paymentAsset),
-    network: payoutType !== "crypto" || !isUnknown(input.network),
-    provider: payoutType === "crypto" || !isUnknown(input.payoutProvider),
-    withdrawalRoute: payoutType === "crypto" || !isUnknown(input.withdrawalRoute)
+    asset: !needsCryptoRoute || !isUnknown(input.paymentAsset),
+    network: !needsCryptoRoute || !isUnknown(input.network),
+    provider: !needsFiatRoute || !isUnknown(input.payoutProvider),
+    withdrawalRoute: !needsFiatRoute || !isUnknown(input.withdrawalRoute)
   };
   const missingEvidence = requiredEvidenceFields.filter(field => !values[field] || !isHttpsUrl(input.evidenceByField?.[field] || ""));
   const sourceIsSecure = isHttpsUrl(input.sourceUrl || "");
