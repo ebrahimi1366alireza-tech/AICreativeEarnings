@@ -7,7 +7,12 @@ const platforms = [
   { id: "youtube", name: "YouTube", detail: "Subscribe، Like، Comment و انتشار ویدئو" },
   { id: "telegram", name: "Telegram", detail: "Join کانال یا گروه و ارسال مدرک عضویت" },
   { id: "discord", name: "Discord", detail: "Join سرور، پذیرش قوانین و مدرک عضویت" },
-  { id: "x", name: "X / Twitter", detail: "Follow، Like، Repost، Reply و انتشار پست" }
+  { id: "x", name: "X / Twitter", detail: "Follow، Like، Repost، Reply و انتشار پست" },
+  { id: "tiktok", name: "TikTok", detail: "اتصال حساب و محتوای ویدئویی؛ انتشار فقط با مجوز رسمی و تأیید کاربر" },
+  { id: "facebook", name: "Facebook", detail: "صفحات و محتوای مجاز؛ دسترسی حساب شخصی محدود است" },
+  { id: "linkedin", name: "LinkedIn", detail: "پروفایل و صفحات مجاز؛ دسترسی انتشار و مدیریت نیازمند مجوز مربوط" },
+  { id: "reddit", name: "Reddit", detail: "پست‌ها و انجمن‌ها؛ API و دسترسی تجاری تابع تأیید و سیاست Reddit" },
+  { id: "pinterest", name: "Pinterest", detail: "پروفایل، بردها و Pinها با دامنه مجوز OAuth تأییدشده" }
 ] as const;
 
 const actions = [
