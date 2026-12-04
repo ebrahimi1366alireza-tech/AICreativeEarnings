@@ -13,7 +13,7 @@ export function socialConfig(provider: SocialProvider) {
   const redirectUri = provider === "youtube" && process.env.GOOGLE_REDIRECT_URI
     ? process.env.GOOGLE_REDIRECT_URI
     : base ? `${base}${CALLBACK_PATH}/${provider}` : "";
-  const common = Boolean(process.env.SOCIAL_OAUTH_STATE_SECRET && process.env.SOCIAL_TOKEN_ENCRYPTION_KEY && redirectUri);
+  const common = Boolean(process.env.SOCIAL_TOKEN_ENCRYPTION_KEY && redirectUri);
   if (provider === "instagram") return {
     configured: Boolean(common && process.env.META_APP_ID && process.env.META_APP_SECRET),
     clientId: process.env.META_APP_ID || "", clientSecret: process.env.META_APP_SECRET || "", redirectUri,
