@@ -7,7 +7,8 @@ const secureEnvironment = {
   SOCIAL_OAUTH_BASE_URL: "https://app.example.test",
   SOCIAL_OAUTH_STATE_SECRET: "state-secret-with-more-than-thirty-two-bytes-123",
   SOCIAL_TOKEN_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
-  SUPABASE_SERVICE_ROLE_KEY: "server-only-test-key"
+  NEXT_PUBLIC_SUPABASE_URL: "https://supabase.example.test",
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_key"
 };
 
 test("social registry covers exactly the ten selected platforms", () => {
