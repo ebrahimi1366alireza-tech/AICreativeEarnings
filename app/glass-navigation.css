@@ -1228,3 +1228,14 @@ body{
   .reference-opportunity-empty button{margin-right:42px}
   .reference-opportunity-status{white-space:normal;text-align:left;max-width:55px}
 }
+
+
+/* Explicit physical ordering is more reliable than relying on inherited RTL flex direction. */
+.sidebar>.nav-item,.sidebar>a.nav-item{
+  flex-direction:row-reverse!important;direction:rtl!important;justify-content:flex-start!important;
+}
+.sidebar .nav-chevron,.sidebar .nav-coming-soon{margin:0!important;flex:0 0 auto!important}
+.sidebar>.nav-item>span:not(.menu-3d-icon):not(.nav-chevron):not(.nav-coming-soon),
+.sidebar>a.nav-item>span:not(.menu-3d-icon):not(.nav-chevron):not(.nav-coming-soon){
+  flex:1 1 auto!important;text-align:right!important;
+}
