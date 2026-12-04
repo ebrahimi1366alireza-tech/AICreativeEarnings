@@ -95,3 +95,42 @@ test("OAuth application origin must be a clean HTTPS origin", async () => {
   assert.throws(() => getSocialOAuthBaseUrl({ SOCIAL_OAUTH_BASE_URL: "http://evil.example.test" }));
   assert.throws(() => getSocialOAuthBaseUrl({ SOCIAL_OAUTH_BASE_URL: "https://app.example.test/path" }));
 });
+
+
+test("refresh adapter uses provider-specific refresh grant fields and preserves secrets server-side", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ access_token: "new-access", expires_in: 3600 }), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const { refreshSocialAccessToken } = await import("../lib/social-oauth-providers.mjs");
+    const base = { clientId: "client-id", clientSecret: "client-secret", tokenUrl: "https://oauth.example/token" };
+    const x = await refreshSocialAccessToken({
+      providerConfig: { ...base, provider: "x" }, refreshToken: "old-refresh"
+    });
+    assert.equal(x.access_token, "new-access");
+    assert.match(calls[0].options.headers.Authorization, /^Basic /);
+    assert.match(calls[0].options.body, /grant_type=refresh_token/);
+    assert.match(calls[0].options.body, /refresh_token=old-refresh/);
+    const tiktok = await refreshSocialAccessToken({
+      providerConfig: { ...base, provider: "tiktok" }, refreshToken: "old-refresh"
+    });
+    assert.equal(tiktok.access_token, "new-access");
+    assert.match(calls[1].options.body, /client_key=client-id/);
+    assert.match(calls[1].options.body, /client_secret=client-secret/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("refresh adapter refuses providers without a refresh token", async () => {
+  const { refreshSocialAccessToken } = await import("../lib/social-oauth-providers.mjs");
+  await assert.rejects(
+    refreshSocialAccessToken({ providerConfig: { provider: "youtube", clientId: "id", clientSecret: "secret", tokenUrl: "https://example.test/token" } }),
+    /refresh token/
+  );
+});
