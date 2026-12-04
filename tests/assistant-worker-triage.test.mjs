@@ -97,3 +97,12 @@ test("assistant worker accepts an explicit no-entry-cost statement for review", 
  const result=assessOpportunity({kyc:"نامشخص",payout:"USDC",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری"});
  assert.equal(result.status,"review_required");
 });
+
+test("assistant worker keeps mixed crypto and fiat payout routes neutral", () => {
+ const result=assessOpportunity({payout:"USDC or PayPal",paymentAsset:"USDC",network:"Polygon",payoutProvider:"PayPal",withdrawalRoute:"PayPal account",deposit:"نامشخص"});
+ assert.equal(result.payoutType,"multiple");
+ assert.ok(result.missingEvidence.includes("asset"));
+ assert.ok(result.missingEvidence.includes("network"));
+ assert.ok(result.missingEvidence.includes("provider"));
+ assert.ok(result.missingEvidence.includes("withdrawalRoute"));
+});
