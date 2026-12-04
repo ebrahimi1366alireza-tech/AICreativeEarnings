@@ -19,7 +19,8 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       if (disposed || !canvasRef.current) return;
 
       const canvas = canvasRef.current;
-      scene = new THREE.Scene();
+      const activeScene = new THREE.Scene();
+      scene = activeScene;
       const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
       camera.position.set(0, 0, 4.4);
 
@@ -31,19 +32,19 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.25;
 
-      scene.add(new THREE.AmbientLight(0xffffff, 1.45));
+      activeScene.add(new THREE.AmbientLight(0xffffff, 1.45));
       const key = new THREE.DirectionalLight(0xffffff, 3.2);
       key.position.set(-2.5, 3.5, 5);
-      scene.add(key);
+      activeScene.add(key);
       const cyan = new THREE.PointLight(0x31eaff, 3.5, 9);
       cyan.position.set(2, 1, 2);
-      scene.add(cyan);
+      activeScene.add(cyan);
       const violet = new THREE.PointLight(0x9b65ff, 3, 8);
       violet.position.set(-2, -1.5, 1);
-      scene.add(violet);
+      activeScene.add(violet);
 
       const group = new THREE.Group();
-      scene.add(group);
+      activeScene.add(group);
       const metal = new THREE.MeshStandardMaterial({ color: 0x72eaff, metalness: 0.82, roughness: 0.2 });
       const blue = new THREE.MeshStandardMaterial({ color: 0x347dff, metalness: 0.72, roughness: 0.23 });
       const purple = new THREE.MeshStandardMaterial({ color: 0x9562ff, metalness: 0.7, roughness: 0.22 });
@@ -133,10 +134,11 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       window.cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
       scene?.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
-          const materials = Array.isArray(object.material) ? object.material : [object.material];
-          materials.forEach(material => material.dispose());
+        const mesh = object as import("three").Mesh;
+        if (mesh.isMesh) {
+          mesh.geometry.dispose();
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          materials.forEach((material: import("three").Material) => material.dispose());
         }
       });
       renderer?.dispose();
