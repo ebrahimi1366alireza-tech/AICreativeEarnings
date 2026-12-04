@@ -1239,3 +1239,13 @@ body{
 .sidebar>a.nav-item>span:not(.menu-3d-icon):not(.nav-chevron):not(.nav-coming-soon){
   flex:1 1 auto!important;text-align:right!important;
 }
+
+
+/* LTR flex axis + row-reverse places the first (icon) child on the physical right edge. */
+.sidebar>.nav-item,.sidebar>a.nav-item{
+  direction:ltr!important;flex-direction:row-reverse!important;
+}
+.sidebar>.nav-item>span:not(.menu-3d-icon):not(.nav-chevron):not(.nav-coming-soon),
+.sidebar>a.nav-item>span:not(.menu-3d-icon):not(.nav-chevron):not(.nav-coming-soon){
+  direction:rtl!important;text-align:right!important;
+}
