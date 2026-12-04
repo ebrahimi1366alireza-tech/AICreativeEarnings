@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { BufferGeometry, Material } from "three";
 
-type IconName = "home" | "search" | "production" | "assistant" | "account" | "wallet" | "messages" | "notifications" | "settings" | "help";
+type IconName = "home" | "search" | "production" | "assistant" | "account" | "wallet" | "messages" | "notifications" | "settings" | "help" | "logout";
 
 export default function Menu3DIcon({ name }: { name: IconName }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -130,6 +130,13 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
         const question = add(new THREE.TorusGeometry(0.24, 0.085, 16, 32, Math.PI * 1.55), white, [0, 0.12, 0.43]);
         question.rotation.z = -Math.PI / 2;
         sphere(pink, [0.03, -0.43, 0.48], [0.1, 0.1, 0.08]);
+      } else if (name === "logout") {
+        add(new THREE.BoxGeometry(0.72, 1.3, 0.22), blue, [-0.28, 0, 0]);
+        add(new THREE.BoxGeometry(0.1, 0.12, 0.12), pink, [-0.38, -0.02, 0.16]);
+        const shaft = add(new THREE.CylinderGeometry(0.075, 0.075, 0.86, 20), metal, [0.34, 0, 0.1]);
+        shaft.rotation.z = Math.PI / 2;
+        const arrow = add(new THREE.ConeGeometry(0.22, 0.42, 4), purple, [0.78, 0, 0.1]);
+        arrow.rotation.z = -Math.PI / 2;
       } else {
         sphere(metal, [0, 0.38, 0.08], [0.52, 0.56, 0.48]);
         sphere(purple, [0, -0.36, -0.02], [0.94, 0.62, 0.55]);
