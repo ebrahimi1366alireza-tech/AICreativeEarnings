@@ -78,3 +78,13 @@ test("assistant worker rejects clearly mandatory entry fees and subscriptions", 
   assert.equal(deposit.status, "ineligible");
   assert.equal(subscription.status, "ineligible");
 });
+
+test("assistant worker recognizes the discovery payout placeholder as unknown", () => {
+  const result = assessOpportunity({
+    payout: "روش پرداخت و مسیر برداشت هنوز برای این حساب تأیید نشده",
+    deposit: "نامشخص"
+  });
+  assert.equal(result.status, "review_required");
+  assert.equal(result.payoutType, "unknown");
+  assert.ok(result.missingEvidence.includes("payout"));
+});
