@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-type Provider = "instagram" | "tiktok" | "youtube";
+type Provider = "instagram" | "facebook" | "tiktok" | "youtube";
 type Account = { provider: Provider; provider_account_id: string; account_label: string; scopes: string[]; token_expires_at: string | null; connected_at: string; status: string };
 type Status = { connected: boolean; configured: Record<Provider, boolean>; accounts: Account[]; error?: string };
 const providers: Array<{ id: Provider; name: string; detail: string; setup: string; mark: string; url: string }> = [
+ { id:"facebook",name:"Facebook Page",detail:"Meta OAuth برای شناسایی صفحه‌ای که مدیریت می‌کنی. فقط اطلاعات پایه صفحه خوانده می‌شود.",setup:"Meta for Developers",mark:"f",url:"https://developers.facebook.com/apps/" },
  { id:"instagram",name:"Instagram",detail:"Meta OAuth برای حساب Professional متصل به Facebook Page. فعلاً اطلاعات پایه حساب خوانده می‌شود.",setup:"Meta for Developers",mark:"◎",url:"https://developers.facebook.com/apps/" },
  { id:"tiktok",name:"TikTok",detail:"TikTok Login Kit با PKCE و مجوز پایه پروفایل. انتشار ویدئو مجوز جداگانه می‌خواهد.",setup:"TikTok for Developers",mark:"♪",url:"https://developers.tiktok.com/" },
  { id:"youtube",name:"YouTube",detail:"Google OAuth برای شناسایی کانال. مجوز فعلی فقط خواندن کانال است و انتشار فعال نیست.",setup:"Google Cloud Console",mark:"▶",url:"https://console.cloud.google.com/" }
