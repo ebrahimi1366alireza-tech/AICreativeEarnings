@@ -431,14 +431,19 @@ export default function Home() {
 
         <div className="section-heading reference-section-heading" hidden={activeTab !== "home"}><div><span className="eyebrow">LIVE WORKSPACE</span><h2>نمای کلی فعالیت</h2></div><span className="muted">آمار از داده‌های ثبت‌شده حساب</span></div>
         <section className="stats reference-stats" hidden={activeTab !== "home"}>
-          <article className="stat-card"><span className="stat-icon purple">▣</span><span className="stat-label">فرصت‌های فعال</span><strong>{opportunities.length}</strong><small>فرصت‌های ذخیره‌شده</small></article>
-          <article className="stat-card"><span className="stat-icon green">✓</span><span className="stat-label">سفارش‌های تکمیل‌شده</span><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><small>تحویل‌های تأییدشده</small></article>
-          <article className="stat-card"><span className="stat-icon blue">↗</span><span className="stat-label">درآمد واقعی</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" دارایی" : "۰"}</strong><small>{receivedSummary}</small></article>
-          <article className="stat-card"><span className="stat-icon amber">◷</span><span className="stat-label">سفارش‌های ثبت‌شده</span><strong>{deliveries.length}</strong><small>در میز تولید</small></article>
+          <article className="stat-card"><span className="stat-icon purple">🗓️</span><span className="stat-label">فرصت‌های فعال</span><strong>{opportunities.length}</strong><small>فرصت‌های ذخیره‌شده</small></article>
+          <article className="stat-card"><span className="stat-icon green">🛡️</span><span className="stat-label">سفارش‌های تکمیل‌شده</span><strong>{deliveries.filter(item => item.status === "تحویل شد").length}</strong><small>تحویل‌های تأییدشده</small></article>
+          <article className="stat-card"><span className="stat-icon blue">📈</span><span className="stat-label">درآمد واقعی</span><strong>{Object.keys(receivedByAsset).length ? Object.keys(receivedByAsset).length+" دارایی" : "۰"}</strong><small>{receivedSummary}</small></article>
+          <article className="stat-card"><span className="stat-icon amber">⏱️</span><span className="stat-label">سفارش‌های ثبت‌شده</span><strong>{deliveries.length}</strong><small>در میز تولید</small></article>
         </section>
         <section className="reference-promo" hidden={activeTab !== "home"}>
           <div className="reference-gift" aria-hidden="true"><span>✦</span><b>✧</b><i>🎁</i></div>
           <div><span className="eyebrow">AI CREATIVE EARNINGS</span><h2>فرصت‌های معتبر، قدم بعدی درآمد تو</h2><p>فرصت‌ها را بررسی کن، شرایط را بسنج و فقط بعد از تأیید خودت اقدام کن.</p><button type="button" onClick={() => setActiveTab("opportunities")}>مشاهده فرصت‌ها <span>←</span></button></div>
+        </section>
+
+        <section className="reference-opportunity-preview" hidden={activeTab !== "home"}>
+          <div className="reference-opportunity-heading"><div><span className="eyebrow">DISCOVERY FEED</span><h2>فرصت‌های پیشنهادی 🔥</h2></div><button type="button" onClick={() => setActiveTab("opportunities")}>مشاهده همه ←</button></div>
+          {opportunities.length > 0 ? opportunities.slice(0, 2).map(item => <article className="reference-opportunity-row" key={item.id}><span className="reference-opportunity-thumb" aria-hidden="true">▶</span><div><strong>{item.title}</strong><small>{item.platform} · {item.stream}</small><span>{item.pay}</span></div><span className="reference-opportunity-status">{item.status}</span></article>) : <div className="reference-opportunity-empty"><span aria-hidden="true">✧</span><div><strong>هنوز فرصت تأییدشده‌ای ثبت نشده</strong><p>فرصت‌های تازه بعد از بررسی منبع، کشور، KYC و روش پرداخت در اینجا نمایش داده می‌شوند.</p></div><button type="button" onClick={() => setActiveTab("opportunities")}>رفتن به فهرست فرصت‌ها</button></div>}
         </section>
 
         <section className="content-grid" id="workflow" hidden={activeTab !== "home"}>
