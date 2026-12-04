@@ -286,7 +286,7 @@ export default function Home() {
       const validKyc = (data.kycRecords === undefined || (Array.isArray(data.kycRecords) && data.kycRecords.length <= 500 && data.kycRecords.every(validKycRecord))) &&
         validCountryCode(data.kycResidence) && validCountryCode(data.kycCitizenship) && validCountryCode(data.kycBankCountry);
       const validSocial = data.socialTaskPreferences === undefined || (isRecord(data.socialTaskPreferences) &&
-        Array.isArray(data.socialTaskPreferences.platforms) && data.socialTaskPreferences.platforms.length <= 5 && data.socialTaskPreferences.platforms.every(value => ["instagram", "youtube", "telegram", "discord", "x"].includes(String(value))) &&
+        Array.isArray(data.socialTaskPreferences.platforms) && data.socialTaskPreferences.platforms.length <= 10 && data.socialTaskPreferences.platforms.every(value => ["instagram", "youtube", "telegram", "discord", "x", "tiktok", "facebook", "linkedin", "reddit", "pinterest"].includes(String(value))) &&
         Array.isArray(data.socialTaskPreferences.actions) && data.socialTaskPreferences.actions.length <= 8 && data.socialTaskPreferences.actions.every(value => ["follow", "join", "like", "comment", "share", "publish", "community", "referral"].includes(String(value))) &&
         typeof data.socialTaskPreferences.allowProofPreparation === "boolean" && typeof data.socialTaskPreferences.allowProofSubmission === "boolean");
       if (data.app !== "AI Creative Earnings" || data.schemaVersion !== 1 || !validOpportunities || !validAssistantRuns || !validDeliveries || !validIncome || !validEarningsAudit || !validWallet || !validKyc || !validSocial) throw new Error("invalid");
