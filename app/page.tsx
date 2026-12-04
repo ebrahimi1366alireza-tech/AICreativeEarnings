@@ -74,6 +74,11 @@ export default function Home() {
   const [walletNetwork, setWalletNetwork] = useState("شبکه را مطابق دارایی دیجیتال و پلتفرم وارد کن");
   const [walletNotice, setWalletNotice] = useState("");
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("tab") === "connections") setActiveTab("connections");
+  }, []);
+
+  useEffect(() => {
     if (!menuOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
