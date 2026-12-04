@@ -436,3 +436,6 @@
   pointer-events:none
 }
 .drawer-mobile-head .drawer-brand{justify-content:center;flex:1}
+
+.drawer-trigger-icon{width:30px;height:26px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.drawer-trigger-icon i{display:block;width:25px;height:3px;border-radius:3px;background:linear-gradient(90deg,#dffaff,#52cfff 55%,#8f75ff);box-shadow:0 1px 0 rgba(255,255,255,.6),0 3px 7px rgba(32,129,255,.55),inset 0 -1px 0 rgba(17,55,140,.7)}
