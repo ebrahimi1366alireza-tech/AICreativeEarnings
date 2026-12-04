@@ -8,6 +8,8 @@ process.env.SOCIAL_TOKEN_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 const {
   createOAuthState,
   verifyOAuthState,
+  readVerifiedOAuthState,
+  hashOAuthNonce,
   createPkcePair,
   encryptSocialToken,
   decryptSocialToken
@@ -43,4 +45,13 @@ test("token encryption fails closed when key is malformed", () => {
   process.env.SOCIAL_TOKEN_ENCRYPTION_KEY = "not-a-valid-key";
   assert.throws(() => encryptSocialToken("token", { userId: "u", provider: "reddit" }));
   process.env.SOCIAL_TOKEN_ENCRYPTION_KEY = previous;
+});
+
+test("verified OAuth state exposes a nonce suitable for one-time database consumption", () => {
+  const now = 1_800_000_000_000;
+  const state = createOAuthState({ provider: "youtube", userId: "user-1", now });
+  const verified = readVerifiedOAuthState(state, { provider: "youtube", userId: "user-1", now: now + 1 });
+  assert.ok(verified?.nonce);
+  assert.equal(hashOAuthNonce(verified.nonce).length, 64);
+  assert.equal(readVerifiedOAuthState(state, { provider: "youtube", userId: "user-2", now }), null);
 });
