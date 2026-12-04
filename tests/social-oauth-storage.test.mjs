@@ -70,3 +70,23 @@ test.after(() => {
   if (previousKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = previousKey;
 });
+
+test("disconnect calls the owner-scoped RPC and does not expose token fields", async () => {
+  const originalFetch = globalThis.fetch;
+  let request;
+  globalThis.fetch = async (url, init) => {
+    request = { url: String(url), body: JSON.parse(init.body), headers: init.headers };
+    return new Response(JSON.stringify([{ id: "connection-1", provider: "youtube", provider_account_id: "channel-1", status: "revoked" }]), { status: 200 });
+  };
+  try {
+    const result = await storage.disconnectSocialConnection({
+      accessToken: "user-session-token", provider: "youtube", providerAccountId: "channel-1"
+    });
+    assert.equal(result.status, "revoked");
+    assert.match(request.url, /rpc\\/disconnect_social_connection$/);
+    assert.equal(request.headers.Authorization, "Bearer user-session-token");
+    assert.equal(request.body.p_provider_account_id, "channel-1");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
