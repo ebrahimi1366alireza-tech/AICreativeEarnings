@@ -22,18 +22,21 @@ Existing public configuration:
 Register the exact callback URL with each provider:
 
 - Meta / Instagram: `https://ai-creative-earnings.vercel.app/api/social/callback/instagram`
+- Meta / Facebook Page: `https://ai-creative-earnings.vercel.app/api/social/callback/facebook`
 - TikTok: `https://ai-creative-earnings.vercel.app/api/social/callback/tiktok`
 - Google / YouTube: `https://ai-creative-earnings.vercel.app/api/social/callback/youtube`
 
 Preview branch uses a separate trusted origin and Google redirect URI, so OAuth state cookies stay on the same host during testing. Register these preview callbacks as well if you want to test connections before production:
 
 - Meta / Instagram preview: `https://ai-creative-earnings-git-feature-unified-3d-mo-05a546-alireza58.vercel.app/api/social/callback/instagram`
+- Meta / Facebook Page preview: `https://ai-creative-earnings-git-feature-unified-3d-mo-05a546-alireza58.vercel.app/api/social/callback/facebook`
 - TikTok preview: `https://ai-creative-earnings-git-feature-unified-3d-mo-05a546-alireza58.vercel.app/api/social/callback/tiktok`
 - Google / YouTube preview: `https://ai-creative-earnings-git-feature-unified-3d-mo-05a546-alireza58.vercel.app/api/social/callback/youtube`
 
 ## Requested scopes
 
 - Instagram: `instagram_basic`, `pages_show_list`, `pages_read_engagement`. The Instagram account must be Professional and linked to a Facebook Page.
+- Facebook Page: `pages_show_list`, `pages_read_engagement`. The Meta account must have access to at least one Page.
 - TikTok: `user.info.basic`. Video publishing is intentionally not requested.
 - YouTube: `openid`, `email`, `profile`, `youtube.readonly`. Upload/publishing scope is intentionally not requested.
 
