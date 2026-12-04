@@ -9,6 +9,7 @@ const {
   createOAuthState,
   verifyOAuthState,
   readVerifiedOAuthState,
+  readOAuthStateContext,
   hashOAuthNonce,
   createPkcePair,
   encryptSocialToken,
@@ -54,4 +55,15 @@ test("verified OAuth state exposes a nonce suitable for one-time database consum
   assert.ok(verified?.nonce);
   assert.equal(hashOAuthNonce(verified.nonce).length, 64);
   assert.equal(readVerifiedOAuthState(state, { provider: "youtube", userId: "user-2", now }), null);
+});
+
+test("callback can recover only a signed and unexpired user-bound state context", () => {
+  const now = 1_800_000_000_000;
+  const state = createOAuthState({ provider: "reddit", userId: "user-9", now });
+  assert.deepEqual(
+    readOAuthStateContext(state, { provider: "reddit", now: now + 100 }),
+    { userId: "user-9", nonce: readVerifiedOAuthState(state, { provider: "reddit", userId: "user-9", now }).nonce, issuedAt: now }
+  );
+  assert.equal(readOAuthStateContext(state, { provider: "youtube", now }), null);
+  assert.equal(readOAuthStateContext(state, { provider: "reddit", now: now + 600_001 }), null);
 });
