@@ -1,118 +1,88 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
-import { encryptSocialToken, isSocialProvider, socialConfig, socialRedirectUrl, verifyOAuthState } from "@/lib/social-oauth";
-
+import { decryptSocialToken, encryptSocialToken, hashOAuthState, isSocialProvider, socialConfig, socialRedirectUrl } from "@/lib/social-oauth";
 export const runtime = "nodejs";
+type Token = { access_token?: string; refresh_token?: string; expires_in?: number; scope?: string; data?: { access_token?: string; refresh_token?: string; expires_in?: number; scope?: string } };
 
-type TokenResponse = { access_token?: string; refresh_token?: string; expires_in?: number; scope?: string; data?: { access_token?: string; refresh_token?: string; expires_in?: number; scope?: string }; error?: string; error_description?: string };
-
-async function exchange(provider: "instagram" | "tiktok" | "youtube", code: string, verifier: string) {
-  const config = socialConfig(provider);
-  const body = new URLSearchParams();
-  let endpoint = "";
-  if (provider === "instagram") {
-    endpoint = `https://graph.facebook.com/${process.env.SOCIAL_META_GRAPH_VERSION || "v27.0"}/oauth/access_token`;
-    body.set("client_id", config.clientId);
-    body.set("client_secret", config.clientSecret);
-    body.set("redirect_uri", config.redirectUri);
-    body.set("code", code);
-    const response = await fetch(`${endpoint}?${body.toString()}`, { cache: "no-store" });
-    const data = await response.json() as TokenResponse;
-    if (!response.ok || !data.access_token) throw new Error(data.error_description || data.error || "Meta token exchange failed");
-    return { accessToken: data.access_token, refreshToken: undefined, expiresIn: data.expires_in || 0, scopes: config.scopes };
-  }
-  if (provider === "tiktok") {
-    endpoint = "https://open.tiktokapis.com/v2/oauth/token/";
-    body.set("client_key", config.clientId);
-    body.set("client_secret", config.clientSecret);
-    body.set("code", code);
-    body.set("grant_type", "authorization_code");
-    body.set("redirect_uri", config.redirectUri);
-    body.set("code_verifier", verifier);
-  } else {
-    endpoint = "https://oauth2.googleapis.com/token";
-    body.set("client_id", config.clientId);
-    body.set("client_secret", config.clientSecret);
-    body.set("code", code);
-    body.set("grant_type", "authorization_code");
-    body.set("redirect_uri", config.redirectUri);
-  }
-  const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, cache: "no-store" });
-  const data = await response.json() as TokenResponse;
-  const token = data.data || data;
-  if (!response.ok || !token.access_token) throw new Error(data.error_description || data.error || "OAuth token exchange failed");
-  return {
-    accessToken: token.access_token!,
-    refreshToken: token.refresh_token,
-    expiresIn: token.expires_in || 0,
-    scopes: typeof token.scope === "string" ? token.scope.split(/[ ,]+/).filter(Boolean) : config.scopes
-  };
+function redirect(provider: "instagram" | "tiktok" | "youtube", result: string) {
+  const response = NextResponse.redirect(socialRedirectUrl(result, provider));
+  response.cookies.set("social_oauth_state", "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
+  return response;
 }
-
-async function resolveAccount(provider: "instagram" | "tiktok" | "youtube", accessToken: string) {
+async function rpc(access: string, name: string, payload: object) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) throw new Error("supabase_not_configured");
+  const response = await fetch(`${url}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: key, Authorization: `Bearer ${access}`, "Content-Type": "application/json" }, body: JSON.stringify(payload), cache: "no-store" });
+  if (!response.ok) throw new Error(`${name}_failed`);
+  return response.json();
+}
+async function exchange(provider: "instagram" | "tiktok" | "youtube", code: string, verifier: string) {
+  const c = socialConfig(provider), body = new URLSearchParams();
   if (provider === "instagram") {
-    const version = process.env.SOCIAL_META_GRAPH_VERSION || "v27.0";
-    const response = await fetch(`https://graph.facebook.com/${version}/me/accounts?fields=name,instagram_business_account{id,username}&access_token=${encodeURIComponent(accessToken)}`, { cache: "no-store" });
-    const data = await response.json() as { data?: Array<{ name?: string; instagram_business_account?: { id?: string; username?: string } }>; error?: { message?: string } };
-    if (!response.ok) throw new Error(data.error?.message || "خواندن حساب Instagram از Meta انجام نشد.");
-    const linked = data.data?.find(page => page.instagram_business_account?.id);
-    if (!linked?.instagram_business_account?.id) throw new Error("حساب حرفه‌ای Instagram متصل به Facebook Page پیدا نشد. حساب را به حالت Professional تبدیل و به یک صفحه متصل کن.");
-    return { id: linked.instagram_business_account.id, name: linked.instagram_business_account.username || linked.name || "Instagram account" };
+    body.set("client_id", c.clientId); body.set("client_secret", c.clientSecret); body.set("redirect_uri", c.redirectUri); body.set("code", code);
+    const r = await fetch(`https://graph.facebook.com/${process.env.SOCIAL_META_GRAPH_VERSION || "v27.0"}/oauth/access_token?${body}`, { cache: "no-store" });
+    const d = await r.json() as Token; if (!r.ok || !d.access_token) throw new Error("meta_token_exchange_failed");
+    return { access: d.access_token, refresh: undefined, expires: d.expires_in || 0, scopes: c.scopes };
   }
   if (provider === "tiktok") {
-    const response = await fetch("https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });
-    const data = await response.json() as { data?: { user?: { open_id?: string; display_name?: string } }; error?: { message?: string } };
-    if (!response.ok || !data.data?.user?.open_id) throw new Error(data.error?.message || "خواندن حساب TikTok انجام نشد.");
-    return { id: data.data.user.open_id, name: data.data.user.display_name || "TikTok account" };
+    body.set("client_key", c.clientId); body.set("client_secret", c.clientSecret); body.set("code", code); body.set("grant_type", "authorization_code"); body.set("redirect_uri", c.redirectUri); body.set("code_verifier", verifier);
+    const r = await fetch("https://open.tiktokapis.com/v2/oauth/token/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, cache: "no-store" });
+    const d = await r.json() as Token, t = d.data || d; if (!r.ok || !t.access_token) throw new Error("tiktok_token_exchange_failed");
+    return { access: t.access_token, refresh: t.refresh_token, expires: t.expires_in || 0, scopes: typeof t.scope === "string" ? t.scope.split(/[ ,]+/).filter(Boolean) : c.scopes };
   }
-  const response = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" });
-  const data = await response.json() as { items?: Array<{ id?: string; snippet?: { title?: string } }>; error?: { message?: string } };
-  const channel = data.items?.[0];
-  if (!response.ok || !channel?.id) throw new Error(data.error?.message || "کانال YouTube برای این حساب پیدا نشد.");
-  return { id: channel.id, name: channel.snippet?.title || "YouTube channel" };
+  body.set("client_id", c.clientId); body.set("client_secret", c.clientSecret); body.set("code", code); body.set("grant_type", "authorization_code"); body.set("redirect_uri", c.redirectUri);
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, cache: "no-store" });
+  const d = await r.json() as Token; if (!r.ok || !d.access_token) throw new Error("google_token_exchange_failed");
+  return { access: d.access_token, refresh: d.refresh_token, expires: d.expires_in || 0, scopes: typeof d.scope === "string" ? d.scope.split(" ").filter(Boolean) : c.scopes };
+}
+async function account(provider: "instagram" | "tiktok" | "youtube", token: string) {
+  if (provider === "instagram") {
+    const v = process.env.SOCIAL_META_GRAPH_VERSION || "v27.0";
+    const r = await fetch(`https://graph.facebook.com/${v}/me/accounts?fields=name,instagram_business_account{id,username}&access_token=${encodeURIComponent(token)}`, { cache: "no-store" });
+    const d = await r.json() as { data?: Array<{ name?: string; instagram_business_account?: { id?: string; username?: string } }> };
+    const page = d.data?.find(x => x.instagram_business_account?.id);
+    if (!r.ok || !page?.instagram_business_account?.id) throw new Error("instagram_professional_account_not_found");
+    return { id: page.instagram_business_account.id, label: page.instagram_business_account.username || page.name || "Instagram" };
+  }
+  if (provider === "tiktok") {
+    const r = await fetch("https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+    const d = await r.json() as { data?: { user?: { open_id?: string; display_name?: string } } };
+    if (!r.ok || !d.data?.user?.open_id) throw new Error("tiktok_profile_unavailable");
+    return { id: d.data.user.open_id, label: d.data.user.display_name || "TikTok" };
+  }
+  const r = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+  const d = await r.json() as { items?: Array<{ id?: string; snippet?: { title?: string } }> };
+  if (!r.ok || !d.items?.[0]?.id) throw new Error("youtube_channel_unavailable");
+  return { id: d.items[0].id, label: d.items[0].snippet?.title || "YouTube" };
 }
 
 export async function GET(request: NextRequest, context: { params: Promise<{ provider: string }> }) {
   const { provider: raw } = await context.params;
-  if (!isSocialProvider(raw)) return NextResponse.json({ error: "ارائه‌دهنده اجتماعی معتبر نیست." }, { status: 404 });
-  const fail = (reason: string) => { const response = NextResponse.redirect(socialRedirectUrl(reason, raw)); response.cookies.set("social_oauth_state", "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 }); return response; };
+  if (!isSocialProvider(raw)) return NextResponse.json({ error: "ارائه‌دهنده معتبر نیست." }, { status: 404 });
+  const provider = raw, state = request.nextUrl.searchParams.get("state") || "";
+  if (!state || state !== request.cookies.get("social_oauth_state")?.value) return redirect(provider, "invalid_state");
+  if (request.nextUrl.searchParams.get("error")) return redirect(provider, "cancelled");
   const code = request.nextUrl.searchParams.get("code");
-  const stateValue = request.nextUrl.searchParams.get("state") || "";
-  const cookieState = request.cookies.get("social_oauth_state")?.value || "";
-  const state = verifyOAuthState(stateValue);
-  if (!state || state.provider !== raw || !cookieState || cookieState !== stateValue) return fail("invalid_state");
-  if (request.nextUrl.searchParams.get("error")) return fail("cancelled");
-  if (!code) return fail("missing_code");
-
+  if (!code) return redirect(provider, "missing_code");
   const access = request.cookies.get("creativeops_supabase_access")?.value;
   const user = await getSupabaseUser(access);
-  if (!user || user.id !== state.userId) return fail("login_required");
-
+  if (!user || !access) return redirect(provider, "login_required");
   try {
-    const tokens = await exchange(raw, code, typeof (state as { verifier?: unknown }).verifier === "string" ? (state as { verifier: string }).verifier : "");
-    const account = await resolveAccount(raw, tokens.accessToken);
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    if (!url || !key || !access) throw new Error("Supabase session is unavailable");
-    const expiresAt = tokens.expiresIn ? new Date(Date.now() + tokens.expiresIn * 1000).toISOString() : null;
-    const response = await fetch(`${url}/rest/v1/social_accounts?on_conflict=user_id,provider`, {
-      method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${access}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify({
-        user_id: user.id, provider: raw, provider_account_id: account.id, account_name: account.name,
-        encrypted_access_token: encryptSocialToken(tokens.accessToken),
-        encrypted_refresh_token: tokens.refreshToken ? encryptSocialToken(tokens.refreshToken) : null,
-        granted_scopes: tokens.scopes, token_expires_at: expiresAt, updated_at: new Date().toISOString()
-      }),
-      cache: "no-store"
+    const rows = await rpc(access, "consume_social_oauth_attempt", { p_provider: provider, p_state_nonce_hash: hashOAuthState(state) }) as Array<{ owner_id: string; encrypted_pkce_verifier: Parameters<typeof decryptSocialToken>[0] | null }>;
+    const attempt = Array.isArray(rows) ? rows[0] : null;
+    if (!attempt || attempt.owner_id !== user.id) return redirect(provider, "invalid_state");
+    const verifier = attempt.encrypted_pkce_verifier ? decryptSocialToken(attempt.encrypted_pkce_verifier) : "";
+    const tokens = await exchange(provider, code, verifier);
+    const profile = await account(provider, tokens.access);
+    const expires = tokens.expires ? new Date(Date.now() + tokens.expires * 1000).toISOString() : null;
+    await rpc(access, "save_social_connection", {
+      p_provider: provider, p_provider_account_id: profile.id, p_account_label: profile.label, p_scopes: tokens.scopes,
+      p_access_token_encrypted: encryptSocialToken(tokens.access),
+      p_refresh_token_encrypted: tokens.refresh ? encryptSocialToken(tokens.refresh) : null,
+      p_token_expires_at: expires, p_refresh_token_expires_at: null
     });
-    if (!response.ok) throw new Error("ذخیره امن اتصال اجتماعی انجام نشد. migration جدول social_accounts باید روی Supabase اعمال شود.");
-    return NextResponse.redirect(socialRedirectUrl("connected", raw));
+    return redirect(provider, "connected");
   } catch (error) {
-    const url = new URL(socialRedirectUrl("error", raw));
-    url.searchParams.set("reason", error instanceof Error ? error.message.slice(0, 90) : "unknown");
-    const response = NextResponse.redirect(url);
-    response.cookies.set("social_oauth_state", "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });
-    return response;
+    return redirect(provider, error instanceof Error ? error.message.slice(0, 90) : "oauth_error");
   }
 }
