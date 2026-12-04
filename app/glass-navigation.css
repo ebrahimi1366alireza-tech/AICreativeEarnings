@@ -1452,3 +1452,135 @@ button,a,input,select{ -webkit-tap-highlight-color:transparent }
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* === 3D glass dashboard implementation (keeps all existing app workflows) === */
+.mobile-app-header{display:none}
+@media(max-width:720px){
+  html,body{min-height:100%;background:#030717!important}
+  body{padding:0!important;background:
+    radial-gradient(520px 340px at 85% -2%,rgba(52,110,255,.34),transparent 62%),
+    radial-gradient(480px 380px at 0 100%,rgba(130,70,255,.25),transparent 62%),
+    linear-gradient(170deg,#040a26,#071044 55%,#040920)!important}
+  .shell{display:block!important;min-height:100dvh;background:transparent!important}
+  .mobile-app-header{
+    display:flex;position:fixed;z-index:65;top:0;left:0;right:0;height:68px;
+    align-items:center;justify-content:space-between;gap:10px;padding:env(safe-area-inset-top) 14px 0;
+    background:linear-gradient(180deg,rgba(7,15,48,.96),rgba(7,15,48,.78));
+    border-bottom:1px solid rgba(110,165,255,.28);
+    box-shadow:0 8px 24px rgba(0,4,28,.35);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)
+  }
+  .mobile-menu-button,.mobile-notification-button{
+    width:44px;height:44px;flex:0 0 44px;border:1px solid rgba(120,175,255,.48);border-radius:15px;
+    display:grid;place-content:center;gap:5px;background:linear-gradient(160deg,rgba(70,125,240,.58),rgba(12,26,76,.9));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 7px 18px rgba(0,5,30,.5),0 0 14px rgba(60,130,255,.25);color:#eaf1ff
+  }
+  .mobile-menu-button i{display:block;width:19px;height:2px;border-radius:3px;background:#eaf1ff}
+  .mobile-app-brand{display:flex;align-items:center;gap:9px;min-width:0;color:#eaf1ff;font-size:13px;letter-spacing:.1px}
+  .mobile-app-brand strong{white-space:nowrap}
+  .mobile-app-brand b{color:#85dfff}
+  .mobile-brand-mark{width:39px;height:39px;display:grid;place-items:center;border-radius:13px;font-size:19px;font-weight:900;color:#07112e;
+    background:linear-gradient(145deg,#8ff3ff,#347dff 58%,#9861ff);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 7px 18px rgba(60,130,255,.42)}
+  .mobile-notification-button{padding:2px}
+  .mobile-notification-button .menu-3d-icon{width:34px;height:34px}
+  .main{padding:82px 13px calc(92px + env(safe-area-inset-bottom))!important;min-height:100dvh;background:transparent!important}
+  .topbar{margin:0 0 14px;padding:4px 2px 10px;border-bottom:1px solid rgba(120,160,255,.18)}
+  .topbar .eyebrow{color:#81cfff}
+  .topbar h1{font-size:19px!important;color:#f2f6ff;margin:3px 0!important}
+  .topbar p{color:#aebfe7!important;font-size:10px!important}
+  .top-actions{margin-top:8px!important}
+  .live-dot{background:rgba(20,85,72,.42)!important;border:1px solid rgba(70,220,160,.24)}
+  .date-chip{background:rgba(15,30,78,.6);border-color:rgba(110,165,255,.25)}
+  .hero,.panel,.stat-card,.income-module,.tool-card,.saved-opportunity,.connection-card{
+    background:
+      radial-gradient(110% 80% at 90% 0,rgba(60,120,255,.22),transparent 60%),
+      linear-gradient(165deg,rgba(26,50,130,.58),rgba(8,16,56,.86))!important;
+    border:1px solid rgba(110,165,255,.34)!important;
+    box-shadow:0 12px 28px rgba(0,4,28,.38),inset 0 1px 0 rgba(255,255,255,.13),inset 0 0 22px rgba(60,120,255,.08)!important;
+    color:#eaf1ff
+  }
+  .hero{border-radius:20px!important;padding:19px 17px!important;min-height:0!important}
+  .hero .pill{color:#bdeeff;background:rgba(30,120,210,.2);border-color:rgba(100,205,255,.45)}
+  .hero h2{font-size:22px!important;line-height:1.5;color:#fff}
+  .hero h2 em{color:#83e8ff!important}
+  .hero p,.panel p,.goal-panel>p,.step-copy p,.tool-card p,.income-module p{color:#b4c7eb!important}
+  .hero-link{color:#8ceaff!important}
+  .section-heading{margin:19px 0 10px!important}
+  .section-heading h2,.panel h2{color:#f1f5ff!important}
+  .section-heading .muted{color:#a9bae0!important}
+  .stats{gap:8px!important}
+  .stat-card{min-height:112px!important;padding:12px!important;border-radius:17px!important}
+  .stat-label,.stat-card small{color:#b3c5e9!important}
+  .stat-card strong{color:#fff}
+  .stat-icon{box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 5px 12px rgba(0,0,0,.25)}
+  .content-grid,.bottom-grid{gap:10px!important;margin-top:11px!important}
+  .panel{border-radius:19px!important;padding:15px!important}
+  .workflow-row{border-color:rgba(120,160,255,.18)!important}
+  .step-number{background:linear-gradient(145deg,#3e7eff,#6e55db)!important;color:white!important}
+  .step-copy strong,.saved-opportunity strong,.income-module h3{color:#f1f5ff!important}
+  .status,.muted,.footnote,.hub-footnote{color:#a9bae0!important}
+  .goal-panel{background:linear-gradient(155deg,rgba(38,43,112,.82),rgba(12,20,65,.92))!important}
+  .goal-value{color:#9deaff!important}
+  .goal-foot{color:#b6c8e9!important}
+  .goal-foot strong{color:#fff}
+  .tool-card,.income-module{border-radius:15px!important}
+  .tool-mark,.module-icon{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 5px 12px rgba(0,0,0,.25)}
+  .opportunity-form input,.opportunity-form select,.saved-opportunity select,.income-form input,.kpi-toolbar select,.kpi-fields input,.kpi-fields select{
+    background:rgba(5,13,43,.82)!important;border-color:rgba(110,165,255,.35)!important;color:#edf4ff!important
+  }
+  .opportunity-form input::placeholder,.income-form input::placeholder{color:#8fa6d3}
+  .crypto-only-policy{background:rgba(18,53,48,.55)!important;border-color:rgba(86,205,160,.32)!important}
+  .crypto-only-policy p{color:#c1d7d0!important}
+  .saved-opportunity{border-radius:14px!important}
+  .mobile-bottom-nav{
+    display:flex!important;position:fixed;z-index:65;left:9px;right:9px;bottom:calc(8px + env(safe-area-inset-bottom));
+    height:67px;padding:5px 4px;border-radius:23px;align-items:center;justify-content:space-around;gap:2px;
+    border:1px solid rgba(110,165,255,.45);
+    background:linear-gradient(180deg,rgba(24,48,128,.88),rgba(6,14,50,.96));
+    box-shadow:0 -6px 28px rgba(0,4,28,.55),inset 0 1px 0 rgba(255,255,255,.2),0 0 22px rgba(60,120,255,.22);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)
+  }
+  .mobile-bottom-nav button{position:relative;flex:1;min-width:0;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+    border:0;background:transparent;color:#a9bee9;font:600 9px inherit;padding:1px 0}
+  .mobile-bottom-nav .menu-3d-icon{width:35px;height:35px;flex:0 0 35px}
+  .mobile-bottom-nav .menu-3d-icon canvas{width:35px!important;height:35px!important}
+  .mobile-bottom-nav button.active{color:#fff}
+  .mobile-bottom-nav button.active::after{content:"";position:absolute;bottom:-2px;width:24px;height:3px;border-radius:3px;background:linear-gradient(90deg,#53e2ff,#3d7bff);box-shadow:0 0 10px #53e2ff}
+  .mobile-bottom-nav button.active .menu-3d-icon{filter:drop-shadow(0 0 8px rgba(80,190,255,.8));transform:translateY(-2px)}
+  .floating-menu-trigger{display:none!important}
+  .sidebar{
+    position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;
+    width:min(86vw,360px)!important;height:100dvh!important;min-height:0!important;z-index:80!important;
+    display:flex!important;flex-direction:column!important;padding:calc(15px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))!important;
+    overflow-y:auto!important;overscroll-behavior:contain;
+    border:1px solid rgba(110,165,255,.45)!important;border-right:0!important;border-radius:25px 0 0 25px!important;
+    background:
+      radial-gradient(120% 40% at 70% 0,rgba(60,120,255,.35),transparent 60%),
+      linear-gradient(180deg,rgba(14,32,88,.98),rgba(6,14,48,.99))!important;
+    box-shadow:-20px 0 60px rgba(0,5,30,.7),inset 0 1px 0 rgba(255,255,255,.18)!important;
+    transform:translateX(106%)!important;transition:transform .38s cubic-bezier(.22,.9,.3,1)!important
+  }
+  .sidebar.drawer-open{transform:translateX(0)!important}
+  .drawer-backdrop{position:fixed!important;inset:0!important;z-index:70!important;background:rgba(2,5,20,.58)!important;backdrop-filter:blur(5px)}
+  .drawer-mobile-head{display:flex!important;align-items:center;gap:8px}
+  .drawer-mobile-head .brand{flex:1;margin:0;padding:9px 10px!important}
+  .desktop-brand{display:none!important}
+  .drawer-profile{margin:7px 2px 14px!important;padding:11px!important;border:1px solid rgba(120,170,255,.24);border-radius:16px;background:rgba(50,80,160,.18)}
+  .side-label{display:block!important;color:#91a9d8!important;font-size:10px!important;margin:12px 5px 5px!important}
+  .sidebar>.nav-item{display:flex!important;width:100%;min-height:51px!important;margin:3px 0!important;padding:7px 10px!important;border-radius:15px!important;gap:11px!important}
+  .sidebar>.nav-item>span:not(.menu-3d-icon){background:none!important;box-shadow:none!important;text-shadow:none!important;width:auto!important;height:auto!important;flex:initial!important;color:inherit!important}
+  .sidebar>.nav-item>span.nav-chevron{display:none!important}
+  .sidebar>.nav-item .menu-3d-icon{order:0!important;width:42px!important;height:42px!important;flex:0 0 42px!important}
+  .sidebar>.nav-item .menu-3d-icon canvas{width:42px!important;height:42px!important}
+  .sidebar>.nav-item>span:nth-child(2){order:1!important;flex:1!important;text-align:right;font-size:13px!important}
+  .sidebar>.nav-item.active{background:linear-gradient(180deg,#4aa0ff,#1f5be8 60%,#1a46c8)!important;border-color:rgba(130,225,255,.8)!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 8px 22px rgba(40,110,255,.4)!important;color:#fff!important}
+  .sidebar>.nav-item:disabled{opacity:.55}
+  .drawer-divider{height:1px;background:linear-gradient(90deg,transparent,rgba(130,170,255,.45),transparent);margin:8px 6px}
+  .logout-button{margin-top:auto!important;border-radius:18px!important}
+  .sidebar-bottom{display:flex!important;flex-direction:column;gap:4px}
+  .drawer-close{width:39px!important;height:39px!important;border-radius:13px!important}
+  .drawer-brand .brand-icon{box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 6px 18px rgba(60,130,255,.4)}
+  footer{padding-bottom:12px}
+}

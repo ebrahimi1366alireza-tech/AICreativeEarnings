@@ -378,6 +378,11 @@ export default function Home() {
 
   return (
     <main className="shell">
+      <header className="mobile-app-header">
+        <button type="button" className="mobile-menu-button" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><i/><i/><i/></button>
+        <div className="mobile-app-brand"><span className="mobile-brand-mark">AI</span><strong>AI Creative <b>Earnings</b></strong></div>
+        <button type="button" className="mobile-notification-button" aria-label="اعلان‌ها" title="مرکز اعلان‌ها هنوز متصل نشده"><Menu3DIcon name="notifications" /></button>
+      </header>
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
       <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`} aria-label="منوی اصلی برنامه">
         <div className="drawer-mobile-head">
@@ -607,6 +612,13 @@ export default function Home() {
 
         <footer id="deliveries"><span>CREATIVEOPS · نسخه ۰.۲.۰</span><span>ساخته‌شده برای گردش‌کار کم‌هزینه و شفاف</span></footer>
       </section>
+      <nav className="mobile-bottom-nav" aria-label="ناوبری اصلی">
+        <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><Menu3DIcon name="home" /><span>خانه</span></button>
+        <button type="button" className={activeTab === "opportunities" ? "active" : ""} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => setActiveTab("opportunities")}><Menu3DIcon name="search" /><span>فرصت‌ها</span></button>
+        <button type="button" className={activeTab === "production" ? "active" : ""} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => setActiveTab("production")}><Menu3DIcon name="production" /><span>کارها</span></button>
+        <button type="button" className={activeTab === "assistants" ? "active" : ""} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => setActiveTab("assistants")}><Menu3DIcon name="assistant" /><span>دستیارها</span></button>
+        <button type="button" className={activeTab === "account" ? "active" : ""} aria-current={activeTab === "account" ? "page" : undefined} onClick={() => setActiveTab("account")}><Menu3DIcon name="wallet" /><span>درآمد</span></button>
+      </nav>
     </main>
   );
 }
