@@ -71,12 +71,12 @@ export async function PUT(request: NextRequest) {
   const data = body as Record<string, unknown>;
   const allowed = ["opportunities", "assistantRuns", "deliveries", "income", "earningsAudit", "wallet", "kycRecords", "kycResidence", "kycCitizenship", "kycBankCountry", "socialTaskPreferences"];
   const social = data.socialTaskPreferences;
-  const socialAllowedPlatforms = new Set(["instagram", "youtube", "telegram", "discord", "x"]);
+  const socialAllowedPlatforms = new Set(["instagram", "youtube", "telegram", "discord", "x", "tiktok", "facebook", "linkedin", "reddit", "pinterest"]);
   const socialAllowedActions = new Set(["follow", "join", "like", "comment", "share", "publish", "community", "referral"]);
   const validSocialPreferences = social === undefined || (
     Boolean(social) && typeof social === "object" && !Array.isArray(social) &&
     Array.isArray((social as Record<string, unknown>).platforms) &&
-    ((social as Record<string, unknown>).platforms as unknown[]).length <= 5 &&
+    ((social as Record<string, unknown>).platforms as unknown[]).length <= 10 &&
     ((social as Record<string, unknown>).platforms as unknown[]).every(value => typeof value === "string" && socialAllowedPlatforms.has(value)) &&
     Array.isArray((social as Record<string, unknown>).actions) &&
     ((social as Record<string, unknown>).actions as unknown[]).length <= 8 &&
