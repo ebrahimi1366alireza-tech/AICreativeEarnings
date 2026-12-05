@@ -174,6 +174,6 @@ test("uses the task-specific platform fee and netReward estimate", () => {
   const [task] = normalizeTaskmarketTasks({
     tasks: [{ ...BASE_TASK, platformFeeBps: 500, reward: "5000000", netReward: "4750000" }]
   }, NOW);
-  assert.match(task.qualification.fee, /۵\.۰۰٪/);
+  assert.match(task.qualification.fee, /5\.00٪/);
   assert.match(task.salary, /4\.75 USDC/);
 });
