@@ -33,8 +33,36 @@ const tools = [
   { name: "ComfyUI + Wan", note: "مسیر متن‌باز برای تولید ویدئو؛ نرم‌افزار و مدل می‌توانند رایگان باشند، اما اجرای مدل به GPU و حافظه کافی نیاز دارد و GPU ابری ممکن است پولی باشد. API رایگان یا اجرای مستقیم روی گوشی تضمین نمی‌شود.", status: "متن‌باز · نیازمند سخت‌افزار مناسب یا GPU ابری", mark: "WAN / OPEN", url: "https://github.com/comfyanonymous/ComfyUI" }
 ];
 
-type Opportunity = { id: string; title: string; platform: string; pay: string; status: string; stream?: string; country?: string; payout?: string; payoutProvider?: string; withdrawalRoute?: string; network?: string; minimum?: string; fee?: string; kyc?: string; proofUrl?: string; writingType?: string; contentLanguage?: string; wordCount?: string; deadline?: string; seoRequired?: string; commercialRights?: string };
+type Opportunity = { id: string; title: string; platform: string; pay: string; status: string; stream?: string; country?: string; payout?: string; payoutProvider?: string; withdrawalRoute?: string; network?: string; minimum?: string; fee?: string; kyc?: string; proofUrl?: string; deposit?: string; countryCheck?: string; paymentAsset?: string; phoneVerification?: string; citizenshipAcceptance?: string; evidenceByField?: Record<string, string>; triageStatus?: "ineligible" | "review_required" | "ready_for_user_approval"; missingEvidence?: string[]; decision?: string; score?: number; writingType?: string; contentLanguage?: string; wordCount?: string; deadline?: string; seoRequired?: string; commercialRights?: string };
 type Delivery = { id: string; title: string; client: string; due: string; status: string };
+const UNVERIFIED_OPPORTUNITY_VALUES = new Set(["", "نامشخص", "هنوز بررسی نشده", "بررسی نشده", "نامعلوم", "نیازمند بررسی", "نامشخص · نیازمند بررسی", "روش پرداخت و مسیر برداشت هنوز تأیید نشده", "روش پرداخت و مسیر برداشت هنوز برای این حساب تأیید نشده"]);
+function isUnverifiedOpportunityValue(value: unknown): boolean {
+  return value == null || (typeof value === "string" && UNVERIFIED_OPPORTUNITY_VALUES.has(value.trim()));
+}
+
+function upsertDiscoveredOpportunity(current: Opportunity[], incoming: Opportunity): Opportunity[] {
+  const existingIndex = current.findIndex(item =>
+    item.id === incoming.id || Boolean(item.proofUrl && incoming.proofUrl && item.proofUrl === incoming.proofUrl)
+  );
+  if (existingIndex < 0) return [{ ...incoming }, ...current];
+  return current.map((item, index) => {
+    if (index !== existingIndex) return item;
+    const merged = { ...item } as Opportunity;
+    for (const [key, value] of Object.entries(incoming)) {
+      if (key === "evidenceByField" || key === "missingEvidence" || key === "decision") continue;
+      if (isUnverifiedOpportunityValue((item as unknown as Record<string, unknown>)[key]) && !isUnverifiedOpportunityValue(value)) {
+        (merged as unknown as Record<string, unknown>)[key] = value;
+      }
+    }
+    merged.evidenceByField = { ...(incoming.evidenceByField || {}), ...(item.evidenceByField || {}) };
+    if (incoming.missingEvidence && (!item.missingEvidence || incoming.missingEvidence.length < item.missingEvidence.length)) {
+      merged.missingEvidence = incoming.missingEvidence;
+    }
+    if (incoming.decision) merged.decision = incoming.decision;
+    return merged;
+  });
+}
+
 type Income = { id: string; source: string; amount: number; currency: string; received: boolean; date: string };
 
 type Eip1193Provider = {
@@ -627,19 +655,13 @@ export default function Home() {
           <p className="hub-footnote">فید زنده فعلی هشت منبع عمومی دارد: LaborX، Subnano، Superteam Earn، Dealwork AI، Remotive، Himalayas، Remote OK و Taskmarket. سه تابلوی شغلی استخدامی به معنی سفارش فریلنسری یا پرداخت تضمین‌شده نیستند؛ ۱۹ منبع دیگر فقط در کاتالوگ بررسی‌اند و یک منبع به دلیل محدودیت قطعی رد شده است. برای نظرسنجی و داوری موسیقی هنوز همه زیرشاخه‌ها فید اختصاصی متصل ندارند. هیچ درآمدی تضمین‌شده نیست؛ ثبت‌نام، احراز هویت، ارسال سفارش و تأییدهای مالی فقط با تأیید کاربر انجام می‌شود.</p>
         </section></details>
 
-        <div hidden={activeTab !== "opportunities"}><OpportunityBatchReview opportunities={opportunities} onUpdate={(reviewedRows) => setOpportunities(current => current.map(item => { const reviewed = reviewedRows.find(row => row.id === item.id); return reviewed ? { ...item, ...reviewed } : item; }))} /><OpportunityDiscovery onAdd={(lead) => setOpportunities(current =>
-          current.some(item => item.id === lead.id || (item.proofUrl && item.proofUrl === lead.proofUrl))
-            ? current
-            : [{ ...lead }, ...current]
-)} /></div>
+        <div hidden={activeTab !== "opportunities"}><OpportunityBatchReview opportunities={opportunities} onUpdate={(reviewedRows) => setOpportunities(current => current.map(item => { const reviewed = reviewedRows.find(row => row.id === item.id); return reviewed ? { ...item, ...reviewed } : item; }))} /><OpportunityDiscovery onAdd={(lead) => setOpportunities(current => upsertDiscoveredOpportunity(current, lead))} /></div>
         <div hidden={activeTab !== "production"}><CreativeProducer /><QualityReviewer /><DeliveryAssistant /></div>
         <div hidden={activeTab !== "assistants"}><EarningsAuditor />{isOwner && adminMode && <><AssistantPipeline /><OrchestrationManager /></>}</div>
 
         {isOwner && adminMode && activeTab === "opportunities" && <PlatformReviewCatalog
           existingPlatforms={opportunities.map(item => item.platform)}
-          onAdd={(lead) => setOpportunities(current =>
-            current.some(item => item.id === lead.id) ? current : [{ ...lead }, ...current]
-          )}
+          onAdd={(lead) => setOpportunities(current => upsertDiscoveredOpportunity(current, lead))}
         />}
 
         {isOwner && adminMode && activeTab === "opportunities" && <section className="panel vetted-opportunities" id="verified-opportunities">

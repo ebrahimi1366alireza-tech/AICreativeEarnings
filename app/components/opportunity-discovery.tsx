@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { assessOpportunity, parseOpportunityEvidence } from "../../lib/opportunity-triage.mjs";
+import { classifyQuickStartEffort, compareQuickStartEffort } from "../../lib/quick-start-priority.mjs";
 
 export type DiscoveryLead = {
   id: string;
@@ -41,12 +42,47 @@ export type DiscoveryLead = {
 type Props = { onAdd: (lead: DiscoveryLead) => void };
 type SourceRegistry = { total: number; connected: number; catalogOnly: number; restricted: number; sources: { name: string; url: string; status: "connected" | "catalog_only" | "restricted"; note: string }[] };
 type LiveOpportunity = { id: string; title: string; company: string; url: string; sourceUrl?: string; location: string; types: string[]; salary: string; description: string; postedAt: string | null; score: number; contractType: boolean; source: string; stream?: string };
+type OpportunityQualification = {
+  countryCheck?: string;
+  citizenshipAcceptance?: string;
+  phoneVerification?: string;
+  payout?: string;
+  paymentAsset?: string;
+  payoutProvider?: string;
+  withdrawalRoute?: string;
+  network?: string;
+  minimum?: string;
+  fee?: string;
+  kyc?: string;
+  deposit?: string;
+  evidenceText?: string;
+};
 type DiscoveredOpportunity = LiveOpportunity & {
   sourceType?: "employment" | "freelance" | "request";
   budgetScope?: string;
   paymentNote?: string;
   actionNote?: string;
+  qualification?: OpportunityQualification;
 };
+
+function qualificationFor(job: DiscoveredOpportunity) {
+  const q = job.qualification || {};
+  return {
+    countryCheck: q.countryCheck || "هنوز بررسی نشده",
+    citizenshipAcceptance: q.citizenshipAcceptance || "هنوز بررسی نشده",
+    phoneVerification: q.phoneVerification || "نامشخص",
+    payout: q.payout || "روش پرداخت و مسیر برداشت هنوز تأیید نشده",
+    paymentAsset: q.paymentAsset || "نامشخص",
+    payoutProvider: q.payoutProvider || "نامشخص",
+    withdrawalRoute: q.withdrawalRoute || "نامشخص",
+    network: q.network || "نامشخص",
+    minimum: q.minimum || "نامشخص",
+    fee: q.fee || "نامشخص",
+    kyc: q.kyc || "نامشخص",
+    deposit: q.deposit || "هنوز بررسی نشده",
+    evidenceText: q.evidenceText || ""
+  };
+}
 
 const sources = [
   {
@@ -144,17 +180,18 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload?.error || "دریافت آگهی‌ها ناموفق بود.");
       const discoveredJobs: DiscoveredOpportunity[] = Array.isArray(payload.jobs) ? payload.jobs : [];
-      setLiveJobs(discoveredJobs);
+      const prioritizedJobs = [...discoveredJobs].sort(compareQuickStartEffort);
+      setLiveJobs(prioritizedJobs);
 
       // Automatically queue a small, bounded batch of paid freelance/request leads
-      // for the deterministic five-assistant review. Employment listings stay out of
-      // this income workflow; external-model processing is explicitly disabled.
+      // for deterministic opportunity triage. Employment listings stay out of
+      // this income workflow; opportunity triage deliberately does not send identity or payout data to an external model.
       let queuedReviews = 0;
-      const reviewCandidates = [...discoveredJobs]
+      const reviewCandidates = prioritizedJobs
         .filter(job => job.sourceType !== "employment")
-        .sort((a, b) => b.score - a.score)
         .slice(0, 5);
       for (const job of reviewCandidates) {
+        const qualification = qualificationFor(job);
         try {
           const reviewResponse = await fetch("/api/assistants/run", {
             method: "POST",
@@ -164,24 +201,12 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
               title: job.title,
               taskType: "opportunity",
               sourceUrl: job.url,
-              countryCheck: "هنوز بررسی نشده",
-              citizenshipAcceptance: "هنوز بررسی نشده",
-              payout: "روش پرداخت و مسیر برداشت هنوز تأیید نشده",
-              payoutProvider: "نامشخص",
-              withdrawalRoute: "نامشخص",
-              deposit: "هنوز بررسی نشده",
-              paymentAsset: "نامشخص",
-              network: "نامشخص",
-              minimum: "نامشخص",
-              fee: "نامشخص",
-              kyc: "نامشخص",
-              phoneVerification: "نامشخص",
-              evidenceText: "",
+              ...qualification,
               platform: job.source,
               message: job.description || job.title,
-              // The user has already granted all five persistent assistant permissions.
-              // The server re-checks every saved consent before any external model call.
-              allowExternalProcessing: true
+              // Opportunity eligibility data stays inside the deterministic local triage path.
+              // No external model receives country, citizenship, KYC or payout facts.
+              allowExternalProcessing: false
             })
           });
           if (reviewResponse.ok) {
@@ -195,7 +220,11 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
 
       // Automatically add every relevant, non-prohibited public listing to the user's radar.
       // Unknown KYC/country/payout details stay clearly marked as unverified, not discarded.
-      for (const job of discoveredJobs) {
+      for (const job of prioritizedJobs) {
+        const effort = classifyQuickStartEffort(job);
+        const qualification = qualificationFor(job);
+        const evidenceByField = parseOpportunityEvidence(qualification.evidenceText);
+        const triage = assessOpportunity({ sourceUrl: job.url, ...qualification, evidenceByField });
         onAddRef.current({
           id: job.id || crypto.randomUUID(),
           title: job.title,
@@ -204,23 +233,25 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
           status: "نیازمند بررسی",
           stream: job.stream || "نامشخص",
           country: `محدوده آگهی: ${job.location}. پذیرش کشور محل اقامت هنوز تأیید نشده است.`,
-          payout: "روش پرداخت و مسیر برداشت هنوز برای این حساب تأیید نشده",
-          network: "نامشخص",
-          minimum: "نامشخص",
-          fee: "نامشخص",
-          kyc: "نامشخص · نیازمند بررسی",
+          payout: qualification.payout,
+          network: qualification.network,
+          minimum: qualification.minimum,
+          fee: qualification.fee,
+          kyc: qualification.kyc,
           proofUrl: job.url,
-          deposit: "هنوز بررسی نشده",
+          deposit: qualification.deposit,
           escrow: "نامشخص",
-          countryCheck: "هنوز بررسی نشده",
-          paymentAsset: "نامشخص",
-          payoutProvider: "نامشخص",
-          withdrawalRoute: "نامشخص",
+          countryCheck: qualification.countryCheck,
+          paymentAsset: qualification.paymentAsset,
+          payoutProvider: qualification.payoutProvider,
+          withdrawalRoute: qualification.withdrawalRoute,
           score: job.score,
-          citizenshipAcceptance: "هنوز بررسی نشده",
-          triageStatus: "review_required",
-          missingEvidence: ["country", "citizenship", "kyc", "phoneVerification", "payout", "withdrawalRoute", "minimum", "fee", "entryCost"],
-          decision: "منتخب خودکار بر اساس نوع کار؛ شرایط حساب و پرداخت هنوز راستی‌آزمایی نشده",
+          triageStatus: triage.status,
+          missingEvidence: triage.missingEvidence,
+          evidenceByField,
+          phoneVerification: qualification.phoneVerification,
+          citizenshipAcceptance: qualification.citizenshipAcceptance,
+          decision: `${effort.label}${effort.limitedSlots ? " · ظرفیت محدود" : ""}؛ ${triage.decision}. این ارزیابی صلاحیت کشور، تابعیت یا KYC را تأیید نمی‌کند`,
           ...(job.stream === "نوشتن و مقاله" ? { writingType: "آگهی نوشتاری دورکاری", contentLanguage: "طبق آگهی اصلی" } : {}),
           wordCount: "در آگهی مشخص نشده",
           deadline: "طبق آگهی اصلی",
@@ -230,7 +261,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       }
       if (payload.sourceRegistry && Array.isArray(payload.sourceRegistry.sources)) setSourceRegistry(payload.sourceRegistry as SourceRegistry);
       setLiveFetchedAt(payload.fetchedAt || new Date().toISOString());
-      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط وارد رادار شد؛ ${queuedReviews} فرصت فریلنسری/سفارشی برای بررسی خودکار پنج دستیار در صف پایدار قرار گرفت. فرصت‌های استخدامی وارد مسیر درآمد پروژه نمی‌شوند و اطلاعات نامشخص همچنان تأییدنشده می‌مانند.`);
+      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط وارد رادار شد؛ ${queuedReviews} فرصت فریلنسری/سفارشی برای ارزیابی خودکار صلاحیت و مدارک در صف پایدار قرار گرفت. فرصت‌های استخدامی وارد مسیر درآمد پروژه نمی‌شوند و اطلاعات نامشخص همچنان تأییدنشده می‌مانند.`);
       if (payload.warnings?.length) setLiveError(payload.warnings.join(" "));
     } catch (error) {
       setLiveError(error instanceof Error ? error.message : "خطای نامشخص در دریافت آگهی‌ها.");
@@ -367,7 +398,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
         {liveNotice && <p className="discovery-assessment">{liveNotice}</p>}
         {liveJobs.length > 0 && <div className="lead-grid">
           {liveJobs.map(job => <article className="saved-opportunity" key={job.url}>
-            <div><strong>{job.title}</strong><p>{job.company} · {job.location}</p><p>{job.description || "توضیحات در صفحه اصلی آگهی"}</p><p className="opportunity-meta">بودجه/حقوق اعلام‌شده: {job.salary} · نوع: {job.sourceType === "freelance" ? "پروژه فریلنسری" : job.sourceType === "request" ? "درخواست عمومی" : "استخدام دورکاری"} · امتیاز تطابق موضوعی: {job.score}/100</p><p className="discovery-assessment">وضعیت انطباق: <strong>تأییدنشده، فعلاً واجد شرایط نیست</strong> · وضعیت KYC، کشور مجاز، روش برداشت، کارمزد و سپرده باید از منبع رسمی بررسی شوند.</p>{job.budgetScope && <small>دامنه بودجه: {job.budgetScope}</small>}{job.postedAt && <small>تاریخ انتشار: {new Date(job.postedAt).toLocaleDateString("fa-IR")}</small>}{job.paymentNote && <p>{job.paymentNote}</p>}{job.actionNote && <p>{job.actionNote}</p>}<p><a href={job.url} target="_blank" rel="noreferrer">مشاهده صفحه اقدام یا آگهی ↗</a>{job.sourceUrl && job.sourceUrl !== job.url && <> · <a href={job.sourceUrl} target="_blank" rel="noreferrer">منبع اصلی {job.source} ↗</a></>}</p></div>
+            <div><strong>{job.title}</strong><p>{job.company} · {job.location}</p><p>{job.description || "توضیحات در صفحه اصلی آگهی"}</p><p className="opportunity-meta">بودجه/حقوق اعلام‌شده: {job.salary} · نوع: {job.sourceType === "freelance" ? "پروژه فریلنسری" : job.sourceType === "request" ? "درخواست عمومی" : "استخدام دورکاری"} · اولویت شروع: {classifyQuickStartEffort(job).label}{classifyQuickStartEffort(job).limitedSlots ? " · ظرفیت محدود" : ""} · امتیاز تطابق موضوعی: {job.score}/100</p><p className="discovery-assessment">وضعیت انطباق: <strong>تأییدنشده، فعلاً واجد شرایط نیست</strong> · وضعیت KYC، کشور مجاز، روش برداشت، کارمزد و سپرده باید از منبع رسمی بررسی شوند.</p>{job.budgetScope && <small>دامنه بودجه: {job.budgetScope}</small>}{job.postedAt && <small>تاریخ انتشار: {new Date(job.postedAt).toLocaleDateString("fa-IR")}</small>}{job.paymentNote && <p>{job.paymentNote}</p>}{job.actionNote && <p>{job.actionNote}</p>}<p><a href={job.url} target="_blank" rel="noreferrer">مشاهده صفحه اقدام یا آگهی ↗</a>{job.sourceUrl && job.sourceUrl !== job.url && <> · <a href={job.sourceUrl} target="_blank" rel="noreferrer">منبع اصلی {job.source} ↗</a></>}</p></div>
             <span className="free-tag">ذخیره خودکار در رادار فرصت‌ها</span>
           </article>)}
         </div>}

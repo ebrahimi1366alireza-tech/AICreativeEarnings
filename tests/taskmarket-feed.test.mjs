@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeTaskmarketTasks } from "../lib/taskmarket-feed.mjs";
+import { assessOpportunity, parseOpportunityEvidence } from "../lib/opportunity-triage.mjs";
 
 const NOW = Date.parse("2026-11-29T17:00:00.000Z");
 const HASH = "0x" + "a".repeat(64);
@@ -35,6 +36,11 @@ test("normalizes a public, open, escrow-backed design task with no stake", () =>
   assert.match(task.actionNote, /KYC/);
   assert.match(task.actionNote, /31 ارسال/);
   assert.match(task.actionNote, /مهلت اعلامی/);
+  assert.equal(task.qualification.paymentAsset, "USDC");
+  assert.equal(task.qualification.network, "Base");
+  assert.equal(task.qualification.kyc, "نامشخص");
+  assert.equal(task.qualification.citizenshipAcceptance, "هنوز بررسی نشده");
+  assert.match(task.qualification.evidenceText, /entryCost=https:/);
 });
 
 test("normalizes Tempo rewards without assuming a stablecoin priority", () => {
@@ -42,6 +48,8 @@ test("normalizes Tempo rewards without assuming a stablecoin priority", () => {
     tasks: [{ ...BASE_TASK, chainId: 4217, reward: "40000000", netReward: "40000000" }]
   }, NOW);
   assert.equal(task.salary, "40.00 OUSD (کل پاداش تسک)");
+  assert.equal(task.qualification.paymentAsset, "OUSD");
+  assert.equal(task.qualification.network, "Tempo");
   assert.match(task.actionNote, /Tempo/);
 });
 
@@ -113,4 +121,33 @@ test("does not turn unrelated game-install or software tasks into creative oppor
     { ...BASE_TASK, id: "0x" + "b".repeat(64), description: "Build a backend API in TypeScript.", tags: ["software"] }
   ];
   assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
+});
+
+
+test("excludes paid-entry pitch and auction modes from the zero-upfront feed", () => {
+  const rows = [
+    { ...BASE_TASK, id: "0x" + "c".repeat(64), mode: "pitch" },
+    { ...BASE_TASK, id: "0x" + "d".repeat(64), mode: "auction" }
+  ];
+  assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
+});
+
+test("keeps an unstaked claim task because claiming is free", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{ ...BASE_TASK, mode: "claim", stakeRequired: false }]
+  }, NOW);
+  assert.equal(task.types[0], "claim");
+  assert.match(task.paymentNote, /۰٪/);
+});
+
+
+test("uses official Taskmarket evidence but leaves nationality, residence and KYC unapproved", () => {
+  const [task] = normalizeTaskmarketTasks({ tasks: [BASE_TASK] }, NOW);
+  const result = assessOpportunity({
+    sourceUrl: task.url,
+    ...task.qualification,
+    evidenceByField: parseOpportunityEvidence(task.qualification.evidenceText)
+  });
+  assert.equal(result.status, "review_required");
+  assert.deepEqual(result.missingEvidence.sort(), ["citizenship", "country", "entryCost", "kyc", "minimum", "phoneVerification"]);
 });
