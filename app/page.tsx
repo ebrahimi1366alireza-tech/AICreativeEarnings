@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import AccountConnections from "./components/account-connections";
 import CloudWorkspaceSync from "./components/cloud-workspace-sync";
 import OpportunityDiscovery from "./components/opportunity-discovery";
@@ -29,10 +29,12 @@ function MainGlassIcon({ name, size = 42 }: { name: MainNavIcon; size?: number }
     <span className="main-glass-icon__body" />
     <svg className="main-glass-icon__symbol" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id="iconMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff"/><stop offset=".32" stopColor="#9df4ff"/><stop offset=".68" stopColor="#55a8ff"/><stop offset="1" stopColor="#8870ef"/></linearGradient>
-        <linearGradient id="iconEdge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff"/><stop offset="1" stopColor="#58dfff"/></linearGradient>
+        <linearGradient id={`${gradientId}-metal`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff"/><stop offset=".32" stopColor="#9df4ff"/><stop offset=".68" stopColor="#55a8ff"/><stop offset="1" stopColor="#8870ef"/></linearGradient>
+        <linearGradient id={`${gradientId}-edge`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff"/><stop offset="1" stopColor="#58dfff"/></linearGradient>
       </defs>
-      <g fill="url(#iconMetal)" stroke="url(#iconEdge)" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">{paths[name]}</g>
+      <g className="icon-extrusion" transform="translate(0 3)" fill="#172b65" stroke="#172b65" strokeWidth="4.4" strokeLinejoin="round" strokeLinecap="round">{paths[name]}</g>
+      <g className="icon-bevel" transform="translate(0 1.2)" fill="#3274b8" stroke="#3b6fae" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round">{paths[name]}</g>
+      <g className="icon-face" fill={`url(#${gradientId}-metal)`} stroke={`url(#${gradientId}-edge)`} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">{paths[name]}</g>
     </svg>
     <span className="main-glass-icon__glint" />
   </span>;
@@ -94,6 +96,14 @@ export default function Home() {
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener("keydown", handleKeyDown); };
+  }, [menuOpen]);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
   const [walletAddress, setWalletAddress] = useState(DEFAULT_WALLET_ADDRESS);
@@ -379,7 +389,7 @@ export default function Home() {
   return (
     <main className={`shell ${menuOpen ? "menu-is-open" : ""}`}>
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
-      <aside className={`sidebar command-drawer ${menuOpen ? "drawer-open" : ""}`} aria-label="ناوبری اصلی">
+      <aside id="main-navigation-drawer" className={`sidebar command-drawer ${menuOpen ? "drawer-open" : ""}`} role="dialog" aria-modal={menuOpen} aria-hidden={!menuOpen} aria-label="ناوبری اصلی">
         <div className="drawer-mobile-head">
           <div className="brand command-brand">
             <span className="brand-icon"><MainGlassIcon name="grid" size={28}/></span>
@@ -414,7 +424,7 @@ export default function Home() {
       </aside>
 
       <section className="main" id="overview">
-        <header className="topbar command-topbar"><div className="topbar-brandline"><button type="button" className="drawer-trigger" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span></span><span></span><span></span></button><div className="topbar-brand-mark"><MainGlassIcon name="grid" size={42}/><span><strong>AI Creative</strong><small>EARNINGS</small></span></div><div className="topbar-user"><span className="notification-bell" aria-label="اعلان‌ها">♢<i>3</i></span><span className="user-avatar"><MainGlassIcon name="user" size={34}/></span></div></div><div className="command-heading"><div className="eyebrow">AI CREATIVE EARNINGS / COMMAND CENTER</div><h1>مرکز فرماندهی درآمد خلاق</h1><p>از کشف فرصت تا تولید، تحویل و ثبت درآمد واقعی.</p></div><div className="top-actions"><span className="live-dot">● فضای کاری</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
+        <header className="topbar command-topbar"><div className="topbar-brandline"><button type="button" className="drawer-trigger" aria-label="بازکردن منوی اصلی" aria-controls="main-navigation-drawer" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><span></span><span></span><span></span></button><div className="topbar-brand-mark"><MainGlassIcon name="grid" size={42}/><span><strong>AI Creative</strong><small>EARNINGS</small></span></div><div className="topbar-user"><span className="notification-bell" aria-label="اعلان‌ها">♢<i>3</i></span><span className="user-avatar"><MainGlassIcon name="user" size={34}/></span></div></div><div className="command-heading"><div className="eyebrow">AI CREATIVE EARNINGS / COMMAND CENTER</div><h1>مرکز فرماندهی درآمد خلاق</h1><p>از کشف فرصت تا تولید، تحویل و ثبت درآمد واقعی.</p></div><div className="top-actions"><span className="live-dot">● فضای کاری</span>{isOwner && <button type="button" className="secondary-button" onClick={() => setAdminMode(value => !value)}>{adminMode ? "بستن پنل مدیریت" : "پنل مدیریت"}</button>}<div className="date-chip">{todayLabel || "—"}</div></div></header>
 
         <section className="hero reference-hero" hidden={activeTab !== "home"}>
           <div className="hero-copy"><span className="pill">داشبورد درآمد و عملیات</span><h2>فرصت را پیدا کن،<br/><em>هوشمندانه درآمد بساز.</em></h2><p>یک نمای یکپارچه از فرصت‌های جهانی، سفارش‌های تولید، دستیارهای هوشمند و دریافتی‌های واقعی. هر فرصت پیش از اقدام از نظر کشور، احراز هویت، پرداخت و هزینه بررسی می‌شود.</p><a className="hero-link" href="#workflow">مشاهده گردش‌کار <span>←</span></a></div>
