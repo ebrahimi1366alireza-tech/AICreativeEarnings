@@ -195,3 +195,22 @@ test("does not mark an OUSD/Tempo task eligible without official production netw
   assert.ok(result.missingEvidence.includes("asset"));
   assert.ok(result.missingEvidence.includes("network"));
 });
+
+
+test("excludes specialist medical research tasks from the creative opportunity feed", () => {
+  const rows = [{
+    ...BASE_TASK,
+    description: "Screen 11 study records for a rare-disease evidence map.",
+    tags: ["research"]
+  }];
+  assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
+});
+
+test("excludes requests to create derivative versions of existing copyrighted songs", () => {
+  const rows = [{
+    ...BASE_TASK,
+    description: 'Answer song to "About You" by The 1975, sung in a female voice.',
+    tags: ["music"]
+  }];
+  assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
+});
