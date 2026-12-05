@@ -7,6 +7,7 @@ on:
       - "package.json"
       - "capacitor.config.ts"
       - "www/**"
+      - "build-keys/**"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
@@ -52,6 +53,23 @@ jobs:
           mkdir -p www
           npx cap add android
           npx cap sync android
+
+      - name: Configure stable update signing and increasing version
+        run: |
+          mkdir -p "$HOME/.android"
+          base64 --decode build-keys/android-debug.keystore.b64 > "$HOME/.android/debug.keystore"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          code = int(os.environ["GITHUB_RUN_NUMBER"]) + 1
+          updated, count = re.subn(r'versionCode\\s+\\d+', f'versionCode {code}', source, count=1)
+          if count != 1:
+              raise SystemExit("Could not locate Android versionCode in generated Gradle file")
+          gradle.write_text(updated)
+          print(f"Configured versionCode={code} and persistent debug signing key")
+          PY
 
       - name: Build debug APK
         working-directory: android
