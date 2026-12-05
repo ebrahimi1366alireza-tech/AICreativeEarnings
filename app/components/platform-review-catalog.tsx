@@ -64,6 +64,7 @@ type PlatformLead = {
   fee: string;
   kyc: string;
   proofUrl: string;
+  decision?: string;
 };
 
 type Props = {
@@ -89,7 +90,8 @@ export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Prop
       minimum: "نیازمند بررسی",
       fee: "نیازمند بررسی",
       kyc: item.kycStatus ?? "نامشخص؛ نیازمند تأیید",
-      proofUrl: item.url
+      proofUrl: item.url,
+      decision: item.note
     });
   }
   return (
