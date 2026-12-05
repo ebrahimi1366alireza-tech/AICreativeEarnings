@@ -42,6 +42,6 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pro
     target.searchParams.set("code_challenge_method", "S256");
   }
   const response = NextResponse.redirect(target);
-  response.cookies.set("social_oauth_state", state, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 600 });
+  response.cookies.set(`social_oauth_state_${provider}`, state, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 600 });
   return response;
 }
