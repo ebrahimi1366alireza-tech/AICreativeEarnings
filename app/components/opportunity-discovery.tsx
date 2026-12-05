@@ -149,8 +149,8 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       setLiveJobs(prioritizedJobs);
 
       // Automatically queue a small, bounded batch of paid freelance/request leads
-      // for the deterministic five-assistant review. Employment listings stay out of
-      // this income workflow; external-model processing is explicitly disabled.
+      // for deterministic opportunity triage. Employment listings stay out of
+      // this income workflow; opportunity triage deliberately does not send identity or payout data to an external model.
       let queuedReviews = 0;
       const reviewCandidates = prioritizedJobs
         .filter(job => job.sourceType !== "employment")
@@ -232,7 +232,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       }
       if (payload.sourceRegistry && Array.isArray(payload.sourceRegistry.sources)) setSourceRegistry(payload.sourceRegistry as SourceRegistry);
       setLiveFetchedAt(payload.fetchedAt || new Date().toISOString());
-      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط وارد رادار شد؛ ${queuedReviews} فرصت فریلنسری/سفارشی برای بررسی خودکار پنج دستیار در صف پایدار قرار گرفت. فرصت‌های استخدامی وارد مسیر درآمد پروژه نمی‌شوند و اطلاعات نامشخص همچنان تأییدنشده می‌مانند.`);
+      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط وارد رادار شد؛ ${queuedReviews} فرصت فریلنسری/سفارشی برای ارزیابی خودکار صلاحیت و مدارک در صف پایدار قرار گرفت. فرصت‌های استخدامی وارد مسیر درآمد پروژه نمی‌شوند و اطلاعات نامشخص همچنان تأییدنشده می‌مانند.`);
       if (payload.warnings?.length) setLiveError(payload.warnings.join(" "));
     } catch (error) {
       setLiveError(error instanceof Error ? error.message : "خطای نامشخص در دریافت آگهی‌ها.");
