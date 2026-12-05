@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Shape } from "three";
 
@@ -160,9 +160,26 @@ function IconModel({ name }: { name: IconName }) {
 }
 
 export default function Menu3DIcon({ name }: { name: IconName }) {
+  const containerRef = useRef<HTMLSpanElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      setVisible(Boolean(entry?.isIntersecting));
+    }, { rootMargin: "24px", threshold: 0.01 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <span className="menu-3d-icon" aria-hidden="true">
-      <Canvas
+    <span ref={containerRef} className="menu-3d-icon" aria-hidden="true">
+      {visible && <Canvas
         camera={{ position: [0, 0, 4.1], fov: 36 }}
         dpr={[1, 1.25]}
         frameloop="demand"
@@ -172,7 +189,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
         <Suspense fallback={null}>
           <IconModel name={name} />
         </Suspense>
-      </Canvas>
+      </Canvas>}
     </span>
   );
 }
