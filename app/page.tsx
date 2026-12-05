@@ -95,6 +95,14 @@ export default function Home() {
   const receivedByAsset = income.filter(item => item.received).reduce<Record<string, number>>((totals, item) => { const asset = item.currency.toUpperCase(); totals[asset] = (totals[asset] || 0) + item.amount; return totals; }, {});
   const receivedSummary = Object.entries(receivedByAsset).map(([asset, amount]) => `${amount.toFixed(4)} ${asset}`).join(" · ") || "هنوز دریافتی ثبت نشده";
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("tab") === "connections" || params.has("social")) {
+      setActiveTab("account");
+      window.setTimeout(() => document.getElementById("connections")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     fetch("/api/job-intelligence/status", { cache: "no-store" })
       .then(async response => {
