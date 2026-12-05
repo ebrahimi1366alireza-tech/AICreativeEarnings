@@ -1584,3 +1584,13 @@ button,a,input,select{ -webkit-tap-highlight-color:transparent }
   .drawer-brand .brand-icon{box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 6px 18px rgba(60,130,255,.4)}
   footer{padding-bottom:12px}
 }
+
+
+/* Keep the menu opener in the top app bar; never duplicate it at the bottom. */
+@media(max-width:720px){
+  .floating-menu-trigger{display:none!important}
+  .mobile-app-header .mobile-menu-button{display:grid!important;place-items:center!important}
+  .mobile-app-header{z-index:320!important}
+  .drawer-backdrop{z-index:300!important}
+  .sidebar{z-index:310!important}
+}
