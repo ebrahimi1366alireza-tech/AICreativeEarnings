@@ -7,6 +7,10 @@ on:
       - "package.json"
       - "capacitor.config.ts"
       - "www/**"
+      - "app/**"
+      - "lib/**"
+      - "public/**"
+      - "styles/**"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
