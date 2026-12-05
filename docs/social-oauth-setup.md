@@ -28,10 +28,10 @@ Register the exact callback URL with each provider:
 
 Preview branch uses a separate trusted origin and Google redirect URI, so OAuth state cookies stay on the same host during testing. Register these preview callbacks as well if you want to test connections before production:
 
-- Meta / Instagram preview: `https://ai-creative-earnings-git-feature-unified-3d-mo-05a546-alireza58.vercel.app/api/social/callback/instagram`
-- Meta / Facebook Page preview: `https://ai-creative-earnings-git-feature-unified-3d-mo-05a546-alireza58.vercel.app/api/social/callback/facebook`
-- TikTok preview: `https://ai-creative-earnings-git-feature-unified-3d-mo-05a546-alireza58.vercel.app/api/social/callback/tiktok`
-- Google / YouTube preview: `https://ai-creative-earnings-git-feature-unified-3d-mo-05a546-alireza58.vercel.app/api/social/callback/youtube`
+- Meta / Instagram preview: `https://ai-creative-earnings-git-integrations-social-o-510524-alireza58.vercel.app/api/social/callback/instagram`
+- Meta / Facebook Page preview: `https://ai-creative-earnings-git-integrations-social-o-510524-alireza58.vercel.app/api/social/callback/facebook`
+- TikTok preview: `https://ai-creative-earnings-git-integrations-social-o-510524-alireza58.vercel.app/api/social/callback/tiktok`
+- Google / YouTube preview: `https://ai-creative-earnings-git-integrations-social-o-510524-alireza58.vercel.app/api/social/callback/youtube`
 
 ## Requested scopes
 
@@ -45,3 +45,14 @@ Provider app review, redirect URI registration, account eligibility, and provide
 ## Database
 
 The live Supabase project already contains `social_connections`, `social_oauth_attempts`, and the owner-scoped RPCs `create_social_oauth_attempt`, `consume_social_oauth_attempt`, `save_social_connection`, and `disconnect_social_connection`. A new `list_social_connections` RPC returns only owner-scoped, non-secret metadata because authenticated users have no direct table access. The OAuth API uses these tables and functions. Do not create a second `social_accounts` table.
+
+
+## Current integration branch
+
+The isolated integration branch is `integrations/social-oauth-parallel-v2`. Its preview-only trusted origin and Google callback environment variables have been added in Vercel. The production origin is unchanged.
+
+The app currently requests read-only access only. Meta user tokens are exchanged for long-lived tokens; where a Facebook Page is selected, the page-scoped token is encrypted for future permitted Page API use. No content is published and no messages or ads are accessed.
+
+## Credentials still required before live OAuth
+
+The current Vercel project environment listing contains the Google client ID, but does not list `GOOGLE_CLIENT_SECRET`, `META_APP_ID`, `META_APP_SECRET`, `TIKTOK_CLIENT_KEY`, or `TIKTOK_CLIENT_SECRET`. Add the credentials from the respective developer consoles as Sensitive environment variables for Production and Preview. Do not put them in source control or chat. Until those credentials are present, the corresponding connection buttons correctly remain disabled.
