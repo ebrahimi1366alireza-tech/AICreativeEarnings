@@ -179,14 +179,20 @@ export default function Home() {
     } else {
       localStorage.setItem("creativeops-wallet-v1", JSON.stringify({ address: DEFAULT_WALLET_ADDRESS, network: "شبکه را مطابق توکن و پلتفرم وارد کن" }));
     }
-    const provider = getInjectedWalletProvider();
-    if (provider && walletAddress) {
-      void provider.request({ method: "eth_accounts" }).then((result) => {
-        const accounts = Array.isArray(result) ? result : [];
-        setWalletConnected(accounts.some(account => typeof account === "string" && account.toLowerCase() === walletAddress.toLowerCase()));
-      }).catch(() => setWalletConnected(false));
-    }
+
   }, [loaded]);
+  useEffect(() => {
+    if (!loaded || !walletAddress) return;
+    const provider = getInjectedWalletProvider();
+    if (!provider) { setWalletConnected(false); return; }
+    let active = true;
+    void provider.request({ method: "eth_accounts" }).then((result) => {
+      if (!active) return;
+      const accounts = Array.isArray(result) ? result : [];
+      setWalletConnected(accounts.some(account => typeof account === "string" && account.toLowerCase() === walletAddress.toLowerCase()));
+    }).catch(() => { if (active) setWalletConnected(false); });
+    return () => { active = false; };
+  }, [loaded, walletAddress]);
   async function connectWallet() {
     const provider = getInjectedWalletProvider();
     if (!provider) {
