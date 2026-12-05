@@ -164,7 +164,6 @@ export async function POST(request: NextRequest) {
     );
     if (recentResponse.ok) {
       const recentJobs = await recentResponse.json();
-      const submittedPayload = stablePayload({ ...input, id });
       const duplicate = Array.isArray(recentJobs) ? recentJobs.find((job: any) =>
         isDuplicateAssistantJob(job, input)
       ) : null;
