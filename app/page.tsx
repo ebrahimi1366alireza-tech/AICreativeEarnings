@@ -50,8 +50,8 @@ function upsertDiscoveredOpportunity(current: Opportunity[], incoming: Opportuni
     const merged = { ...item } as Opportunity;
     for (const [key, value] of Object.entries(incoming)) {
       if (key === "evidenceByField" || key === "missingEvidence" || key === "decision") continue;
-      if (isUnverifiedOpportunityValue((item as Record<string, unknown>)[key]) && !isUnverifiedOpportunityValue(value)) {
-        (merged as Record<string, unknown>)[key] = value;
+      if (isUnverifiedOpportunityValue((item as unknown as Record<string, unknown>)[key]) && !isUnverifiedOpportunityValue(value)) {
+        (merged as unknown as Record<string, unknown>)[key] = value;
       }
     }
     merged.evidenceByField = { ...(incoming.evidenceByField || {}), ...(item.evidenceByField || {}) };
