@@ -661,9 +661,7 @@ export default function Home() {
 
         {isOwner && adminMode && activeTab === "opportunities" && <PlatformReviewCatalog
           existingPlatforms={opportunities.map(item => item.platform)}
-          onAdd={(lead) => setOpportunities(current =>
-            current.some(item => item.id === lead.id) ? current : [{ ...lead }, ...current]
-          )}
+          onAdd={(lead) => setOpportunities(current => upsertDiscoveredOpportunity(current, lead))}
         />}
 
         {isOwner && adminMode && activeTab === "opportunities" && <section className="panel vetted-opportunities" id="verified-opportunities">
