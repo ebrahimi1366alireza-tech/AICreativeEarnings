@@ -703,13 +703,6 @@ export default function Home() {
 
         <footer id="deliveries"><span>CREATIVEOPS · نسخه ۰.۲.۰</span><span>ساخته‌شده برای گردش‌کار کم‌هزینه و شفاف</span></footer>
       </section>
-      <nav className="mobile-bottom-nav" aria-label="ناوبری اصلی">
-        <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><Menu3DIcon name="home" /><span>خانه</span></button>
-        <button type="button" className={activeTab === "opportunities" ? "active" : ""} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => setActiveTab("opportunities")}><Menu3DIcon name="search" /><span>فرصت‌ها</span></button>
-        <button type="button" className={activeTab === "production" ? "active" : ""} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => setActiveTab("production")}><Menu3DIcon name="production" /><span>کارها</span></button>
-        <button type="button" className={activeTab === "assistants" ? "active" : ""} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => setActiveTab("assistants")}><Menu3DIcon name="assistant" /><span>دستیارها</span></button>
-        <button type="button" className={activeTab === "account" ? "active" : ""} aria-current={activeTab === "account" ? "page" : undefined} onClick={() => setActiveTab("account")}><Menu3DIcon name="wallet" /><span>درآمد</span></button>
-      </nav>
     </main>
   );
 }
