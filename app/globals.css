@@ -1009,7 +1009,7 @@ body{background:radial-gradient(ellipse at 75% -15%,#173a69 0,transparent 43%),r
 .drawer-quick-links small{font-size:9px;color:#9ebbd8}
 .reference-bottom-nav{display:none}
 @media(max-width:720px){
-  body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+  body{padding-bottom:env(safe-area-inset-bottom)!important}
   .main{padding:12px 13px 35px!important}
   .command-topbar{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:13px!important;padding:0 0 14px!important;margin-bottom:17px!important}
   .topbar-brandline{display:grid;grid-template-columns:48px 1fr auto;gap:9px}
