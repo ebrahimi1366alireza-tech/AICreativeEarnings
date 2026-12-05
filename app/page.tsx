@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Menu3DIcon from "./components/menu-3d-icon";
 import AccountConnections from "./components/account-connections";
 import SocialTaskPermissions from "./components/social-task-permissions";
@@ -470,7 +471,7 @@ export default function Home() {
         </div>
       </header>
 
-      {messagesOpen && <div className="messages-backdrop" onClick={() => setMessagesOpen(false)}>
+      {messagesOpen && typeof document !== "undefined" && createPortal(<div className="messages-backdrop" onClick={() => setMessagesOpen(false)}>
         <section className="messages-panel" role="dialog" aria-modal="true" aria-labelledby="messages-title" onClick={event => event.stopPropagation()}>
           <div className="messages-panel-head">
             <div><span className="eyebrow">SYSTEM INBOX</span><h2 id="messages-title">پیام‌های سیستمی</h2><p>۳ پیام راهنما و وضعیت پروژه</p></div>
@@ -481,7 +482,7 @@ export default function Home() {
           <article className="system-message"><span className="system-message-icon">◇</span><div><strong>امنیت پرداخت و کیف پول</strong><p>اپلیکیشن بدون تأیید شما تراکنش، برداشت، خرید اشتراک یا پرداخت هزینه انجام نمی‌دهد. عبارت بازیابی و کلید خصوصی را وارد نکنید.</p><small>پیام امنیتی</small></div></article>
           <button type="button" className="messages-done" onClick={() => setMessagesOpen(false)}>متوجه شدم</button>
         </section>
-      </div>}
+      </div>, document.body)}
 
       {!menuOpen && <nav className="mobile-bottom-nav" aria-label="ناوبری سریع">
         <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><Menu3DIcon name="star"/><span>خانه</span></button>
