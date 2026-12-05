@@ -1829,3 +1829,17 @@ button,a,input,select{ -webkit-tap-highlight-color:transparent }
   .sidebar>.nav-item,.sidebar>a.nav-item{font-size:13px!important}
   .sidebar>.nav-item>span:not(.menu-3d-icon),.sidebar>a.nav-item>span:not(.menu-3d-icon){font-size:13px!important}
 }
+
+
+/* Legibility adjustment after comparing against the saved 1:1 reference image. */
+@media(max-width:720px){
+  .sidebar>.nav-item,.sidebar>a.nav-item{min-height:45px!important;height:45px!important;font-size:15px!important;gap:8px!important}
+  .sidebar>.nav-item.active,.sidebar>a.nav-item.active{min-height:48px!important;height:48px!important}
+  .sidebar>.nav-item>span:not(.menu-3d-icon),.sidebar>a.nav-item>span:not(.menu-3d-icon){font-size:15px!important}
+  .sidebar>.nav-item>.menu-3d-icon,.sidebar>a.nav-item>.menu-3d-icon{width:41px!important;height:41px!important;flex-basis:41px!important}
+  .sidebar>.nav-item>.menu-3d-icon canvas,.sidebar>a.nav-item>.menu-3d-icon canvas{width:41px!important;height:41px!important}
+  .drawer-profile{min-height:102px!important}
+}
+@media(max-width:380px){
+  .sidebar>.nav-item,.sidebar>a.nav-item,.sidebar>.nav-item>span:not(.menu-3d-icon),.sidebar>a.nav-item>span:not(.menu-3d-icon){font-size:14px!important}
+}
