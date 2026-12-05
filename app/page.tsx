@@ -36,6 +36,38 @@ type Opportunity = { id: string; title: string; platform: string; pay: string; s
 type Delivery = { id: string; title: string; client: string; due: string; status: string };
 type Income = { id: string; source: string; amount: number; currency: string; received: boolean; date: string };
 
+type Eip1193Provider = {
+  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
+  providers?: Eip1193Provider[];
+  isMetaMask?: boolean;
+  isOkxWallet?: boolean;
+};
+
+function getInjectedWalletProvider(): Eip1193Provider | null {
+  const walletWindow = window as Window & { ethereum?: Eip1193Provider; okxwallet?: Eip1193Provider };
+  const ethereum = walletWindow.ethereum;
+  const candidates = [walletWindow.okxwallet, ...(ethereum?.providers || []), ethereum].filter(
+    (provider): provider is Eip1193Provider => Boolean(provider)
+  );
+  return candidates.find(provider => provider.isOkxWallet) ||
+    candidates.find(provider => provider.isMetaMask) ||
+    candidates[0] ||
+    null;
+}
+
+function describeEvmNetwork(chainId: string): string {
+  const networks: Record<string, string> = {
+    "0x1": "Ethereum Mainnet",
+    "0x38": "BNB Smart Chain",
+    "0x89": "Polygon",
+    "0xa4b1": "Arbitrum One",
+    "0xa": "Optimism",
+    "0x2105": "Base",
+    "0xa86a": "Avalanche C-Chain"
+  };
+  return networks[chainId.toLowerCase()] || `EVM chain ${chainId}`;
+}
+
 function readStoredJson<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -71,6 +103,7 @@ export default function Home() {
   const [walletAddress, setWalletAddress] = useState(DEFAULT_WALLET_ADDRESS);
   const [walletNetwork, setWalletNetwork] = useState("شبکه را مطابق دارایی دیجیتال و پلتفرم وارد کن");
   const [walletNotice, setWalletNotice] = useState("");
+  const [walletConnected, setWalletConnected] = useState(false);
   useEffect(() => {
     if (!menuOpen) return;
     const previousOverflow = document.body.style.overflow;
@@ -148,6 +181,49 @@ export default function Home() {
     }
   }, [loaded]);
   function saveWallet(event: React.FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (!loaded || !walletAddress) return;
+    const provider = getInjectedWalletProvider();
+    if (!provider) { setWalletConnected(false); return; }
+    let active = true;
+    void provider.request({ method: "eth_accounts" }).then((result) => {
+      if (!active) return;
+      const accounts = Array.isArray(result) ? result : [];
+      setWalletConnected(accounts.some(account => typeof account === "string" && account.toLowerCase() === walletAddress.toLowerCase()));
+    }).catch(() => { if (active) setWalletConnected(false); });
+    return () => { active = false; };
+  }, [loaded, walletAddress]);
+
+  async function connectWallet() {
+    const provider = getInjectedWalletProvider();
+    if (!provider) {
+      setWalletConnected(false);
+      setWalletNotice("کیف پولی در این مرورگر شناسایی نشد. برنامه را از داخل مرورگر DApp متامسک یا OKX باز کن و دوباره اتصال را بزن. هیچ عبارت بازیابی یا کلید خصوصی لازم نیست.");
+      return;
+    }
+    try {
+      const result = await provider.request({ method: "eth_requestAccounts" });
+      const accounts = Array.isArray(result) ? result : [];
+      const address = typeof accounts[0] === "string" ? accounts[0] : "";
+      if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
+        throw new Error("کیف پول آدرس عمومی معتبر برنگرداند.");
+      }
+      const chainIdResult = await provider.request({ method: "eth_chainId" });
+      const chainId = typeof chainIdResult === "string" ? chainIdResult : "unknown";
+      const network = describeEvmNetwork(chainId);
+      localStorage.setItem("creativeops-wallet-v1", JSON.stringify({ address, network }));
+      setWalletAddress(address);
+      setWalletNetwork(network);
+      setWalletConnected(true);
+      setWalletNotice("کیف پول متصل شد. فقط آدرس عمومی و شبکه ذخیره شدند؛ هیچ تراکنش یا امضایی انجام نشد.");
+      window.dispatchEvent(new Event("creativeops-workspace-changed"));
+    } catch (error) {
+      setWalletConnected(false);
+      setWalletNotice(error instanceof Error ? error.message : "اتصال کیف پول انجام نشد.");
+    }
+  }
+
+
     event.preventDefault();
     const address = walletAddress.trim();
     if (address && /\s/.test(address)) {
@@ -157,6 +233,7 @@ export default function Home() {
     localStorage.setItem("creativeops-wallet-v1", JSON.stringify({ address, network: walletNetwork }));
     window.dispatchEvent(new Event("creativeops-workspace-changed"));
     setWalletAddress(address);
+    setWalletConnected(false);
     setWalletNotice(address ? "آدرس عمومی در همین مرورگر ذخیره شد. این کار به معنی تأیید AML یا انجام تراکنش نیست." : "آدرس کیف پول از این دستگاه پاک شد.");
   }
   async function copyWallet() {
@@ -575,18 +652,19 @@ export default function Home() {
           <form className="opportunity-form" onSubmit={addDelivery}><input name="deliveryTitle" required placeholder="عنوان سفارش / نوع محتوا" aria-label="عنوان سفارش"/><input name="client" placeholder="مشتری یا پلتفرم" aria-label="مشتری"/><input name="due" type="date" aria-label="مهلت تحویل"/><button type="submit">+ ثبت سفارش تولید</button></form>
           {deliveries.length === 0 ? <div className="empty-state"><span>✧</span><strong>هنوز سفارش تولیدی ثبت نشده</strong><p>سفارش پذیرفته‌شده را دستی ثبت و تا تحویل پیگیری کن؛ اطلاعات پس از ورود و فعال‌بودن همگام‌سازی در فضای ابری نیز نگهداری می‌شود.</p></div> : <div className="saved-opportunities">{deliveries.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.title}</strong><p>{item.client}{item.due ? " · مهلت: "+item.due : ""}</p></div><select aria-label="وضعیت تحویل" value={item.status} onChange={e => setDeliveries(rows => rows.map(row => row.id === item.id ? {...row,status:e.target.value} : row))}><option>در حال آماده‌سازی</option><option>در انتظار بازبینی</option><option>آماده تحویل</option><option>تحویل شد</option><option>لغو شد</option></select><button type="button" className="remove-opportunity" onClick={() => setDeliveries(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف سفارش">×</button></article>)}</div>}
         </div></section>
-        <section className="panel income-log" hidden={activeTab !== "account"}><div className="panel-head"><div><span className="eyebrow">PAYMENT TRACKER</span><h2>ثبت درآمد و پرداخت‌ها</h2></div><span className="free-tag">ثبت دستی و شفاف</span></div><p className="hub-intro">پرداخت فیات یا رمزارزی را فقط پس از دریافت واقعی ثبت کن؛ مبلغ مورد انتظار یا پرداخت در انتظار، درآمد دریافتی محسوب نمی‌شود. اطلاعات این دفتر ابتدا در همین دستگاه ذخیره و پس از ورود، طبق وضعیت همگام‌سازی حساب به فضای ابری منتقل می‌شود.</p>
+        <section className="panel income-log" hidden={activeTab !== "account"}><div className="panel-head"><div><span className="eyebrow">PAYMENT TRACKER</span><h2>ثبت درآمد و پرداخت‌ها</h2></div><span className="free-tag">ثبت دستی و شفاف</span></div><p className="hub-intro">طلب یا مبلغی را که از انجام کار کسب کرده‌ای، حتی بدون اتصال کیف پول، در این دفتر با وضعیت «در انتظار دریافت» ثبت کن. فقط پس از رسیدن واقعی وجه، گزینه دریافت‌شده را علامت بزن. اتصال کیف پول فقط برای دریافت یا برداشت وجه است و شرط ثبت درآمد نیست. اطلاعات ابتدا در همین دستگاه ذخیره و پس از ورود طبق وضعیت همگام‌سازی حساب به فضای ابری منتقل می‌شود.</p>
           <form className="income-form" onSubmit={addIncome}><input name="incomeSource" required placeholder="منبع درآمد / سفارش" aria-label="منبع درآمد"/><input name="amount" type="number" min="0.01" step="0.01" required placeholder="مبلغ" aria-label="مبلغ"/><input name="currency" required maxLength={20} pattern="[A-Za-z0-9._-]{2,20}" placeholder="نماد ارز یا توکن، مثلاً USD، EUR یا USDT" aria-label="نماد ارز یا توکن"/><label className="received-check"><input name="received" type="checkbox"/> واقعاً دریافت شده</label><button type="submit">+ ثبت درآمد</button></form>
           {income.length === 0 ? <div className="empty-state"><span>¤</span><strong>هنوز پرداختی ثبت نشده</strong><p>درآمد واقعی را پس از دریافت ثبت کن.</p></div> : <div className="saved-opportunities">{income.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.source}</strong><p>{item.date} · {item.amount.toFixed(2)} {item.currency}</p></div><label className="received-check"><input type="checkbox" checked={item.received} onChange={e => setIncome(rows => rows.map(row => row.id === item.id ? {...row,received:e.target.checked} : row))}/>{item.received ? "دریافت شده" : "در انتظار دریافت"}</label><button type="button" className="remove-opportunity" onClick={() => setIncome(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف درآمد">×</button></article>)}</div>}
         </section>
 
         <details className="compact-section" id="wallet" hidden={activeTab !== "account"}><summary>کیف پول و تنظیمات دریافت</summary><section className="panel wallet-panel">
-          <div className="panel-head"><div><span className="eyebrow">PAYOUT DESTINATION</span><h2>کیف پول دریافت درآمد</h2></div><span className="free-tag">ذخیره محلی</span></div>
-          <p className="hub-intro">این بخش فقط مقصد دریافت را نگه می‌دارد و خودش پرداخت یا اتصال کیف پول انجام نمی‌دهد. آدرس و شبکه باید دقیقاً با توکن و روش برداشت پلتفرم یکی باشد. برای شبکه‌ها یا دارایی‌های مختلف، آدرس و شبکه متناظر را جداگانه بررسی کن؛ این بخش فقط یک مقصد عمومی را ذخیره می‌کند و پس از ورود، طبق وضعیت همگام‌سازی حساب به فضای ابری نیز منتقل می‌شود.</p>
+          <div className="panel-head"><div><span className="eyebrow">PAYOUT DESTINATION</span><h2>کیف پول دریافت درآمد</h2></div><span className="free-tag">{walletConnected ? "متصل در این نشست" : "ذخیره آدرس عمومی"}</span></div>
+          <p className="hub-intro">اتصال مستقیم از مرورگر DApp متامسک یا OKX با درخواست استاندارد کیف پول انجام می‌شود. فقط آدرس عمومی و شناسه شبکه خوانده و ذخیره می‌شوند؛ برنامه هرگز عبارت بازیابی یا کلید خصوصی نمی‌خواهد و هیچ تراکنشی امضا یا ارسال نمی‌کند. در مرورگر معمولی، این اتصال ممکن است در دسترس نباشد؛ برنامه را از داخل مرورگر کیف پول باز کن. آدرس و شبکه باید با روش برداشت پلتفرم یکی باشند.</p>
           <form className="opportunity-form" onSubmit={saveWallet}>
             <input name="walletAddress" value={walletAddress} onChange={e => setWalletAddress(e.target.value)} placeholder="آدرس عمومی کیف پول برای شبکه انتخابی" aria-label="آدرس عمومی کیف پول" autoComplete="off" spellCheck={false}/>
             <input aria-label="شبکه کیف پول" value={walletNetwork} onChange={e => setWalletNetwork(e.target.value)} placeholder="شبکه: Solana، Bitcoin، TON، TRON، Base و غیره"/>
-            <button type="submit">ذخیره آدرس</button>
+            <button type="button" onClick={connectWallet}>اتصال MetaMask / OKX</button>
+            <button type="submit">ذخیره آدرس عمومی</button>
             <button type="button" onClick={copyWallet} disabled={!walletAddress}>کپی آدرس</button>
           </form>
           <p className="backup-notice" role="status">{walletNotice || "هشدار: ذخیره آدرس به معنی تأیید AML، پشتیبانی همه توکن‌ها یا امن‌بودن شبکه نیست. پیش از دریافت وجه، شبکه و وضعیت آدرس را در سرویس پرداخت بررسی کن."}</p>
