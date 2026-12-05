@@ -211,7 +211,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
           });
           if (reviewResponse.ok) {
             const reviewResult = await reviewResponse.json().catch(() => ({}));
-            if (reviewResult.ok === true) queuedReviews += 1;
+            if (reviewResult.ok === true && reviewResult.deduplicated !== true && reviewResult.queueStatus === "queued") queuedReviews += 1;
           }
         } catch {
           // The lead remains in the radar if the durable assistant queue is unavailable.
@@ -261,7 +261,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       }
       if (payload.sourceRegistry && Array.isArray(payload.sourceRegistry.sources)) setSourceRegistry(payload.sourceRegistry as SourceRegistry);
       setLiveFetchedAt(payload.fetchedAt || new Date().toISOString());
-      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط وارد رادار شد؛ ${queuedReviews} فرصت فریلنسری/سفارشی برای ارزیابی خودکار صلاحیت و مدارک در صف پایدار قرار گرفت. فرصت‌های استخدامی وارد مسیر درآمد پروژه نمی‌شوند و اطلاعات نامشخص همچنان تأییدنشده می‌مانند.`);
+      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط وارد رادار شد؛ ${queuedReviews} فرصت تازه برای ارزیابی در صف پایدار ثبت شد. درخواست‌های تکراری به‌عنوان کار جدید شمرده نمی‌شوند؛ فرصت‌های استخدامی وارد صف ارزیابی پروژه‌ای نمی‌شوند و اطلاعات نامشخص همچنان تأییدنشده می‌مانند.`);
       if (payload.warnings?.length) setLiveError(payload.warnings.join(" "));
     } catch (error) {
       setLiveError(error instanceof Error ? error.message : "خطای نامشخص در دریافت آگهی‌ها.");
