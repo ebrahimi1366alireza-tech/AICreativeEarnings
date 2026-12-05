@@ -14,3 +14,8 @@ The worker diagnostics report only whether each setting is present, not its valu
 ## Privacy and consent
 
 External processing requires the global feature switch, configured provider settings, all five saved assistant consents, and explicit consent on the individual job. Only the privacy-filtered brief is sent to the model. Identity, citizenship, residence, passport/KYC, account, wallet, and exact payment information must not be sent. Do not enable paid billing or incur provider charges without explicit budget approval.
+
+
+## Official OpenAI API
+
+For the secure OpenAI API configuration, separate billing, API key handling, budget limits, and activation checklist, see [openai-api-setup.md](./openai-api-setup.md). The application currently uses the OpenAI-compatible Chat Completions endpoint; select a model enabled for that endpoint.
