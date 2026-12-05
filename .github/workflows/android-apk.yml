@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, redesign/reference-faithful-mobile-v4]
     paths:
       - "package.json"
       - "capacitor.config.ts"
@@ -22,6 +22,8 @@ jobs:
     name: Build installable debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      CAPACITOR_SERVER_URL: ${{ github.ref_name == 'main' && 'https://ai-creative-earnings.vercel.app' || 'https://ai-creative-earnings-ks6cb76u2-alireza58.vercel.app' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -47,6 +49,7 @@ jobs:
 
       - name: Generate Android project
         run: |
+          mkdir -p www
           npx cap add android
           npx cap sync android
 
