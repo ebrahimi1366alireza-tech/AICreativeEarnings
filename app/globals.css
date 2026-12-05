@@ -633,7 +633,6 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
   .topbar>div:first-of-type{order:2}
   .topbar .top-actions{order:3}
   .main{padding:17px 13px 24px}
-  .mobile-bottom-nav{display:none!important}
 }
 
 
