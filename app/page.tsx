@@ -97,6 +97,7 @@ export default function Home() {
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [messagesOpen, setMessagesOpen] = useState(false);
   const [logoutBusy, setLogoutBusy] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
@@ -106,18 +107,18 @@ export default function Home() {
   const [walletNotice, setWalletNotice] = useState("");
   const [walletConnected, setWalletConnected] = useState(false);
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !messagesOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") { setMenuOpen(false); setMessagesOpen(false); }
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [menuOpen]);
+  }, [menuOpen, messagesOpen]);
 
   const receivedByAsset = income.filter(item => item.received).reduce<Record<string, number>>((totals, item) => { const asset = item.currency.toUpperCase(); totals[asset] = (totals[asset] || 0) + item.amount; return totals; }, {});
   const receivedSummary = Object.entries(receivedByAsset).map(([asset, amount]) => `${amount.toFixed(4)} ${asset}`).join(" · ") || "هنوز دریافتی ثبت نشده";
@@ -464,10 +465,23 @@ export default function Home() {
         <button type="button" className="mobile-menu-button" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><i/><i/><i/></button>
         <div className="mobile-app-brand"><span className="mobile-brand-mark">AI</span><strong>AI Creative<br/><b>Earnings</b></strong></div>
         <div className="mobile-header-actions">
-          <button type="button" className="mobile-notification-button" aria-label="اعلان‌ها" title="مرکز اعلان‌ها هنوز متصل نشده"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5c-8 0-13 6-13 14v8L6 35h36l-5-8v-8C37 11 32 5 24 5Z" fill="#3f8dff" stroke="#c4f3ff" strokeWidth="2"/><path d="M18 37a6 6 0 0 0 12 0" fill="#ffd36a"/></svg><span className="mobile-notification-count">3</span></button>
+          <button type="button" className="mobile-notification-button" aria-label="بازکردن پیام‌ها" aria-expanded={messagesOpen} aria-haspopup="dialog" onClick={() => setMessagesOpen(true)}><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5c-8 0-13 6-13 14v8L6 35h36l-5-8v-8C37 11 32 5 24 5Z" fill="#3f8dff" stroke="#c4f3ff" strokeWidth="2"/><path d="M18 37a6 6 0 0 0 12 0" fill="#ffd36a"/></svg><span className="mobile-notification-count">3</span></button>
           <span className="mobile-user-avatar" aria-label="حساب کاربری">BE</span>
         </div>
       </header>
+
+      {messagesOpen && <div className="messages-backdrop" onClick={() => setMessagesOpen(false)}>
+        <section className="messages-panel" role="dialog" aria-modal="true" aria-labelledby="messages-title" onClick={event => event.stopPropagation()}>
+          <div className="messages-panel-head">
+            <div><span className="eyebrow">SYSTEM INBOX</span><h2 id="messages-title">پیام‌های سیستمی</h2><p>۳ پیام راهنما و وضعیت پروژه</p></div>
+            <button type="button" className="messages-close" aria-label="بستن پیام‌ها" onClick={() => setMessagesOpen(false)}>×</button>
+          </div>
+          <article className="system-message"><span className="system-message-icon">⌕</span><div><strong>بررسی فرصت‌های درآمدی</strong><p>فرصت‌های ثبت‌شده تا زمان بررسی رسمی کشور، احراز هویت، روش پرداخت و هزینه‌ها در وضعیت «نیازمند بررسی» باقی می‌مانند.</p><small>پیام ایمنی پروژه</small></div></article>
+          <article className="system-message"><span className="system-message-icon">✦</span><div><strong>وضعیت دستیارهای هوشمند</strong><p>پیشنهادهای دستیارها برای بازبینی آماده می‌شوند؛ ثبت پیشنهاد به معنی ارسال درخواست، پذیرش سفارش یا کسب درآمد نیست.</p><small>پیام گردش‌کار</small></div></article>
+          <article className="system-message"><span className="system-message-icon">◇</span><div><strong>امنیت پرداخت و کیف پول</strong><p>اپلیکیشن بدون تأیید شما تراکنش، برداشت، خرید اشتراک یا پرداخت هزینه انجام نمی‌دهد. عبارت بازیابی و کلید خصوصی را وارد نکنید.</p><small>پیام امنیتی</small></div></article>
+          <button type="button" className="messages-done" onClick={() => setMessagesOpen(false)}>متوجه شدم</button>
+        </section>
+      </div>}
 
       {!menuOpen && <nav className="mobile-bottom-nav" aria-label="ناوبری سریع">
         <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><Menu3DIcon name="star"/><span>خانه</span></button>
@@ -494,7 +508,7 @@ export default function Home() {
 
         <div className="drawer-divider" />
         <div className="side-label">حساب و پشتیبانی</div>
-        <button type="button" className="nav-item nav-item-secondary" disabled title="بخش پیام‌ها هنوز به سرویس پیام‌رسان متصل نشده"><Menu3DIcon name="messages"/><span className="nav-label">پیام‌ها</span><span className="nav-badge">3</span></button>
+        <button type="button" className="nav-item nav-item-secondary" aria-haspopup="dialog" aria-expanded={messagesOpen} onClick={() => { setMessagesOpen(true); setMenuOpen(false); }}><Menu3DIcon name="messages"/><span className="nav-label">پیام‌ها</span><span className="nav-badge">3</span></button>
         <button type="button" className="nav-item nav-item-secondary" disabled title="مرکز اعلان‌ها هنوز پیاده‌سازی نشده"><Menu3DIcon name="notifications"/><span className="nav-label">اعلان‌ها</span><span className="nav-coming-soon">به‌زودی</span></button>
         <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="account"/><span className="nav-label">پروفایل و حساب</span><span className="nav-chevron">‹</span></button>
         <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="settings"/><span className="nav-label">تنظیمات و امنیت</span><span className="nav-chevron">‹</span></button>
