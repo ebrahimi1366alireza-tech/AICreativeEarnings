@@ -289,6 +289,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
     setPay("");
     setEvidenceText("");
     setCitizenshipAcceptance("هنوز بررسی نشده");
+    setPhoneVerification("نامشخص");
     setProofUrl("");
     setNetwork("");
     setPayoutProvider("");
@@ -420,7 +421,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
         <select value={fee} onChange={e => setFee(e.target.value)} aria-label="کارمزد پلتفرم و برداشت"><option>نامشخص</option><option>۰ تا ۱۰٪</option><option>بیشتر از ۱۰٪</option></select>
         <input value={minimum} onChange={e => setMinimum(e.target.value)} placeholder="حداقل برداشت" aria-label="حداقل برداشت"/>
         <select value={kyc} onChange={e => setKyc(e.target.value)} aria-label="احراز هویت"><option>نامشخص</option><option>بدون KYC</option><option>فقط سلفی/زنده‌سنجی</option><option>مدرک هویتی/پاسپورت</option><option>مدرک آدرس/مالیات</option><option>نیازمند KYC</option></select>
-        <select value={phoneVerification} onChange={e => setPhoneVerification(e.target.value)} aria-label="تأیید شماره تلفن"><option>نامشخص</option><option>شماره تلفن لازم نیست</option><option>شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود</option><option>شماره تلفن لازم است؛ ارمنستان پذیرفته نمی‌شود</option></select>
+        <select value={phoneVerification} onChange={e => setPhoneVerification(e.target.value)} aria-label="تأیید شماره تلفن"><option>نامشخص</option><option>شماره تلفن لازم نیست</option><option>شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود</option><option>شماره تلفن لازم است؛ شماره ارمنستان پذیرفته نمی‌شود</option></select>
         {stream === "نوشتن و مقاله" && (
           <div className="writing-order-fields">
             <div className="writing-fields-heading"><strong>مشخصات اختصاصی سفارش متن و مقاله</strong><small>این اطلاعات برای تخمین زمان، قیمت و آماده‌سازی تحویل ثبت می‌شوند.</small></div>
