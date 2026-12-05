@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeTaskmarketTasks } from "../lib/taskmarket-feed.mjs";
+import { assessOpportunity, parseOpportunityEvidence } from "../lib/opportunity-triage.mjs";
 
 const NOW = Date.parse("2026-11-29T17:00:00.000Z");
 const HASH = "0x" + "a".repeat(64);
@@ -137,4 +138,16 @@ test("keeps an unstaked claim task because claiming is free", () => {
   }, NOW);
   assert.equal(task.types[0], "claim");
   assert.match(task.paymentNote, /۰٪/);
+});
+
+
+test("uses official Taskmarket evidence but leaves nationality, residence and KYC unapproved", () => {
+  const [task] = normalizeTaskmarketTasks({ tasks: [BASE_TASK] }, NOW);
+  const result = assessOpportunity({
+    sourceUrl: task.url,
+    ...task.qualification,
+    evidenceByField: parseOpportunityEvidence(task.qualification.evidenceText)
+  });
+  assert.equal(result.status, "review_required");
+  assert.deepEqual(result.missingEvidence.sort(), ["citizenship", "country", "kyc", "phoneVerification"]);
 });
