@@ -179,6 +179,13 @@ export default function Home() {
     } else {
       localStorage.setItem("creativeops-wallet-v1", JSON.stringify({ address: DEFAULT_WALLET_ADDRESS, network: "شبکه را مطابق توکن و پلتفرم وارد کن" }));
     }
+    const provider = getInjectedWalletProvider();
+    if (provider && walletAddress) {
+      void provider.request({ method: "eth_accounts" }).then((result) => {
+        const accounts = Array.isArray(result) ? result : [];
+        setWalletConnected(accounts.some(account => typeof account === "string" && account.toLowerCase() === walletAddress.toLowerCase()));
+      }).catch(() => setWalletConnected(false));
+    }
   }, [loaded]);
   async function connectWallet() {
     const provider = getInjectedWalletProvider();
@@ -219,6 +226,7 @@ export default function Home() {
     localStorage.setItem("creativeops-wallet-v1", JSON.stringify({ address, network: walletNetwork }));
     window.dispatchEvent(new Event("creativeops-workspace-changed"));
     setWalletAddress(address);
+    setWalletConnected(false);
     setWalletNotice(address ? "آدرس عمومی در همین مرورگر ذخیره شد. این کار به معنی تأیید AML یا انجام تراکنش نیست." : "آدرس کیف پول از این دستگاه پاک شد.");
   }
   async function copyWallet() {
