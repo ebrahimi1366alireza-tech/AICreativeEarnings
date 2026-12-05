@@ -114,3 +114,20 @@ test("does not turn unrelated game-install or software tasks into creative oppor
   ];
   assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
 });
+
+
+test("excludes paid-entry pitch and auction modes from the zero-upfront feed", () => {
+  const rows = [
+    { ...BASE_TASK, id: "0x" + "c".repeat(64), mode: "pitch" },
+    { ...BASE_TASK, id: "0x" + "d".repeat(64), mode: "auction" }
+  ];
+  assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
+});
+
+test("keeps an unstaked claim task because claiming is free", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{ ...BASE_TASK, mode: "claim", stakeRequired: false }]
+  }, NOW);
+  assert.equal(task.types[0], "claim");
+  assert.match(task.paymentNote, /۰٪/);
+});
