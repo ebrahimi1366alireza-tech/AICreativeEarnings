@@ -35,7 +35,7 @@ const tools = [
 
 type Opportunity = { id: string; title: string; platform: string; pay: string; status: string; stream?: string; country?: string; payout?: string; payoutProvider?: string; withdrawalRoute?: string; network?: string; minimum?: string; fee?: string; kyc?: string; proofUrl?: string; deposit?: string; countryCheck?: string; paymentAsset?: string; phoneVerification?: string; citizenshipAcceptance?: string; evidenceByField?: Record<string, string>; triageStatus?: "ineligible" | "review_required" | "ready_for_user_approval"; missingEvidence?: string[]; decision?: string; score?: number; writingType?: string; contentLanguage?: string; wordCount?: string; deadline?: string; seoRequired?: string; commercialRights?: string };
 type Delivery = { id: string; title: string; client: string; due: string; status: string };
-const UNVERIFIED_OPPORTUNITY_VALUES = new Set(["", "نامشخص", "هنوز بررسی نشده", "بررسی نشده", "نامعلوم", "نیازمند بررسی", "نامشخص · نیازمند بررسی"]);
+const UNVERIFIED_OPPORTUNITY_VALUES = new Set(["", "نامشخص", "هنوز بررسی نشده", "بررسی نشده", "نامعلوم", "نیازمند بررسی", "نامشخص · نیازمند بررسی", "روش پرداخت و مسیر برداشت هنوز تأیید نشده", "روش پرداخت و مسیر برداشت هنوز برای این حساب تأیید نشده"]);
 function isUnverifiedOpportunityValue(value: unknown): boolean {
   return value == null || (typeof value === "string" && UNVERIFIED_OPPORTUNITY_VALUES.has(value.trim()));
 }
