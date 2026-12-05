@@ -180,7 +180,6 @@ export default function Home() {
       localStorage.setItem("creativeops-wallet-v1", JSON.stringify({ address: DEFAULT_WALLET_ADDRESS, network: "شبکه را مطابق توکن و پلتفرم وارد کن" }));
     }
   }, [loaded]);
-  function saveWallet(event: React.FormEvent<HTMLFormElement>) {
   useEffect(() => {
     if (!loaded || !walletAddress) return;
     const provider = getInjectedWalletProvider();
@@ -205,9 +204,7 @@ export default function Home() {
       const result = await provider.request({ method: "eth_requestAccounts" });
       const accounts = Array.isArray(result) ? result : [];
       const address = typeof accounts[0] === "string" ? accounts[0] : "";
-      if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
-        throw new Error("کیف پول آدرس عمومی معتبر برنگرداند.");
-      }
+      if (!/^0x[a-fA-F0-9]{40}$/.test(address)) throw new Error("کیف پول آدرس عمومی معتبر برنگرداند.");
       const chainIdResult = await provider.request({ method: "eth_chainId" });
       const chainId = typeof chainIdResult === "string" ? chainIdResult : "unknown";
       const network = describeEvmNetwork(chainId);
@@ -223,10 +220,10 @@ export default function Home() {
     }
   }
 
-
+  function saveWallet(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const address = walletAddress.trim();
-    if (address && /\s/.test(address)) {
+    if (address && /\\s/.test(address)) {
       setWalletNotice("آدرس کیف پول نباید فاصله یا خط جدید داشته باشد.");
       return;
     }
@@ -236,7 +233,7 @@ export default function Home() {
     setWalletConnected(false);
     setWalletNotice(address ? "آدرس عمومی در همین مرورگر ذخیره شد. این کار به معنی تأیید AML یا انجام تراکنش نیست." : "آدرس کیف پول از این دستگاه پاک شد.");
   }
-  async function copyWallet() {
+    async function copyWallet() {
     if (!walletAddress) return;
     try {
       await navigator.clipboard.writeText(walletAddress);
