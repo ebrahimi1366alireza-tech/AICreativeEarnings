@@ -5,50 +5,15 @@ import type { BufferGeometry, Material } from "three";
 
 type IconName = "home" | "search" | "production" | "assistant" | "account" | "wallet" | "messages" | "notifications" | "settings" | "help" | "logout";
 
-let sharedRenderer: import("three").WebGLRenderer | undefined;
-let sharedRendererPromise: Promise<import("three").WebGLRenderer> | undefined;
-
-function getSharedRenderer(THREE: typeof import("three")) {
-  if (!sharedRendererPromise) {
-    sharedRendererPromise = Promise.resolve().then(() => {
-      const renderer = new THREE.WebGLRenderer({ canvas: document.createElement("canvas"), alpha: true, antialias: true, preserveDrawingBuffer: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-      renderer.setSize(68, 68, false);
-      renderer.setClearColor(0x000000, 0);
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.25;
-      sharedRenderer = renderer;
-      return renderer;
-    });
-  }
-  return sharedRendererPromise;
-}
-
-function drawFallback(canvas: HTMLCanvasElement, name: IconName) {
-  const context = canvas.getContext("2d");
-  if (!context) return;
-  const gradient = context.createLinearGradient(8, 8, 60, 60);
-  gradient.addColorStop(0, "#a6f5ff");
-  gradient.addColorStop(0.48, "#347dff");
-  gradient.addColorStop(1, "#9562ff");
-  context.clearRect(0, 0, 68, 68);
-  context.shadowColor = "rgba(49, 234, 255, .55)";
-  context.shadowBlur = 12;
-  context.fillStyle = gradient;
-  context.beginPath();
-  context.roundRect(10, 10, 48, 48, 13);
-  context.fill();
-  context.shadowBlur = 0;
-  context.strokeStyle = "rgba(255,255,255,.7)";
-  context.lineWidth = 1.5;
-  context.stroke();
-  const symbols: Record<IconName, string> = { home: "⌂", search: "⌕", production: "▣", assistant: "✦", account: "●", wallet: "▰", messages: "✉", notifications: "♢", settings: "⚙", help: "?", logout: "↗" };
-  context.fillStyle = "#f4fdff";
-  context.font = "bold 30px sans-serif";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(symbols[name], 34, 35);
+function getCanvasRenderer(THREE: typeof import("three"), canvas: HTMLCanvasElement) {
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(68, 68, false);
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+  return renderer;
 }
 
 export default function Menu3DIcon({ name }: { name: IconName }) {
@@ -60,6 +25,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
     let resizeObserver: ResizeObserver | undefined;
     let intersectionObserver: IntersectionObserver | undefined;
     let initializing = false;
+    let activeRenderer: import("three").WebGLRenderer | undefined;
 
     const initialize = () => {
       if (disposed || initializing || !canvasRef.current) return;
@@ -68,8 +34,12 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       if (disposed || !canvasRef.current) return;
 
       const canvas = canvasRef.current;
-      const activeRenderer = await getSharedRenderer(THREE);
-      if (disposed || !canvasRef.current) return;
+      const renderer = getCanvasRenderer(THREE, canvas);
+      activeRenderer = renderer;
+      if (disposed || !canvasRef.current) {
+        renderer.dispose();
+        return;
+      }
       const activeScene = new THREE.Scene();
       scene = activeScene;
       const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
@@ -193,12 +163,8 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       }
       const paint = () => {
         if (disposed || !canvasRef.current) return;
-        activeRenderer.render(activeScene, camera);
-        const context = canvas.getContext("2d");
-        if (context) {
-          context.clearRect(0, 0, 68, 68);
-          context.drawImage(activeRenderer.domElement, 0, 0, 68, 68);
-        }
+        renderer.render(activeScene, camera);
+        // Render directly into this icon's WebGL canvas. No 2D copy or glyph fallback.
       };
       paint();
 
@@ -210,9 +176,10 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       });
       resizeObserver.observe(canvas);
       }).catch(() => {
+        // Never replace a failed 3D render with fake text or a flat drawing.
         if (canvasRef.current) {
-          canvasRef.current.dataset.fallback = "true";
-          drawFallback(canvasRef.current, name);
+          canvasRef.current.dataset.renderError = "webgl-unavailable";
+          canvasRef.current.setAttribute("aria-label", "3D icon unavailable");
         }
       });
     };
@@ -232,6 +199,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       disposed = true;
       intersectionObserver?.disconnect();
       resizeObserver?.disconnect();
+      activeRenderer?.dispose();
       scene?.traverse((object) => {
         const mesh = object as import("three").Mesh;
         if (mesh.isMesh) {
