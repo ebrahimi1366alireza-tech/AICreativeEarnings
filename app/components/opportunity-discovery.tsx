@@ -42,12 +42,47 @@ export type DiscoveryLead = {
 type Props = { onAdd: (lead: DiscoveryLead) => void };
 type SourceRegistry = { total: number; connected: number; catalogOnly: number; restricted: number; sources: { name: string; url: string; status: "connected" | "catalog_only" | "restricted"; note: string }[] };
 type LiveOpportunity = { id: string; title: string; company: string; url: string; sourceUrl?: string; location: string; types: string[]; salary: string; description: string; postedAt: string | null; score: number; contractType: boolean; source: string; stream?: string };
+type OpportunityQualification = {
+  countryCheck?: string;
+  citizenshipAcceptance?: string;
+  phoneVerification?: string;
+  payout?: string;
+  paymentAsset?: string;
+  payoutProvider?: string;
+  withdrawalRoute?: string;
+  network?: string;
+  minimum?: string;
+  fee?: string;
+  kyc?: string;
+  deposit?: string;
+  evidenceText?: string;
+};
 type DiscoveredOpportunity = LiveOpportunity & {
   sourceType?: "employment" | "freelance" | "request";
   budgetScope?: string;
   paymentNote?: string;
   actionNote?: string;
+  qualification?: OpportunityQualification;
 };
+
+function qualificationFor(job: DiscoveredOpportunity) {
+  const q = job.qualification || {};
+  return {
+    countryCheck: q.countryCheck || "هنوز بررسی نشده",
+    citizenshipAcceptance: q.citizenshipAcceptance || "هنوز بررسی نشده",
+    phoneVerification: q.phoneVerification || "نامشخص",
+    payout: q.payout || "روش پرداخت و مسیر برداشت هنوز تأیید نشده",
+    paymentAsset: q.paymentAsset || "نامشخص",
+    payoutProvider: q.payoutProvider || "نامشخص",
+    withdrawalRoute: q.withdrawalRoute || "نامشخص",
+    network: q.network || "نامشخص",
+    minimum: q.minimum || "نامشخص",
+    fee: q.fee || "نامشخص",
+    kyc: q.kyc || "نامشخص",
+    deposit: q.deposit || "هنوز بررسی نشده",
+    evidenceText: q.evidenceText || ""
+  };
+}
 
 const sources = [
   {
@@ -156,6 +191,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
         .filter(job => job.sourceType !== "employment")
         .slice(0, 5);
       for (const job of reviewCandidates) {
+        const qualification = qualificationFor(job);
         try {
           const reviewResponse = await fetch("/api/assistants/run", {
             method: "POST",
@@ -165,19 +201,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
               title: job.title,
               taskType: "opportunity",
               sourceUrl: job.url,
-              countryCheck: "هنوز بررسی نشده",
-              citizenshipAcceptance: "هنوز بررسی نشده",
-              payout: "روش پرداخت و مسیر برداشت هنوز تأیید نشده",
-              payoutProvider: "نامشخص",
-              withdrawalRoute: "نامشخص",
-              deposit: "هنوز بررسی نشده",
-              paymentAsset: "نامشخص",
-              network: "نامشخص",
-              minimum: "نامشخص",
-              fee: "نامشخص",
-              kyc: "نامشخص",
-              phoneVerification: "نامشخص",
-              evidenceText: "",
+              ...qualification,
               platform: job.source,
               message: job.description || job.title,
               // Opportunity eligibility data stays inside the deterministic local triage path.
@@ -198,6 +222,9 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       // Unknown KYC/country/payout details stay clearly marked as unverified, not discarded.
       for (const job of prioritizedJobs) {
         const effort = classifyQuickStartEffort(job);
+        const qualification = qualificationFor(job);
+        const evidenceByField = parseOpportunityEvidence(qualification.evidenceText);
+        const triage = assessOpportunity({ sourceUrl: job.url, ...qualification, evidenceByField });
         onAddRef.current({
           id: job.id || crypto.randomUUID(),
           title: job.title,
@@ -206,23 +233,26 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
           status: "نیازمند بررسی",
           stream: job.stream || "نامشخص",
           country: `محدوده آگهی: ${job.location}. پذیرش کشور محل اقامت هنوز تأیید نشده است.`,
-          payout: "روش پرداخت و مسیر برداشت هنوز برای این حساب تأیید نشده",
-          network: "نامشخص",
-          minimum: "نامشخص",
-          fee: "نامشخص",
-          kyc: "نامشخص · نیازمند بررسی",
+          payout: qualification.payout,
+          network: qualification.network,
+          minimum: qualification.minimum,
+          fee: qualification.fee,
+          kyc: qualification.kyc,
           proofUrl: job.url,
-          deposit: "هنوز بررسی نشده",
+          deposit: qualification.deposit,
           escrow: "نامشخص",
-          countryCheck: "هنوز بررسی نشده",
-          paymentAsset: "نامشخص",
-          payoutProvider: "نامشخص",
-          withdrawalRoute: "نامشخص",
+          countryCheck: qualification.countryCheck,
+          paymentAsset: qualification.paymentAsset,
+          payoutProvider: qualification.payoutProvider,
+          withdrawalRoute: qualification.withdrawalRoute,
           score: job.score,
           citizenshipAcceptance: "هنوز بررسی نشده",
-          triageStatus: "review_required",
-          missingEvidence: ["country", "citizenship", "kyc", "phoneVerification", "payout", "withdrawalRoute", "minimum", "fee", "entryCost"],
-          decision: `${effort.label}${effort.limitedSlots ? " · ظرفیت محدود" : ""}؛ اولویت بر اساس حجم کار تخمینی است، نه تأیید صلاحیت یا پرداخت. شرایط حساب و پرداخت هنوز راستی‌آزمایی نشده`,
+          triageStatus: triage.status,
+          missingEvidence: triage.missingEvidence,
+          evidenceByField,
+          phoneVerification: qualification.phoneVerification,
+          citizenshipAcceptance: qualification.citizenshipAcceptance,
+          decision: `${effort.label}${effort.limitedSlots ? " · ظرفیت محدود" : ""}؛ ${triage.decision}. این ارزیابی صلاحیت کشور، تابعیت یا KYC را تأیید نمی‌کند`,
           ...(job.stream === "نوشتن و مقاله" ? { writingType: "آگهی نوشتاری دورکاری", contentLanguage: "طبق آگهی اصلی" } : {}),
           wordCount: "در آگهی مشخص نشده",
           deadline: "طبق آگهی اصلی",
