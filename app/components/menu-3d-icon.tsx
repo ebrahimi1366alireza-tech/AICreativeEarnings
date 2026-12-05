@@ -34,9 +34,10 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       if (disposed || !canvasRef.current) return;
 
       const canvas = canvasRef.current;
-      activeRenderer = getCanvasRenderer(THREE, canvas);
+      const renderer = getCanvasRenderer(THREE, canvas);
+      activeRenderer = renderer;
       if (disposed || !canvasRef.current) {
-        activeRenderer.dispose();
+        renderer.dispose();
         return;
       }
       const activeScene = new THREE.Scene();
@@ -162,7 +163,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       }
       const paint = () => {
         if (disposed || !canvasRef.current) return;
-        activeRenderer.render(activeScene, camera);
+        renderer.render(activeScene, camera);
         // Render directly into this icon's WebGL canvas. No 2D copy or glyph fallback.
       };
       paint();
