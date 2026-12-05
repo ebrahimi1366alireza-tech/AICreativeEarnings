@@ -36,7 +36,7 @@ test("normalizes a public, open, escrow-backed design task with no stake", () =>
   assert.match(task.actionNote, /KYC/);
   assert.match(task.actionNote, /ارسال کار در bounty رایگان است/);
   assert.match(task.actionNote, /مهلت اعلامی/);
-  assert.match(task.qualification.fee, /۷\.۵٪/);
+  assert.match(task.qualification.fee, /7\.50٪/);
   assert.equal(task.qualification.deposit, "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری");
   assert.equal(task.qualification.paymentAsset, "USDC");
   assert.equal(task.qualification.network, "Base");
