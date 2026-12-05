@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { BufferGeometry, Material } from "three";
 
-type IconName = "home" | "search" | "production" | "assistant" | "account" | "wallet" | "messages" | "notifications" | "settings" | "help" | "logout";
+type IconName = "home" | "star" | "fire" | "graph" | "briefcase" | "cart" | "search" | "production" | "assistant" | "account" | "wallet" | "messages" | "notifications" | "settings" | "help" | "logout";
 
 let sharedRenderer: import("three").WebGLRenderer | undefined;
 let sharedRendererPromise: Promise<import("three").WebGLRenderer> | undefined;
@@ -43,7 +43,7 @@ function drawFallback(canvas: HTMLCanvasElement, name: IconName) {
   context.strokeStyle = "rgba(255,255,255,.7)";
   context.lineWidth = 1.5;
   context.stroke();
-  const symbols: Record<IconName, string> = { home: "⌂", search: "⌕", production: "▣", assistant: "✦", account: "●", wallet: "▰", messages: "✉", notifications: "♢", settings: "⚙", help: "?", logout: "↗" };
+  const symbols: Record<IconName, string> = { home: "⌂", star: "★", fire: "♨", graph: "▥", briefcase: "▣", cart: "🛒", search: "⌕", production: "▣", assistant: "✦", account: "●", wallet: "▰", messages: "✉", notifications: "♢", settings: "⚙", help: "?", logout: "↗" };
   context.fillStyle = "#f4fdff";
   context.font = "bold 30px sans-serif";
   context.textAlign = "center";
@@ -94,6 +94,8 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       const pink = new THREE.MeshStandardMaterial({ color: 0xff79c8, metalness: 0.62, roughness: 0.24 });
       const dark = new THREE.MeshStandardMaterial({ color: 0x172b55, metalness: 0.72, roughness: 0.25 });
       const white = new THREE.MeshStandardMaterial({ color: 0xe9fbff, metalness: 0.42, roughness: 0.18 });
+      const gold = new THREE.MeshStandardMaterial({ color: 0xffc34d, metalness: 0.82, roughness: 0.18 });
+      const orange = new THREE.MeshStandardMaterial({ color: 0xff7a32, metalness: 0.58, roughness: 0.24 });
 
       const add = (geometry: BufferGeometry, material: Material, position: [number, number, number], scale?: [number, number, number]) => {
         const mesh = new THREE.Mesh(geometry, material);
@@ -107,7 +109,43 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
       const cylinder = (material: Material, position: [number, number, number], radiusTop: number, radiusBottom: number, height: number) =>
         add(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 24), material, position);
 
-      if (name === "home") {
+      if (name === "star") {
+        const shape = new THREE.Shape();
+        for (let i = 0; i < 10; i++) {
+          const angle = Math.PI / 2 + (i * Math.PI) / 5;
+          const radius = i % 2 === 0 ? 0.72 : 0.34;
+          const x = Math.cos(angle) * radius;
+          const y = Math.sin(angle) * radius;
+          if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+        }
+        shape.closePath();
+        add(new THREE.ExtrudeGeometry(shape, { depth: 0.2, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.06, bevelThickness: 0.06 }), gold, [0, 0, 0]);
+        sphere(white, [-0.2, 0.28, 0.25], [0.12, 0.12, 0.05]);
+      } else if (name === "fire") {
+        sphere(orange, [0, -0.1, 0], [0.92, 1.1, 0.56]);
+        const flame = add(new THREE.ConeGeometry(0.42, 1.0, 7), orange, [0, 0.42, 0]); flame.rotation.z = 0.05;
+        const inner = add(new THREE.ConeGeometry(0.22, 0.62, 7), gold, [0, -0.05, 0.34]); inner.rotation.z = -0.04;
+        sphere(gold, [0, -0.48, 0.22], [0.32, 0.38, 0.18]);
+      } else if (name === "graph") {
+        add(new THREE.BoxGeometry(1.28, 0.1, 0.12), dark, [0, -0.62, 0]);
+        add(new THREE.BoxGeometry(0.1, 1.25, 0.12), dark, [-0.62, 0, 0]);
+        add(new THREE.BoxGeometry(0.22, 0.52, 0.28), metal, [-0.34, -0.31, 0.12]);
+        add(new THREE.BoxGeometry(0.22, 0.82, 0.28), blue, [0, -0.16, 0.12]);
+        add(new THREE.BoxGeometry(0.22, 1.12, 0.28), purple, [0.34, -0.01, 0.12]);
+        const trend = add(new THREE.TorusGeometry(0.46, 0.045, 10, 30, Math.PI * 0.55), gold, [0.05, 0.2, 0.3]); trend.rotation.z = -0.5;
+      } else if (name === "briefcase") {
+        add(new THREE.BoxGeometry(1.34, 0.86, 0.3), blue, [0, -0.12, 0]);
+        add(new THREE.BoxGeometry(0.5, 0.22, 0.2), gold, [0, 0.48, 0]);
+        add(new THREE.BoxGeometry(0.18, 0.92, 0.08), metal, [0, -0.12, 0.18]);
+        add(new THREE.BoxGeometry(0.22, 0.12, 0.08), gold, [0, -0.12, 0.24]);
+      } else if (name === "cart") {
+        const basket = add(new THREE.BoxGeometry(1.0, 0.52, 0.3), metal, [0.02, 0.08, 0]); basket.rotation.z = -0.12;
+        add(new THREE.BoxGeometry(0.14, 0.85, 0.14), blue, [-0.65, 0.12, 0]);
+        add(new THREE.BoxGeometry(0.48, 0.12, 0.14), blue, [-0.46, 0.55, 0]);
+        const wheel1 = add(new THREE.TorusGeometry(0.16, 0.07, 12, 24), gold, [-0.28, -0.48, 0.16]);
+        const wheel2 = add(new THREE.TorusGeometry(0.16, 0.07, 12, 24), gold, [0.46, -0.48, 0.16]);
+        sphere(orange, [0.08, 0.24, 0.2], [0.18, 0.18, 0.12]);
+      } else if (name === "home") {
         add(new THREE.BoxGeometry(1.05, 0.72, 0.72), blue, [0, -0.16, 0]);
         const roof = add(new THREE.ConeGeometry(0.78, 0.58, 4), purple, [0, 0.43, 0]);
         roof.rotation.y = Math.PI / 4;
@@ -144,6 +182,9 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
         add(new THREE.BoxGeometry(0.64, 0.4, 0.14), purple, [0.38, -0.05, 0.46]);
         sphere(white, [0.34, -0.05, 0.55], [0.07, 0.07, 0.045]);
         add(new THREE.BoxGeometry(0.18, 0.12, 0.12), pink, [-0.42, 0.48, 0.12]);
+        const coin = (y: number, z: number) => add(new THREE.CylinderGeometry(0.2, 0.2, 0.09, 28), gold, [-0.58, y, z]);
+        coin(-0.35, 0.42); coin(-0.16, 0.42); coin(0.03, 0.42);
+        sphere(gold, [0.62, 0.48, 0.2], [0.17, 0.17, 0.08]);
       } else if (name === "messages") {
         add(new THREE.BoxGeometry(1.28, 0.86, 0.22), blue, [0, 0, 0]);
         const flap = add(new THREE.ConeGeometry(0.88, 0.55, 4), metal, [0, 0.08, 0.16]);
