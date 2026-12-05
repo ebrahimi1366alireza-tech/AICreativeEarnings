@@ -43,12 +43,13 @@ test("does not claim received income or perform external actions", () => {
 });
 
 test("preserves fiat payout details as a valid route requiring human verification", () => {
-  const fields = ["country","citizenship","kyc","payout","provider","withdrawalRoute","minimum","fee","entryCost"];
+  const fields = ["country","citizenship","kyc","phoneVerification","payout","provider","withdrawalRoute","minimum","fee","entryCost"];
   const evidenceText = fields.map((field) => `${field}=https://official.example/${field}`).join("\n");
   const result = runAssistantPipeline({
     ...brief,
     countryCheck: "مجاز بودن کشور تأیید شده",
     citizenshipAcceptance: "تابعیت ایرانی پذیرفته می‌شود",
+    phoneVerification: "شماره تلفن لازم نیست",
     kyc: "پاسپورت و احراز زنده",
     deposit: "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",
     minimum: "بدون حداقل برداشت",
