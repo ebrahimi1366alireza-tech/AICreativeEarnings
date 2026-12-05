@@ -11,7 +11,7 @@ const BASE_TASK = {
   status: "open",
   chainId: 8453,
   reward: "5000000",
-  netReward: "5000000",
+  netReward: "4625000",
   escrowTxHash: HASH,
   expiryTime: "2026-11-30T23:08:28.360Z",
   createdAt: "2026-11-29T16:00:00.000Z",
@@ -31,7 +31,7 @@ test("normalizes a public, open, escrow-backed design task with no stake", () =>
   assert.equal(task.title, "modelXare sticker design");
   assert.equal(task.url, "https://taskmarket.dev/tasks/" + BASE_TASK.id);
   assert.equal(task.stream, "عکس و طراحی");
-  assert.equal(task.salary, "5.00 USDC بودجه کل ناخالص؛ خالص تخمینی تک‌برنده 5.00 USDC");
+  assert.equal(task.salary, "5.00 USDC بودجه کل ناخالص؛ خالص تخمینی تک‌برنده 4.63 USDC");
   assert.match(task.paymentNote, /escrow/);
   assert.match(task.actionNote, /KYC/);
   assert.match(task.actionNote, /ارسال کار در bounty رایگان است/);
@@ -47,9 +47,9 @@ test("normalizes a public, open, escrow-backed design task with no stake", () =>
 
 test("normalizes Tempo rewards without assuming a stablecoin priority", () => {
   const [task] = normalizeTaskmarketTasks({
-    tasks: [{ ...BASE_TASK, chainId: 4217, reward: "40000000", netReward: "40000000" }]
+    tasks: [{ ...BASE_TASK, chainId: 4217, reward: "40000000", netReward: "37000000" }]
   }, NOW);
-  assert.equal(task.salary, "40.00 OUSD بودجه کل ناخالص؛ خالص تخمینی تک‌برنده 40.00 OUSD");
+  assert.equal(task.salary, "40.00 OUSD بودجه کل ناخالص؛ خالص تخمینی تک‌برنده 37.00 OUSD");
   assert.equal(task.qualification.paymentAsset, "OUSD");
   assert.equal(task.qualification.network, "Tempo");
   assert.match(task.actionNote, /Tempo/);
@@ -61,7 +61,7 @@ test("shows an explicitly stated per-winner amount instead of the full split poo
       ...BASE_TASK,
       chainId: 4217,
       reward: "25000000",
-      netReward: "25000000",
+      netReward: "23125000",
       description: "Onboarding feedback. Up to five winning entries are paid 5.00 OUSD each. The total pool is 25.00 OUSD.",
       tags: ["survey"]
     }]
