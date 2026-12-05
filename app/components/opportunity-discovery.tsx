@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { assessOpportunity, parseOpportunityEvidence } from "../../lib/opportunity-triage.mjs";
+import { classifyQuickStartEffort, compareQuickStartEffort } from "../../lib/quick-start-priority.mjs";
 
 export type DiscoveryLead = {
   id: string;
@@ -144,15 +145,15 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload?.error || "دریافت آگهی‌ها ناموفق بود.");
       const discoveredJobs: DiscoveredOpportunity[] = Array.isArray(payload.jobs) ? payload.jobs : [];
-      setLiveJobs(discoveredJobs);
+      const prioritizedJobs = [...discoveredJobs].sort(compareQuickStartEffort);
+      setLiveJobs(prioritizedJobs);
 
       // Automatically queue a small, bounded batch of paid freelance/request leads
       // for the deterministic five-assistant review. Employment listings stay out of
       // this income workflow; external-model processing is explicitly disabled.
       let queuedReviews = 0;
-      const reviewCandidates = [...discoveredJobs]
+      const reviewCandidates = prioritizedJobs
         .filter(job => job.sourceType !== "employment")
-        .sort((a, b) => b.score - a.score)
         .slice(0, 5);
       for (const job of reviewCandidates) {
         try {
@@ -195,7 +196,8 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
 
       // Automatically add every relevant, non-prohibited public listing to the user's radar.
       // Unknown KYC/country/payout details stay clearly marked as unverified, not discarded.
-      for (const job of discoveredJobs) {
+      for (const job of prioritizedJobs) {
+        const effort = classifyQuickStartEffort(job);
         onAddRef.current({
           id: job.id || crypto.randomUUID(),
           title: job.title,
@@ -220,7 +222,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
           citizenshipAcceptance: "هنوز بررسی نشده",
           triageStatus: "review_required",
           missingEvidence: ["country", "citizenship", "kyc", "phoneVerification", "payout", "withdrawalRoute", "minimum", "fee", "entryCost"],
-          decision: "منتخب خودکار بر اساس نوع کار؛ شرایط حساب و پرداخت هنوز راستی‌آزمایی نشده",
+          decision: `${effort.label}${effort.limitedSlots ? " · ظرفیت محدود" : ""}؛ اولویت بر اساس حجم کار تخمینی است، نه تأیید صلاحیت یا پرداخت. شرایط حساب و پرداخت هنوز راستی‌آزمایی نشده`,
           ...(job.stream === "نوشتن و مقاله" ? { writingType: "آگهی نوشتاری دورکاری", contentLanguage: "طبق آگهی اصلی" } : {}),
           wordCount: "در آگهی مشخص نشده",
           deadline: "طبق آگهی اصلی",
