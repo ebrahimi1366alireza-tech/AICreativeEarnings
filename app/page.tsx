@@ -659,11 +659,11 @@ export default function Home() {
 
         <details className="compact-section" id="wallet" hidden={activeTab !== "account"}><summary>کیف پول و تنظیمات دریافت</summary><section className="panel wallet-panel">
           <div className="panel-head"><div><span className="eyebrow">PAYOUT DESTINATION</span><h2>کیف پول دریافت درآمد</h2></div><span className="free-tag">{walletConnected ? "متصل در این نشست" : "ذخیره آدرس عمومی"}</span></div>
-          <p className="hub-intro">اتصال مستقیم از مرورگر DApp متامسک یا OKX با درخواست استاندارد کیف پول انجام می‌شود. فقط آدرس عمومی و شناسه شبکه خوانده و ذخیره می‌شوند؛ برنامه هرگز عبارت بازیابی یا کلید خصوصی نمی‌خواهد و هیچ تراکنشی امضا یا ارسال نمی‌کند. در مرورگر معمولی، این اتصال ممکن است در دسترس نباشد؛ برنامه را از داخل مرورگر کیف پول باز کن. آدرس و شبکه باید با روش برداشت پلتفرم یکی باشند.</p>
+          <p className="hub-intro">اتصال مستقیم EVM از مرورگر DApp متامسک یا OKX با درخواست استاندارد کیف پول انجام می‌شود؛ این نسخه فعلاً شبکه‌های EVM را پشتیبانی می‌کند. فقط آدرس عمومی و شناسه شبکه خوانده و ذخیره می‌شوند؛ برنامه هرگز عبارت بازیابی یا کلید خصوصی نمی‌خواهد و هیچ تراکنشی امضا یا ارسال نمی‌کند. در مرورگر معمولی، این اتصال ممکن است در دسترس نباشد؛ برنامه را از داخل مرورگر کیف پول باز کن. آدرس و شبکه باید با روش برداشت پلتفرم یکی باشند.</p>
           <form className="opportunity-form" onSubmit={saveWallet}>
             <input name="walletAddress" value={walletAddress} onChange={e => setWalletAddress(e.target.value)} placeholder="آدرس عمومی کیف پول برای شبکه انتخابی" aria-label="آدرس عمومی کیف پول" autoComplete="off" spellCheck={false}/>
             <input aria-label="شبکه کیف پول" value={walletNetwork} onChange={e => setWalletNetwork(e.target.value)} placeholder="شبکه: Solana، Bitcoin، TON، TRON، Base و غیره"/>
-            <button type="button" onClick={connectWallet}>اتصال MetaMask / OKX</button>
+            <button type="button" onClick={connectWallet}>اتصال EVM · MetaMask / OKX</button>
             <button type="submit">ذخیره آدرس عمومی</button>
             <button type="button" onClick={copyWallet} disabled={!walletAddress}>کپی آدرس</button>
           </form>
