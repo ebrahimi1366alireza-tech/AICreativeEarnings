@@ -35,6 +35,11 @@ test("normalizes a public, open, escrow-backed design task with no stake", () =>
   assert.match(task.actionNote, /KYC/);
   assert.match(task.actionNote, /31 ارسال/);
   assert.match(task.actionNote, /مهلت اعلامی/);
+  assert.equal(task.qualification.paymentAsset, "USDC");
+  assert.equal(task.qualification.network, "Base");
+  assert.equal(task.qualification.kyc, "نامشخص");
+  assert.equal(task.qualification.citizenshipAcceptance, "هنوز بررسی نشده");
+  assert.match(task.qualification.evidenceText, /entryCost=https:/);
 });
 
 test("normalizes Tempo rewards without assuming a stablecoin priority", () => {
@@ -42,6 +47,8 @@ test("normalizes Tempo rewards without assuming a stablecoin priority", () => {
     tasks: [{ ...BASE_TASK, chainId: 4217, reward: "40000000", netReward: "40000000" }]
   }, NOW);
   assert.equal(task.salary, "40.00 OUSD (کل پاداش تسک)");
+  assert.equal(task.qualification.paymentAsset, "OUSD");
+  assert.equal(task.qualification.network, "Tempo");
   assert.match(task.actionNote, /Tempo/);
 });
 
