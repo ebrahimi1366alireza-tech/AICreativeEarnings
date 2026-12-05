@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { classifyQuickStartEffort, compareQuickStartEffort } from "../lib/quick-start-priority.mjs";
+
+test("recognizes short paid surveys and short translations as easy", () => {
+  assert.equal(classifyQuickStartEffort({ title: "Paid 3-question survey" }).level, "easy");
+  assert.equal(classifyQuickStartEffort({ title: "Translate a 3-sentence welcome note" }).level, "easy");
+});
+
+test("marks capped opportunities without treating the cap as eligibility", () => {
+  const result = classifyQuickStartEffort({ title: "Write 60-80 words (first 12 valid paid)" });
+  assert.equal(result.level, "easy");
+  assert.equal(result.limitedSlots, true);
+});
+
+test("pushes complex production tasks below quick tasks", () => {
+  const jobs = [
+    { title: "Procedural Floor Adaptive WebAudio Soundscape", score: 100 },
+    { title: "Paid 3-question survey", score: 60 }
+  ];
+  jobs.sort(compareQuickStartEffort);
+  assert.equal(jobs[0].title, "Paid 3-question survey");
+});
+
+test("keeps unknown tasks unclassified instead of inventing ease", () => {
+  assert.equal(classifyQuickStartEffort({ title: "Remote project" }).level, "unknown");
+});
