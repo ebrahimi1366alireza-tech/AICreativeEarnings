@@ -67,6 +67,46 @@ export default function CreativeProducer() {
     }
   }
 
+  function downloadProductionPack() {
+    if (!aiDraft) return;
+    const typeLabel = typeNames[contentType] || contentType;
+    const pack = [
+      "# بسته تولید محتوای خلاق",
+      "",
+      "## مشخصات سفارش",
+      `- نوع محتوا: ${typeLabel}`,
+      `- پلتفرم: ${platform || "تعیین نشده"}`,
+      `- محصول یا خدمت: ${product || "تعیین نشده"}`,
+      `- مخاطب هدف: ${audience || "تعیین نشده"}`,
+      `- پیام اصلی: ${message || "تعیین نشده"}`,
+      `- مشخصات فنی: ${specifications || "تعیین نشده"}`,
+      `- دارایی‌های موجود: ${existingAssets || "تعیین نشده"}`,
+      `- وضعیت حقوق دارایی‌ها: ${rights}`,
+      `- سقف بودجه ابزار: ${budget || "0"}`,
+      "",
+      "## پیش‌نویس دستیار هوش مصنوعی",
+      "",
+      aiDraft,
+      "",
+      "## کنترل پیش از تولید و تحویل",
+      "- هزینه و سهمیه ابزار تولید بررسی و در صورت نیاز جداگانه تأیید شود.",
+      "- مالکیت و مجوز تجاری همه دارایی‌ها بررسی شود.",
+      "- ابعاد، مدت، فرمت و محدودیت پلتفرم کنترل شود.",
+      "- فایل نهایی بازبینی انسانی شود.",
+      "",
+      "> این بسته شامل بریف و متن پیشنهادی است؛ فایل رسانه‌ای تولید یا ارسال نشده است."
+    ].join("\n");
+    const blob = new Blob([pack], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "creative-production-pack.md";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
   const typeNames: Record<string, string> = { image: "تصویر و طراحی", video: "ویدئو", audio: "صوت و موسیقی", text: "متن و کپی‌رایتینگ" };
   return (
     <section className="panel creative-producer">
@@ -104,7 +144,7 @@ export default function CreativeProducer() {
           {aiBusy ? "در حال ساخت پیش‌نویس..." : "ساخت ایده، سناریو و دستور تولید"}
         </button>
         {aiError && <p role="alert">{aiError}</p>}
-        {aiDraft && <div style={{ whiteSpace: "pre-wrap", marginTop: 14 }}><strong>پیش‌نویس پیشنهادی دستیار</strong><p>{aiDraft}</p></div>}
+        {aiDraft && <div style={{ whiteSpace: "pre-wrap", marginTop: 14 }}><strong>پیش‌نویس پیشنهادی دستیار</strong><p>{aiDraft}</p><button type="button" onClick={downloadProductionPack}>دریافت بسته تولید به‌صورت فایل Markdown</button></div>}
       </div>
     </section>
   );
