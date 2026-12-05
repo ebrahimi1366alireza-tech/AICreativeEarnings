@@ -11,7 +11,7 @@ const BASE_TASK = {
   status: "open",
   chainId: 8453,
   reward: "5000000",
-  netReward: "5000000",
+  netReward: "4625000",
   escrowTxHash: HASH,
   expiryTime: "2026-11-30T23:08:28.360Z",
   createdAt: "2026-11-29T16:00:00.000Z",
@@ -31,11 +31,14 @@ test("normalizes a public, open, escrow-backed design task with no stake", () =>
   assert.equal(task.title, "modelXare sticker design");
   assert.equal(task.url, "https://taskmarket.dev/tasks/" + BASE_TASK.id);
   assert.equal(task.stream, "عکس و طراحی");
-  assert.equal(task.salary, "5.00 USDC (کل پاداش تسک)");
+  assert.equal(task.salary, "5.00 USDC بودجه کل ناخالص؛ خالص تخمینی تک‌برنده 4.63 USDC");
   assert.match(task.paymentNote, /escrow/);
   assert.match(task.actionNote, /KYC/);
-  assert.match(task.actionNote, /31 ارسال/);
+  assert.match(task.actionNote, /ارسال کار در bounty رایگان است/);
   assert.match(task.actionNote, /مهلت اعلامی/);
+  assert.match(task.actionNote, /عملاً غیرقابل تغییر/);
+  assert.match(task.qualification.fee, /7\.50٪/);
+  assert.equal(task.qualification.deposit, "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری");
   assert.equal(task.qualification.paymentAsset, "USDC");
   assert.equal(task.qualification.network, "Base");
   assert.equal(task.qualification.kyc, "نامشخص");
@@ -43,14 +46,16 @@ test("normalizes a public, open, escrow-backed design task with no stake", () =>
   assert.match(task.qualification.evidenceText, /entryCost=https:/);
 });
 
-test("normalizes Tempo rewards without assuming a stablecoin priority", () => {
+test("keeps Tempo/OUSD task payouts under review because production docs list only Base/USDC", () => {
   const [task] = normalizeTaskmarketTasks({
-    tasks: [{ ...BASE_TASK, chainId: 4217, reward: "40000000", netReward: "40000000" }]
+    tasks: [{ ...BASE_TASK, chainId: 4217, reward: "40000000", netReward: "37000000" }]
   }, NOW);
-  assert.equal(task.salary, "40.00 OUSD (کل پاداش تسک)");
-  assert.equal(task.qualification.paymentAsset, "OUSD");
-  assert.equal(task.qualification.network, "Tempo");
+  assert.equal(task.salary, "40.00 OUSD بودجه کل ناخالص؛ خالص تخمینی تک‌برنده 37.00 OUSD");
+  assert.equal(task.qualification.paymentAsset, "نامشخص");
+  assert.equal(task.qualification.network, "نامشخص");
   assert.match(task.actionNote, /Tempo/);
+  assert.match(task.actionNote, /مرجع رسمی production/);
+  assert.ok(task.types.includes("شبکه پرداخت تأییدنشده"));
 });
 
 test("shows an explicitly stated per-winner amount instead of the full split pool", () => {
@@ -59,13 +64,13 @@ test("shows an explicitly stated per-winner amount instead of the full split poo
       ...BASE_TASK,
       chainId: 4217,
       reward: "25000000",
-      netReward: "25000000",
+      netReward: "23125000",
       description: "Onboarding feedback. Up to five winning entries are paid 5.00 OUSD each. The total pool is 25.00 OUSD.",
       tags: ["survey"]
     }]
   }, NOW);
-  assert.equal(task.salary, "5.00 OUSD / هر برنده (از 25.00 کل)");
-  assert.match(task.budgetScope, /کل بودجه تسک 25.00 OUSD/);
+  assert.equal(task.salary, "5.00 OUSD / هر برنده طبق متن تسک؛ خالص پس از کارمزد ممکن است کمتر باشد");
+  assert.match(task.budgetScope, /کل بودجه ناخالص تسک 25.00 OUSD/);
 });
 
 test("excludes mainnet deployment tasks even when their tags resemble a microtask", () => {
@@ -102,13 +107,12 @@ test("labels tasks that explicitly require a registered TAP-verified agent", () 
   assert.match(task.actionNote, /اپلیکیشن فعلاً ثبت‌نام عامل، امضا یا ارسال تسک را انجام نمی‌دهد/);
 });
 
-test("excludes expired, private, unescrowed, staked, and fee-threshold tasks", () => {
+test("excludes expired, private, unescrowed and staked tasks", () => {
   const rows = [
     { ...BASE_TASK, id: "0x" + "2".repeat(64), expiryTime: "2026-11-29T16:59:59.000Z" },
     { ...BASE_TASK, id: "0x" + "3".repeat(64), taskVisibility: "private" },
     { ...BASE_TASK, id: "0x" + "4".repeat(64), escrowTxHash: null },
     { ...BASE_TASK, id: "0x" + "5".repeat(64), stakeRequired: true },
-    { ...BASE_TASK, id: "0x" + "6".repeat(64), submissionCount: 50 },
     { ...BASE_TASK, id: "0x" + "7".repeat(64), submissionWindowOpen: false },
     { ...BASE_TASK, id: "0x" + "8".repeat(64), chainId: 99999 }
   ];
@@ -124,10 +128,11 @@ test("does not turn unrelated game-install or software tasks into creative oppor
 });
 
 
-test("excludes paid-entry pitch and auction modes from the zero-upfront feed", () => {
+test("excludes paid-entry benchmark, pitch and auction modes from the zero-upfront feed", () => {
   const rows = [
-    { ...BASE_TASK, id: "0x" + "c".repeat(64), mode: "pitch" },
-    { ...BASE_TASK, id: "0x" + "d".repeat(64), mode: "auction" }
+    { ...BASE_TASK, id: "0x" + "c".repeat(64), mode: "benchmark" },
+    { ...BASE_TASK, id: "0x" + "d".repeat(64), mode: "pitch" },
+    { ...BASE_TASK, id: "0x" + "e".repeat(64), mode: "auction" }
   ];
   assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
 });
@@ -137,7 +142,7 @@ test("keeps an unstaked claim task because claiming is free", () => {
     tasks: [{ ...BASE_TASK, mode: "claim", stakeRequired: false }]
   }, NOW);
   assert.equal(task.types[0], "claim");
-  assert.match(task.paymentNote, /۰٪/);
+  assert.match(task.paymentNote, /claim هم رایگان است/);
 });
 
 
@@ -149,5 +154,44 @@ test("uses official Taskmarket evidence but leaves nationality, residence and KY
     evidenceByField: parseOpportunityEvidence(task.qualification.evidenceText)
   });
   assert.equal(result.status, "review_required");
-  assert.deepEqual(result.missingEvidence.sort(), ["citizenship", "country", "entryCost", "kyc", "minimum", "phoneVerification"]);
+  assert.deepEqual(result.missingEvidence.sort(), ["citizenship", "country", "kyc", "minimum", "phoneVerification"]);
+});
+
+
+test("bounty submission remains free regardless of the number of existing submissions", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{ ...BASE_TASK, submissionCount: 500 }]
+  }, NOW);
+  assert.equal(task.types[0], "bounty");
+  assert.match(task.paymentNote, /ارسال کار در bounty رایگان است/);
+});
+
+test("claim tasks can be claimed while submissionWindowOpen is false, provided no deposit is required", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{ ...BASE_TASK, mode: "claim", submissionWindowOpen: false, stakeRequired: false }]
+  }, NOW);
+  assert.equal(task.types[0], "claim");
+});
+
+test("uses the task-specific platform fee and netReward estimate", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{ ...BASE_TASK, platformFeeBps: 500, reward: "5000000", netReward: "4750000" }]
+  }, NOW);
+  assert.match(task.qualification.fee, /5\.00٪/);
+  assert.match(task.salary, /4\.75 USDC/);
+});
+
+
+test("does not mark an OUSD/Tempo task eligible without official production network evidence", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{ ...BASE_TASK, chainId: 4217, reward: "40000000", netReward: "37000000" }]
+  }, NOW);
+  const result = assessOpportunity({
+    sourceUrl: task.url,
+    ...task.qualification,
+    evidenceByField: parseOpportunityEvidence(task.qualification.evidenceText)
+  });
+  assert.equal(result.status, "review_required");
+  assert.ok(result.missingEvidence.includes("asset"));
+  assert.ok(result.missingEvidence.includes("network"));
 });
