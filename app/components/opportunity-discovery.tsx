@@ -246,7 +246,6 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
           payoutProvider: qualification.payoutProvider,
           withdrawalRoute: qualification.withdrawalRoute,
           score: job.score,
-          citizenshipAcceptance: "هنوز بررسی نشده",
           triageStatus: triage.status,
           missingEvidence: triage.missingEvidence,
           evidenceByField,
