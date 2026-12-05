@@ -46,14 +46,16 @@ test("normalizes a public, open, escrow-backed design task with no stake", () =>
   assert.match(task.qualification.evidenceText, /entryCost=https:/);
 });
 
-test("normalizes Tempo rewards without assuming a stablecoin priority", () => {
+test("keeps Tempo/OUSD task payouts under review because production docs list only Base/USDC", () => {
   const [task] = normalizeTaskmarketTasks({
     tasks: [{ ...BASE_TASK, chainId: 4217, reward: "40000000", netReward: "37000000" }]
   }, NOW);
   assert.equal(task.salary, "40.00 OUSD بودجه کل ناخالص؛ خالص تخمینی تک‌برنده 37.00 OUSD");
-  assert.equal(task.qualification.paymentAsset, "OUSD");
-  assert.equal(task.qualification.network, "Tempo");
+  assert.equal(task.qualification.paymentAsset, "نامشخص");
+  assert.equal(task.qualification.network, "نامشخص");
   assert.match(task.actionNote, /Tempo/);
+  assert.match(task.actionNote, /مرجع رسمی production/);
+  assert.ok(task.types.includes("شبکه پرداخت تأییدنشده"));
 });
 
 test("shows an explicitly stated per-winner amount instead of the full split pool", () => {
@@ -177,4 +179,19 @@ test("uses the task-specific platform fee and netReward estimate", () => {
   }, NOW);
   assert.match(task.qualification.fee, /5\.00٪/);
   assert.match(task.salary, /4\.75 USDC/);
+});
+
+
+test("does not mark an OUSD/Tempo task eligible without official production network evidence", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{ ...BASE_TASK, chainId: 4217, reward: "40000000", netReward: "37000000" }]
+  }, NOW);
+  const result = assessOpportunity({
+    sourceUrl: task.url,
+    ...task.qualification,
+    evidenceByField: parseOpportunityEvidence(task.qualification.evidenceText)
+  });
+  assert.equal(result.status, "review_required");
+  assert.ok(result.missingEvidence.includes("asset"));
+  assert.ok(result.missingEvidence.includes("network"));
 });
