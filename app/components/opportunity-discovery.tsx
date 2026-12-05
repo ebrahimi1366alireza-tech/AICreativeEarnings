@@ -211,7 +211,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
           });
           if (reviewResponse.ok) {
             const reviewResult = await reviewResponse.json().catch(() => ({}));
-            if (reviewResult.ok === true) queuedReviews += 1;
+            if (reviewResult.ok === true && reviewResult.deduplicated !== true && reviewResult.queueStatus === "queued") queuedReviews += 1;
           }
         } catch {
           // The lead remains in the radar if the durable assistant queue is unavailable.
@@ -261,7 +261,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       }
       if (payload.sourceRegistry && Array.isArray(payload.sourceRegistry.sources)) setSourceRegistry(payload.sourceRegistry as SourceRegistry);
       setLiveFetchedAt(payload.fetchedAt || new Date().toISOString());
-      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط وارد رادار شد؛ ${queuedReviews} فرصت فریلنسری/سفارشی برای ارزیابی خودکار صلاحیت و مدارک در صف پایدار قرار گرفت. فرصت‌های استخدامی وارد مسیر درآمد پروژه نمی‌شوند و اطلاعات نامشخص همچنان تأییدنشده می‌مانند.`);
+      setLiveNotice(`${discoveredJobs.length} آگهی مرتبط وارد رادار شد؛ ${queuedReviews} فرصت تازه برای ارزیابی در صف پایدار ثبت شد. درخواست‌های تکراری به‌عنوان کار جدید شمرده نمی‌شوند؛ فرصت‌های استخدامی وارد صف ارزیابی پروژه‌ای نمی‌شوند و اطلاعات نامشخص همچنان تأییدنشده می‌مانند.`);
       if (payload.warnings?.length) setLiveError(payload.warnings.join(" "));
     } catch (error) {
       setLiveError(error instanceof Error ? error.message : "خطای نامشخص در دریافت آگهی‌ها.");
@@ -337,7 +337,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
         <div><span className="eyebrow">OPPORTUNITY DISCOVERY ENGINE · MVP</span><h2>موتور پیدا کردن و ارزیابی سفارش</h2></div>
         <span className="free-tag">منابع رایگان</span>
       </div>
-      <p className="hub-intro">فرصت‌های درآمدی تصویر و طراحی، ویدئو، نویسندگی و مقاله، تولید موسیقی با AI، داوری موسیقی، نظرسنجی پولی، پاداش تماشای محتوا و وظایف شبکه‌های اجتماعی و کامیونیتی را در مسیرهای جداگانه ثبت و ارزیابی کن. جست‌وجوی خودکار فعلی فقط آگهی‌های فریلنسری منابع متصل را پوشش می‌دهد؛ رأی‌گیری و نظرسنجی تا اتصال منبع معتبر باید دستی ثبت شوند. امتیاز موضوعی فقط میزان تطابق کار با مهارت‌ها را نشان می‌دهد و تأیید پرداخت نیست. روش پرداخت بانکی، کارت، سرویس پرداخت یا رمزارز هیچ‌کدام اولویت ندارند؛ مسیر واقعی دریافت وجه، KYC، پذیرش پاسپورت ایرانی و کشور محل اقامت، هزینه ورود و کارمزدها باید از منبع رسمی بررسی شوند.</p>
+      <p className="hub-intro">فرصت‌های درآمدی تصویر و طراحی، ویدئو، نویسندگی و مقاله، تولید موسیقی اصیل با AI، داوری موسیقی، نظرسنجی پولی، پاداش تماشای محتوا و وظایف شبکه‌های اجتماعی و کامیونیتی را در مسیرهای جداگانه ثبت و ارزیابی کن. فید زنده ۱۰ منبع عمومی دارد و آگهی‌های استخدامی از سفارش‌های فریلنسری و پروژه‌ای جدا می‌شوند؛ بعضی زیرشاخه‌ها مانند نظرسنجی و داوری موسیقی هنوز فید اختصاصی ندارند. هر فرصت تا تأیید رسمی کشور، تابعیت، KYC، مسیر برداشت، کارمزد و هزینه ورود در وضعیت بررسی می‌ماند. امتیاز موضوعی فقط میزان تطابق کار با مهارت‌ها را نشان می‌دهد و تأیید پرداخت نیست. هیچ روش پرداختی به‌طور خودکار بر دیگری ترجیح داده نمی‌شود.</p>
       <section className="live-discovery-block" aria-label="weekly income target and work priorities">
         <div className="panel-head discovery-form-head">
           <div><span className="eyebrow">WEEKLY EARNING PLAN</span><h3>هدف اولیه درآمد هفتگی</h3></div>
