@@ -102,8 +102,8 @@ export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Prop
             <div><strong>{item.name} · {item.stream}</strong><p>{item.payout}</p><p className="opportunity-meta">{item.fit}</p><p>{item.note}</p><a href={item.url} target="_blank" rel="noreferrer">منبع و شرایط رسمی ↗</a></div>
             <div>
               <span className="status">{item.displayStatus ?? `KYC: ${item.kycStatus ?? "نامشخص · نیازمند تأیید"}`}</span>
-              <button type="button" onClick={() => addPlatform(item)} disabled={existingPlatforms.includes(item.name)}>
-                {existingPlatforms.includes(item.name) ? "قبلاً اضافه شده" : "اضافه کردن به فرصت‌ها"}
+              <button type="button" onClick={() => addPlatform(item)}>
+                {existingPlatforms.includes(item.name) ? "به‌روزرسانی اطلاعات در فرصت‌ها" : "اضافه کردن به فرصت‌ها"}
               </button>
             </div>
           </article>
