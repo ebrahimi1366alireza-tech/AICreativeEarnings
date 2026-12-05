@@ -1,5 +1,5 @@
 export type OpportunityEvidenceField =
-  | "country" | "citizenship" | "kyc" | "payout" | "asset"
+  | "country" | "citizenship" | "kyc" | "phoneVerification" | "payout" | "asset"
   | "network" | "minimum" | "fee" | "entryCost" | "provider" | "withdrawalRoute";
 export type OpportunityEvidenceMap = Partial<Record<OpportunityEvidenceField, string>>;
 export type OpportunityAssessment = {
@@ -25,6 +25,7 @@ export function assessOpportunity(input: {
   minimum?: string;
   fee?: string;
   kyc?: string;
+  phoneVerification?: string;
   evidenceByField?: OpportunityEvidenceMap;
 }): OpportunityAssessment;
 export const opportunityEvidenceFields: readonly OpportunityEvidenceField[];

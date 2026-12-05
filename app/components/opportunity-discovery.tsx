@@ -16,6 +16,7 @@ export type DiscoveryLead = {
   minimum: string;
   fee: string;
   kyc: string;
+  phoneVerification?: string;
   proofUrl: string;
   deposit: string;
   escrow: string;
@@ -107,6 +108,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
   const [fee, setFee] = useState("نامشخص");
   const [minimum, setMinimum] = useState("");
   const [kyc, setKyc] = useState("نامشخص");
+  const [phoneVerification, setPhoneVerification] = useState("نامشخص");
   const [deposit, setDeposit] = useState("هنوز بررسی نشده");
   const [escrow, setEscrow] = useState("نامشخص");
   const [proofUrl, setProofUrl] = useState("");
@@ -132,8 +134,8 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
   const evidenceByField = useMemo(() => parseOpportunityEvidence(evidenceText), [evidenceText]);
   const assessment = useMemo(() => assessOpportunity({
     sourceUrl: proofUrl, payout, countryCheck, citizenshipAcceptance, deposit,
-    paymentAsset: effectivePaymentAsset, network, minimum, fee, kyc, evidenceByField, payoutProvider, withdrawalRoute
-  }), [proofUrl, payout, countryCheck, citizenshipAcceptance, deposit, effectivePaymentAsset, network, minimum, fee, kyc, evidenceByField, payoutProvider, withdrawalRoute]);
+    paymentAsset: effectivePaymentAsset, network, minimum, fee, kyc, phoneVerification, evidenceByField, payoutProvider, withdrawalRoute
+  }), [proofUrl, payout, countryCheck, citizenshipAcceptance, deposit, effectivePaymentAsset, network, minimum, fee, kyc, phoneVerification, evidenceByField, payoutProvider, withdrawalRoute]);
 
   const discoverOpportunities = useCallback(async () => {
     setLiveLoading(true); setLiveError(""); setLiveNotice("");
@@ -173,6 +175,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
               minimum: "نامشخص",
               fee: "نامشخص",
               kyc: "نامشخص",
+              phoneVerification: "نامشخص",
               evidenceText: "",
               platform: job.source,
               message: job.description || job.title,
@@ -216,7 +219,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
           score: job.score,
           citizenshipAcceptance: "هنوز بررسی نشده",
           triageStatus: "review_required",
-          missingEvidence: ["country", "citizenship", "kyc", "payout", "withdrawalRoute", "minimum", "fee", "entryCost"],
+          missingEvidence: ["country", "citizenship", "kyc", "phoneVerification", "payout", "withdrawalRoute", "minimum", "fee", "entryCost"],
           decision: "منتخب خودکار بر اساس نوع کار؛ شرایط حساب و پرداخت هنوز راستی‌آزمایی نشده",
           ...(job.stream === "نوشتن و مقاله" ? { writingType: "آگهی نوشتاری دورکاری", contentLanguage: "طبق آگهی اصلی" } : {}),
           wordCount: "در آگهی مشخص نشده",
@@ -270,6 +273,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       minimum: minimum || "نامشخص",
       fee,
       kyc,
+      phoneVerification,
       proofUrl: proofUrl.trim(),
       deposit,
       escrow,
@@ -285,6 +289,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
     setPay("");
     setEvidenceText("");
     setCitizenshipAcceptance("هنوز بررسی نشده");
+    setPhoneVerification("نامشخص");
     setProofUrl("");
     setNetwork("");
     setPayoutProvider("");
@@ -416,6 +421,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
         <select value={fee} onChange={e => setFee(e.target.value)} aria-label="کارمزد پلتفرم و برداشت"><option>نامشخص</option><option>۰ تا ۱۰٪</option><option>بیشتر از ۱۰٪</option></select>
         <input value={minimum} onChange={e => setMinimum(e.target.value)} placeholder="حداقل برداشت" aria-label="حداقل برداشت"/>
         <select value={kyc} onChange={e => setKyc(e.target.value)} aria-label="احراز هویت"><option>نامشخص</option><option>بدون KYC</option><option>فقط سلفی/زنده‌سنجی</option><option>مدرک هویتی/پاسپورت</option><option>مدرک آدرس/مالیات</option><option>نیازمند KYC</option></select>
+        <select value={phoneVerification} onChange={e => setPhoneVerification(e.target.value)} aria-label="تأیید شماره تلفن"><option>نامشخص</option><option>شماره تلفن لازم نیست</option><option>شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود</option><option>شماره تلفن لازم است؛ شماره ارمنستان پذیرفته نمی‌شود</option></select>
         {stream === "نوشتن و مقاله" && (
           <div className="writing-order-fields">
             <div className="writing-fields-heading"><strong>مشخصات اختصاصی سفارش متن و مقاله</strong><small>این اطلاعات برای تخمین زمان، قیمت و آماده‌سازی تحویل ثبت می‌شوند.</small></div>
@@ -431,7 +437,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
             <select value={commercialRights} onChange={e => setCommercialRights(e.target.value)} aria-label="حقوق تجاری محتوا"><option>باید از کارفرما تأیید شود</option><option>حقوق تجاری و مالکیت مشخص است</option><option>استفاده تجاری ممنوع است</option></select>
           </div>
         )}
-        <textarea value={evidenceText} onChange={e => setEvidenceText(e.target.value)} rows={5} placeholder={"برای هر مورد یک لینک رسمی وارد کن، هر مورد در یک خط به شکل field=https://... ؛ فیلدها: country, citizenship, kyc, payout, asset, network, provider, withdrawalRoute, minimum, fee, entryCost"} aria-label="مدارک رسمی هر شرط" />
+        <textarea value={evidenceText} onChange={e => setEvidenceText(e.target.value)} rows={5} placeholder={"برای هر مورد یک لینک رسمی وارد کن، هر مورد در یک خط به شکل field=https://... ؛ فیلدها: country, citizenship, kyc, phoneVerification, payout, asset, network, provider, withdrawalRoute, minimum, fee, entryCost"} aria-label="مدارک رسمی هر شرط" />
         <small>برای هر شرط لینک منبع رسمی جداگانه وارد کن. توجه: سیستم فعلاً فقط قالب HTTPS لینک را بررسی می‌کند؛ محتوای صفحه، رسمی‌بودن دامنه و اثبات ادعا را هنوز تأیید نمی‌کند.</small>
         <input value={proofUrl} onChange={e => setProofUrl(e.target.value)} type="url" required placeholder="لینک مستقیم همان سفارش یا منبع رسمی" aria-label="لینک مستقیم سفارش"/>
         <button type="submit">ثبت در رادار فرصت‌ها</button>
