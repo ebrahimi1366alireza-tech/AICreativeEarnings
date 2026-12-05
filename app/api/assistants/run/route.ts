@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
+import { isDuplicateAssistantJob } from "@/lib/assistant-job-dedupe.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -164,18 +165,9 @@ export async function POST(request: NextRequest) {
     if (recentResponse.ok) {
       const recentJobs = await recentResponse.json();
       const submittedPayload = stablePayload({ ...input, id });
-      const duplicate = Array.isArray(recentJobs) ? recentJobs.find((job: any) => {
-        if (!["queued", "running", "review_required"].includes(job.status)) return false;
-        const existingPayload = job.payload || {};
-        // A public opportunity listing is the same work item across discovery refreshes,
-        // even if feed descriptions or display metadata change between reads.
-        if (input.taskType === "opportunity" && existingPayload.taskType === "opportunity") {
-          const incomingUrl = typeof input.sourceUrl === "string" ? input.sourceUrl.trim() : "";
-          const existingUrl = typeof existingPayload.sourceUrl === "string" ? existingPayload.sourceUrl.trim() : "";
-          if (incomingUrl && existingUrl && incomingUrl === existingUrl) return true;
-        }
-        return stablePayload(existingPayload) === submittedPayload;
-      }) : null;
+      const duplicate = Array.isArray(recentJobs) ? recentJobs.find((job: any) =>
+        isDuplicateAssistantJob(job, input)
+      ) : null;
       if (duplicate) {
         return NextResponse.json({
           ok: true,
