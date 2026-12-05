@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
+import { isDuplicateAssistantJob } from "@/lib/assistant-job-dedupe.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -163,10 +164,8 @@ export async function POST(request: NextRequest) {
     );
     if (recentResponse.ok) {
       const recentJobs = await recentResponse.json();
-      const submittedPayload = stablePayload({ ...input, id });
       const duplicate = Array.isArray(recentJobs) ? recentJobs.find((job: any) =>
-        ["queued", "running", "review_required"].includes(job.status) &&
-        stablePayload(job.payload || {}) === submittedPayload
+        isDuplicateAssistantJob(job, input)
       ) : null;
       if (duplicate) {
         return NextResponse.json({
