@@ -39,7 +39,7 @@ async function exchange(provider: "instagram" | "facebook" | "tiktok" | "youtube
   const d = await r.json() as Token; if (!r.ok || !d.access_token) throw new Error("google_token_exchange_failed");
   return { access: d.access_token, refresh: d.refresh_token, expires: d.expires_in || 0, scopes: typeof d.scope === "string" ? d.scope.split(" ").filter(Boolean) : c.scopes };
 }
-async function account(provider: "instagram" | "facebook" | "tiktok" | "youtube", token: string) {
+async function account(provider: "instagram" | "facebook" | "tiktok" | "youtube", token: string): Promise<{ id: string; label: string; accessToken?: string }> {
   if (provider === "facebook") {
     const v = process.env.SOCIAL_META_GRAPH_VERSION || "v27.0";
     const r = await fetch(`https://graph.facebook.com/${v}/me/accounts?fields=id,name,access_token&access_token=${encodeURIComponent(token)}`, { cache: "no-store" });
