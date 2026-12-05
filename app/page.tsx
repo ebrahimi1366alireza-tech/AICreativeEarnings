@@ -16,6 +16,7 @@ import PlatformReviewCatalog from "./components/platform-review-catalog";
 
 type MainNavIcon = "grid" | "compass" | "layers" | "bot" | "wallet" | "user" | "shield";
 function MainGlassIcon({ name, size = 42 }: { name: MainNavIcon; size?: number }) {
+  const gradientId = useId().replace(/:/g, "");
   const paths: Record<MainNavIcon, React.ReactNode> = {
     grid: <><rect x="7" y="7" width="14" height="14" rx="3"/><rect x="27" y="7" width="14" height="14" rx="3"/><rect x="7" y="27" width="14" height="14" rx="3"/><rect x="27" y="27" width="14" height="14" rx="3"/></>,
     compass: <><circle cx="24" cy="24" r="17"/><path d="m31 16-5 12-12 5 5-12z"/><circle cx="24" cy="24" r="2"/></>,
