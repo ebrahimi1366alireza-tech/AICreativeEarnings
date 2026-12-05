@@ -16,6 +16,7 @@ export type DiscoveryLead = {
   minimum: string;
   fee: string;
   kyc: string;
+  phoneVerification?: string;
   proofUrl: string;
   deposit: string;
   escrow: string;
