@@ -464,18 +464,18 @@ export default function Home() {
         <button type="button" className="mobile-menu-button" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><i/><i/><i/></button>
         <div className="mobile-app-brand"><span className="mobile-brand-mark">AI</span><strong>AI Creative<br/><b>Earnings</b></strong></div>
         <div className="mobile-header-actions">
-          <button type="button" className="mobile-notification-button" aria-label="اعلان‌ها" title="مرکز اعلان‌ها هنوز متصل نشده"><Menu3DIcon name="notifications" /><span className="mobile-notification-count">3</span></button>
+          <button type="button" className="mobile-notification-button" aria-label="اعلان‌ها" title="مرکز اعلان‌ها هنوز متصل نشده"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5c-8 0-13 6-13 14v8L6 35h36l-5-8v-8C37 11 32 5 24 5Z" fill="#3f8dff" stroke="#c4f3ff" strokeWidth="2"/><path d="M18 37a6 6 0 0 0 12 0" fill="#ffd36a"/></svg><span className="mobile-notification-count">3</span></button>
           <span className="mobile-user-avatar" aria-label="حساب کاربری">BE</span>
         </div>
       </header>
 
-      <nav className="mobile-bottom-nav" aria-label="ناوبری سریع">
+      {!menuOpen && <nav className="mobile-bottom-nav" aria-label="ناوبری سریع">
         <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><Menu3DIcon name="star"/><span>خانه</span></button>
         <button type="button" className={activeTab === "opportunities" ? "active" : ""} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => setActiveTab("opportunities")}><Menu3DIcon name="cart"/><span>فرصت‌ها</span></button>
         <button type="button" className={activeTab === "production" ? "active" : ""} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => setActiveTab("production")}><Menu3DIcon name="briefcase"/><span>کارها</span></button>
         <button type="button" className={activeTab === "assistants" ? "active" : ""} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => setActiveTab("assistants")}><Menu3DIcon name="fire"/><span>دستیارها</span></button>
         <button type="button" className={activeTab === "account" ? "active" : ""} aria-current={activeTab === "account" ? "page" : undefined} onClick={() => setActiveTab("account")}><Menu3DIcon name="chart"/><span>درآمد</span></button>
-      </nav>
+      </nav>}
 
       {menuOpen && <button type="button" className="drawer-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />}
       <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`} aria-label="منوی اصلی برنامه">
