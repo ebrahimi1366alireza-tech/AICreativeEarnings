@@ -69,7 +69,21 @@ export async function PUT(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "داده ارسالی معتبر نیست." }, { status: 400 }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "ساختار پشتیبان معتبر نیست." }, { status: 400 });
   const data = body as Record<string, unknown>;
-  const allowed = ["opportunities", "assistantRuns", "deliveries", "income", "earningsAudit", "wallet", "kycRecords", "kycResidence", "kycCitizenship", "kycBankCountry"];
+  const allowed = ["opportunities", "assistantRuns", "deliveries", "income", "earningsAudit", "wallet", "kycRecords", "kycResidence", "kycCitizenship", "kycBankCountry", "socialTaskPreferences"];
+  const social = data.socialTaskPreferences;
+  const socialAllowedPlatforms = new Set(["instagram", "youtube", "telegram", "discord", "x", "tiktok", "facebook", "linkedin", "reddit", "pinterest"]);
+  const socialAllowedActions = new Set(["follow", "join", "like", "comment", "share", "publish", "community", "referral"]);
+  const validSocialPreferences = social === undefined || (
+    Boolean(social) && typeof social === "object" && !Array.isArray(social) &&
+    Array.isArray((social as Record<string, unknown>).platforms) &&
+    ((social as Record<string, unknown>).platforms as unknown[]).length <= 10 &&
+    ((social as Record<string, unknown>).platforms as unknown[]).every(value => typeof value === "string" && socialAllowedPlatforms.has(value)) &&
+    Array.isArray((social as Record<string, unknown>).actions) &&
+    ((social as Record<string, unknown>).actions as unknown[]).length <= 8 &&
+    ((social as Record<string, unknown>).actions as unknown[]).every(value => typeof value === "string" && socialAllowedActions.has(value)) &&
+    typeof (social as Record<string, unknown>).allowProofPreparation === "boolean" &&
+    typeof (social as Record<string, unknown>).allowProofSubmission === "boolean"
+  );
   if (Object.keys(data).some(key => !allowed.includes(key)) ||
       !Array.isArray(data.opportunities) || !Array.isArray(data.deliveries) ||
       (data.assistantRuns !== undefined && (!Array.isArray(data.assistantRuns) || data.assistantRuns.length > 50 || data.assistantRuns.some(item => !item || typeof item !== "object" || JSON.stringify(item).length > 500000))) ||
@@ -79,7 +93,7 @@ export async function PUT(request: NextRequest) {
       (data.kycRecords !== undefined && !Array.isArray(data.kycRecords)) ||
       (data.kycResidence !== undefined && typeof data.kycResidence !== "string") ||
       (data.kycCitizenship !== undefined && typeof data.kycCitizenship !== "string") ||
-      (data.kycBankCountry !== undefined && typeof data.kycBankCountry !== "string")) {
+      (data.kycBankCountry !== undefined && typeof data.kycBankCountry !== "string") || !validSocialPreferences) {
     return NextResponse.json({ error: "ساختار اطلاعات فضای کاری کامل نیست." }, { status: 400 });
   }
   const updatedAt = new Date().toISOString();

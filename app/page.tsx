@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Menu3DIcon from "./components/menu-3d-icon";
 import AccountConnections from "./components/account-connections";
+import SocialTaskPermissions from "./components/social-task-permissions";
 import CloudWorkspaceSync from "./components/cloud-workspace-sync";
 import OpportunityDiscovery from "./components/opportunity-discovery";
 import OpportunityBatchReview from "./components/opportunity-batch-review";
@@ -294,7 +295,8 @@ export default function Home() {
         kycRecords: readStoredJson<unknown[]>("creativeops-kyc-intelligence-v1", []),
         kycResidence: localStorage.getItem("creativeops-kyc-residence-v2") || "AM",
         kycCitizenship: localStorage.getItem("creativeops-kyc-citizenship-v1") || "IR",
-        kycBankCountry: localStorage.getItem("creativeops-kyc-bank-country-v1") || "AM"
+        kycBankCountry: localStorage.getItem("creativeops-kyc-bank-country-v1") || "AM",
+        socialTaskPreferences: readStoredJson("creativeops-social-task-preferences-v1", { platforms: [], actions: [], allowProofPreparation: true, allowProofSubmission: false })
       };
       const encrypted = await encryptBackupPayload(backup, backupPassword);
       const blob = new Blob([encrypted], { type: "application/json" });
@@ -349,7 +351,7 @@ export default function Home() {
       }
 
       if (!parsed || typeof parsed !== "object") throw new Error("invalid");
-      const data = parsed as { app?: unknown; schemaVersion?: unknown; opportunities?: unknown; assistantRuns?: unknown; deliveries?: unknown; income?: unknown; earningsAudit?: unknown; wallet?: unknown; kycRecords?: unknown; kycResidence?: unknown; kycCitizenship?: unknown; kycBankCountry?: unknown };
+      const data = parsed as { app?: unknown; schemaVersion?: unknown; opportunities?: unknown; assistantRuns?: unknown; deliveries?: unknown; income?: unknown; earningsAudit?: unknown; wallet?: unknown; kycRecords?: unknown; kycResidence?: unknown; kycCitizenship?: unknown; kycBankCountry?: unknown; socialTaskPreferences?: unknown };
       const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
       const validOpportunities = Array.isArray(data.opportunities) && data.opportunities.every(item => isRecord(item) && typeof item.id === "string" && typeof item.title === "string" && typeof item.status === "string");
       const validAssistantRuns = data.assistantRuns === undefined || (Array.isArray(data.assistantRuns) && data.assistantRuns.length <= 20 && data.assistantRuns.every(item => isRecord(item) && item.ok === true && Array.isArray(item.stages) && JSON.stringify(item).length <= 500000));
@@ -375,7 +377,11 @@ export default function Home() {
       };
       const validKyc = (data.kycRecords === undefined || (Array.isArray(data.kycRecords) && data.kycRecords.length <= 500 && data.kycRecords.every(validKycRecord))) &&
         validCountryCode(data.kycResidence) && validCountryCode(data.kycCitizenship) && validCountryCode(data.kycBankCountry);
-      if (data.app !== "AI Creative Earnings" || data.schemaVersion !== 1 || !validOpportunities || !validAssistantRuns || !validDeliveries || !validIncome || !validEarningsAudit || !validWallet || !validKyc) throw new Error("invalid");
+      const validSocial = data.socialTaskPreferences === undefined || (isRecord(data.socialTaskPreferences) &&
+        Array.isArray(data.socialTaskPreferences.platforms) && data.socialTaskPreferences.platforms.length <= 10 && data.socialTaskPreferences.platforms.every(value => ["instagram", "youtube", "telegram", "discord", "x", "tiktok", "facebook", "linkedin", "reddit", "pinterest"].includes(String(value))) &&
+        Array.isArray(data.socialTaskPreferences.actions) && data.socialTaskPreferences.actions.length <= 8 && data.socialTaskPreferences.actions.every(value => ["follow", "join", "like", "comment", "share", "publish", "community", "referral"].includes(String(value))) &&
+        typeof data.socialTaskPreferences.allowProofPreparation === "boolean" && typeof data.socialTaskPreferences.allowProofSubmission === "boolean");
+      if (data.app !== "AI Creative Earnings" || data.schemaVersion !== 1 || !validOpportunities || !validAssistantRuns || !validDeliveries || !validIncome || !validEarningsAudit || !validWallet || !validKyc || !validSocial) throw new Error("invalid");
       if (!window.confirm("اطلاعات فعلی جایگزین اطلاعات داخل فایل پشتیبان شود؟ قبل از ادامه، از داده‌های فعلی خروجی بگیر.")) {
         event.target.value = "";
         return;
@@ -394,7 +400,8 @@ export default function Home() {
         kycRecords: readStoredJson<unknown[]>("creativeops-kyc-intelligence-v1", []),
         kycResidence: localStorage.getItem("creativeops-kyc-residence-v2") || "AM",
         kycCitizenship: localStorage.getItem("creativeops-kyc-citizenship-v1") || "IR",
-        kycBankCountry: localStorage.getItem("creativeops-kyc-bank-country-v1") || "AM"
+        kycBankCountry: localStorage.getItem("creativeops-kyc-bank-country-v1") || "AM",
+        socialTaskPreferences: readStoredJson("creativeops-social-task-preferences-v1", { platforms: [], actions: [], allowProofPreparation: true, allowProofSubmission: false })
       };
       let protectionPassword = importPassword || backupPassword;
       if (protectionPassword.length < 12) {
@@ -425,6 +432,7 @@ export default function Home() {
       if (typeof data.kycResidence === "string") localStorage.setItem("creativeops-kyc-residence-v2", data.kycResidence);
       if (typeof data.kycCitizenship === "string") localStorage.setItem("creativeops-kyc-citizenship-v1", data.kycCitizenship);
       if (typeof data.kycBankCountry === "string") localStorage.setItem("creativeops-kyc-bank-country-v1", data.kycBankCountry);
+      if (data.socialTaskPreferences && typeof data.socialTaskPreferences === "object") localStorage.setItem("creativeops-social-task-preferences-v1", JSON.stringify(data.socialTaskPreferences));
       window.dispatchEvent(new Event("creativeops-workspace-changed"));
       window.dispatchEvent(new Event("creativeops-earnings-audit-imported"));
       window.dispatchEvent(new Event("creativeops-kyc-imported"));
@@ -511,7 +519,7 @@ export default function Home() {
 
         <details className="compact-section" id="tools" hidden={activeTab !== "account"}><summary>ابزارهای هوش مصنوعی و دسترسی‌ها</summary><section className="panel tools-panel"><div className="panel-head"><div><span className="eyebrow">PROJECT CREATIVE TOOLKIT</span><h2>ابزارهای پروژه و دسترسی‌ها</h2></div><span className="free-tag">اولویت با رایگان‌ها</span></div><div className="tool-grid">{tools.map((tool) => <article className="tool-card" key={tool.mark}><div className="tool-mark">{tool.mark}</div><div><strong>{tool.name}</strong><p>{tool.note}</p><small>{tool.status}</small><a href={tool.url} target="_blank" rel="noreferrer" style={{display:"inline-block",marginTop:7,color:"#b9a4ff",fontSize:10,textDecoration:"none"}}>بازکردن ابزار ↗</a></div></article>)}</div><p className="footnote">این ابزارها سرویس‌های جداگانه‌اند و بر اساس دسترسی حساب کاربر استفاده می‌شوند؛ نمایش آن‌ها به معنی اتصال مستقیم API به اپ یا بازار سفارش نیست. سهمیه، دسترسی منطقه‌ای، واترمارک و مجوز تجاری را پیش از استفاده بررسی کن.</p></section></details>
 
-        <details className="compact-section" id="accounts" hidden={activeTab !== "account"}><summary>حساب کاربری و همگام‌سازی ابری</summary><AccountConnections /><CloudWorkspaceSync /></details>
+        <details className="compact-section" id="accounts" hidden={activeTab !== "account"}><summary>حساب کاربری و همگام‌سازی ابری</summary><AccountConnections /><SocialTaskPermissions /><CloudWorkspaceSync /></details>
         {isOwner && adminMode && activeTab === "account" && <KycPaymentIntelligence />}
 
         <details className="compact-section" id="income-hub" hidden={activeTab !== "account"}><summary>مسیرهای درآمدی و امکانات پروژه</summary><section className="panel income-hub">

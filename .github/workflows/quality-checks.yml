@@ -2,9 +2,8 @@ name: App quality checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read

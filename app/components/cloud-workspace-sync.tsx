@@ -14,6 +14,7 @@ type Workspace = {
   kycCitizenship?: string;
   kycBankCountry?: string;
   earningsAudit?: unknown[];
+  socialTaskPreferences?: { platforms: string[]; actions: string[]; allowProofPreparation: boolean; allowProofSubmission: boolean };
 };
 
 const OWNER_KEY = "creativeops-cloud-owner-v1";
@@ -24,7 +25,8 @@ const KEYS = {
   deliveries: "creativeops-deliveries-v1",
   income: "creativeops-income-v1",
   earningsAudit: "creativeops-earnings-audit-v1",
-  wallet: "creativeops-wallet-v1"
+  wallet: "creativeops-wallet-v1",
+  socialTaskPreferences: "creativeops-social-task-preferences-v1"
 };
 
 function readLocal(): Workspace {
@@ -43,7 +45,8 @@ function readLocal(): Workspace {
     kycRecords: read("creativeops-kyc-intelligence-v1") ?? [],
     kycResidence: readText("creativeops-kyc-residence-v2", "AM"),
     kycCitizenship: readText("creativeops-kyc-citizenship-v1", "IR"),
-    kycBankCountry: readText("creativeops-kyc-bank-country-v1", "AM")
+    kycBankCountry: readText("creativeops-kyc-bank-country-v1", "AM"),
+    socialTaskPreferences: read(KEYS.socialTaskPreferences) ?? { platforms: [], actions: [], allowProofPreparation: true, allowProofSubmission: false }
   };
 }
 
@@ -58,6 +61,7 @@ function writeLocal(data: Workspace) {
   if (typeof data.kycResidence === "string") localStorage.setItem("creativeops-kyc-residence-v2", data.kycResidence);
   if (typeof data.kycCitizenship === "string") localStorage.setItem("creativeops-kyc-citizenship-v1", data.kycCitizenship);
   if (typeof data.kycBankCountry === "string") localStorage.setItem("creativeops-kyc-bank-country-v1", data.kycBankCountry);
+  if (data.socialTaskPreferences && typeof data.socialTaskPreferences === "object") localStorage.setItem(KEYS.socialTaskPreferences, JSON.stringify(data.socialTaskPreferences));
 }
 
 export default function CloudWorkspaceSync() {
@@ -72,7 +76,7 @@ export default function CloudWorkspaceSync() {
 
     function preserveLocalBeforeRestore(email: string) {
       const local = readLocal();
-      const hasLocal = local.opportunities.length > 0 || (local.assistantRuns?.length ?? 0) > 0 || local.deliveries.length > 0 || local.income.length > 0 || (local.earningsAudit?.length ?? 0) > 0 || Boolean(local.wallet.address) || (local.kycRecords?.length ?? 0) > 0 || local.kycResidence !== "AM" || local.kycCitizenship !== "IR" || local.kycBankCountry !== "AM";
+      const hasLocal = local.opportunities.length > 0 || (local.assistantRuns?.length ?? 0) > 0 || local.deliveries.length > 0 || local.income.length > 0 || (local.earningsAudit?.length ?? 0) > 0 || Boolean(local.wallet.address) || (local.kycRecords?.length ?? 0) > 0 || local.kycResidence !== "AM" || local.kycCitizenship !== "IR" || local.kycBankCountry !== "AM" || (local.socialTaskPreferences?.platforms.length ?? 0) > 0 || (local.socialTaskPreferences?.actions.length ?? 0) > 0;
       if (!hasLocal) return;
       localStorage.setItem(RESTORE_BACKUP_KEY, JSON.stringify({
         app: "AI Creative Earnings",
@@ -137,7 +141,8 @@ export default function CloudWorkspaceSync() {
             Boolean(candidate.wallet && typeof candidate.wallet === "object" && !Array.isArray(candidate.wallet)) &&
             (candidate.assistantRuns === undefined || Array.isArray(candidate.assistantRuns)) &&
             (candidate.earningsAudit === undefined || Array.isArray(candidate.earningsAudit)) &&
-            (candidate.kycRecords === undefined || Array.isArray(candidate.kycRecords));
+            (candidate.kycRecords === undefined || Array.isArray(candidate.kycRecords)) &&
+            (candidate.socialTaskPreferences === undefined || (candidate.socialTaskPreferences !== null && typeof candidate.socialTaskPreferences === "object" && !Array.isArray(candidate.socialTaskPreferences) && Array.isArray(candidate.socialTaskPreferences.platforms) && Array.isArray(candidate.socialTaskPreferences.actions) && typeof candidate.socialTaskPreferences.allowProofPreparation === "boolean" && typeof candidate.socialTaskPreferences.allowProofSubmission === "boolean"));
           if (!validRemote) {
             setStatus("اطلاعات فضای ابری با ساختار فعلی سازگار نیست؛ برای جلوگیری از بازنویسی یا از دست رفتن داده‌ها، همگام‌سازی متوقف شد.");
             return;
