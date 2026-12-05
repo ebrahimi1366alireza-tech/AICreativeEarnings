@@ -1056,3 +1056,12 @@ body{background:radial-gradient(ellipse at 75% -15%,#173a69 0,transparent 43%),r
   footer{padding-bottom:22px!important}
 }
 @media(min-width:721px){.topbar-brandline{display:flex}.drawer-quick-links{grid-template-columns:1fr 1fr 1fr}}
+
+
+/* V5: visible extrusion on the icon faces and clearer keyboard focus */
+.main-glass-icon__symbol{overflow:visible!important;transform:translateZ(18px) rotateX(-6deg)!important;filter:drop-shadow(0 2px 0 #10295e) drop-shadow(0 5px 3px #07152f)!important}
+.main-glass-icon__symbol .icon-extrusion{filter:drop-shadow(0 2px 1px #061127)}
+.main-glass-icon__symbol .icon-bevel{filter:drop-shadow(0 1px 1px #173c77)}
+.main-glass-icon__symbol .icon-face{paint-order:stroke fill}
+.sidebar.command-drawer .nav-item:focus-visible,.drawer-trigger:focus-visible,.drawer-close:focus-visible,.drawer-finance-link:focus-visible{outline:3px solid #a9f5ff!important;outline-offset:3px!important}
+@media(prefers-reduced-motion:reduce){.sidebar.command-drawer,.main-glass-icon,.sidebar .nav-item{transition:none!important}}
