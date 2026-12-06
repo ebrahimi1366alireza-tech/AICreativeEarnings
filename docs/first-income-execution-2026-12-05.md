@@ -133,3 +133,24 @@ Official sources checked 2026-12-06:
 **Status:** `review_required`, not auto-accepted for execution. Potential creative fit, but high competition, short deadline, unclear individual payout, public-account requirement and reuse permission make it a conditional candidate only. No application, wallet connection or post was made.
 
 Also checked: [TSK-R5RF9041 — HAVC Shop Logo](https://taskmarket.dev/tasks/0xacf3558db228974543131b3202cdc5e188e9960b6a0d46515f2f89ce05b1d12b), 5.00 USDC task budget, 211 submissions, and 2 days left at check. Excluded from the feed because the brief additionally asks workers to give a GitHub project “as many stars as possible”, an artificial-engagement condition unrelated to the logo deliverable.
+
+
+## Monero routes rechecked — 2026-12-06
+
+### Monero.Jobs
+
+Official site currently shows 11 open listings and states that work is paid peer-to-peer in XMR, with no KYC, no platform fee and no escrow: https://monero.jobs/paid-in-xmr. The most relevant entry-level lead is **Online Listings & Administrative Assistant** (remote, 0.2–0.5 XMR, listed about 3 months ago): creating/updating online listings, monitoring renewals/status, maintaining records and tracking expenses. Its description warns that some platforms may contain sensitive or mature content. It has no explicit country restriction in the listing, but the client can still choose applicants; Armenia/IR eligibility is therefore not guaranteed. Payment is direct wallet-to-wallet, so there is no platform escrow or payment guarantee.
+
+A second listing, **Growth Hacker at Stasher News**, advertises 50 mXMR/week base, 10 mXMR per content item (up to 3/week), 70 mXMR per completed podcast appearance, 20% of revenue above a baseline and a 10% referral share. It is remote but asks for public speaking/podcast appearances, social account management and weekly progress reports; it is a low-fit/conditional lead, not an automatic application. The **Assistant & Buying Agent** listing is excluded: it asks the worker to purchase services/create accounts and share login credentials, conflicting with the no-upfront-cost and credential-safety rules.
+
+**Status:** `review_required`. No account created, no wallet connected and no application sent. Before any work, agree a written scope and payment milestone directly with the client; never do unpaid work, pay for purchases, or share wallet seeds/private keys. Direct XMR payments have no platform escrow.
+
+### XmrBazaar
+
+Official FAQ and Terms state that seller listings are free, KYC is not required, the platform charges no transaction fee and never holds funds. Buyers pay directly to the seller's external Monero wallet or can use a client-side 2-of-3 multisig escrow with an independent community mediator: https://xmrbazaar.com/faq/ and https://xmrbazaar.com/terms/. This is a service marketplace, not a guaranteed job feed; no client demand or earnings are promised. Direct payment offers no platform refund protection. In multisig, the buyer funds the escrow and two of three participants sign; the seller must keep their own mnemonic safe and never disclose it.
+
+**Status:** supplementary service-listing route, not an active job. No account, wallet or listing created.
+
+### Monero Bounties
+
+Community-funded XMR bounty board: https://bounties.monero.social/. Bounties are generally paid after the work is completed and accepted, often to the first qualifying contributor; this is not a guaranteed escrow or wage. Recent creative examples checked were completed or declined/unclear, while many visible active bounties require software engineering. **Status:** low priority; only consider a fully funded bounty with explicit deliverables, acceptance criteria and written confirmation. No deposits and no unpaid speculative work.
