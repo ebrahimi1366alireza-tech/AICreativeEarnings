@@ -3,6 +3,16 @@ const clean = (value, max = 1200) =>
     ? value.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max)
     : "";
 
+const ALLOWED_CREATIVE_STREAMS = [
+  /نوشتن و مقاله/,
+  /عکس و طراحی/,
+  /میکروتسک و ارزیابی وب/,
+  /نظرسنجی و تحقیقات بازار/,
+  /تولید ویدئو/,
+  /تولید موسیقی/,
+  /رأی.?گیری و داوری مشروع/
+];
+
 const EXCLUDED_DISCOVERY_TEXT = [
   /scam[- ]victim/i,
   /\bOUSD\b|\bTempo\b/i,
@@ -12,7 +22,9 @@ const EXCLUDED_DISCOVERY_TEXT = [
   /faucet|allowlist|airdrop quest/i,
   /follow.{0,30}(?:like|share)|like.{0,30}follow/i,
   /post.{0,40}(?:twitter|x\.com|instagram|tiktok)/i,
-  /publish.{0,40}(?:post|tweet|video|campaign)/i,
+  /publish.{0,40}(?:post|tweet|video|campaign|findings|public|account|medium|dev\.to|x\.com|twitter|instagram|tiktok)/i,
+  /public.{0,40}(?:publish|post|account|page)/i,
+  /توکن.{0,40}(?:تبلیغ|انتشار|پست)|(?:تبلیغ|انتشار|پست).{0,40}توکن/,
   /promot(?:e|ed|ing|ion|ional).{0,30}(?:token|coin|project)/i,
   /buy.{0,20}(?:token|coin)|token.{0,20}promotion/i,
   /fake review|fake engagement|artificial engagement/i
@@ -38,6 +50,7 @@ export function isQueueableDiscoveryItem(item) {
   // AI Creative Earnings focuses on paid creative freelance/request work.
   // Employment belongs in the separate chef/job-intelligence stream.
   if (item.sourceType !== "freelance" && item.sourceType !== "request") return false;
+  if (!ALLOWED_CREATIVE_STREAMS.some(pattern => pattern.test(clean(item.stream, 80)))) return false;
   const searchable = [item.title, item.description, item.actionNote, item.paymentNote]
     .map(value => clean(value, 1800))
     .join(" ");
