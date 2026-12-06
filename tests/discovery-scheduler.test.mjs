@@ -58,14 +58,14 @@ test("rejects harmful or out-of-scope creative listings before they enter the qu
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Design a physical progress-tracking board" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Verified faucet and allowlist quest checklist" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Draft posts promoting a token project" }), false);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short fictional vignette" }), true);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short fictional vignette", stream: "نوشتن و مقاله" }), false);
 });
 
 
 test("holds unverified Tempo payouts and public-posting tasks out of the queue", () => {
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Paid task for OUSD on Tempo" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, description: "Publish a campaign video on TikTok" }), false);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short creative vignette" }), true);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short creative vignette", stream: "نوشتن و مقاله" }), false);
 });
 
 
@@ -74,6 +74,9 @@ test("queues only relevant creative and microtask streams, not general employmen
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "امنیت سایبری و باگ‌بانتی" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, actionNote: "This task requires public posting on Medium." }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Analyse a token and publish your findings" }), false);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نوشتن و مقاله" }), true);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نظرسنجی و تحقیقات بازار" }), true);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نوشتن و مقاله" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نظرسنجی و تحقیقات بازار" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "عکس و طراحی" }), true);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "میکروتسک و ارزیابی وب" }), true);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "تولید موسیقی" }), true);
 });
