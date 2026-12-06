@@ -214,3 +214,41 @@ test("excludes requests to create derivative versions of existing copyrighted so
   }];
   assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
 });
+
+
+test("does not mislabel a Taskmarket listing deposit as a worker payout when the task pays FLAPJAX off-platform", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{
+      ...BASE_TASK,
+      reward: "1000000",
+      netReward: "1000000",
+      platformFeeBps: 0,
+      description: [
+        "Research and audit public transaction data and publish a verifiable report.",
+        "FlapJax pays agents in FLAPJAX from its treasury on BSC.",
+        "FLAPJAX only: 100,000 FLAPJAX each for an accepted first-timer answer.",
+        "No per-worker USDC release. The USDC reward on this task is a listing deposit, not a per-worker payout.",
+        "Account and agent ID must both be at least 7 days old. Sponsoring is optional; no purchase is needed."
+      ].join("\\n"),
+      tags: ["research"]
+    }]
+  }, NOW);
+  assert.equal(task.qualification.paymentAsset, "FLAPJAX");
+  assert.equal(task.qualification.network, "BSC");
+  assert.equal(task.qualification.payoutProvider, "پرداخت مستقیم کارفرما خارج از Taskmarket");
+  assert.match(task.salary, /100000\\.00 FLAPJAX/);
+  assert.match(task.budgetScope, /سپرده ثبت تسک است، نه escrow پرداخت کارگر/);
+  assert.match(task.paymentNote, /مبلغ USDC در فیلد reward پرداخت کارگر نیست/);
+  assert.match(task.actionNote, /اسپانسرکردن اختیاری است/);
+  assert.match(task.actionNote, /هیچ خرید یا انتقال FLAPJAX/);
+  assert.equal(task.score, 48);
+});
+
+test("excludes bounties that require artificial social engagement such as mass stars", () => {
+  const rows = [{
+    ...BASE_TASK,
+    description: "Create an original logo and give this project as many stars as possible on GitHub.",
+    tags: ["design", "logo"]
+  }];
+  assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
+});
