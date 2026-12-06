@@ -65,7 +65,7 @@ jobs:
 
       - name: Generate Android project
         env:
-          CAPACITOR_SERVER_URL: ${{ github.event_name == 'pull_request' && 'https://ai-creative-earnings-git-fix-opportunity-disco-97787c-alireza58.vercel.app' || 'https://ai-creative-earnings.vercel.app' }}
+          CAPACITOR_SERVER_URL: ${{ github.ref != 'refs/heads/main' && 'https://ai-creative-earnings-git-fix-opportunity-disco-97787c-alireza58.vercel.app' || 'https://ai-creative-earnings.vercel.app' }}
         run: |
           npx cap add android
           npx cap sync android
