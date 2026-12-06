@@ -38,7 +38,8 @@ export async function GET(request: NextRequest) {
     if (typeof row?.provider === "string" && !latestByProvider.has(row.provider)) latestByProvider.set(row.provider, row);
   }
 
-  const canConnect = request.nextUrl.origin === getSocialOAuthBaseUrl();
+  let canConnect = false;
+  try { canConnect = request.nextUrl.origin === getSocialOAuthBaseUrl(); } catch { /* OAuth infrastructure is not configured yet. */ }
   const providers = getSocialProviderReadiness().map(provider => {
     const connection = latestByProvider.get(provider.id);
     return {
