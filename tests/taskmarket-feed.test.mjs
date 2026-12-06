@@ -69,7 +69,7 @@ test("shows an explicitly stated per-winner amount instead of the full split poo
       tags: ["survey"]
     }]
   }, NOW);
-  assert.equal(task.salary, "5.00 OUSD / هر برنده طبق متن تسک؛ خالص پس از کارمزد ممکن است کمتر باشد");
+  assert.equal(task.salary, "5.00 OUSD / هر برنده طبق متن تسک؛ پرداخت و هزینه تبدیل خارج از Taskmarket جداگانه بررسی شود");
   assert.match(task.budgetScope, /کل بودجه ناخالص تسک 25.00 OUSD/);
 });
 
@@ -236,7 +236,7 @@ test("does not mislabel a Taskmarket listing deposit as a worker payout when the
   assert.equal(task.qualification.paymentAsset, "FLAPJAX");
   assert.equal(task.qualification.network, "BSC");
   assert.equal(task.qualification.payoutProvider, "پرداخت مستقیم کارفرما خارج از Taskmarket");
-  assert.match(task.salary, /100000\\.00 FLAPJAX/);
+  assert.match(task.salary, /100000\.00 FLAPJAX/);
   assert.match(task.budgetScope, /سپرده ثبت تسک است، نه escrow پرداخت کارگر/);
   assert.match(task.paymentNote, /مبلغ USDC در فیلد reward پرداخت کارگر نیست/);
   assert.match(task.actionNote, /اسپانسرکردن اختیاری است/);
