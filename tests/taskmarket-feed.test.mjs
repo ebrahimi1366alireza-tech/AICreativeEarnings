@@ -252,3 +252,28 @@ test("excludes bounties that require artificial social engagement such as mass s
   }];
   assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
 });
+
+
+test("flags Taskmarket bounties that require public publishing and token promotion for explicit user approval", () => {
+  const [task] = normalizeTaskmarketTasks({
+    tasks: [{
+      ...BASE_TASK,
+      description: [
+        "Analyse AgenC and publish your findings.",
+        "Create one original image.",
+        "Publish the full article on Medium or dev.to and a summary on X.",
+        "Mention $AGENC and $MYC and include the token swap page as a link, not a buy recommendation.",
+        "No price predictions or promises of returns."
+      ].join("\\n"),
+      tags: ["research", "writing", "design"],
+      expiryTime: "2026-12-07T19:40:43.000Z",
+      platformFeeBps: 0,
+      reward: "5000000",
+      netReward: "5000000"
+    }]
+  }, NOW);
+  assert.ok(task);
+  assert.match(task.actionNote, /انتشار عمومی/);
+  assert.match(task.actionNote, /توصیه خرید/);
+  assert.equal(task.score, 68);
+});
