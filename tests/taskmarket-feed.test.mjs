@@ -229,7 +229,7 @@ test("does not mislabel a Taskmarket listing deposit as a worker payout when the
         "FLAPJAX only: 100,000 FLAPJAX each for an accepted first-timer answer.",
         "No per-worker USDC release. The USDC reward on this task is a listing deposit, not a per-worker payout.",
         "Account and agent ID must both be at least 7 days old. Sponsoring is optional; no purchase is needed."
-      ].join("\\n"),
+      ].join("\n"),
       tags: ["research"]
     }]
   }, NOW);
@@ -264,7 +264,7 @@ test("flags Taskmarket bounties that require public publishing and token promoti
         "Publish the full article on Medium or dev.to and a summary on X.",
         "Mention $AGENC and $MYC and include the token swap page as a link, not a buy recommendation.",
         "No price predictions or promises of returns."
-      ].join("\\n"),
+      ].join("\n"),
       tags: ["research", "writing", "design"],
       expiryTime: "2026-12-07T19:40:43.000Z",
       platformFeeBps: 0,
