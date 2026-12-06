@@ -51,8 +51,10 @@ test("keeps Tempo/OUSD task payouts under review because production docs list on
     tasks: [{ ...BASE_TASK, chainId: 4217, reward: "40000000", netReward: "37000000" }]
   }, NOW);
   assert.equal(task.salary, "40.00 OUSD بودجه کل ناخالص؛ خالص تخمینی تک‌برنده 37.00 OUSD");
-  assert.equal(task.qualification.paymentAsset, "نامشخص");
-  assert.equal(task.qualification.network, "نامشخص");
+  assert.equal(task.qualification.paymentAsset, "OUSD");
+  assert.equal(task.qualification.network, "Tempo");
+  assert.match(task.qualification.evidenceText, /payout=https:\/\/docs\.taskmarket\.dev\/concepts\/fees-payments/);
+  assert.doesNotMatch(task.qualification.evidenceText, /asset=|network=/);
   assert.match(task.actionNote, /Tempo/);
   assert.match(task.actionNote, /مرجع رسمی production/);
   assert.ok(task.types.includes("شبکه پرداخت تأییدنشده"));
