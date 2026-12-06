@@ -64,7 +64,9 @@ function writeLocal(data: Workspace) {
   if (data.socialTaskPreferences && typeof data.socialTaskPreferences === "object") localStorage.setItem(KEYS.socialTaskPreferences, JSON.stringify(data.socialTaskPreferences));
 }
 
-export default function CloudWorkspaceSync() {
+type Props = { onReady?: () => void; onPending?: () => void };
+
+export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
   const [status, setStatus] = useState("همگام‌سازی ابری پس از ورود فعال می‌شود.");
   const [busy, setBusy] = useState(false);
   const [hasRestoreBackup, setHasRestoreBackup] = useState(false);
@@ -72,6 +74,8 @@ export default function CloudWorkspaceSync() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
+    let initialSyncComplete = false;
+    let localChangedDuringSync = false;
     setHasRestoreBackup(Boolean(localStorage.getItem(RESTORE_BACKUP_KEY)));
 
     function preserveLocalBeforeRestore(email: string) {
@@ -114,22 +118,37 @@ export default function CloudWorkspaceSync() {
 
     async function syncNow() {
       if (stopped) return;
+      if (timer) { clearTimeout(timer); timer = undefined; localChangedDuringSync = true; }
+      initialSyncComplete = false;
+      onPending?.();
       setBusy(true);
+      let shouldReload = false;
+      let shouldBlock = false;
+      let canProceedLocally = false;
       try {
         const authResponse = await fetch("/api/auth/status", { cache: "no-store" });
+        if (!authResponse.ok) {
+          shouldBlock = true;
+          throw new Error("بررسی حساب کاربری برای همگام‌سازی ناموفق بود.");
+        }
         const auth = await authResponse.json() as AuthStatus;
         if (!auth.connected || !auth.profile?.email) {
           setStatus("برای همگام‌سازی بین دستگاه‌ها وارد حساب کاربری شو.");
+          canProceedLocally = true;
           return;
         }
         const email = auth.profile.email.toLowerCase();
         const owner = localStorage.getItem(OWNER_KEY);
         if (owner && owner !== email) {
+          shouldBlock = true;
           setStatus("این مرورگر قبلاً برای حساب دیگری استفاده شده است. برای جلوگیری از انتقال یا بازنویسی اطلاعات، همگام‌سازی متوقف شد؛ ابتدا از اطلاعات حساب قبلی پشتیبان بگیر و فضای محلی را جداگانه مدیریت کن.");
           return;
         }
         const response = await fetch("/api/workspace/sync", { cache: "no-store" });
-        if (!response.ok) throw new Error("دریافت اطلاعات ابری ناموفق بود.");
+        if (!response.ok) {
+          shouldBlock = true;
+          throw new Error("دریافت اطلاعات ابری ناموفق بود.");
+        }
         const remote = await response.json();
         const rawRemote = remote.data as unknown;
         const hasRemoteSnapshot = rawRemote !== null && typeof rawRemote === "object" && !Array.isArray(rawRemote);
@@ -144,6 +163,7 @@ export default function CloudWorkspaceSync() {
             (candidate.kycRecords === undefined || Array.isArray(candidate.kycRecords)) &&
             (candidate.socialTaskPreferences === undefined || (candidate.socialTaskPreferences !== null && typeof candidate.socialTaskPreferences === "object" && !Array.isArray(candidate.socialTaskPreferences) && Array.isArray(candidate.socialTaskPreferences.platforms) && Array.isArray(candidate.socialTaskPreferences.actions) && typeof candidate.socialTaskPreferences.allowProofPreparation === "boolean" && typeof candidate.socialTaskPreferences.allowProofSubmission === "boolean"));
           if (!validRemote) {
+            shouldBlock = true;
             setStatus("اطلاعات فضای ابری با ساختار فعلی سازگار نیست؛ برای جلوگیری از بازنویسی یا از دست رفتن داده‌ها، همگام‌سازی متوقف شد.");
             return;
           }
@@ -154,26 +174,46 @@ export default function CloudWorkspaceSync() {
             writeLocal(data!);
             localStorage.setItem("creativeops-cloud-version-v1", marker);
             localStorage.setItem(OWNER_KEY, email);
+            localChangedDuringSync = false;
             setStatus("اطلاعات حساب از فضای ابری بازیابی شد.");
+            shouldReload = true;
             window.location.reload();
             return;
           }
           localStorage.setItem(OWNER_KEY, email);
           setStatus("اطلاعات این حساب با فضای ابری همگام است.");
+          initialSyncComplete = true;
+          canProceedLocally = true;
+          if (localChangedDuringSync) {
+            localChangedDuringSync = false;
+            scheduleSync();
+          }
         } else {
           const saved = await pushLocal();
           if (saved) {
             setStatus("اطلاعات این دستگاه در فضای ابری ذخیره شد.");
+            initialSyncComplete = true;
+            canProceedLocally = true;
+            localChangedDuringSync = false;
+          } else {
+            shouldBlock = true;
           }
         }
       } catch (error) {
+        shouldBlock = true;
         setStatus(error instanceof Error ? error.message : "خطا در همگام‌سازی.");
       } finally {
         if (!stopped) setBusy(false);
+        if (!stopped && !shouldReload && !shouldBlock && canProceedLocally) onReady?.();
       }
     }
 
     function scheduleSync() {
+      if (stopped) return;
+      if (!initialSyncComplete) {
+        localChangedDuringSync = true;
+        return;
+      }
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         void pushLocal()
@@ -195,7 +235,7 @@ export default function CloudWorkspaceSync() {
       window.removeEventListener("creativeops-auth-changed", handleAuthChanged);
       window.removeEventListener("creativeops-cloud-sync-requested", handleManualSync);
     };
-  }, []);
+  }, [onReady, onPending]);
 
   function downloadRestoreBackup() {
     const raw = localStorage.getItem(RESTORE_BACKUP_KEY);
