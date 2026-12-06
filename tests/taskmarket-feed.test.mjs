@@ -279,3 +279,12 @@ test("flags Taskmarket bounties that require public publishing and token promoti
   assert.match(task.actionNote, /حق بازاستفاده/);
   assert.equal(task.score, 68);
 });
+
+
+test("excludes remote creative feed entries that require physical fabrication or installation", () => {
+  const rows = [{
+    ...BASE_TASK,
+    description: "Design a physical progress-tracking board as an art installation. Build it, install it on a wall, and update the board by hand."
+  }];
+  assert.deepEqual(normalizeTaskmarketTasks({ tasks: rows }, NOW), []);
+});
