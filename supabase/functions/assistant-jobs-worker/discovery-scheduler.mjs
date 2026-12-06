@@ -1,6 +1,6 @@
 const clean = (value, max = 1200) =>
   typeof value === "string"
-    ? value.replace(/[\\u0000-\\u001F\\u007F]/g, " ").replace(/\\s+/g, " ").trim().slice(0, max)
+    ? value.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max)
     : "";
 
 export function normalizeListingUrl(value) {
@@ -61,13 +61,13 @@ export function buildDiscoveredOpportunityJob(item, id) {
     title,
     sourceUrl,
     platform: source,
-    message: [description, budget ? `بودجه اعلامی: ${budget}` : "", paymentNote, actionNote].filter(Boolean).join("\\n").slice(0, 2400),
+    message: [description, budget ? ("بودجه اعلامی: " + budget) : "", paymentNote, actionNote].filter(Boolean).join("\n").slice(0, 2400),
     specifications: [
-      `دسته فرصت: ${clean(item?.stream, 80)}`,
-      `نوع: ${clean(item?.sourceType, 40)}`,
-      `کارفرما/ناشر: ${clean(item?.company, 120)}`,
-      `موقعیت اعلامی: ${clean(item?.location, 160)}`
-    ].join("\\n"),
+      "دسته فرصت: " + clean(item?.stream, 80),
+      "نوع: " + clean(item?.sourceType, 40),
+      "کارفرما/ناشر: " + clean(item?.company, 120),
+      "موقعیت اعلامی: " + clean(item?.location, 160)
+    ].join("\n"),
     countryCheck: "هنوز بررسی نشده",
     citizenshipAcceptance: "هنوز بررسی نشده",
     phoneVerification: "نامشخص",
