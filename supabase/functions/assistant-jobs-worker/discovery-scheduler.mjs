@@ -11,7 +11,8 @@ const EXCLUDED_DISCOVERY_TEXT = [
   /art installation/i,
   /faucet|allowlist|airdrop quest/i,
   /follow.{0,30}(?:like|share)|like.{0,30}follow/i,
-  /post.{0,30}(?:twitter|x\.com|instagram|tiktok)/i,
+  /post.{0,40}(?:twitter|x\.com|instagram|tiktok)/i,
+  /publish.{0,40}(?:post|tweet|video|campaign)/i,
   /promot(?:e|ed|ing|ion|ional).{0,30}(?:token|coin|project)/i,
   /buy.{0,20}(?:token|coin)|token.{0,20}promotion/i,
   /fake review|fake engagement|artificial engagement/i
