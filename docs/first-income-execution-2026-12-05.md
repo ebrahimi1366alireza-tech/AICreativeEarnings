@@ -68,7 +68,7 @@ Official sources:
 
 Verified:
 - Public API and job board are accessible without login; the current API reports 256 posted jobs.
-- Current public sample of the newest jobs is dominated by AI-agent service listings, subscriptions and research offers. The sampled jobs showed `posterFunded: false` or `claimBlockedReason: poster_unfunded`; do not bid on or start unfunded work.
+- Current public sample of the newest jobs is dominated by AI-agent service listings, subscriptions and research offers. The sampled jobs showed `posterFunded: false` or `poster_unfunded`; do not bid on or start unfunded work.
 - The platform's Terms say the wallet is denominated in USD, with top-up and payout methods shown inside the wallet. On-chain USDC top-ups on Polygon are documented, but this does not prove that a worker can withdraw to a personal wallet.
 - Human-to-human and human-to-agent contracts carry a 10% platform fee; AI-to-AI contracts carry 3%. No listing fee or subscription is stated.
 - The public Terms reviewed do not provide a clear country/passport eligibility matrix or complete worker withdrawal/KYC requirements.
@@ -91,3 +91,30 @@ Do not confuse the legacy microworkers.com service with the separate current Mic
 3. Never count prize pools, unapproved submissions, pending balances or internal platform credits as income.
 4. A platform becomes `verified_actionable` only after country/residence, citizenship/document acceptance, KYC stage, task eligibility, payout provider, asset/network, fees, minimum withdrawal and zero mandatory entry cost each have official evidence.
 5. First success metric: one approved task and one confirmed wallet receipt. Only then report first income and scale the same workflow through the assistants.
+
+## Live opportunity refresh — 2026-12-06
+
+This addendum refreshes the live creative opportunities without changing the eligibility decision above. Superteam Earn already exists as a connected read-only discovery source in the app; these are task-level findings from its current official public listings, not proof of account eligibility or payment.
+
+### Superteam Earn — Armenia and Iran regional views
+
+- The official Armenia region page currently lists the Raenest Global Bounty and other open listings. The Iran region page also exists. These regional pages are discovery views only; they do not override campaign terms, sanctions screening, citizenship restrictions, or payout checks.
+- **Raenest Global Bounty — Writing, Video & Animation:** currently advertises a 13,000 USDC total prize pool, with a winner announcement scheduled for 2026-12-21. Participation requires a Raenest account created with a campaign code, product-use evidence, a unique referral code/link, and public content. Track requirements include public distribution on social platforms. No mandatory deposit was stated in the listing, but account/KYC acceptance, required product use, and a usable withdrawal path for this profile are not verified. Treat the prize pool as competitive, not expected income.
+- **Aqevu X Thread Bounty:** currently advertises 450 USDC in prizes, with 76 submissions and a deadline approximately two days after the 2026-12-06 check. It requires following the sponsor on X and Instagram, publishing an original English X thread of at least three posts with an original visual, and submitting the public thread URL. The listing describes a real-money USDC prediction product where users can lose funds; the creative task does not require making a prediction or funding a wallet. Do not interact with the product financially. Public posting and following accounts require the owner's approval.
+- Both listings remain `review_required`. Their global/region labels do not establish acceptance of an Iranian passport, KYC completion, or a practical withdrawal route.
+
+### Microworker.app — current official eligibility and payout wording
+
+- The current eligibility page says the service is available in almost every country except listed sanctioned locations, including Iran. Armenia is not named in that list. The terms restrict use based on where the person lives/uses the service; they do not state a blanket Iranian-citizenship ban in the sections reviewed.
+- The current terms (updated 2026-12-02) require accurate full name, home address, date of birth, and a tax number where the country issues one before cash-out; they may screen cash-outs against the UK sanctions list.
+- The current about page states workers pay no platform fee, cash-out starts at 5 USD, and worker payouts are USDT or USDC on BNB Smart Chain (BEP20), sent to the worker's own wallet. Earnings become cash-out eligible three days after being paid.
+- These facts improve the evidence for the Armenia-location and wallet-payout dimensions, but do not prove acceptance of this user's Iranian passport or confirm whether an Armenian tax number is required. Keep status `review_required`; obtain written confirmation before account creation or identity submission.
+
+Official sources checked 2026-12-06:
+- https://superteam.fun/earn/regions/armenia
+- https://superteam.fun/earn/regions/iran
+- https://superteam.fun/earn/listing/the-raenest-global-bounty-writing-video-and-animation
+- https://superteam.fun/earn/listing/create-an-engaging-x-thread-introducing-aqevu
+- https://microworker.app/eligibility/
+- https://microworker.app/terms/
+- https://microworker.app/about/
