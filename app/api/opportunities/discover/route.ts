@@ -270,22 +270,37 @@ async function fetchWeWorkRemotely(warnings: string[]): Promise<DiscoveredItem[]
 }
 
 async function fetchTaskmarket(warnings: string[]): Promise<DiscoveredItem[]> {
-  try {
-    const url = new URL("https://api.taskmarket.dev/api/tasks");
-    url.searchParams.set("status", "open");
-    url.searchParams.set("sort", "reward_desc");
-    url.searchParams.set("limit", "100");
-    const response = await fetch(url.toString(), {
-      headers: { Accept: "application/json" },
-      next: { revalidate: 900 },
-      signal: AbortSignal.timeout(12000)
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return normalizeTaskmarketTasks(await response.json()) as DiscoveredItem[];
-  } catch {
+  const chainIds = [8453, 4217];
+  const taskLists = await Promise.all(chainIds.map(async chainId => {
+    try {
+      const url = new URL("https://api.taskmarket.dev/api/tasks");
+      url.searchParams.set("chainId", String(chainId));
+      url.searchParams.set("status", "open");
+      url.searchParams.set("sort", "reward_desc");
+      url.searchParams.set("limit", "100");
+      const response = await fetch(url.toString(), {
+        headers: { Accept: "application/json" },
+        next: { revalidate: 900 },
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.json();
+      if (Array.isArray(payload)) return payload;
+      if (payload && typeof payload === "object" && Array.isArray((payload as { tasks?: unknown[] }).tasks)) {
+        return (payload as { tasks: unknown[] }).tasks;
+      }
+      return [];
+    } catch {
+      warnings.push(`فید Taskmarket برای شبکه ${chainId} موقتاً دریافت نشد.`);
+      return [];
+    }
+  }));
+  const tasks = taskLists.flat();
+  if (!tasks.length) {
     warnings.push("فید عمومی Taskmarket موقتاً دریافت نشد.");
     return [];
   }
+  return normalizeTaskmarketTasks({ tasks }) as DiscoveredItem[];
 }
 
 async function fetchSuperteam(warnings: string[]): Promise<DiscoveredItem[]> {
