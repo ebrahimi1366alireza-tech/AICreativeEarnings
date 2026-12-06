@@ -2,14 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getOpportunitySourceSummary, OPPORTUNITY_SOURCES } from "../lib/opportunity-sources.mjs";
 
-test("keeps all 50 reviewed platforms and live sources in the source registry", () => {
-  assert.equal(OPPORTUNITY_SOURCES.length, 50);
-  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 50);
+test("keeps all 54 reviewed platforms and live sources in the source registry", () => {
+  assert.equal(OPPORTUNITY_SOURCES.length, 54);
+  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 54);
 });
 
 test("includes the latest 20 reviewed candidates in the source registry without connecting unverified feeds", () => {
   const expected = ["Preply", "Alignerr", "StudyScout", "Slice the Pie", "Playlist Push", "User Interviews", "Respondent", "Arise", "KellyConnect", "Gaggle", "Paidwork", "Toptal", "TranscriptionHub", "Omni Interactions", "Rev", "Taskrabbit", "Swagbucks", "NexRep", "Clickworker", "Prolific"];
   for (const name of expected) {
+    const source = OPPORTUNITY_SOURCES.find((item) => item.name === name);
+    assert.equal(source?.status, "catalog_only", name);
+    assert.equal(source?.integration, "not_connected", name);
+  }
+});
+
+
+test("keeps new global earning candidates catalog-only until country, KYC and payout are verified", () => {
+  const candidates = ["BaseBounty", "JumpTask", "CrowdGen by Appen", "Clawlancer"];
+  for (const name of candidates) {
     const source = OPPORTUNITY_SOURCES.find((item) => item.name === name);
     assert.equal(source?.status, "catalog_only", name);
     assert.equal(source?.integration, "not_connected", name);
