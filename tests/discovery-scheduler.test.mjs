@@ -60,3 +60,10 @@ test("rejects harmful or out-of-scope creative listings before they enter the qu
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Draft posts promoting a token project" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short fictional vignette" }), true);
 });
+
+
+test("holds unverified Tempo payouts and public-posting tasks out of the queue", () => {
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Paid task for OUSD on Tempo" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, description: "Publish a campaign video on TikTok" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short creative vignette" }), true);
+});
