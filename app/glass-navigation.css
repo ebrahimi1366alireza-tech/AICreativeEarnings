@@ -147,7 +147,7 @@
   }
   .sidebar{
     position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;
-    z-index:310!important;width:min(78vw,330px)!important;max-width:330px;height:100dvh!important;min-height:100dvh!important;
+    z-index:410!important;width:min(78vw,330px)!important;max-width:330px;height:100dvh!important;min-height:100dvh!important;
     display:flex!important;flex-direction:column!important;align-items:stretch!important;
     padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))!important;
     overflow-y:auto;overscroll-behavior:contain;border:1px solid rgba(110,160,255,.45)!important;
@@ -178,7 +178,7 @@
   .sidebar .logout-button{margin-top:auto;min-height:48px}
   .sidebar .sidebar-bottom{display:none!important}
   .drawer-backdrop{
-    display:block;position:fixed;inset:0;z-index:300;border:0;padding:0;
+    display:block;position:fixed;inset:0;z-index:400;border:0;padding:0;
     background:rgba(2,5,20,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)
   }
   .mobile-bottom-nav{
