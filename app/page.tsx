@@ -15,6 +15,7 @@ import OrchestrationManager from "./components/orchestration-manager";
 import AssistantPipeline from "./components/assistant-pipeline";
 import KycPaymentIntelligence from "./components/kyc-payment-intelligence";
 import PlatformReviewCatalog from "./components/platform-review-catalog";
+import { mapAssistantRunToOpportunity } from "../lib/assistant-opportunity-map.mjs";
 
 const workflow = [
   { number: "۰۱", title: "کشف فرصت‌ها", detail: "جست‌وجوی زنده در فیدهای عمومی جهانی؛ آگهی‌ها هنوز سفارش تأییدشده نیستند", state: "فعال · بررسی اولیه" },
@@ -211,6 +212,43 @@ export default function Home() {
     } catch { /* ignore invalid local data */ }
     setLoaded(true);
   }, []);
+  useEffect(() => {
+    if (!loaded || !isOwner || !cloudSyncReady) return;
+    let active = true;
+    let busy = false;
+    async function refreshAssistantOpportunities() {
+      if (busy) return;
+      busy = true;
+      try {
+        const response = await fetch("/api/assistants/run", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json().catch(() => ({}));
+        if (!active || !Array.isArray(data.runs)) return;
+        const discovered: Opportunity[] = [];
+        for (const run of data.runs as unknown[]) {
+          const item = mapAssistantRunToOpportunity(run) as Opportunity | null;
+          if (item) discovered.push(item);
+        }
+        if (discovered.length > 0) {
+          setOpportunities(current => {
+            let next: Opportunity[] = current;
+            for (const item of discovered) next = upsertDiscoveredOpportunity(next, item);
+            return JSON.stringify(next) === JSON.stringify(current) ? current : next;
+          });
+        }
+      } catch {
+        // Keep the current workspace intact if the private assistant queue is temporarily unavailable.
+      } finally {
+        busy = false;
+      }
+    }
+    void refreshAssistantOpportunities();
+    const timer = window.setInterval(() => { void refreshAssistantOpportunities(); }, 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [loaded, isOwner, cloudSyncReady]);
   useEffect(() => {
     if (loaded) { localStorage.setItem("creativeops-opportunities-v1", JSON.stringify(opportunities)); window.dispatchEvent(new Event("creativeops-workspace-changed")); }
   }, [opportunities, loaded]);
