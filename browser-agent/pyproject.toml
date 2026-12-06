@@ -1,0 +1,11 @@
+[project]
+name = "ai-creative-earnings-browser-agent"
+version = "0.1.0"
+description = "Restricted Browser Use runtime for supervised browser-only research and task inspection"
+requires-python = ">=3.11"
+dependencies = [
+  "browser-use==1.0.11",
+]
+
+[tool.uv]
+package = false
