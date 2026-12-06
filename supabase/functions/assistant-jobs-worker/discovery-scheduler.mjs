@@ -1,7 +1,20 @@
 const clean = (value, max = 1200) =>
   typeof value === "string"
-    ? value.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max)
+    ? value.replace(/[\\u0000-\\u001F\\u007F]/g, " ").replace(/\\s+/g, " ").trim().slice(0, max)
     : "";
+
+const EXCLUDED_DISCOVERY_TEXT = [
+  /scam[- ]victim/i,
+  /lead generation/i,
+  /physical (?:progress|tracking|installation|fabrication|manufactur)/i,
+  /art installation/i,
+  /faucet|allowlist|airdrop quest/i,
+  /follow.{0,30}(?:like|share)|like.{0,30}follow/i,
+  /post.{0,30}(?:twitter|x\\.com|instagram|tiktok)/i,
+  /promot(?:e|ion|ional).{0,30}(?:token|coin|project)/i,
+  /buy.{0,20}(?:token|coin)|token.{0,20}promotion/i,
+  /fake review|fake engagement|artificial engagement/i
+];
 
 export function normalizeListingUrl(value) {
   if (typeof value !== "string") return null;
@@ -20,9 +33,14 @@ export function isQueueableDiscoveryItem(item) {
   if (!item || typeof item !== "object") return false;
   if (!clean(item.title, 180) || !normalizeListingUrl(item.url)) return false;
   if (!clean(item.source, 120) || !clean(item.stream, 80)) return false;
-  // AI Creative Earnings focuses on paid freelance/request work. Employment
-  // listings belong in the separate job-intelligence stream.
-  return item.sourceType === "freelance" || item.sourceType === "request";
+  // AI Creative Earnings focuses on paid creative freelance/request work.
+  // Employment belongs to the separate chef/job-intelligence stream.
+  if (item.sourceType !== "freelance" && item.sourceType !== "request") return false;
+  const searchable = [item.title, item.description, item.actionNote, item.paymentNote]
+    .map(value => clean(value, 1800))
+    .join(" ");
+  if (EXCLUDED_DISCOVERY_TEXT.some(pattern => pattern.test(searchable))) return false;
+  return true;
 }
 
 export function selectNewDiscoveryItems(items, existingPayloads, limit = 2) {
@@ -61,13 +79,13 @@ export function buildDiscoveredOpportunityJob(item, id) {
     title,
     sourceUrl,
     platform: source,
-    message: [description, budget ? ("بودجه اعلامی: " + budget) : "", paymentNote, actionNote].filter(Boolean).join("\n").slice(0, 2400),
+    message: [description, budget ? ("بودجه اعلامی: " + budget) : "", paymentNote, actionNote].filter(Boolean).join("\\n").slice(0, 2400),
     specifications: [
       "دسته فرصت: " + clean(item?.stream, 80),
       "نوع: " + clean(item?.sourceType, 40),
       "کارفرما/ناشر: " + clean(item?.company, 120),
       "موقعیت اعلامی: " + clean(item?.location, 160)
-    ].join("\n"),
+    ].join("\\n"),
     countryCheck: "هنوز بررسی نشده",
     citizenshipAcceptance: "هنوز بررسی نشده",
     phoneVerification: "نامشخص",
