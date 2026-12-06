@@ -208,3 +208,32 @@
 @media(prefers-reduced-motion:reduce){
   .sidebar,.mobile-bottom-nav,.sidebar .nav-item{transition:none!important}
 }
+
+/* Polished interaction states for the 3D drawer, without changing the reference layout. */
+@media (hover:hover) and (min-width:721px){
+  .sidebar .nav-item:not(:disabled):hover{
+    transform:translateX(-3px);
+    border-color:rgba(120,190,255,.38);
+    background:linear-gradient(110deg,rgba(56,119,220,.2),rgba(111,77,190,.16));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 6px 18px rgba(0,5,30,.2);
+  }
+  .sidebar .nav-item .menu-3d-icon{transition:transform .22s ease,filter .22s ease}
+  .sidebar .nav-item:not(:disabled):hover .menu-3d-icon{
+    transform:translateY(-2px) scale(1.04);
+    filter:drop-shadow(0 5px 8px rgba(58,157,255,.28));
+  }
+}
+.sidebar .nav-item:focus-visible,
+.sidebar .logout-button:focus-visible,
+.mobile-menu-button:focus-visible,
+.mobile-notification-button:focus-visible,
+.drawer-close:focus-visible{
+  outline:2px solid #8cecff;
+  outline-offset:3px;
+  box-shadow:0 0 0 5px rgba(64,169,255,.18);
+}
+@media(max-width:720px){
+  .sidebar .nav-item{min-height:56px}
+  .sidebar .nav-item-secondary{min-height:50px}
+  .sidebar .nav-item:active{transform:scale(.985)}
+}
