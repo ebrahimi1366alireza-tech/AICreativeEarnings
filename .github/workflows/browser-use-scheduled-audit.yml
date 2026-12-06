@@ -1,0 +1,45 @@
+name: Browser Use scheduled public check
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Six-hour cadence keeps the free public-runner footprint modest.
+    - cron: "17 */6 * * *"
+  push:
+    paths:
+      - "browser-agent/public-browser-audit.py"
+      - ".github/workflows/browser-use-scheduled-audit.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-use-scheduled-audit
+  cancel-in-progress: true
+
+jobs:
+  public-browser-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install pinned Browser Use CLI
+        run: uv tool install browser-use==1.0.9
+      - name: Install local Chromium
+        run: browser-use install
+      - name: Verify Browser Use runtime
+        run: browser-use --doctor
+      - name: Inspect public app pages in Chromium
+        run: python browser-agent/public-browser-audit.py
+      - name: Upload browser audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-public-audit
+          path: browser-audit-report.json
+          if-no-files-found: ignore
+          retention-days: 7
