@@ -257,3 +257,78 @@
   .sidebar .nav-item-secondary{min-height:50px}
   .sidebar .nav-item:active{transform:scale(.985)}
 }
+
+
+/* Reference-aligned mobile bottom navigation using the existing React Three Fiber icons. */
+@media (max-width:720px){
+  .mobile-bottom-nav{
+    display:grid;
+    position:fixed;
+    inset-inline:10px;
+    bottom:calc(8px + env(safe-area-inset-bottom, 0px));
+    z-index:380;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:4px;
+    padding:7px 6px;
+    border:1px solid rgba(94,182,255,.55);
+    border-radius:23px;
+    background:linear-gradient(155deg,rgba(8,24,69,.96),rgba(13,20,62,.97));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 30px rgba(0,4,25,.42),0 0 22px rgba(35,139,255,.12);
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+  }
+  .mobile-bottom-nav-item{
+    display:flex;
+    min-width:0;
+    min-height:65px;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:1px;
+    padding:3px 2px;
+    border:1px solid transparent;
+    border-radius:15px;
+    color:#dceaff;
+    background:transparent;
+    font:inherit;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .mobile-bottom-nav-item .menu-3d-icon{
+    display:block;
+    width:38px;
+    height:38px;
+    flex:0 0 38px;
+  }
+  .mobile-bottom-nav-item .nav-label{
+    display:block;
+    max-width:100%;
+    overflow:hidden;
+    color:inherit;
+    font-size:10px;
+    font-weight:850;
+    line-height:1.35;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .mobile-bottom-nav-item.active{
+    color:#fff;
+    border-color:rgba(106,211,255,.5);
+    background:linear-gradient(135deg,rgba(30,192,255,.2),rgba(124,81,238,.24));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 16px rgba(39,155,255,.16);
+  }
+  .mobile-bottom-nav-item.active::after{
+    content:"";
+    width:34px;
+    height:3px;
+    margin-top:1px;
+    border-radius:999px;
+    background:linear-gradient(90deg,#2be6ff,#8b63ff);
+    box-shadow:0 0 12px rgba(44,219,255,.72);
+  }
+  .mobile-bottom-nav-item:focus-visible{
+    outline:2px solid #8cecff;
+    outline-offset:2px;
+  }
+  .main{padding-bottom:116px!important}
+}
