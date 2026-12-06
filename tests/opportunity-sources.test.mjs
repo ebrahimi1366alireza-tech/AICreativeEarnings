@@ -28,7 +28,7 @@ test("marks the ten implemented public feeds as connected live sources", () => {
 test("keeps the known restricted platform distinct from unconnected sources", () => {
   const worqen = OPPORTUNITY_SOURCES.find((source) => source.name === "Worqen");
   assert.equal(worqen?.status, "restricted");
-  assert.equal(getOpportunitySourceSummary().restricted, 2);
+  assert.equal(getOpportunitySourceSummary().restricted, 1);
 });
 
 test("every registry entry has a valid HTTPS source link and explicit state", () => {
@@ -145,4 +145,13 @@ test("marks OpenRadar's documented keyless public gig API as a connected source 
   assert.equal(source?.integration, "public_gig_api");
   assert.match(source?.note || "", /۱۲ ساعت تأخیر/);
   assert.match(source?.note || "", /CC BY 4.0/);
+});
+
+
+test("keeps RollerCoin catalog-only and records the user's IP-based access report without inferring a nationality restriction", () => {
+  const rollerCoin = OPPORTUNITY_SOURCES.find((source) => source.name === "RollerCoin");
+  assert.equal(rollerCoin?.status, "catalog_only");
+  assert.equal(rollerCoin?.integration, "not_connected");
+  assert.match(rollerCoin?.note || "", /IP/);
+  assert.match(rollerCoin?.note || "", /تابعیت/);
 });
