@@ -4,14 +4,12 @@ const clean = (value, max = 1200) =>
     : "";
 
 const ALLOWED_CREATIVE_STREAMS = [
-  /نوشتن و مقاله/,
   /عکس و طراحی/,
   /میکروتسک و ارزیابی وب/,
-  /نظرسنجی و تحقیقات بازار/,
   /تولید ویدئو/,
   /تولید موسیقی/,
-  /رأی.?گیری و داوری مشروع/,
-  /writing|design|microtask|survey|research|video|music|judging/i
+  /رأی.?گیری و داوری موسیقی/,
+  /photo|image|graphic design|visual design|illustration|video|motion|music|microtask|website testing|usability testing|data annotation|data labeling|content evaluation|ai evaluation/i
 ];
 
 const EXCLUDED_DISCOVERY_TEXT = [
