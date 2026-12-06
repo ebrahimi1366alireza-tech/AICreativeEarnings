@@ -798,6 +798,23 @@ export default function Home() {
 
         <footer id="deliveries"><span>CREATIVEOPS · نسخه ۰.۲.۰</span><span>ساخته‌شده برای گردش‌کار کم‌هزینه و شفاف</span></footer>
       </section>
+      <nav className="mobile-bottom-nav" aria-label="ناوبری اصلی موبایل">
+        <button type="button" className={`mobile-bottom-nav-item ${activeTab === "home" ? "active" : ""}`} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => { setActiveTab("home"); setMenuOpen(false); }}>
+          <Menu3DIcon name="star"/><span className="nav-label">خانه</span>
+        </button>
+        <button type="button" className={`mobile-bottom-nav-item ${activeTab === "opportunities" ? "active" : ""}`} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); }}>
+          <Menu3DIcon name="cart"/><span className="nav-label">فرصت‌ها</span>
+        </button>
+        <button type="button" className={`mobile-bottom-nav-item ${activeTab === "production" ? "active" : ""}`} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => { setActiveTab("production"); setMenuOpen(false); }}>
+          <Menu3DIcon name="briefcase"/><span className="nav-label">کارها</span>
+        </button>
+        <button type="button" className={`mobile-bottom-nav-item ${activeTab === "assistants" ? "active" : ""}`} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}>
+          <Menu3DIcon name="fire"/><span className="nav-label">دستیارها</span>
+        </button>
+        <button type="button" className={`mobile-bottom-nav-item ${activeTab === "account" ? "active" : ""}`} aria-current={activeTab === "account" ? "page" : undefined} onClick={() => { setActiveTab("account"); setMenuOpen(false); }}>
+          <Menu3DIcon name="wallet"/><span className="nav-label">درآمد</span>
+        </button>
+      </nav>
     </main>
   );
 }
