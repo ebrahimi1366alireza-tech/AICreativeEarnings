@@ -67,3 +67,13 @@ test("holds unverified Tempo payouts and public-posting tasks out of the queue",
   assert.equal(isQueueableDiscoveryItem({ ...valid, description: "Publish a campaign video on TikTok" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short creative vignette" }), true);
 });
+
+
+test("queues only relevant creative and microtask streams, not general employment or public-publishing tasks", () => {
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "دورکاری عمومی" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "امنیت سایبری و باگ‌بانتی" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, actionNote: "This task requires public posting on Medium." }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Analyse a token and publish your findings" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نوشتن و مقاله" }), true);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نظرسنجی و تحقیقات بازار" }), true);
+});
