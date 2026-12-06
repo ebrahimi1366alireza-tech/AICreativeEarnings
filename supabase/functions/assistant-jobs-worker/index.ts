@@ -2,7 +2,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "@supabase/supabase-js";
 import { runAssistantPipeline } from "./assistant-pipeline.mjs";
 import { createAssistantModelClient } from "./ai-model-adapter.mjs";
-import { shouldAllowExternalProcessing } from "./assistant-consent.mjs";
+import { REQUIRED_ASSISTANT_CONSENTS, shouldAllowExternalProcessing } from "./assistant-consent.mjs";
+import { buildDiscoveredOpportunityJob, selectNewDiscoveryItems } from "./discovery-scheduler.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -16,11 +17,103 @@ const modelClient = createAssistantModelClient({
   timeoutMs: 20_000
 });
 
+const DISCOVERY_ENDPOINT = "https://ai-creative-earnings.vercel.app/api/opportunities/discover";
+
 function constantTimeEqual(a: string, b: string) {
   if (!a || !b || a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+async function enqueueNewOpportunities() {
+  const { data: consentRows, error: consentError } = await admin
+    .from("assistant_consents")
+    .select("user_id, assistant_id")
+    .eq("granted", true);
+  if (consentError) return { queued: 0, warning: "Could not read assistant discovery permissions." };
+
+  const grantsByUser = new Map<string, Set<string>>();
+  for (const row of consentRows || []) {
+    if (!row?.user_id || !row?.assistant_id) continue;
+    const grants = grantsByUser.get(row.user_id) || new Set<string>();
+    grants.add(row.assistant_id);
+    grantsByUser.set(row.user_id, grants);
+  }
+  const owners = [...grantsByUser.entries()]
+    .filter(([, grants]) => REQUIRED_ASSISTANT_CONSENTS.every((id) => grants.has(id)))
+    .map(([ownerId]) => ownerId);
+  if (!owners.length) return { queued: 0, warning: null };
+
+  let discovery: any;
+  try {
+    const endpoint = new URL(DISCOVERY_ENDPOINT);
+    // A minute bucket bypasses the CDN response cache; source feeds remain cached
+    // by their own conservative revalidation windows in the Next.js route.
+    endpoint.searchParams.set("scheduler_tick", String(Math.floor(Date.now() / 60_000)));
+    const response = await fetch(endpoint, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(7_500)
+    });
+    if (!response.ok) throw new Error(`Discovery endpoint returned HTTP ${response.status}`);
+    discovery = await response.json();
+  } catch (error) {
+    return {
+      queued: 0,
+      warning: error instanceof Error ? error.message.slice(0, 240) : "Discovery endpoint unavailable."
+    };
+  }
+
+  const items = Array.isArray(discovery?.jobs) ? discovery.jobs : [];
+  if (!items.length) return { queued: 0, warning: "No public creative freelance/request listings returned." };
+
+  let queued = 0;
+  const warnings: string[] = [];
+  for (const ownerId of owners) {
+    // The worker handles one queued item per minute. Enqueue one fresh item per
+    // owner per tick to avoid building a backlog faster than it can be reviewed.
+    const { data: existingRows, error: existingError } = await admin
+      .from("assistant_jobs")
+      .select("payload")
+      .eq("owner_id", ownerId)
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    if (existingError) {
+      warnings.push("Could not read recent jobs for deduplication.");
+      continue;
+    }
+
+    const selected = selectNewDiscoveryItems(
+      items,
+      (existingRows || []).map((row) => row.payload),
+      1
+    );
+    if (!selected.length) continue;
+
+    const id = crypto.randomUUID();
+    let job;
+    try {
+      job = buildDiscoveredOpportunityJob(selected[0], id);
+    } catch {
+      warnings.push("A discovered listing failed payload validation.");
+      continue;
+    }
+
+    const { error: insertError } = await admin.from("assistant_jobs").insert({
+      id,
+      owner_id: ownerId,
+      title: job.title,
+      payload: job.payload,
+      status: "queued"
+    });
+    if (insertError) {
+      warnings.push("A discovered listing could not be added to the queue.");
+      continue;
+    }
+    queued++;
+  }
+
+  return { queued, warning: warnings.length ? warnings.join(" ") : null };
 }
 
 Deno.serve(async (req: Request) => {
@@ -69,16 +162,20 @@ Deno.serve(async (req: Request) => {
     });
   }
 
+  const discoveryResult = await enqueueNewOpportunities();
   const { data: jobs, error: claimError } = await admin.rpc("claim_assistant_jobs", { p_limit: 1 });
-  if (claimError) return Response.json({ error: "Could not claim assistant jobs" }, { status: 500 });
+  if (claimError) {
+    return Response.json({
+      error: "Could not claim assistant jobs",
+      discoveryQueued: discoveryResult.queued,
+      discoveryWarning: discoveryResult.warning
+    }, { status: 500 });
+  }
 
   let completed = 0;
   let failed = 0;
   for (const job of jobs || []) {
     try {
-      // The five in-app consent switches are persisted per user and assistant.
-      // Use them as the source of truth instead of looking only for a transient
-      // allowExternalProcessing flag in the queued payload.
       const { data: consentRows, error: consentError } = await admin
         .from("assistant_consents")
         .select("assistant_id, granted")
@@ -88,8 +185,8 @@ Deno.serve(async (req: Request) => {
 
       const payload = {
         ...(job.payload || {}),
-        // External model processing requires BOTH the separate explicit per-job
-        // checkbox and all five saved assistant permissions. Missing consent is denial.
+        // External model processing still requires separate consent for this exact job.
+        // Scheduled discovery always sets this false and continues with deterministic stages.
         allowExternalProcessing: shouldAllowExternalProcessing(job.payload, consentRows)
       };
 
@@ -116,7 +213,12 @@ Deno.serve(async (req: Request) => {
   }
 
   return Response.json({
-    ok: true, claimed: (jobs || []).length, completed, failed,
+    ok: true,
+    discoveryQueued: discoveryResult.queued,
+    discoveryWarning: discoveryResult.warning,
+    claimed: (jobs || []).length,
+    completed,
+    failed,
     modelProviderStatus: modelClient.status
   });
 });
