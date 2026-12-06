@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Menu3DIcon from "./components/menu-3d-icon";
 import AccountConnections from "./components/account-connections";
 import SocialTaskPermissions from "./components/social-task-permissions";
@@ -120,8 +120,14 @@ import { encryptBackupPayload, decryptBackupPayload } from "../lib/backup-crypto
 export default function Home() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [cloudSyncReady, setCloudSyncReady] = useState(false);
+  const handleCloudSyncReady = useCallback(() => setCloudSyncReady(true), []);
+  const handleCloudSyncPending = useCallback(() => setCloudSyncReady(false), []);
   const [todayLabel, setTodayLabel] = useState("");
   const [isOwner, setIsOwner] = useState(false);
+  const [profileName, setProfileName] = useState("ورود به حساب");
+  const [profileEmail, setProfileEmail] = useState("");
+  const profileInitials = profileName === "ورود به حساب" ? "AI" : profileName.trim().split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "AI";
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -150,6 +156,24 @@ export default function Home() {
 
   const receivedByAsset = income.filter(item => item.received).reduce<Record<string, number>>((totals, item) => { const asset = item.currency.toUpperCase(); totals[asset] = (totals[asset] || 0) + item.amount; return totals; }, {});
   const receivedSummary = Object.entries(receivedByAsset).map(([asset, amount]) => `${amount.toFixed(4)} ${asset}`).join(" · ") || "هنوز دریافتی ثبت نشده";
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/status", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) return;
+        const data = await response.json().catch(() => ({}));
+        if (!active || data.connected !== true || !data.profile) return;
+        const email = typeof data.profile.email === "string" ? data.profile.email : "";
+        const name = typeof data.profile.name === "string" && data.profile.name.trim()
+          ? data.profile.name.trim()
+          : email.split("@")[0] || "حساب کاربری";
+        setProfileName(name);
+        setProfileEmail(email);
+      })
+      .catch(() => { /* keep a neutral profile label when no session is available */ });
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     let active = true;
     fetch("/api/job-intelligence/status", { cache: "no-store" })
@@ -494,7 +518,7 @@ export default function Home() {
         <div className="mobile-app-brand"><span className="mobile-brand-mark">AI</span><strong>AI Creative<br/><b>Earnings</b></strong></div>
         <div className="mobile-header-actions">
           <button type="button" className="mobile-notification-button" aria-label="بازکردن پیام‌ها" aria-expanded={messagesOpen} aria-haspopup="dialog" onClick={() => setMessagesOpen(true)}><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5c-8 0-13 6-13 14v8L6 35h36l-5-8v-8C37 11 32 5 24 5Z" fill="#3f8dff" stroke="#c4f3ff" strokeWidth="2"/><path d="M18 37a6 6 0 0 0 12 0" fill="#ffd36a"/></svg><span className="mobile-notification-count">3</span></button>
-          <span className="mobile-user-avatar" aria-label="حساب کاربری">BE</span>
+          <span className="mobile-user-avatar" aria-label="حساب کاربری">{profileInitials}</span>
         </div>
       </header>
 
@@ -516,7 +540,11 @@ export default function Home() {
       <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`} aria-label="منوی اصلی برنامه">
         <div className="drawer-mobile-head">
           <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
-          <div className="brand drawer-brand"><span className="brand-icon">AI</span><div><strong>AI Creative<br/>Earnings</strong><small>خلق کن • درآمد کسب کن</small></div></div>
+          <div className="drawer-profile">
+            <span className="drawer-profile-avatar"><Menu3DIcon name="account"/></span>
+            <span className="drawer-profile-copy"><strong>{profileName}</strong><small>{profileEmail || "برای همگام‌سازی، وارد شوید"}</small></span>
+            <span className="drawer-profile-role">پروفایل</span>
+          </div>
         </div>
         <div className="brand desktop-brand drawer-brand"><span className="brand-icon">AI</span><div><strong>AI Creative<br/>Earnings</strong><small>خلق کن • درآمد کسب کن</small></div></div>
 
@@ -562,7 +590,7 @@ export default function Home() {
 
         <details className="compact-section" id="tools" hidden={activeTab !== "account"}><summary>ابزارهای هوش مصنوعی و دسترسی‌ها</summary><section className="panel tools-panel"><div className="panel-head"><div><span className="eyebrow">PROJECT CREATIVE TOOLKIT</span><h2>ابزارهای پروژه و دسترسی‌ها</h2></div><span className="free-tag">اولویت با رایگان‌ها</span></div><div className="tool-grid">{tools.map((tool) => <article className="tool-card" key={tool.mark}><div className="tool-mark">{tool.mark}</div><div><strong>{tool.name}</strong><p>{tool.note}</p><small>{tool.status}</small><a href={tool.url} target="_blank" rel="noreferrer" style={{display:"inline-block",marginTop:7,color:"#b9a4ff",fontSize:10,textDecoration:"none"}}>بازکردن ابزار ↗</a></div></article>)}</div><p className="footnote">این ابزارها سرویس‌های جداگانه‌اند و بر اساس دسترسی حساب کاربر استفاده می‌شوند؛ نمایش آن‌ها به معنی اتصال مستقیم API به اپ یا بازار سفارش نیست. سهمیه، دسترسی منطقه‌ای، واترمارک و مجوز تجاری را پیش از استفاده بررسی کن.</p></section></details>
 
-        <details className="compact-section" id="accounts" hidden={activeTab !== "account"}><summary>حساب کاربری و همگام‌سازی ابری</summary><AccountConnections /><SocialTaskPermissions /><CloudWorkspaceSync /></details>
+        <details className="compact-section" id="accounts" hidden={activeTab !== "account"}><summary>حساب کاربری و همگام‌سازی ابری</summary><AccountConnections /><SocialTaskPermissions /><CloudWorkspaceSync onReady={handleCloudSyncReady} onPending={handleCloudSyncPending} /></details>
         {isOwner && adminMode && activeTab === "account" && <KycPaymentIntelligence />}
 
         <details className="compact-section" id="income-hub" hidden={activeTab !== "account"}><summary>مسیرهای درآمدی و امکانات پروژه</summary><section className="panel income-hub">
@@ -648,7 +676,7 @@ export default function Home() {
           <p className="hub-footnote">فید زنده فعلی ۱۰ منبع عمومی دارد: LaborX، Subnano، Superteam Earn، Dealwork AI، Remotive، Himalayas، Remote OK، Taskmarket، Jobicy و We Work Remotely. فرصت‌های استخدامی از سفارش‌های فریلنسری و پروژه‌ای جدا دسته‌بندی می‌شوند؛ ۳۹ منبع دیگر فقط در کاتالوگ هستند و یک منبع به دلیل محدودیت قطعی رد شده است. برای نظرسنجی و داوری موسیقی هنوز همه زیرشاخه‌ها فید اختصاصی متصل ندارند. هیچ درآمدی تضمین‌شده نیست؛ ثبت‌نام، احراز هویت، ارسال سفارش و تأییدهای مالی فقط با تأیید کاربر انجام می‌شود.</p>
         </section></details>
 
-        <div hidden={activeTab !== "opportunities"}><OpportunityBatchReview opportunities={opportunities} onUpdate={(reviewedRows) => setOpportunities(current => current.map(item => { const reviewed = reviewedRows.find(row => row.id === item.id); return reviewed ? { ...item, ...reviewed } : item; }))} /><OpportunityDiscovery onAdd={(lead) => setOpportunities(current => upsertDiscoveredOpportunity(current, lead))} /></div>
+        {loaded && <div hidden={activeTab !== "opportunities"}>{!cloudSyncReady && <p className="hub-footnote">تا پایان بررسی و همگام‌سازی فضای کار، جست‌وجوی خودکار متوقف می‌ماند تا فرصت‌های ذخیره‌شده بازنویسی نشوند. اگر این وضعیت ادامه داشت، بخش «حساب کاربری و همگام‌سازی ابری» را بررسی کن.</p>}<OpportunityBatchReview opportunities={opportunities} onUpdate={(reviewedRows) => setOpportunities(current => current.map(item => { const reviewed = reviewedRows.find(row => row.id === item.id); return reviewed ? { ...item, ...reviewed } : item; }))} /><OpportunityDiscovery enabled={loaded && cloudSyncReady} onAdd={(lead) => setOpportunities(current => upsertDiscoveredOpportunity(current, lead))} /></div>}
         <div hidden={activeTab !== "production"}><CreativeProducer /><QualityReviewer /><DeliveryAssistant /></div>
         <div hidden={activeTab !== "assistants"}><EarningsAuditor />{isOwner && adminMode && <><AssistantPipeline /><OrchestrationManager /></>}</div>
 
