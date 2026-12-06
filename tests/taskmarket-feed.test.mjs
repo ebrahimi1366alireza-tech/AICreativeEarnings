@@ -263,7 +263,8 @@ test("flags Taskmarket bounties that require public publishing and token promoti
         "Create one original image.",
         "Publish the full article on Medium or dev.to and a summary on X.",
         "Mention $AGENC and $MYC and include the token swap page as a link, not a buy recommendation.",
-        "No price predictions or promises of returns."
+        "No price predictions or promises of returns.",
+        "By submitting, you allow Mycelium Finance to reuse your text and image with credit."
       ].join("\n"),
       tags: ["research", "writing", "design"],
       expiryTime: "2026-12-07T19:40:43.000Z",
@@ -275,5 +276,6 @@ test("flags Taskmarket bounties that require public publishing and token promoti
   assert.ok(task);
   assert.match(task.actionNote, /انتشار عمومی/);
   assert.match(task.actionNote, /توصیه خرید/);
+  assert.match(task.actionNote, /حق بازاستفاده/);
   assert.equal(task.score, 68);
 });
