@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { getOpportunitySourceSummary, OPPORTUNITY_SOURCES } from "../lib/opportunity-sources.mjs";
 
 test("keeps all 50 reviewed platforms and live sources in the source registry", () => {
-  assert.equal(OPPORTUNITY_SOURCES.length, 51);
-  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 51);
+  assert.equal(OPPORTUNITY_SOURCES.length, 52);
+  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 52);
 });
 
 test("includes the latest 20 reviewed candidates in the source registry without connecting unverified feeds", () => {
@@ -28,7 +28,7 @@ test("marks the ten implemented public feeds as connected live sources", () => {
 test("keeps the known restricted platform distinct from unconnected sources", () => {
   const worqen = OPPORTUNITY_SOURCES.find((source) => source.name === "Worqen");
   assert.equal(worqen?.status, "restricted");
-  assert.equal(getOpportunitySourceSummary().restricted, 1);
+  assert.equal(getOpportunitySourceSummary().restricted, 2);
 });
 
 test("every registry entry has a valid HTTPS source link and explicit state", () => {
