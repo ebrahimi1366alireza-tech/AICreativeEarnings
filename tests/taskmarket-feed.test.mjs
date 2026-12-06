@@ -264,6 +264,7 @@ test("flags Taskmarket bounties that require public publishing and token promoti
         "Publish the full article on Medium or dev.to and a summary on X.",
         "Mention $AGENC and $MYC and include the token swap page as a link, not a buy recommendation.",
         "No price predictions or promises of returns.",
+        "No purchased engagement, mass tagging, bulk messages, or reply spam.",
         "By submitting, you allow Mycelium Finance to reuse your text and image with credit."
       ].join("\n"),
       tags: [],
