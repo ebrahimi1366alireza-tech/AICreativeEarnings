@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: browser-use-scheduled-audit
+  group: browser-use-scheduled-audit-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,6 +29,11 @@ jobs:
           enable-cache: true
       - name: Install pinned Browser Use CLI
         run: uv tool install browser-use==1.0.9
+      - name: Cache local Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: browser-use-chromium-${{ runner.os }}-1.0.9
       - name: Install local Chromium
         run: browser-use install
       - name: Verify Browser Use runtime
