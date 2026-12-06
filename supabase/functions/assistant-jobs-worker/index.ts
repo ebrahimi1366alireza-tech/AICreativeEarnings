@@ -111,6 +111,9 @@ async function enqueueNewOpportunities() {
       continue;
     }
     queued++;
+    // The worker claims at most one job per minute globally. Keep discovery at
+    // the same rate so multiple opted-in owners cannot create an unbounded backlog.
+    break;
   }
 
   return { queued, warning: warnings.length ? warnings.join(" ") : null };
