@@ -13,7 +13,9 @@
     "test:quality-reviewer": "node --test tests/quality-reviewer.test.mjs",
     "test:earnings-auditor": "node --test tests/earnings-auditor.test.mjs",
     "test:assistant-pipeline": "node --test tests/assistant-pipeline.test.mjs",
-    "prebuild": "npm test"
+    "prebuild": "npm test",
+    "browser:install": "cd browser-agent && uv sync",
+    "browser:doctor": "cd browser-agent && uv run browser-use --doctor"
   },
   "dependencies": {
     "next": "15.5.29",
