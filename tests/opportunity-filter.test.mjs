@@ -107,4 +107,5 @@ test("excludes regulated life-sciences translation roles from the creative oppor
   const brief = "Welo Life Sciences serves pharmaceutical, CRO, and medical device organizations. Services include regulator-ready translation, linguistic validation, pharmacovigilance, regulatory affairs and clinical trial localization.";
   assert.equal(isDisallowedOpportunity(brief), true);
   assert.equal(isDisallowedOpportunity("Translate a short product description from English to Persian"), false);
+  assert.equal(isDisallowedOpportunity("Create a visual campaign for a life-sciences brand without translation or clinical work."), false);
 });
