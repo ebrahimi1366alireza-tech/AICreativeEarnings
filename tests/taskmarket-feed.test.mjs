@@ -276,7 +276,7 @@ test("flags Taskmarket bounties that require public publishing and token promoti
   assert.ok(task);
   assert.match(task.actionNote, /انتشار عمومی/);
   assert.match(task.actionNote, /توصیه خرید/);
-  assert.match(task.actionNote, /حق بازاستفاده/);
+  assert.match(task.actionNote, /اجازه بازاستفاده/);
   assert.equal(task.score, 68);
 });
 
