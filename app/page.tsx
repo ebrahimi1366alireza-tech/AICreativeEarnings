@@ -124,7 +124,7 @@ export default function Home() {
   const [isOwner, setIsOwner] = useState(false);
   const [profileName, setProfileName] = useState("حساب کاربری");
   const [profileEmail, setProfileEmail] = useState("");
-  const profileInitials = profileName.trim().split(/[\\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "AI";
+  const profileInitials = profileName.trim().split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "AI";
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
