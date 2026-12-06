@@ -122,9 +122,9 @@ export default function Home() {
   const [loaded, setLoaded] = useState(false);
   const [todayLabel, setTodayLabel] = useState("");
   const [isOwner, setIsOwner] = useState(false);
-  const [profileName, setProfileName] = useState("حساب کاربری");
+  const [profileName, setProfileName] = useState("ورود به حساب");
   const [profileEmail, setProfileEmail] = useState("");
-  const profileInitials = profileName.trim().split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "AI";
+  const profileInitials = profileName === "ورود به حساب" ? "AI" : profileName.trim().split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "AI";
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -539,8 +539,8 @@ export default function Home() {
           <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
           <div className="drawer-profile">
             <span className="drawer-profile-avatar"><Menu3DIcon name="account"/></span>
-            <span className="drawer-profile-copy"><strong>{profileName}</strong><small>{profileEmail || "پروفایل کاربری"}</small></span>
-            <span className="drawer-profile-role">حساب کاربری</span>
+            <span className="drawer-profile-copy"><strong>{profileName}</strong><small>{profileEmail || "برای همگام‌سازی، وارد شوید"}</small></span>
+            <span className="drawer-profile-role">پروفایل</span>
           </div>
         </div>
         <div className="brand desktop-brand drawer-brand"><span className="brand-icon">AI</span><div><strong>AI Creative<br/>Earnings</strong><small>خلق کن • درآمد کسب کن</small></div></div>
