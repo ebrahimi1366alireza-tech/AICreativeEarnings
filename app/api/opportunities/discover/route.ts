@@ -10,6 +10,7 @@ import { normalizeRemoteOkJobs } from "../../../../lib/remoteok-feed.mjs";
 import { normalizeTaskmarketTasks } from "../../../../lib/taskmarket-feed.mjs";
 import { normalizeJobicyJobs } from "../../../../lib/jobicy-feed.mjs";
 import { normalizeWeWorkRemotelyFeed } from "../../../../lib/weworkremotely-feed.mjs";
+import { normalizeOpenRadarLeads } from "../../../../lib/openradar-feed.mjs";
 
 export const runtime = "nodejs";
 export const revalidate = 900;
@@ -52,6 +53,26 @@ function safeJobUrl(value: unknown, host: string, pathPrefix: string) {
     const url = new URL(value);
     return url.protocol === "https:" && url.hostname === host && url.pathname.startsWith(pathPrefix) ? url.toString() : null;
   } catch { return null; }
+}
+
+async function fetchOpenRadar(warnings: string[]): Promise<DiscoveredItem[]> {
+  try {
+    const url = new URL("https://openradar.fun/api/leads");
+    url.searchParams.set("type", "gig");
+    url.searchParams.set("limit", "200");
+    url.searchParams.set("sort", "new");
+    const response = await fetch(url.toString(), {
+      headers: { Accept: "application/json" },
+      // OpenRadar's guest feed is already delayed by the provider; poll conservatively.
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(12000)
+    });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return normalizeOpenRadarLeads(await response.json()) as DiscoveredItem[];
+  } catch {
+    warnings.push("فید عمومی سفارش‌های OpenRadar موقتاً دریافت نشد.");
+    return [];
+  }
 }
 
 async function fetchLaborX(warnings: string[]): Promise<DiscoveredItem[]> {
@@ -322,10 +343,10 @@ async function fetchSuperteam(warnings: string[]): Promise<DiscoveredItem[]> {
 
 export async function GET() {
   const warnings: string[] = [];
-  const [laborx, subnano, superteam, dealwork, remotive, himalayas, remoteOk, taskmarket, jobicy, weworkremotely] = await Promise.all([
-    fetchLaborX(warnings), fetchSubnano(warnings), fetchSuperteam(warnings), fetchDealwork(warnings), fetchRemotive(warnings), fetchHimalayas(warnings), fetchRemoteOk(warnings), fetchTaskmarket(warnings), fetchJobicy(warnings), fetchWeWorkRemotely(warnings)
+  const [openradar, laborx, subnano, superteam, dealwork, remotive, himalayas, remoteOk, taskmarket, jobicy, weworkremotely] = await Promise.all([
+    fetchOpenRadar(warnings), fetchLaborX(warnings), fetchSubnano(warnings), fetchSuperteam(warnings), fetchDealwork(warnings), fetchRemotive(warnings), fetchHimalayas(warnings), fetchRemoteOk(warnings), fetchTaskmarket(warnings), fetchJobicy(warnings), fetchWeWorkRemotely(warnings)
   ]);
-  const all = [...laborx, ...subnano, ...superteam, ...dealwork, ...remotive, ...himalayas, ...remoteOk, ...taskmarket, ...jobicy, ...weworkremotely];
+  const all = [...openradar, ...laborx, ...subnano, ...superteam, ...dealwork, ...remotive, ...himalayas, ...remoteOk, ...taskmarket, ...jobicy, ...weworkremotely];
   const unique = new Map<string, DiscoveredItem>();
   for (const item of all) {
     if (!unique.has(item.url)) unique.set(item.url, item);
@@ -340,8 +361,8 @@ export async function GET() {
     return NextResponse.json({ error: "منابع عمومی فعلاً در دسترس نیستند.", jobs: [], warnings }, { status: 502, headers: { "Cache-Control": "no-store" } });
   }
   return NextResponse.json({
-    source: ["LaborX", "Subnano", "Superteam Earn", "Dealwork AI", "Remotive", "Himalayas", "Remote OK", "Taskmarket", "Jobicy", "We Work Remotely"], sourceRegistry: getOpportunitySourceSummary(), fetchedAt: new Date().toISOString(),
+    source: ["OpenRadar", "LaborX", "Subnano", "Superteam Earn", "Dealwork AI", "Remotive", "Himalayas", "Remote OK", "Taskmarket", "Jobicy", "We Work Remotely"], sourceRegistry: getOpportunitySourceSummary(), fetchedAt: new Date().toISOString(),
     count: jobs.length, jobs, warnings,
-    notice: "نتایج زنده LaborX، Subnano، Superteam Earn، Dealwork AI، Remotive، Himalayas، Remote OK، Taskmarket، Jobicy و We Work Remotely با دسته‌بندی تصویر و طراحی، ویدئو، نویسندگی، موسیقی، رأی‌گیری/داوری مشروع، نظرسنجی و تحقیقات، و میکروتسک‌های مرورگری طبقه‌بندی می‌شوند؛ فید Remotive با رعایت کش شش‌ساعته (حداکثر چهار دریافت روزانه) و لینک‌دهی به منبع اصلی اضافه شده است. فید Himalayas حداکثر سه صفحه از API عمومی را با کش شش‌ساعته دریافت می‌کند؛ فید Remote OK با ذکر منبع و لینک مستقیم آگهی نمایش داده می‌شود. کلیدواژه‌های پاداش تماشای تبلیغ/ویدئو و گوش‌دادن به موسیقی نیز به دسته‌بندی اضافه شده‌اند، اما هنوز منبع اختصاصی PTC/reward متصل نیست و فقط آگهی‌های منطبق در ده فید فعلی قابل شناسایی‌اند. فید Jobicy فقط با کش یک‌ساعته از API عمومی رایگان و بدون کلید خوانده می‌شود و لینک منبع را حفظ می‌کند؛ فید عمومی We Work Remotely با کش یک‌ساعته و انتساب لینک منبع نیز اضافه شده است؛ فید Taskmarket فقط تسک‌های bounty و claim بدون stake را از میان موارد عمومی، باز و escrowدار نگه می‌دارد؛ ارسال work در bounty و claim بدون سپرده رایگان است. benchmark proof و ورود به pitch/auction هرکدام ۰٫۰۰۱ توکن هزینه دارند و حذف می‌شوند. کارمزد پیش‌فرض پلتفرم ۷٫۵٪ از پاداش کسر می‌شود؛ نرخ هر تسک از platformFeeBps و برآورد خالص تک‌برنده از netReward خوانده می‌شود. مرجع رسمی production فعلاً فقط Base mainnet/USDC را فهرست می‌کند؛ رکوردهای API با chainId 4217 و OUSD/Tempo تا تأیید رسمی شبکه و برداشت review_required می‌مانند. شبکه، هویت، KYC و پذیرش کشور جداگانه بررسی می‌شوند. بودجه Subnano تضمین یا وجه امانی نیست. روش پرداخت، پذیرش کشور، KYC، کارمزد و حقوق تجاری باید در صفحه اصلی هر مورد تأیید شود. هیچ درخواست یا اقدامی خودکار ارسال نمی‌شود."
+    notice: "نتایج عمومی OpenRadar، LaborX، Subnano، Superteam Earn، Dealwork AI، Remotive، Himalayas، Remote OK، Taskmarket، Jobicy و We Work Remotely با دسته‌بندی تصویر و طراحی، ویدئو، نویسندگی، موسیقی، رأی‌گیری/داوری مشروع، نظرسنجی و تحقیقات، و میکروتسک‌های مرورگری طبقه‌بندی می‌شوند؛ فید Remotive با رعایت کش شش‌ساعته (حداکثر چهار دریافت روزانه) و لینک‌دهی به منبع اصلی اضافه شده است. فید Himalayas حداکثر سه صفحه از API عمومی را با کش شش‌ساعته دریافت می‌کند؛ فید Remote OK با ذکر منبع و لینک مستقیم آگهی نمایش داده می‌شود. کلیدواژه‌های پاداش تماشای تبلیغ/ویدئو و گوش‌دادن به موسیقی نیز به دسته‌بندی اضافه شده‌اند، اما هنوز منبع اختصاصی PTC/reward متصل نیست و فقط آگهی‌های منطبق در ده فید فعلی قابل شناسایی‌اند. فید Jobicy فقط با کش یک‌ساعته از API عمومی رایگان و بدون کلید خوانده می‌شود و لینک منبع را حفظ می‌کند؛ فید عمومی We Work Remotely با کش یک‌ساعته و انتساب لینک منبع نیز اضافه شده است؛ فید Taskmarket فقط تسک‌های bounty و claim بدون stake را از میان موارد عمومی، باز و escrowدار نگه می‌دارد؛ ارسال work در bounty و claim بدون سپرده رایگان است. benchmark proof و ورود به pitch/auction هرکدام ۰٫۰۰۱ توکن هزینه دارند و حذف می‌شوند. کارمزد پیش‌فرض پلتفرم ۷٫۵٪ از پاداش کسر می‌شود؛ نرخ هر تسک از platformFeeBps و برآورد خالص تک‌برنده از netReward خوانده می‌شود. مرجع رسمی production فعلاً فقط Base mainnet/USDC را فهرست می‌کند؛ رکوردهای API با chainId 4217 و OUSD/Tempo تا تأیید رسمی شبکه و برداشت review_required می‌مانند. شبکه، هویت، KYC و پذیرش کشور جداگانه بررسی می‌شوند. بودجه Subnano تضمین یا وجه امانی نیست. روش پرداخت، پذیرش کشور، KYC، کارمزد و حقوق تجاری باید در صفحه اصلی هر مورد تأیید شود. هیچ درخواست یا اقدامی خودکار ارسال نمی‌شود."
   }, { headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=600" } });
 }

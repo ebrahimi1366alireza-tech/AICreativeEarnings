@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { getOpportunitySourceSummary, OPPORTUNITY_SOURCES } from "../lib/opportunity-sources.mjs";
 
 test("keeps all 50 reviewed platforms and live sources in the source registry", () => {
-  assert.equal(OPPORTUNITY_SOURCES.length, 50);
-  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 50);
+  assert.equal(OPPORTUNITY_SOURCES.length, 51);
+  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 51);
 });
 
 test("includes the latest 20 reviewed candidates in the source registry without connecting unverified feeds", () => {
@@ -18,10 +18,10 @@ test("includes the latest 20 reviewed candidates in the source registry without 
 
 test("marks the ten implemented public feeds as connected live sources", () => {
   const summary = getOpportunitySourceSummary();
-  assert.equal(summary.connected, 10);
+  assert.equal(summary.connected, 11);
   assert.deepEqual(
     summary.sources.filter((source) => source.status === "connected").map((source) => source.name).sort(),
-    ["Dealwork AI", "Himalayas", "Jobicy", "LaborX", "Remote OK", "Remotive", "Subnano", "Superteam Earn", "Taskmarket", "We Work Remotely"]
+    ["Dealwork AI", "Himalayas", "Jobicy", "LaborX", "OpenRadar", "Remote OK", "Remotive", "Subnano", "Superteam Earn", "Taskmarket", "We Work Remotely"]
   );
 });
 
@@ -136,4 +136,13 @@ test("marks We Work Remotely's official public RSS feed as connected with attrib
   assert.equal(source?.integration, "public_rss_feed");
   assert.match(source?.note || "", /انتساب لینک‌ها/);
   assert.match(source?.note || "", /کش یک‌ساعته/);
+});
+
+
+test("marks OpenRadar's documented keyless public gig API as a connected source with guest-tier limits", () => {
+  const source = OPPORTUNITY_SOURCES.find((item) => item.name === "OpenRadar");
+  assert.equal(source?.status, "connected");
+  assert.equal(source?.integration, "public_gig_api");
+  assert.match(source?.note || "", /۱۲ ساعت تأخیر/);
+  assert.match(source?.note || "", /CC BY 4.0/);
 });
