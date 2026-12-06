@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  normalizeListingUrl,
+  isQueueableDiscoveryItem,
+  selectNewDiscoveryItems,
+  buildDiscoveredOpportunityJob
+} from "../supabase/functions/assistant-jobs-worker/discovery-scheduler.mjs";
+
+const valid = {
+  title: "Short video editing bounty",
+  url: "https://example.com/jobs/123#details",
+  source: "Example marketplace",
+  stream: "video",
+  sourceType: "freelance",
+  description: "Edit short clips for a client",
+  salary: "50 USDC"
+};
+
+test("normalizes only public HTTPS listing URLs", () => {
+  assert.equal(normalizeListingUrl(valid.url), "https://example.com/jobs/123");
+  assert.equal(normalizeListingUrl("http://example.com/job"), null);
+  assert.equal(normalizeListingUrl("https://user:pass@example.com/job"), null);
+  assert.equal(normalizeListingUrl("https://localhost/job"), null);
+});
+
+test("queues only creative freelance and public request listings", () => {
+  assert.equal(isQueueableDiscoveryItem(valid), true);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, sourceType: "employment" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, url: "javascript:alert(1)" }), false);
+});
+
+test("deduplicates by canonical listing URL and respects the per-tick cap", () => {
+  const existing = [{ sourceUrl: "https://example.com/jobs/123" }];
+  const selected = selectNewDiscoveryItems(
+    [valid, { ...valid, url: "https://example.com/jobs/456" }, { ...valid, url: "https://example.com/jobs/789" }],
+    existing,
+    1
+  );
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0].normalizedUrl, "https://example.com/jobs/456");
+});
+
+test("new opportunity payload keeps personal eligibility and external-model consent unknown/off", () => {
+  const job = buildDiscoveredOpportunityJob(valid, "123e4567-e89b-42d3-a456-426614174000");
+  assert.equal(job.payload.taskType, "opportunity");
+  assert.equal(job.payload.allowExternalProcessing, false);
+  assert.equal(job.payload.countryCheck, "هنوز بررسی نشده");
+  assert.equal(job.payload.citizenshipAcceptance, "هنوز بررسی نشده");
+  assert.equal(job.payload.deposit, "نامشخص");
+  assert.equal(job.payload.sourceUrl, "https://example.com/jobs/123");
+});
