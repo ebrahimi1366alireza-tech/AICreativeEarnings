@@ -118,3 +118,18 @@ Official sources checked 2026-12-06:
 - https://microworker.app/eligibility/
 - https://microworker.app/terms/
 - https://microworker.app/about/
+
+
+## Live Taskmarket creative bounty checked — 2026-12-06
+
+**Candidate:** [TSK-ENABKQHG — Analyse AgenC ($AGENC) and Publish Your Findings](https://taskmarket.dev/tasks/0x49bf54d040ca76beee06af0c1254238d09315baa9d5f4bb45b929d19d5bc5604)
+
+- Status at check: open; due 2026-12-07 19:40:43 UTC; 80 submissions shown as ready for review.
+- Reward: 5.00 USDC on Base as the task-level budget; the page reports no platform fee and the API reports no worker stake. A held-reward transaction is linked on Base. The number of winners and individual share are not stated, so do not treat 5 USDC as a guaranteed individual payout.
+- Work: research AgenC from official and independent sources; write a 400–700 word article; create one original image; publish the article on Medium or dev.to; publish a summary/thread on X; submit both public URLs.
+- The brief requires a disclosure (“AI-created for a Mycelium Finance bounty”), source citations, no price predictions or promises of returns, and says the submitted text/image may be reused by Mycelium Finance with credit.
+- This is a public token-related content task. It requires accounts on publishing platforms and public posting. The app must not publish, submit, promote a swap link, or grant reuse rights without the user's explicit approval. The task's KYC, Iranian-passport acceptance, Armenia eligibility and Taskmarket account requirements are not stated in the listing.
+
+**Status:** `review_required`, not auto-accepted for execution. Potential creative fit, but high competition, short deadline, unclear individual payout, public-account requirement and reuse permission make it a conditional candidate only. No application, wallet connection or post was made.
+
+Also checked: [TSK-R5RF9041 — HAVC Shop Logo](https://taskmarket.dev/tasks/0xacf3558db228974543131b3202cdc5e188e9960b6a0d46515f2f89ce05b1d12b), 5.00 USDC task budget, 211 submissions, and 2 days left at check. Excluded from the feed because the brief additionally asks workers to give a GitHub project “as many stars as possible”, an artificial-engagement condition unrelated to the logo deliverable.
