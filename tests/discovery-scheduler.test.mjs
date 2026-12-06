@@ -51,3 +51,12 @@ test("new opportunity payload keeps personal eligibility unknown and external-mo
   assert.equal(job.payload.deposit, "نامشخص");
   assert.equal(job.payload.sourceUrl, "https://example.com/jobs/123");
 });
+
+
+test("rejects harmful or out-of-scope creative listings before they enter the queue", () => {
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Crypto scam-victim lead generation — paid per lead" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Design a physical progress-tracking board" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Verified faucet and allowlist quest checklist" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Draft posts promoting a token project" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short fictional vignette" }), true);
+});
