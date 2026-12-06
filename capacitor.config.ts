@@ -1,13 +1,16 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
+const appServerUrl = process.env.CAPACITOR_SERVER_URL || "https://ai-creative-earnings.vercel.app";
+const appServerHost = new URL(appServerUrl).hostname;
+
 const config: CapacitorConfig = {
   appId: "com.aicreativeearnings.app",
   appName: "AI Creative Earnings",
   webDir: "www",
   server: {
-    url: "https://ai-creative-earnings.vercel.app",
+    url: appServerUrl,
     cleartext: false,
-    allowNavigation: ["ai-creative-earnings.vercel.app"]
+    allowNavigation: [appServerHost]
   }
 };
 
