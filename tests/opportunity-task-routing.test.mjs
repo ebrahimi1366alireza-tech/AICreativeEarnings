@@ -25,38 +25,56 @@ const opportunity = {
   message: "Public listing description"
 };
 
-test("discovered opportunity jobs stop after triage in the local pipeline", () => {
-  const result = runLocal(opportunity);
-  assert.equal(result.ok, true);
-  assert.equal(result.taskType, "opportunity");
-  assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
-  assert.equal(result.project.status, "review_required");
-  assert.equal(result.project.externalActionsPerformed, false);
-});
+const expectedStages = [
+  "opportunity_triage",
+  "creative_production",
+  "quality_review",
+  "delivery_preparation",
+  "earnings_audit"
+];
 
-test("discovered opportunity jobs stop before creative stages and external model calls in the cloud worker", async () => {
+test("discovered opportunity jobs run all five deterministic assistant stages without external processing", async () => {
+  const local = runLocal(opportunity);
   let calls = 0;
-  const modelClient = {
-    status: "ready",
-    complete: async () => {
-      calls += 1;
-      throw new Error("opportunity discovery must not call an external model");
-    }
-  };
-  const result = await runWorker(opportunity, { modelClient });
-  assert.equal(result.ok, true);
-  assert.equal(result.taskType, "opportunity");
-  assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
-  assert.equal(result.project.status, "review_required");
-  assert.equal(result.modelExecution.status, "not_applicable");
-  assert.equal(result.modelExecution.externalCalls, 0);
+  const worker = await runWorker(opportunity, {
+    modelClient: { enabled: true, status: "ready", complete: async () => { calls++; return { ok: true, content: "advisory" }; } }
+  });
+  assert.equal(local.ok, true);
+  assert.deepEqual(local.stages.map(stage => stage.id), expectedStages);
+  assert.deepEqual(worker.stages.map(stage => stage.id), expectedStages);
+  assert.equal(worker.modelExecution.status, "consent_required");
+  assert.equal(worker.modelExecution.externalCalls, 0);
   assert.equal(calls, 0);
+  assert.equal(worker.project.status, "review_required");
+  assert.equal(worker.project.externalActionsPerformed, false);
+  assert.equal(worker.stages[1].output.executionAllowed, false);
+  assert.equal(worker.stages[3].output.uploadPerformed, false);
+  assert.equal(worker.stages[4].output.paymentClaimAcceptedAsVerified, false);
 });
 
-test("the legacy opportunity_scan task type also remains triage-only", async () => {
-  const result = await runWorker({ ...opportunity, taskType: "opportunity_scan" }, {
-    modelClient: { status: "ready", complete: async () => { throw new Error("must not run"); } }
+test("five model advisers run only when the individual opportunity job has explicit consent", async () => {
+  const requests = [];
+  const result = await runWorker({ ...opportunity, allowExternalProcessing: true }, {
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      complete: async (request) => { requests.push(request); return { ok: true, content: "تحلیل کمکی" }; }
+    }
   });
-  assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
+  assert.equal(requests.length, 5);
+  assert.equal(result.modelExecution.status, "all_advisories_generated");
+  assert.equal(result.modelExecution.externalCalls, 5);
+  assert.ok(result.stages.every(stage => stage.modelReview?.status === "advisory_generated"));
+  assert.equal(result.project.externalActionsPerformed, false);
+  assert.ok(requests.every(request => !request.user.includes("citizenshipAcceptance")));
+  assert.ok(requests.every(request => !request.user.includes("phoneVerification")));
+});
+
+test("legacy opportunity_scan also runs five local stages but never overrides review-required status", async () => {
+  const result = await runWorker({ ...opportunity, taskType: "opportunity_scan" }, {
+    modelClient: { enabled: true, status: "ready", complete: async () => ({ ok: true, content: "advisory" }) }
+  });
+  assert.deepEqual(result.stages.map(stage => stage.id), expectedStages);
+  assert.equal(result.project.status, "review_required");
   assert.equal(result.modelExecution.externalCalls, 0);
 });
