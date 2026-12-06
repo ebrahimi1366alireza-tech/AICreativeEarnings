@@ -9,44 +9,88 @@ import { runProjectOpsAssistant } from "./project-ops-assistant.mjs";
 
 const splitLines = (value) => String(value || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
 
-function opportunityTriageOnlyResult(input, opportunity, modelClient) {
-  const stage = {
-    id: "opportunity_triage",
-    assistant: "Opportunity Triage",
-    status: opportunity.status,
-    output: opportunity,
-    handoff: "فرصت فقط از نظر صلاحیت و مدارک بررسی شد؛ تولید، کنترل کیفیت، تحویل و ثبت درآمد اجرا نشد."
-  };
+async function opportunityTriageOnlyResult(input, opportunity, modelClient) {
+  const title = String(input.title || "").trim();
+  const brief = [input.message, input.specifications].filter(Boolean).join("\n") || title;
+  const production = buildCreativeProductionPlan({
+    contentType: input.contentType || "other", platform: input.platform,
+    product: input.product || title, audience: input.audience || "مشتری سفارش‌دهنده",
+    message: brief, specifications: input.specifications || "طبق شرح آگهی اصلی",
+    existingAssets: input.existingAssets, rights: input.rights || "unknown", budget: "0"
+  });
+  const productionPrompt = buildProductionPrompt(input);
+  production.productionPrompt = productionPrompt;
+  production.executionAllowed = false;
+  production.executionGate = "opportunity_acceptance_required";
+
+  const quality = reviewCreativeDeliverable({
+    brief, deliverable: production.stages.join("\n"),
+    format: input.specifications || "طبق شرح آگهی اصلی",
+    rightsStatus: "unknown", rightsEvidenceReference: "", checks: {}
+  });
+  const delivery = prepareDeliveryPack({
+    orderId: `opportunity-review:${String(input.id || title)}`,
+    brief, clientName: "", deliveryChannel: "", version: "preview",
+    requiredAssets: splitLines(input.requiredAssets || input.existingAssets),
+    includedAssets: splitLines(input.includedAssets),
+    format: input.specifications || "طبق شرح آگهی اصلی",
+    qcStatus: quality.status, rightsStatus: "unknown",
+    outstanding: quality.unchecked.map((item) => item.label).concat(quality.missing)
+  });
+  delivery.previewOnly = true;
+  delivery.sendPerformed = false;
+  delivery.uploadPerformed = false;
+
+  const earnings = auditEarning({
+    source: String(input.platform || title),
+    orderId: `opportunity-review:${String(input.id || title)}`,
+    currency: input.currency, expectedAmount: input.expectedAmount,
+    paymentStatus: "pending", receivedAmount: "", feeAmount: "0",
+    notes: "پیش‌نمایش حسابداری فرصت؛ تا زمان پذیرش سفارش و ثبت و راستی‌آزمایی دریافت، درآمد محسوب نمی‌شود."
+  });
+  earnings.previewOnly = true;
+  earnings.paymentClaimAcceptedAsVerified = false;
+
+  // The five model advisers run only when this specific job has explicit external-processing consent.
+  // Their output is advisory only and cannot override deterministic eligibility, rights, QC or payment gates.
+  const modelReviews = await runFiveAssistantReviews({
+    input, production, quality, delivery, earnings, opportunity, modelClient
+  });
+  const modelReviewById = new Map(modelReviews.reviews.map(review => [review.id, review]));
+  const stages = [
+    { id: "opportunity_triage", assistant: "Opportunity Triage", status: opportunity.status, output: opportunity, handoff: "وضعیت کشور، تابعیت، KYC، تلفن، هزینه و پرداخت فقط بر پایه شواهد موجود ارزیابی شد." },
+    { id: "creative_production", assistant: "Creative Producer", status: production.ready ? "plan_ready_after_acceptance" : "needs_input", output: production, handoff: "فقط پیش‌نویس برنامه تولید؛ اجرای واقعی تا پذیرش فرصت متوقف است." },
+    { id: "quality_review", assistant: "Quality Reviewer", status: "blocked_pending_acceptance", output: quality, handoff: "کنترل برنامه انجام شد؛ فایل نهایی و حقوق محتوا هنوز بررسی نشده‌اند." },
+    { id: "delivery_preparation", assistant: "Delivery Assistant", status: "blocked_pending_acceptance", output: delivery, handoff: "چک‌لیست تحویل پیش‌نویس است؛ هیچ فایل یا پیامی ارسال نمی‌شود." },
+    { id: "earnings_audit", assistant: "Earnings Auditor", status: "not_started_no_accepted_order", output: earnings, handoff: "فقط پیش‌نمایش دفتر درآمد؛ هیچ درآمدی ثبت یا دریافت‌شده فرض نشده است." }
+  ].map(stage => ({ ...stage, modelReview: modelReviewById.get(stage.id) || null }));
+
   return {
-    ok: true,
-    taskType: input.taskType,
+    ok: true, taskType: input.taskType,
     project: {
-      id: String(input.id || ""),
-      title: String(input.title || "").trim(),
-      createdAt: new Date().toISOString(),
-      currentStage: "opportunity_triage",
-      status: opportunity.status,
+      id: String(input.id || ""), title, createdAt: new Date().toISOString(),
+      currentStage: "opportunity_triage", status: opportunity.status,
       externalActionsPerformed: false
     },
-    stages: [stage],
+    stages,
     modelExecution: {
-      status: "not_applicable",
-      providerConfigured: modelClient?.status === "ready",
-      externalCalls: 0,
-      privacy: "فرصت‌یابی خودکار به ارائه‌دهنده مدل خارجی ارسال نشد."
+      status: modelReviews.status,
+      providerConfigured: modelReviews.providerConfigured,
+      externalCalls: modelReviews.externalCalls,
+      privacy: modelReviews.privacy
     },
-    eventLog: [{
-      event: "assistant_executed",
-      assistant: stage.assistant,
-      stage: stage.id,
-      status: stage.status,
-      modelReviewStatus: "not_run",
+    eventLog: stages.map(stage => ({
+      event: "assistant_executed", assistant: stage.assistant,
+      stage: stage.id, status: stage.status,
+      modelReviewStatus: stage.modelReview?.status || "not_run",
       at: new Date().toISOString()
-    }],
+    })),
     limitations: [
-      "فرصت‌یابی خودکار فقط صلاحیت و مدارک را بررسی می‌کند؛ برنامه تولید، کنترل کیفیت، بسته تحویل یا پیش‌نویس درآمد ایجاد نمی‌شود.",
-      "لینک‌ها و محتوای منابع خارجی مستقلاً راستی‌آزمایی نشده‌اند؛ وضعیت نامشخص نیازمند بررسی انسانی باقی می‌ماند.",
-      "هیچ درخواست مدل خارجی، ثبت‌نام، هزینه، اتصال کیف پول، آپلود، ارسال پیام یا اقدام مالی انجام نمی‌شود."
+      "هر پنج ماژول برای غربال و آماده‌سازی پیش‌نویس اجرا شدند؛ هیچ‌کدام فرصت را خودکار قبول یا ارسال نمی‌کنند.",
+      "مدل‌های کمکی فقط در صورت رضایت صریح همین کار اجرا می‌شوند؛ خروجی آن‌ها تأیید مستقل یا مدرک رسمی نیست.",
+      "مدل متصل‌شده دسترسی وب ندارد؛ لینک‌ها، کشورها، KYC، حقوق محتوا و پرداخت‌ها مستقلاً راستی‌آزمایی نمی‌شوند.",
+      "برنامه تولید، کنترل کیفیت و تحویل فقط پیش‌نویس‌اند و تا پذیرش فرصت و تأیید حقوق/فایل اجرا نمی‌شوند.",
+      "هیچ ثبت‌نام، هزینه، اتصال کیف پول، آپلود، ارسال پیام، پذیرش سفارش یا اقدام مالی انجام نمی‌شود."
     ]
   };
 }
@@ -67,7 +111,7 @@ export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
 
   // Discovered opportunity jobs are triage-only and must never call external models.
   if (input.taskType === "opportunity" || input.taskType === "opportunity_scan") {
-    return opportunityTriageOnlyResult(input, opportunity, modelClient);
+    return await opportunityTriageOnlyResult(input, opportunity, modelClient);
   }
 
   const production = buildCreativeProductionPlan({
