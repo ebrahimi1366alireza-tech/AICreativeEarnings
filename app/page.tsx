@@ -122,6 +122,9 @@ export default function Home() {
   const [loaded, setLoaded] = useState(false);
   const [todayLabel, setTodayLabel] = useState("");
   const [isOwner, setIsOwner] = useState(false);
+  const [profileName, setProfileName] = useState("حساب کاربری");
+  const [profileEmail, setProfileEmail] = useState("");
+  const profileInitials = profileName.trim().split(/[\\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "AI";
   const [adminMode, setAdminMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -150,6 +153,24 @@ export default function Home() {
 
   const receivedByAsset = income.filter(item => item.received).reduce<Record<string, number>>((totals, item) => { const asset = item.currency.toUpperCase(); totals[asset] = (totals[asset] || 0) + item.amount; return totals; }, {});
   const receivedSummary = Object.entries(receivedByAsset).map(([asset, amount]) => `${amount.toFixed(4)} ${asset}`).join(" · ") || "هنوز دریافتی ثبت نشده";
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/status", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) return;
+        const data = await response.json().catch(() => ({}));
+        if (!active || data.connected !== true || !data.profile) return;
+        const email = typeof data.profile.email === "string" ? data.profile.email : "";
+        const name = typeof data.profile.name === "string" && data.profile.name.trim()
+          ? data.profile.name.trim()
+          : email.split("@")[0] || "حساب کاربری";
+        setProfileName(name);
+        setProfileEmail(email);
+      })
+      .catch(() => { /* keep a neutral profile label when no session is available */ });
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     let active = true;
     fetch("/api/job-intelligence/status", { cache: "no-store" })
@@ -494,7 +515,7 @@ export default function Home() {
         <div className="mobile-app-brand"><span className="mobile-brand-mark">AI</span><strong>AI Creative<br/><b>Earnings</b></strong></div>
         <div className="mobile-header-actions">
           <button type="button" className="mobile-notification-button" aria-label="بازکردن پیام‌ها" aria-expanded={messagesOpen} aria-haspopup="dialog" onClick={() => setMessagesOpen(true)}><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5c-8 0-13 6-13 14v8L6 35h36l-5-8v-8C37 11 32 5 24 5Z" fill="#3f8dff" stroke="#c4f3ff" strokeWidth="2"/><path d="M18 37a6 6 0 0 0 12 0" fill="#ffd36a"/></svg><span className="mobile-notification-count">3</span></button>
-          <span className="mobile-user-avatar" aria-label="حساب کاربری">BE</span>
+          <span className="mobile-user-avatar" aria-label="حساب کاربری">{profileInitials}</span>
         </div>
       </header>
 
@@ -516,7 +537,11 @@ export default function Home() {
       <aside className={`sidebar ${menuOpen ? "drawer-open" : ""}`} aria-label="منوی اصلی برنامه">
         <div className="drawer-mobile-head">
           <button type="button" className="drawer-close" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>×</button>
-          <div className="brand drawer-brand"><span className="brand-icon">AI</span><div><strong>AI Creative<br/>Earnings</strong><small>خلق کن • درآمد کسب کن</small></div></div>
+          <div className="drawer-profile">
+            <span className="drawer-profile-avatar"><Menu3DIcon name="account"/></span>
+            <span className="drawer-profile-copy"><strong>{profileName}</strong><small>{profileEmail || "پروفایل کاربری"}</small></span>
+            <span className="drawer-profile-role">حساب کاربری</span>
+          </div>
         </div>
         <div className="brand desktop-brand drawer-brand"><span className="brand-icon">AI</span><div><strong>AI Creative<br/>Earnings</strong><small>خلق کن • درآمد کسب کن</small></div></div>
 
