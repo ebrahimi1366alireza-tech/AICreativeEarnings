@@ -115,6 +115,25 @@ export async function GET(request: NextRequest) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     result: row.result || undefined,
+    payload: {
+      taskType: typeof row.payload?.taskType === "string" ? row.payload.taskType.slice(0, 40) : "",
+      sourceUrl: typeof row.payload?.sourceUrl === "string" ? row.payload.sourceUrl.slice(0, 1000) : "",
+      platform: typeof row.payload?.platform === "string" ? row.payload.platform.slice(0, 120) : "",
+      message: typeof row.payload?.message === "string" ? row.payload.message.slice(0, 2400) : "",
+      specifications: typeof row.payload?.specifications === "string" ? row.payload.specifications.slice(0, 1200) : "",
+      countryCheck: typeof row.payload?.countryCheck === "string" ? row.payload.countryCheck.slice(0, 300) : "",
+      citizenshipAcceptance: typeof row.payload?.citizenshipAcceptance === "string" ? row.payload.citizenshipAcceptance.slice(0, 300) : "",
+      payout: typeof row.payload?.payout === "string" ? row.payload.payout.slice(0, 400) : "",
+      payoutProvider: typeof row.payload?.payoutProvider === "string" ? row.payload.payoutProvider.slice(0, 120) : "",
+      withdrawalRoute: typeof row.payload?.withdrawalRoute === "string" ? row.payload.withdrawalRoute.slice(0, 300) : "",
+      deposit: typeof row.payload?.deposit === "string" ? row.payload.deposit.slice(0, 200) : "",
+      paymentAsset: typeof row.payload?.paymentAsset === "string" ? row.payload.paymentAsset.slice(0, 100) : "",
+      network: typeof row.payload?.network === "string" ? row.payload.network.slice(0, 100) : "",
+      minimum: typeof row.payload?.minimum === "string" ? row.payload.minimum.slice(0, 120) : "",
+      fee: typeof row.payload?.fee === "string" ? row.payload.fee.slice(0, 120) : "",
+      kyc: typeof row.payload?.kyc === "string" ? row.payload.kyc.slice(0, 240) : "",
+      phoneVerification: typeof row.payload?.phoneVerification === "string" ? row.payload.phoneVerification.slice(0, 160) : ""
+    },
     error: row.error || undefined,
     attempts: row.attempts
   }));
