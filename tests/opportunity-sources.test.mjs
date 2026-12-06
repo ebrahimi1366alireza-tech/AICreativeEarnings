@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { getOpportunitySourceSummary, OPPORTUNITY_SOURCES } from "../lib/opportunity-sources.mjs";
 
 test("keeps all 50 reviewed platforms and live sources in the source registry", () => {
-  assert.equal(OPPORTUNITY_SOURCES.length, 51);
-  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 51);
+  assert.equal(OPPORTUNITY_SOURCES.length, 52);
+  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 52);
 });
 
 test("includes the latest 20 reviewed candidates in the source registry without connecting unverified feeds", () => {
@@ -145,4 +145,13 @@ test("marks OpenRadar's documented keyless public gig API as a connected source 
   assert.equal(source?.integration, "public_gig_api");
   assert.match(source?.note || "", /۱۲ ساعت تأخیر/);
   assert.match(source?.note || "", /CC BY 4.0/);
+});
+
+
+test("keeps RollerCoin catalog-only and records the user's IP-based access report without inferring a nationality restriction", () => {
+  const rollerCoin = OPPORTUNITY_SOURCES.find((source) => source.name === "RollerCoin");
+  assert.equal(rollerCoin?.status, "catalog_only");
+  assert.equal(rollerCoin?.integration, "not_connected");
+  assert.match(rollerCoin?.note || "", /IP/);
+  assert.match(rollerCoin?.note || "", /تابعیت/);
 });
