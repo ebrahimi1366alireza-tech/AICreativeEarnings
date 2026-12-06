@@ -74,6 +74,7 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
+    let initialSyncComplete = false;
     setHasRestoreBackup(Boolean(localStorage.getItem(RESTORE_BACKUP_KEY)));
 
     function preserveLocalBeforeRestore(email: string) {
@@ -116,10 +117,13 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
 
     async function syncNow() {
       if (stopped) return;
+      if (timer) { clearTimeout(timer); timer = undefined; }
+      initialSyncComplete = false;
       onPending?.();
       setBusy(true);
       let shouldReload = false;
       let shouldBlock = false;
+      let canProceedLocally = false;
       try {
         const authResponse = await fetch("/api/auth/status", { cache: "no-store" });
         if (!authResponse.ok) {
@@ -129,6 +133,7 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
         const auth = await authResponse.json() as AuthStatus;
         if (!auth.connected || !auth.profile?.email) {
           setStatus("برای همگام‌سازی بین دستگاه‌ها وارد حساب کاربری شو.");
+          canProceedLocally = true;
           return;
         }
         const email = auth.profile.email.toLowerCase();
@@ -175,10 +180,14 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
           }
           localStorage.setItem(OWNER_KEY, email);
           setStatus("اطلاعات این حساب با فضای ابری همگام است.");
+          initialSyncComplete = true;
+          canProceedLocally = true;
         } else {
           const saved = await pushLocal();
           if (saved) {
             setStatus("اطلاعات این دستگاه در فضای ابری ذخیره شد.");
+            initialSyncComplete = true;
+            canProceedLocally = true;
           } else {
             shouldBlock = true;
           }
@@ -188,11 +197,12 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
         setStatus(error instanceof Error ? error.message : "خطا در همگام‌سازی.");
       } finally {
         if (!stopped) setBusy(false);
-        if (!stopped && !shouldReload && !shouldBlock) onReady?.();
+        if (!stopped && !shouldReload && !shouldBlock && canProceedLocally) onReady?.();
       }
     }
 
     function scheduleSync() {
+      if (!initialSyncComplete || stopped) return;
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         void pushLocal()
