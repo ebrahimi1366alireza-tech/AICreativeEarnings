@@ -23,7 +23,9 @@ export async function GET(
   const user = await getSupabaseUser(access);
   if (!user) return NextResponse.json({ error: "برای اتصال شبکه اجتماعی ابتدا وارد حساب شو." }, { status: 401 });
 
-  const baseUrl = getSocialOAuthBaseUrl();
+  let baseUrl: string;
+  try { baseUrl = getSocialOAuthBaseUrl(); }
+  catch { return NextResponse.json({ error: "زیرساخت امن اتصال اجتماعی هنوز روی سرور تنظیم نشده است." }, { status: 503 }); }
   if (request.nextUrl.origin !== baseUrl) {
     return NextResponse.json({ error: "اتصال حساب فقط از دامنه اصلی برنامه مجاز است." }, { status: 403 });
   }
