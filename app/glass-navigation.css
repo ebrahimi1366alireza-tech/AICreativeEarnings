@@ -1,4 +1,4 @@
-/* Reference-led navigation system: right drawer, top header, five-item mobile dock. */
+/* Reference-led navigation system: one top menu button and a single navigation drawer. */
 :root{
   --nav-ink:#eaf1ff;--nav-muted:#9fb2e0;--nav-cyan:#3ee6ff;--nav-blue:#2f7bff;
   --nav-violet:#8f5bff;--nav-green:#46e08a;--nav-edge:rgba(120,175,255,.45);
@@ -109,7 +109,6 @@
 .messages-done{width:100%;min-height:46px;margin-top:14px;border:1px solid rgba(130,205,255,.65);border-radius:14px;color:#fff;background:linear-gradient(135deg,#2877eb,#6745ce);font:800 14px 'Vazirmatn',Tahoma,sans-serif;cursor:pointer}
 
 @media(max-width:720px){
-  body{padding-bottom:88px!important}
   .shell{display:block!important;width:100%;max-width:100%;overflow-x:hidden}
   .mobile-app-header{
     position:relative;z-index:320;display:flex;align-items:center;justify-content:space-between;
@@ -180,26 +179,6 @@
   .drawer-backdrop{
     display:block;position:fixed;inset:0;z-index:400;border:0;padding:0;
     background:rgba(2,5,20,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)
-  }
-  .mobile-bottom-nav{
-    position:fixed;left:10px;right:10px;bottom:max(9px,env(safe-area-inset-bottom));z-index:250;
-    height:66px;display:flex;align-items:center;justify-content:space-around;gap:2px;padding:0 5px;
-    border:1px solid rgba(110,165,255,.45);border-radius:23px;
-    background:linear-gradient(180deg,rgba(24,48,128,.94),rgba(6,14,50,.97));
-    box-shadow:0 -6px 30px rgba(0,4,28,.45),inset 0 1px 0 rgba(255,255,255,.2),0 0 22px rgba(60,120,255,.2);
-    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)
-  }
-  .mobile-bottom-nav button{
-    position:relative;flex:1;min-width:0;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
-    padding:2px 0;border:0;border-radius:14px;color:#9db3e6;background:transparent;
-    font:700 10px 'Vazirmatn',Tahoma,sans-serif
-  }
-  .mobile-bottom-nav button .menu-3d-icon{width:34px;height:34px;flex:0 0 34px}
-  .mobile-bottom-nav button span:last-child{line-height:1.25}
-  .mobile-bottom-nav button.active{color:#fff;background:linear-gradient(135deg,rgba(0,205,219,.2),rgba(119,89,240,.28),rgba(233,92,180,.18))}
-  .mobile-bottom-nav button.active::after{
-    content:"";position:absolute;bottom:1px;width:25px;height:3px;border-radius:3px;
-    background:linear-gradient(90deg,var(--nav-cyan),var(--nav-blue));box-shadow:0 0 10px var(--nav-cyan)
   }
   .main{min-width:0;width:100%;padding:18px 14px 24px!important}
   .topbar{display:block!important;margin-bottom:20px}
