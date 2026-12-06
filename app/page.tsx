@@ -224,15 +224,13 @@ export default function Home() {
         if (!response.ok) return;
         const data = await response.json().catch(() => ({}));
         if (!active || !Array.isArray(data.runs)) return;
-        const discovered = data.runs
+        const discovered = (data.runs as unknown[])
           .map((run: unknown) => mapAssistantRunToOpportunity(run))
-          .filter((item: Opportunity | null): item is Opportunity => item !== null);
+          .filter((item: unknown): item is Opportunity => item !== null);
         if (discovered.length > 0) {
           setOpportunities(current => {
-            const next = discovered.reduce<Opportunity[]>(
-              (rows: Opportunity[], item: Opportunity) => upsertDiscoveredOpportunity(rows, item),
-              current
-            );
+            let next: Opportunity[] = current;
+            for (const item of discovered) next = upsertDiscoveredOpportunity(next, item);
             return JSON.stringify(next) === JSON.stringify(current) ? current : next;
           });
         }
