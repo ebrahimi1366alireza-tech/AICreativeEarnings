@@ -39,7 +39,7 @@ export type DiscoveryLead = {
   missingEvidence?: string[];
 };
 
-type Props = { onAdd: (lead: DiscoveryLead) => void };
+type Props = { onAdd: (lead: DiscoveryLead) => void; enabled?: boolean };
 type SourceRegistry = { total: number; connected: number; catalogOnly: number; restricted: number; sources: { name: string; url: string; status: "connected" | "catalog_only" | "restricted"; note: string }[] };
 type LiveOpportunity = { id: string; title: string; company: string; url: string; sourceUrl?: string; location: string; types: string[]; salary: string; description: string; postedAt: string | null; score: number; contractType: boolean; source: string; stream?: string };
 type OpportunityQualification = {
@@ -124,7 +124,7 @@ const sources = [
 ];
 
 
-export default function OpportunityDiscovery({ onAdd }: Props) {
+export default function OpportunityDiscovery({ onAdd, enabled = true }: Props) {
   const onAddRef = useRef(onAdd);
   onAddRef.current = onAdd;
   const [title, setTitle] = useState("");
@@ -174,6 +174,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
   }), [proofUrl, payout, countryCheck, citizenshipAcceptance, deposit, effectivePaymentAsset, network, minimum, fee, kyc, phoneVerification, evidenceByField, payoutProvider, withdrawalRoute]);
 
   const discoverOpportunities = useCallback(async () => {
+    if (!enabled) return;
     setLiveLoading(true); setLiveError(""); setLiveNotice("");
     try {
       const response = await fetch("/api/opportunities/discover", { cache: "no-store" });
@@ -266,9 +267,9 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
     } catch (error) {
       setLiveError(error instanceof Error ? error.message : "خطای نامشخص در دریافت آگهی‌ها.");
     } finally { setLiveLoading(false); }
-  }, []);
+  }, [enabled]);
 
-  useEffect(() => { void discoverOpportunities(); }, [discoverOpportunities]);
+  useEffect(() => { if (enabled) void discoverOpportunities(); }, [discoverOpportunities, enabled]);
 
   function buildProposal() {
     const titleText = proposalTitle.trim() || "your content project";
@@ -290,7 +291,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!title.trim() || !proofUrl.trim()) return;
+    if (!enabled || !title.trim() || !proofUrl.trim()) return;
     onAdd({
       id: crypto.randomUUID(),
       title: title.trim(),
@@ -373,7 +374,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
       <div className="live-discovery-block">
         <div className="panel-head discovery-form-head">
           <div><span className="eyebrow">LIVE PUBLIC LISTINGS</span><h3>جست‌وجوی زنده فرصت‌های درآمدی</h3></div>
-          <button type="button" onClick={discoverOpportunities} disabled={liveLoading}>{liveLoading ? "در حال جست‌وجو..." : "جست‌وجوی فرصت‌های جدید"}</button>
+          <button type="button" onClick={discoverOpportunities} disabled={!enabled || liveLoading}>{!enabled ? "در حال همگام‌سازی فضای کار..." : liveLoading ? "در حال جست‌وجو..." : "جست‌وجوی فرصت‌های جدید"}</button>
         </div>
         <p className="hub-intro">وضعیت اتصال تمام منابع کاتالوگ جداگانه نمایش داده می‌شود. فیدهای عمومی متصل شامل LaborX، Subnano، Superteam Earn، Dealwork AI و منابع دورکاری Remotive، Himalayas و Remote OK هستند؛ سایر سایت‌ها تا زمان اتصال و تست واقعی، صرفاً در کاتالوگ بررسی باقی می‌مانند. دسته‌بندی‌ها شامل تصویر، ویدئو، نویسندگی، موسیقی، داوری مشروع، نظرسنجی و میکروتسک است. هیچ نتیجه‌ای تا زمان بررسی مستند نوع KYC، پذیرش پاسپورت ایرانی و کشور محل اقامت، مسیر واقعی برداشت متناسب با روش پرداخت، نبود سپرده و کارمزد، واجد شرایط محسوب نمی‌شود.</p>
         {sourceRegistry && <section className="saved-opportunity" aria-label="وضعیت اتصال منابع">
@@ -471,7 +472,7 @@ export default function OpportunityDiscovery({ onAdd }: Props) {
         <textarea value={evidenceText} onChange={e => setEvidenceText(e.target.value)} rows={5} placeholder={"برای هر مورد یک لینک رسمی وارد کن، هر مورد در یک خط به شکل field=https://... ؛ فیلدها: country, citizenship, kyc, phoneVerification, payout, asset, network, provider, withdrawalRoute, minimum, fee, entryCost"} aria-label="مدارک رسمی هر شرط" />
         <small>برای هر شرط لینک منبع رسمی جداگانه وارد کن. توجه: سیستم فعلاً فقط قالب HTTPS لینک را بررسی می‌کند؛ محتوای صفحه، رسمی‌بودن دامنه و اثبات ادعا را هنوز تأیید نمی‌کند.</small>
         <input value={proofUrl} onChange={e => setProofUrl(e.target.value)} type="url" required placeholder="لینک مستقیم همان سفارش یا منبع رسمی" aria-label="لینک مستقیم سفارش"/>
-        <button type="submit">ثبت در رادار فرصت‌ها</button>
+        <button type="submit" disabled={!enabled}>ثبت در رادار فرصت‌ها</button>
       </form>
       <div className="discovery-assessment" role="status">
         <strong>امتیاز فعلی: {assessment.score}/100 · {assessment.decision}</strong>
