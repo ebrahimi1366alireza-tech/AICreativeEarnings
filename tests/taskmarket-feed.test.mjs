@@ -266,7 +266,7 @@ test("flags Taskmarket bounties that require public publishing and token promoti
         "No price predictions or promises of returns.",
         "By submitting, you allow Mycelium Finance to reuse your text and image with credit."
       ].join("\n"),
-      tags: ["research", "writing", "design"],
+      tags: [],
       expiryTime: "2026-12-07T19:40:43.000Z",
       platformFeeBps: 0,
       reward: "5000000",
@@ -274,6 +274,7 @@ test("flags Taskmarket bounties that require public publishing and token promoti
     }]
   }, NOW);
   assert.ok(task);
+  assert.equal(task.stream, "نوشتن و مقاله");
   assert.match(task.actionNote, /انتشار عمومی/);
   assert.match(task.actionNote, /توصیه خرید/);
   assert.match(task.actionNote, /اجازه بازاستفاده/);
