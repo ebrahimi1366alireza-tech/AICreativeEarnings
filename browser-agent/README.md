@@ -1,6 +1,6 @@
 # Browser Use runtime
 
-This is the official Python Browser Use runtime, pinned to **1.0.11**. It is kept separate from the Next.js/Vercel application because Browser Use requires a Python runtime and a real Chromium/Chrome browser; it cannot run inside a normal Next.js Edge Function.
+This is the official Python Browser Use runtime, pinned to **1.0.9**. It is kept separate from the Next.js/Vercel application because Browser Use requires a Python runtime and a real Chromium/Chrome browser; it cannot run inside a normal Next.js Edge Function.
 
 ## Install
 
