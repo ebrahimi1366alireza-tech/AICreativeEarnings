@@ -224,9 +224,11 @@ export default function Home() {
         if (!response.ok) return;
         const data = await response.json().catch(() => ({}));
         if (!active || !Array.isArray(data.runs)) return;
-        const discovered = (data.runs as unknown[])
-          .map((run: unknown) => mapAssistantRunToOpportunity(run))
-          .filter((item: unknown): item is Opportunity => item !== null);
+        const discovered: Opportunity[] = [];
+        for (const run of data.runs as unknown[]) {
+          const item = mapAssistantRunToOpportunity(run) as Opportunity | null;
+          if (item) discovered.push(item);
+        }
         if (discovered.length > 0) {
           setOpportunities(current => {
             let next: Opportunity[] = current;
