@@ -85,6 +85,17 @@
 .sidebar .sidebar-bottom small{font-size:10px;color:#9fb2e0}
 .mobile-app-header,.mobile-bottom-nav,.drawer-backdrop{display:none}
 .menu-3d-icon{overflow:hidden}
+.menu-3d-fallback{
+  width:100%;height:100%;display:grid;place-items:center;border-radius:10px;
+  color:#f5fbff;font-size:22px;font-weight:950;line-height:1;
+  background:linear-gradient(145deg,#8ff3ff 0%,#347dff 48%,#8052e8 100%);
+  border:1px solid rgba(220,250,255,.72);
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.65),inset 0 -5px 9px rgba(10,20,75,.38),0 5px 12px rgba(35,100,230,.35);
+  text-shadow:0 2px 0 rgba(8,24,75,.45);transform:perspective(80px) rotateX(10deg) rotateY(-12deg)
+}
+.menu-3d-fallback-star{color:#fff1b2;background:linear-gradient(145deg,#fff0a6,#f5a623 52%,#a95d17)}
+.menu-3d-fallback-fire{color:#fff0a0;background:linear-gradient(145deg,#ffe36c,#ff702f 55%,#b82430)}
+.menu-3d-fallback-wallet,.menu-3d-fallback-chart,.menu-3d-fallback-briefcase,.menu-3d-fallback-cart{color:#e7ffff}
 .mobile-app-header .menu-3d-icon{width:34px;height:34px}
 
 .messages-backdrop{
