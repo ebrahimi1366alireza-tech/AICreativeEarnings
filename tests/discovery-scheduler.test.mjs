@@ -58,14 +58,14 @@ test("rejects harmful or out-of-scope creative listings before they enter the qu
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Design a physical progress-tracking board" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Verified faucet and allowlist quest checklist" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Draft posts promoting a token project" }), false);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short fictional vignette" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short fictional vignette", stream: "نوشتن و مقاله" }), false);
 });
 
 
 test("holds unverified Tempo payouts and public-posting tasks out of the queue", () => {
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Paid task for OUSD on Tempo" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, description: "Publish a campaign video on TikTok" }), false);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short creative vignette" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short creative vignette", stream: "نوشتن و مقاله" }), false);
 });
 
 
