@@ -78,5 +78,5 @@ test("queues only relevant creative and microtask streams, not general employmen
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نظرسنجی و تحقیقات بازار" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "عکس و طراحی" }), true);
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "میکروتسک و ارزیابی وب" }), true);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "تولید موسیقی" }), true);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "تولید آهنگ با هوش مصنوعی" }), true);
 });

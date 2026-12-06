@@ -6,9 +6,10 @@ const clean = (value, max = 1200) =>
 const ALLOWED_CREATIVE_STREAMS = [
   /عکس و طراحی/,
   /میکروتسک و ارزیابی وب/,
-  /تولید ویدئو/,
-  /تولید موسیقی/,
-  /رأی.?گیری و داوری موسیقی/,
+  /^ویدئو$/,
+  /^تولید آهنگ با هوش مصنوعی$/,
+  /^رأی.?گیری و داوری موسیقی$/,
+  /^تبلیغات، تماشای ویدئو و گوش دادن به موسیقی$/,
   /photo|image|graphic design|visual design|illustration|video|motion|music|microtask|website testing|usability testing|data annotation|data labeling|content evaluation|ai evaluation/i
 ];
 
