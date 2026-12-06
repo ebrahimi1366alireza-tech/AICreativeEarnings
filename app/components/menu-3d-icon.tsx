@@ -177,6 +177,12 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
     return () => observer.disconnect();
   }, []);
 
+  const fallbackGlyphs: Record<IconName, string> = {
+    home: "⌂", search: "⌕", production: "▣", assistant: "✧", account: "●", wallet: "▰",
+    messages: "▱", notifications: "♢", settings: "⚙", help: "?", logout: "↗",
+    star: "✦", fire: "♨", chart: "▥", briefcase: "▣", cart: "🛒"
+  };
+
   return (
     <span ref={containerRef} className="menu-3d-icon" aria-hidden="true">
       {visible && <Canvas
@@ -184,7 +190,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
         dpr={[1, 1.25]}
         frameloop="demand"
         gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
-        fallback={null}
+        fallback={<span className={`menu-3d-fallback menu-3d-fallback-${name}`}>{fallbackGlyphs[name]}</span>}
       >
         <Suspense fallback={null}>
           <IconModel name={name} />
