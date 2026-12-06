@@ -1,0 +1,37 @@
+name: Browser Use runtime smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "browser-agent/**"
+      - ".github/workflows/browser-use-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-use-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install pinned Browser Use CLI
+        run: uv tool install browser-use==1.0.11
+      - name: Install local Chromium
+        run: browser-use install
+      - name: Verify Browser Use runtime
+        run: browser-use --doctor
+      - name: Verify browser can open a local page
+        run: |
+          browser-use <<'PY'
+          print(page_info())
+          PY
