@@ -229,8 +229,8 @@ export default function Home() {
           .filter((item: Opportunity | null): item is Opportunity => item !== null);
         if (discovered.length > 0) {
           setOpportunities(current => {
-            const next = discovered.reduce(
-              (rows, item) => upsertDiscoveredOpportunity(rows, item),
+            const next = discovered.reduce<Opportunity[]>(
+              (rows: Opportunity[], item: Opportunity) => upsertDiscoveredOpportunity(rows, item),
               current
             );
             return JSON.stringify(next) === JSON.stringify(current) ? current : next;
