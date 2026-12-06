@@ -75,6 +75,7 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     let initialSyncComplete = false;
+    let localChangedDuringSync = false;
     setHasRestoreBackup(Boolean(localStorage.getItem(RESTORE_BACKUP_KEY)));
 
     function preserveLocalBeforeRestore(email: string) {
@@ -117,7 +118,7 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
 
     async function syncNow() {
       if (stopped) return;
-      if (timer) { clearTimeout(timer); timer = undefined; }
+      if (timer) { clearTimeout(timer); timer = undefined; localChangedDuringSync = true; }
       initialSyncComplete = false;
       onPending?.();
       setBusy(true);
@@ -173,6 +174,7 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
             writeLocal(data!);
             localStorage.setItem("creativeops-cloud-version-v1", marker);
             localStorage.setItem(OWNER_KEY, email);
+            localChangedDuringSync = false;
             setStatus("اطلاعات حساب از فضای ابری بازیابی شد.");
             shouldReload = true;
             window.location.reload();
@@ -182,12 +184,17 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
           setStatus("اطلاعات این حساب با فضای ابری همگام است.");
           initialSyncComplete = true;
           canProceedLocally = true;
+          if (localChangedDuringSync) {
+            localChangedDuringSync = false;
+            scheduleSync();
+          }
         } else {
           const saved = await pushLocal();
           if (saved) {
             setStatus("اطلاعات این دستگاه در فضای ابری ذخیره شد.");
             initialSyncComplete = true;
             canProceedLocally = true;
+            localChangedDuringSync = false;
           } else {
             shouldBlock = true;
           }
@@ -202,7 +209,11 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
     }
 
     function scheduleSync() {
-      if (!initialSyncComplete || stopped) return;
+      if (stopped) return;
+      if (!initialSyncComplete) {
+        localChangedDuringSync = true;
+        return;
+      }
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         void pushLocal()
