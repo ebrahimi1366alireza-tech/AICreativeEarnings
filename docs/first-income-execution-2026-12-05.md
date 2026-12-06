@@ -118,3 +118,30 @@ Official sources checked 2026-12-06:
 - https://microworker.app/eligibility/
 - https://microworker.app/terms/
 - https://microworker.app/about/
+
+
+## Additional candidate review — DareBay (2026-12-06)
+
+Official sources:
+- https://darebay.com/en/tasks?auth=signup
+- https://darebay.com/en/help/darebay-supported-countries
+- https://darebay.com/en/help/darebay-withdrawals
+- https://darebay.com/en/help/prizes-and-payouts
+- https://darebay.com/legal/terms
+
+Verified from current public pages:
+- DareBay is a short-video clipping marketplace. A creator edits client-supplied footage and publishes a clip to TikTok, Instagram Reels, YouTube Shorts or another platform named in the task. A new social account can qualify; no follower minimum or application is stated.
+- Registration, browsing tasks and submitting a clip are free. No entry deposit or purchase is stated for creators.
+- There is no published country allowlist. The platform's country page says people named on UK, EU or UN restricted lists cannot use it. Its terms say identity verification applies where law requires it. This is not proof that an Iranian passport will pass any individual sanctions or identity review.
+- Wallet-backed tasks require the organizer to fund the budget in advance on the platform. Some tasks instead specify direct organizer payment. The platform describes its protection as an internal budget lock, not on-chain escrow.
+- Withdrawals from available platform balance are USDT on TON to an external wallet, or Telegram Stars. The published minimum request is 10 USDT; the standard fee is 10% of the requested amount, deducted inside the withdrawal, and the net amount is shown before confirmation. Each withdrawal is manually reviewed; no guaranteed processing time is published.
+
+Status: `review_required`.
+Potential fit: AI-assisted short-video editing using footage supplied by the task owner. Blockers: individual acceptance of the user's Iranian identity and sanctions screening are unverified; a TON-compatible wallet is required for USDT withdrawal; task-specific footage rights, publication platform, view threshold, cap, funded budget and payment method must be checked before work. Public posting on the user's social account requires the owner's explicit approval. Do not buy views, inflate metrics, use unlicensed footage, or interact with a task that requires a deposit or purchase.
+
+Official sources checked 2026-12-06:
+- https://darebay.com/en/tasks?auth=signup
+- https://darebay.com/en/help/darebay-supported-countries
+- https://darebay.com/en/help/darebay-withdrawals
+- https://darebay.com/en/help/prizes-and-payouts
+- https://darebay.com/legal/terms
