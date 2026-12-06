@@ -10,7 +10,8 @@ const ALLOWED_CREATIVE_STREAMS = [
   /نظرسنجی و تحقیقات بازار/,
   /تولید ویدئو/,
   /تولید موسیقی/,
-  /رأی.?گیری و داوری مشروع/
+  /رأی.?گیری و داوری مشروع/,
+  /writing|design|microtask|survey|research|video|music|judging/i
 ];
 
 const EXCLUDED_DISCOVERY_TEXT = [
