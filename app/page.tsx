@@ -228,10 +228,13 @@ export default function Home() {
           .map((run: unknown) => mapAssistantRunToOpportunity(run))
           .filter((item: Opportunity | null): item is Opportunity => item !== null);
         if (discovered.length > 0) {
-          setOpportunities(current => discovered.reduce(
-            (rows, item) => upsertDiscoveredOpportunity(rows, item),
-            current
-          ));
+          setOpportunities(current => {
+            const next = discovered.reduce(
+              (rows, item) => upsertDiscoveredOpportunity(rows, item),
+              current
+            );
+            return JSON.stringify(next) === JSON.stringify(current) ? current : next;
+          });
         }
       } catch {
         // Keep the current workspace intact if the private assistant queue is temporarily unavailable.
