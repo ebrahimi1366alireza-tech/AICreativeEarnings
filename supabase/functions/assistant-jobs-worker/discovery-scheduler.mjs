@@ -5,7 +5,7 @@ const clean = (value, max = 1200) =>
 
 const EXCLUDED_DISCOVERY_TEXT = [
   /scam[- ]victim/i,
-  /\\bOUSD\\b|\\bTempo\\b/i,
+  /\bOUSD\b|\bTempo\b/i,
   /lead generation/i,
   /physical (?:progress|tracking|installation|fabrication|manufactur)/i,
   /art installation/i,
