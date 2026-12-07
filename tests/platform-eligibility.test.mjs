@@ -70,3 +70,16 @@ test("platform_review jobs use the dedicated evidence-only route", () => {
   assert.equal(result.project.status, "review_required");
   assert.equal(result.stages[0].output.researchNotPerformedByWorker, true);
 });
+
+test("rejects mandatory purchase, stake, or activation fees", () => {
+  for (const costs of [
+    { mandatoryPurchase: true },
+    { mandatoryStake: true },
+    { mandatoryActivationFee: true },
+    { withdrawalUnlockFee: true }
+  ]) {
+    const result = evaluatePlatformEligibility(profile, { costs });
+    assert.equal(result.status, "rejected");
+    assert.equal(result.factors.upfrontCost, "rejected");
+  }
+});
