@@ -58,6 +58,67 @@ export function isQueueableDiscoveryItem(item) {
   return true;
 }
 
+const WORKSPACE_BACKLOG_STREAMS = new Set([
+  "میکروتسک و ارزیابی وب",
+  "عکس و طراحی",
+  "ویدئو",
+  "تولید آهنگ با هوش مصنوعی"
+]);
+
+// The saved workspace contains a small set of actual Taskmarket creative/request
+// listings that are not part of the live-feed discovery response. Re-queue only
+// those individual public task URLs; never turn general job-board/program pages
+// into assistant jobs.
+export function selectWorkspaceBacklogItems(opportunities) {
+  const selected = [];
+  const seen = new Set();
+  for (const record of Array.isArray(opportunities) ? opportunities : []) {
+    const platform = clean(record?.platform, 160);
+    const stream = clean(record?.stream, 80);
+    const url = normalizeListingUrl(record?.proofUrl);
+    if (!platform.startsWith("Taskmarket") || !WORKSPACE_BACKLOG_STREAMS.has(stream) || !url) continue;
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      continue;
+    }
+    if (parsed.hostname !== "taskmarket.dev" || !parsed.pathname.startsWith("/tasks/") || seen.has(url)) continue;
+    const title = clean(record?.title, 180);
+    if (!title) continue;
+    const description = [
+      clean(record?.description, 900),
+      clean(record?.requirements, 500),
+      clean(record?.triageReason, 400),
+      clean(record?.decision, 300)
+    ].filter(Boolean).join(" ");
+    const paymentNote = [
+      "پرداخت: " + clean(record?.payout || record?.pay, 180),
+      "دارایی: " + clean(record?.paymentAsset, 60),
+      "شبکه: " + clean(record?.network, 60),
+      "حداقل برداشت: " + clean(record?.minimum, 60),
+      "کارمزد: " + clean(record?.fee, 60),
+      "ودیعه: " + clean(record?.deposit, 80),
+      "KYC: " + clean(record?.kyc, 80)
+    ].join("؛ ");
+    const item = {
+      title,
+      url,
+      source: "Taskmarket",
+      stream,
+      sourceType: "request",
+      description,
+      salary: clean(record?.pay, 100),
+      paymentNote,
+      actionNote: clean(Array.isArray(record?.missingEvidence) ? record.missingEvidence.join(", ") : record?.evidenceVerification, 300)
+    };
+    if (!isQueueableDiscoveryItem(item)) continue;
+    seen.add(url);
+    selected.push(item);
+  }
+  return selected;
+}
+
 export function selectNewDiscoveryItems(items, existingPayloads, limit = 2) {
   const existing = new Set();
   for (const payload of Array.isArray(existingPayloads) ? existingPayloads : []) {
