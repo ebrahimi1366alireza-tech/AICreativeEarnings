@@ -1,7 +1,7 @@
 # AI Creative Earnings — Opportunity Sources
 
-Last reviewed: 2026-11-28
-Status: maintained source registry; seven public discovery integrations are currently connected: LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, and Remote OK. The remaining registry entries are catalogue-only or restricted; individual platforms and live campaigns still require eligibility, payout, fee, KYC, and geographic verification before applying.
+Last reviewed: 2026-12-07
+Status: maintained source registry. Public discovery integrations include LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, Remote OK and Taskmarket. Individual listings still require eligibility, payout, fee, KYC, and geographic verification before applying.
 
 These sources are discovery targets, not guaranteed income. Prioritize work with a defined deliverable and explicit payout. Do not pay deposits, activation fees, or subscription fees to access a task. Never sign a wallet transaction or pay a network fee without the user's explicit review and approval.
 
@@ -174,3 +174,13 @@ Decision policy:
 6. Keep positive and negative payout reports together; note dates and whether the transaction is independently verifiable.
 
 RollerCoin is the initial regression fixture: it is a browser-game platform with an internal wallet and crypto withdrawal flow to investigate. The user's prior account/signup and reported IP access problem are separate facts. Do not infer that an Iranian passport is prohibited from a general country/IP list. Its final fit remains review_required until account-specific access, withdrawal thresholds/fees, and independent payout evidence are checked.
+
+## Official-source recheck — LaborX, Superteam Earn, Taskmarket and Subnano (2026-12-07)
+
+- **LaborX:** official terms allow registration to request a phone number and prohibit users barred by applicable laws, including the law of their residence or use country. The reviewed terms do not explicitly say Iranian passports are rejected. The terms also prohibit automated use of the website/services. Keep as review_required; do not infer passport acceptance. https://laborx.com/static/docs/terms-of-use.pdf
+- **Superteam Earn:** official terms (effective 2026-06-24) require users not to be subject to relevant sanctions and exclude use where illegal based on location, citizenship or residence. The official Iran region page advertises remote gigs for talent in Iran, but individual listings can be narrower: a Wormhole listing explicitly excludes OFAC-sanctioned jurisdictions including Iran. Partner payments may be fiat or crypto by private agreement; fees/gas may apply and escrow is optional. https://superteam.fun/earn/terms-of-use.pdf · https://superteam.fun/earn/regions/iran · https://superteam.fun/earn/listing/multichain-track
+- **Taskmarket:** official docs say task search/view and work submission are free; some actions cost 0.001 USDC/OUSD; Claim tasks may require a requester-configured worker deposit. Current docs state 0% platform fee on Base/Tempo rewards, but older tasks retain their original fee. Prefer Base USDC, exclude any task with a worker deposit or paid pitch/auction action. https://docs.taskmarket.dev/concepts/fees-payments · https://docs.taskmarket.dev/networks/fees
+- **Subnano:** correct official domain is https://subnano.ai/ (not subnano.com). It is a creator marketplace, not a job board. Publishing is free, no monthly plan/minimum payout; creator payouts are Nano or USDC on Base, less 7.5% Nano or 15% USDC commission. No explicit Iranian-nationality/Armenia-residence eligibility rule was established in the reviewed terms. https://subnano.ai/terms · https://subnano.ai/creators · https://subnano.ai/faq
+- **Important distinction:** LAB (lab.pro) is a different service from LaborX. LAB's terms explicitly prohibit Iranian citizens/residents; do not transfer that rule to LaborX. https://lab.pro/terms
+
+All four remain candidates or listing-specific review items, not user-eligible approvals. Keep nationality, residence, IP, passport, KYC, and payout route separate. No account, wallet, KYC or transaction action was performed.
