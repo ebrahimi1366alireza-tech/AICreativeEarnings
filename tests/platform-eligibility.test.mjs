@@ -44,14 +44,14 @@ test("internal wallet alone is not proof of real payouts", () => {
   assert.ok(result.review.some((item) => item.includes("not independently corroborated")));
 });
 
-test("two detailed firsthand reports can support payout evidence", () => {
+test("community payout reports are recorded but still require transaction verification", () => {
   const result = evaluatePlatformEligibility(profile, {
     payoutProof: { independentReports: [
       { kind: "firsthand_report", date: "2026-11-01", asset: "USDT", amount: "12" },
       { kind: "firsthand_report", date: "2026-11-05", asset: "USDT", amount: "20" },
     ] },
   });
-  assert.equal(result.factors.realPayoutProof, "supported_by_independent_evidence");
+  assert.equal(result.factors.realPayoutProof, "community_reports_found");\n  assert.equal(result.status, "review_required");
 });
 
 test("platform_review jobs use the dedicated evidence-only route", () => {
@@ -82,4 +82,16 @@ test("rejects mandatory purchase, stake, or activation fees", () => {
     assert.equal(result.status, "rejected");
     assert.equal(result.factors.upfrontCost, "rejected");
   }
+});
+
+test("only a transaction explicitly verified on-chain counts as verified payout proof", () => {
+  const result = evaluatePlatformEligibility(profile, {
+    payoutProof: { independentReports: [{
+      kind: "verified_transaction",
+      transactionVerified: true,
+      transactionId: "abc",
+      transactionUrl: "https://explorer.example/tx/abc"
+    }] }
+  });
+  assert.equal(result.factors.realPayoutProof, "onchain_transaction_verified");
 });
