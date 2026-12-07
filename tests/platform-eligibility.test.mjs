@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluatePlatformEligibility } from "../lib/platform-eligibility.mjs";
+import { evaluatePlatformEligibility } from "../lib/platform-eligibility.mjs";\nimport { runAssistantPipeline } from "../lib/assistant-pipeline.mjs";
 
 const profile = { nationality: "Iran", residenceCountry: "Armenia", ipCountry: "Armenia" };
 
@@ -51,4 +51,21 @@ test("two detailed firsthand reports can support payout evidence", () => {
     ] },
   });
   assert.equal(result.factors.realPayoutProof, "supported_by_independent_evidence");
+});
+
+test("platform_review jobs use the dedicated evidence-only route", () => {
+  const result = runAssistantPipeline({
+    taskType: "platform_review",
+    platform: "RollerCoin",
+    sourceUrl: "https://rollercoin.com/",
+    platformEvidence: {
+      geography: { restriction: { countries: ["Iran"], scope: "unspecified" } },
+      payout: { internalWallet: true }
+    }
+  });
+  assert.equal(result.taskType, "platform_review");
+  assert.equal(result.stages.length, 1);
+  assert.equal(result.stages[0].id, "platform_evidence_review");
+  assert.equal(result.project.status, "review_required");
+  assert.equal(result.stages[0].output.researchNotPerformedByWorker, true);
 });
