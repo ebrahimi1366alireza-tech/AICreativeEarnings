@@ -91,15 +91,15 @@ jobs:
           """
           if "signingConfigs {" not in source:
               source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
-          build_types = re.search(r"(?m)^\\s*buildTypes\\s*\\{", source)
+          build_types = re.search(r"(?m)^\s*buildTypes\s*\{", source)
           if not build_types:
               raise SystemExit("Could not locate buildTypes in generated Gradle file")
-          match = re.search(r"(?m)^(\\s*)release\\s*\\{", source[build_types.end():])
+          match = re.search(r"(?m)^(\s*)release\s*\{", source[build_types.end():])
           if not match:
               raise SystemExit("Could not locate release buildType in generated Gradle file")
           start = build_types.end() + match.start()
           end = build_types.end() + match.end()
-          insertion = match.group(0) + '\\n            signingConfig signingConfigs.release'
+          insertion = match.group(0) + '\n            signingConfig signingConfigs.release'
           source = source[:start] + insertion + source[end:]
           path.write_text(source)
           PY
