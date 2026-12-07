@@ -146,6 +146,7 @@ export async function runFiveAssistantReviews({ input = {}, production, quality,
       output: response.ok ? response.content : null,
       error: response.ok ? null : response.reason,
       providerStatus: response.status || null,
+      providerMessage: response.providerMessage || null,
       attempts: attempts + 1,
       verified: false,
       externalActionPerformed: false
