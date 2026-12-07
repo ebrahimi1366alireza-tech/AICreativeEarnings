@@ -24,18 +24,22 @@ test("missing provider credentials never mark an account connected", () => {
   assert.ok(statuses.every(item => !("clientSecret" in item) && !("token" in item)));
 });
 
-test("Meta requires its app credentials, graph version, and server security configuration", () => {
+test("Instagram and Facebook require their separate app credentials, graph version, and server security configuration", () => {
   const incomplete = getSocialProviderReadiness({
     ...secureEnvironment,
-    SOCIAL_META_APP_ID: "public-id",
-    SOCIAL_META_APP_SECRET: "server-secret"
+    SOCIAL_META_APP_ID: "facebook-public-id",
+    SOCIAL_META_APP_SECRET: "facebook-server-secret",
+    SOCIAL_META_GRAPH_VERSION: "v27.0"
   });
   assert.equal(incomplete.find(item => item.id === "instagram")?.configurationStatus, "credentials_missing");
+  assert.equal(incomplete.find(item => item.id === "facebook")?.configurationStatus, "credentials_configured_not_connected");
 
   const statuses = getSocialProviderReadiness({
     ...secureEnvironment,
-    SOCIAL_META_APP_ID: "public-id",
-    SOCIAL_META_APP_SECRET: "server-secret",
+    SOCIAL_INSTAGRAM_APP_ID: "instagram-public-id",
+    SOCIAL_INSTAGRAM_APP_SECRET: "instagram-server-secret",
+    SOCIAL_META_APP_ID: "facebook-public-id",
+    SOCIAL_META_APP_SECRET: "facebook-server-secret",
     SOCIAL_META_GRAPH_VERSION: "v27.0"
   });
   assert.equal(statuses.find(item => item.id === "instagram")?.configurationStatus, "credentials_configured_not_connected");

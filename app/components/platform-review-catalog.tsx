@@ -1,5 +1,7 @@
 "use client";
 
+import { requestRegistrationAction } from "./registration-action-center";
+
 const platforms = [
   { name: "Subnano", stream: "فروش محتوای دیجیتال", payout: "Nano / USDC روی Base", fit: "نیازمند بررسی حساب", url: "https://subnano.ai/faq", note: "کارمزد فروش و شرایط کشور/KYC را پیش از انتشار بررسی کن." },
   { name: "Microworker.app", stream: "میکروتسک، نظرسنجی، تحقیق و تست وب", payout: "USDT روی BNB Smart Chain / Arbitrum / Polygon؛ USDC روی BNB Smart Chain", kycStatus: "پیش از برداشت، نام کامل، نشانی محل سکونت، تاریخ تولد و در صورت صدور، شماره مالیاتی درخواست می‌شود؛ پذیرش پاسپورت ایرانی و بررسی تحریم‌ها در سطح حساب تأیید نشده", fit: "محدودیت بر اساس محل استفاده/سکونت است: افراد حاضر در ایران و چند منطقه تحریمی مجاز نیستند؛ ارمنستان در فهرست ممنوعه نیست. تابعیت ایرانی به‌تنهایی در متن فعلی منع نشده، اما پذیرش مدرک و امکان برداشت باید پیش از اتکا تأیید شود", url: "https://microworker.app/terms/", note: "طبق شرایط به‌روزشده ۲ دسامبر ۲۰۲۶، کارگر کارمزد پلتفرم نمی‌پردازد؛ برداشت از طریق EasyCryptoPay از ۵ دلار و بدون کارمزد اعلام شده: USDT روی BNB Smart Chain، Arbitrum یا Polygon و USDC روی BNB Smart Chain؛ پس از ۳ روز از پرداخت پاداش قابل برداشت است. پیش از برداشت، اطلاعات هویتی/نشانی و شماره مالیاتی در صورت وجود لازم است و ممکن است غربال تحریم UK انجام شود. اگر حساب/دستگاه از محل ممنوعه استفاده شده باشد، حساب تا بررسی دستی رد می‌ماند؛ از VPN یا تغییر مکان برای دور زدن محدودیت استفاده نشود." },
@@ -76,6 +78,18 @@ type Props = {
 };
 
 export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Props) {
+  function queueRegistrationHandoff(item: (typeof platforms)[number]) {
+    const blocked = /رد برای شرایط فعلی|غیرقابل اقدام|محدودیت قطعی|دامنه .* پارک شده|گواهی TLS نامعتبر/i.test(item.fit);
+    if (blocked) return;
+    requestRegistrationAction({
+      title: `ادامه بررسی و ثبت‌نام در ${item.name}`,
+      platform: item.name,
+      kind: "manual",
+      reason: "صفحه رسمی باز می‌شود. پیش از ساخت حساب، شرایط تابعیت، محل استفاده، KYC و برداشت را بررسی کن. رمز، کد یک‌بارمصرف یا مدرک را داخل اپ وارد نکن.",
+      url: item.url
+    });
+  }
+
   function addPlatform(item: (typeof platforms)[number]) {
     const slug = item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     onAdd({
@@ -110,6 +124,11 @@ export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Prop
               <button type="button" onClick={() => addPlatform(item)}>
                 {existingPlatforms.includes(item.name) ? "به‌روزرسانی اطلاعات در فرصت‌ها" : "اضافه کردن به فرصت‌ها"}
               </button>
+              {!/رد برای شرایط فعلی|غیرقابل اقدام|محدودیت قطعی|دامنه .* پارک شده|گواهی TLS نامعتبر/i.test(item.fit) && (
+                <button type="button" className="text-action" onClick={() => queueRegistrationHandoff(item)}>
+                  ادامه در سایت رسمی از طریق مرکز ثبت‌نام
+                </button>
+              )}
             </div>
           </article>
         ))}
