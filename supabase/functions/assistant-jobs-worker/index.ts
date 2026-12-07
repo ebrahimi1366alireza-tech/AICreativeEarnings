@@ -70,8 +70,8 @@ async function enqueueNewOpportunities() {
   let queued = 0;
   const warnings: string[] = [];
   for (const ownerId of owners) {
-    // The worker handles one queued item per minute. Enqueue one fresh item per
-    // owner per tick to avoid building a backlog faster than it can be reviewed.
+    // The worker handles one queued item per invocation. The production cron runs
+    // every 30 minutes during Armenia daytime, keeping model usage bounded.
     const { data: existingRows, error: existingError } = await admin
       .from("assistant_jobs")
       .select("payload")
@@ -111,8 +111,8 @@ async function enqueueNewOpportunities() {
       continue;
     }
     queued++;
-    // The worker claims at most one job per minute globally. Keep discovery at
-    // the same rate so multiple opted-in owners cannot create an unbounded backlog.
+    // The worker claims at most one job per invocation. Keep discovery at the same
+    // rate so multiple opted-in owners cannot create an unbounded backlog.
     break;
   }
 
