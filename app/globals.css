@@ -854,3 +854,23 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
   .menu-3d-icon{width:62px;height:62px;flex-basis:62px}
   .menu-3d-icon canvas{width:62px;height:62px}
 }
+
+
+/* Social OAuth account cards */
+.social-connections-panel{margin-top:14px}
+.social-provider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.social-provider-card{min-width:0;padding:14px;border:1px solid #2b3850;border-radius:13px;background:linear-gradient(145deg,#18243a,#121b2c)}
+.social-provider-head{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:9px}
+.social-provider-head strong{font-size:13px;color:var(--text)}
+.social-state{display:inline-flex;align-items:center;padding:4px 8px;border:1px solid #68502c;border-radius:20px;color:#ffd18a;background:#352b1d;font-size:9px;line-height:1.5}
+.social-state.connected{border-color:#246c58;color:#9af0c9;background:#17382f}
+.social-provider-card p{margin:6px 0;color:#b5c3da;font-size:10px;line-height:1.9}
+.social-provider-card small{display:block;color:#91a2bf;font-size:9px;line-height:1.8;overflow-wrap:anywhere}
+.social-provider-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.social-provider-actions button{min-height:34px;padding:7px 11px;border:1px solid #5267a3;border-radius:9px;color:#f4f6ff;background:linear-gradient(135deg,#315eaa,#6245a2);font:inherit;font-size:10px;cursor:pointer}
+.social-provider-actions button.text-action{border-color:#5a4351;background:#30222d;color:#ffb5c1}
+.social-provider-actions button:disabled{opacity:.55;cursor:wait}
+.social-provider-actions a{color:#a9d9ff;font-size:10px;text-decoration:none}
+.social-connections-panel>.panel-head>button{border:1px solid #43577e;border-radius:9px;padding:8px 10px;color:#dceaff;background:#1b2a43;font:inherit;font-size:10px;cursor:pointer}
+.social-connections-panel>.panel-head>button:disabled{opacity:.6}
+@media(max-width:720px){.social-provider-grid{grid-template-columns:1fr}.social-provider-card{padding:12px}}
