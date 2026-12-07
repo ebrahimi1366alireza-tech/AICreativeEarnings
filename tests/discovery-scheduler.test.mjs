@@ -4,6 +4,7 @@ import {
   normalizeListingUrl,
   isQueueableDiscoveryItem,
   selectNewDiscoveryItems,
+  selectWorkspaceBacklogItems,
   buildDiscoveredOpportunityJob
 } from "../supabase/functions/assistant-jobs-worker/discovery-scheduler.mjs";
 
@@ -79,4 +80,83 @@ test("queues only relevant creative and microtask streams, not general employmen
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "عکس و طراحی" }), true);
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "میکروتسک و ارزیابی وب" }), true);
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "تولید آهنگ با هوش مصنوعی" }), true);
+});
+
+
+test("backfills only individual Taskmarket creative listings from saved workspace data", () => {
+  const saved = [
+    {
+      title: "Design a mascot logo",
+      proofUrl: "https://taskmarket.dev/tasks/0xabc",
+      platform: "Taskmarket · API عمومی فقط‌خواندنی",
+      stream: "عکس و طراحی",
+      payout: "USDC Base",
+      fee: "0",
+      deposit: "none",
+      kyc: "unknown",
+      triageReason: "Country and payout evidence still needs review"
+    },
+    {
+      title: "Design a mascot logo duplicate",
+      proofUrl: "https://taskmarket.dev/tasks/0xabc#duplicate",
+      platform: "Taskmarket · API عمومی فقط‌خواندنی",
+      stream: "عکس و طراحی"
+    },
+    {
+      title: "Apparel Designer",
+      proofUrl: "https://jobicy.com/jobs/165262-apparel-designer",
+      platform: "Jobicy · فید عمومی مشاغل دورکار",
+      stream: "عکس و طراحی"
+    },
+    {
+      title: "Paid task for OUSD on Tempo",
+      proofUrl: "https://taskmarket.dev/tasks/0xdef",
+      platform: "Taskmarket · API عمومی فقط‌خواندنی",
+      stream: "میکروتسک و ارزیابی وب"
+    },
+    {
+      title: "One-question survey",
+      proofUrl: "https://taskmarket.dev/tasks/0xghi",
+      platform: "Taskmarket · API عمومی فقط‌خواندنی",
+      stream: "نظرسنجی و تحقیقات بازار"
+    },
+    {
+      title: "Category landing page",
+      proofUrl: "https://laborx.com/vacancies/crypto",
+      platform: "LaborX",
+      stream: "عکس و طراحی"
+    }
+  ];
+
+  const selected = selectWorkspaceBacklogItems(saved);
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0].sourceType, "request");
+  assert.equal(selected[0].source, "Taskmarket");
+  assert.equal(selected[0].url, "https://taskmarket.dev/tasks/0xabc");
+  assert.match(selected[0].paymentNote, /USDC Base/);
+  assert.match(selected[0].description, /Country and payout evidence still needs review/);
+
+  const alreadyReviewed = selectNewDiscoveryItems(
+    selected,
+    [{ sourceUrl: "https://taskmarket.dev/tasks/0xabc" }],
+    1
+  );
+  assert.equal(alreadyReviewed.length, 0);
+});
+
+test("keeps workspace backlog personal eligibility and payment unknown in the generated assistant payload", () => {
+  const [item] = selectWorkspaceBacklogItems([{
+    title: "Create a small illustration",
+    proofUrl: "https://taskmarket.dev/tasks/0xillustration",
+    platform: "Taskmarket · API عمومی فقط‌خواندنی",
+    stream: "عکس و طراحی",
+    payout: "USDC Base",
+    citizenshipAcceptance: "هنوز بررسی نشده"
+  }]);
+  const job = buildDiscoveredOpportunityJob(item, "123e4567-e89b-42d3-a456-426614174000");
+  assert.equal(job.payload.allowExternalProcessing, true);
+  assert.equal(job.payload.countryCheck, "هنوز بررسی نشده");
+  assert.equal(job.payload.citizenshipAcceptance, "هنوز بررسی نشده");
+  assert.equal(job.payload.deposit, "نامشخص");
+  assert.match(job.payload.message, /USDC Base/);
 });
