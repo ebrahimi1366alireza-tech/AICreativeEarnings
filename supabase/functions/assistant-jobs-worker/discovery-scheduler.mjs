@@ -93,10 +93,13 @@ export function selectWorkspaceBacklogItems(opportunities) {
       record?.mandatorySubscription,
       record?.withdrawalUnlockFee
     ].map(value => clean(value, 120)).join(" ").toLowerCase();
+    const positiveCostText = costText
+      .replace(/\bno\s+(?:mandatory\s+)?deposit(?:\s+required)?\b/g, "")
+      .replace(/\bno\s+(?:paid\s+)?(?:subscription|unlock|upfront fee)\b/g, "");
     const mandatoryCost = record?.mandatoryDeposit === true ||
       record?.mandatorySubscription === true ||
       record?.withdrawalUnlockFee === true ||
-      /\b(?:deposit|subscription|paid unlock|upfront fee)\s*(?:required|mandatory)\b|\b(?:required|mandatory)\s+(?:deposit|subscription)\b/i.test(costText);
+      /\b(?:deposit|subscription|paid unlock|upfront fee)\s*(?:required|mandatory)\b|\b(?:required|mandatory)\s+(?:deposit|subscription)\b/i.test(positiveCostText);
     const isReviewedViralAppBrief = platform.startsWith("viral.app") &&
       parsed.hostname === "viral.app" &&
       /^\/creators\/ugc-jobs\/job\/[a-z0-9-]+$/i.test(parsed.pathname) &&
