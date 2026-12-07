@@ -167,3 +167,16 @@ The live board says applications are free, no followers are needed for many Canv
 
 
 | AI video editor UGC (one-off) | https://viral.app/creators/ugc-jobs/job/ai-video-editor-app-other-3zncik — USD 40 per approved video; about one video/week; worldwide; any language; no test video; 25+ applications shown. | Requires the creator's own account on both TikTok and Instagram. The product is currently iPhone-only (Android described as coming soon). The brief says payment follows approval, posting to both platforms, and submission of live links; this is not an upfront escrow guarantee. | **review_required / Android-device mismatch / dual-platform posting / payment-after-publication** |
+
+
+## Humanbased contributor platform — USDC/Base review — 2026-12-08
+
+Official sources: https://humanbased.ai/ ; https://docs.humanbased.ai/start/account/ ; https://docs.humanbased.ai/start/contributor-start/ ; https://docs.humanbased.ai/rewards/withdraw/ ; https://docs.humanbased.ai/learning/eligibility/ ; https://docs.humanbased.ai/learning/credentials/
+
+- Contributor sign-up is free and does not require identity verification at registration. Identity verification may be required by an individual Campaign or when lifetime earnings reach a platform-defined threshold; that threshold is not publicly disclosed.
+- Accepted contributor rewards are paid in USDC on Base mainnet to a linked wallet. Humanbased states it charges no withdrawal fee; network gas is deducted. Ethereum and BNB payout routes are not live.
+- Each Campaign independently sets its country/residence, language, skill, credential, course and agreement requirements. The contributor profile requires a truthful current country of residence. The public documentation reviewed does not establish acceptance of an Iranian passport, a person physically living in Armenia without Armenian residence documentation, or the payout-provider's sanctions decision.
+- Work is not guaranteed: campaigns may be empty, paused, quota-limited or invitation-only. Read the exact task reward and acceptance criteria before claiming; submission does not equal acceptance or earnings.
+- No mandatory deposit or subscription for contributor registration is stated in the official contributor onboarding materials. This is not a claim that every Campaign has no other conditions.
+
+**Status: review_required / high-priority platform candidate.** Strong payout match (USDC on Base) and free contributor registration, but no country/passport/KYC clearance and no verified open campaign matching the user's creative skills yet. Do not treat signup as proof of eligibility; do not sign agreements, bind a wallet or submit identity documents without the user's action.
