@@ -109,3 +109,10 @@ test("excludes regulated life-sciences translation roles from the creative oppor
   assert.equal(isDisallowedOpportunity("Translate a short product description from English to Persian"), false);
   assert.equal(isDisallowedOpportunity("Create a visual campaign for a life-sciences brand without translation or clinical work."), false);
 });
+
+test("allows browser-based games that run without installation", () => {
+  assert.equal(isDisallowedOpportunity("Browser-based game. Play in the browser, no download required, earn crypto rewards."), false);
+  assert.equal(isDisallowedOpportunity("بازی مرورگری بدون نیاز به نصب با پاداش رمزارزی"), false);
+  assert.equal(isDisallowedOpportunity("Install a mobile game and earn rewards"), true);
+  assert.equal(isDisallowedOpportunity("Play games for money"), true);
+});
