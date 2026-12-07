@@ -14,7 +14,7 @@ const modelClient = createAssistantModelClient({
   apiKey: Deno.env.get("AI_MODEL_API_KEY") || Deno.env.get("AI_ASSISTANT_API_KEY") || "",
   model: Deno.env.get("AI_MODEL_NAME") || Deno.env.get("AI_ASSISTANT_MODEL") || "",
   baseUrl: Deno.env.get("AI_MODEL_BASE_URL") || Deno.env.get("AI_ASSISTANT_BASE_URL") || "",
-  timeoutMs: 20_000
+  timeoutMs: 12_000
 });
 
 const DISCOVERY_ENDPOINT = "https://ai-creative-earnings.vercel.app/api/opportunities/discover";
