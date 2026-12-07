@@ -126,3 +126,20 @@ test("an internal wallet and a displayed balance do not replace withdrawal-route
   assert.equal(result.factors.cryptoAssetsNetworks, "unknown");
   assert.equal(result.status, "review_required");
 });
+
+test("country-of-use bans do not become passport bans", () => {
+  const inIran = evaluatePlatformEligibility(
+    { nationality: "Iran", residenceCountry: "Iran", ipCountry: "Iran" },
+    { geography: { restriction: { countries: ["Iran"], scope: "country_of_use" } } }
+  );
+  assert.equal(inIran.status, "rejected");
+  assert.equal(inIran.factors.serviceCountry, "rejected");
+  assert.notEqual(inIran.factors.passport, "rejected");
+
+  const inArmeniaUnknownIp = evaluatePlatformEligibility(
+    { nationality: "Iran", residenceCountry: "Armenia", ipCountry: "unknown" },
+    { geography: { restriction: { countries: ["Iran"], scope: "country_of_use" } } }
+  );
+  assert.equal(inArmeniaUnknownIp.factors.passport, "unknown");
+  assert.equal(inArmeniaUnknownIp.status, "review_required");
+});
