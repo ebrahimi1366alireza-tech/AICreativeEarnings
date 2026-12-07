@@ -6,6 +6,7 @@ import { prepareDeliveryPack } from "./delivery-assistant.mjs";
 import { auditEarning } from "./earnings-auditor.mjs";
 import { runFiveAssistantReviews } from "./five-assistant-model-reviews.mjs";
 import { runProjectOpsAssistant } from "./project-ops-assistant.mjs";
+import { assessPlatformReview } from "../../../lib/platform-review-quality.mjs";
 
 const splitLines = (value) => String(value || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
 
@@ -95,10 +96,42 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient) {
   };
 }
 
+async function platformReviewOnlyResult(input) {
+  const title = String(input.title || "").trim();
+  const assessment = assessPlatformReview({ facts: input.platformReviewFacts || {} });
+  const stages = [
+    { id: "opportunity_triage", assistant: "Opportunity Triage", status: assessment.status, output: assessment,
+      handoff: "شرایط تابعیت، اقامت، IP، مدرک هویتی، ثبت‌نام، انجام کار و برداشت به‌صورت مستقل ارزیابی شدند." },
+    { id: "creative_production", assistant: "Creative Producer", status: "blocked_pending_platform_fit",
+      output: { executionAllowed: false }, handoff: "تا تأیید تناسب پلتفرم، تولید یا انجام تسک آغاز نمی‌شود." },
+    { id: "quality_review", assistant: "Quality Reviewer", status: assessment.invalidEvidence.length ? "evidence_quality_failed" : "evidence_quality_checked",
+      output: { missingEvidence: assessment.missingEvidence, invalidEvidence: assessment.invalidEvidence }, handoff: "کیفیت ساختار شواهد و موارد نامشخص کنترل شد؛ محتوای وب مستقلاً مرور نشده است." },
+    { id: "delivery_preparation", assistant: "Delivery Assistant", status: "blocked_pending_payout_verification",
+      output: { sendPerformed: false, uploadPerformed: false }, handoff: "هیچ ثبت‌نام، ارسال، اتصال کیف پول یا تحویلی انجام نمی‌شود." },
+    { id: "earnings_audit", assistant: "Earnings Auditor", status: assessment.payoutProofValid ? "payout_evidence_present" : "payout_evidence_missing",
+      output: { payoutProofValid: assessment.payoutProofValid }, handoff: "کیف پول داخلی از اثبات برداشت واقعی جدا نگه داشته شد." }
+  ];
+  return {
+    ok: true, taskType: "platform_review",
+    project: { id: String(input.id || ""), title, createdAt: new Date().toISOString(), currentStage: "opportunity_triage", status: assessment.status, externalActionsPerformed: false },
+    stages,
+    assessment,
+    modelExecution: { status: "not_run", providerConfigured: false, externalCalls: 0, privacy: "no external model processing" },
+    eventLog: stages.map(stage => ({ event: "assistant_executed", assistant: stage.assistant, stage: stage.id, status: stage.status, modelReviewStatus: "not_run", at: new Date().toISOString() })),
+    limitations: [
+      "این مسیر اختصاصی platform_review است و دیگر به‌اشتباه وارد مسیر عمومی تولید محتوا نمی‌شود.",
+      "این ارزیابی ساختار شواهد ذخیره‌شده را کنترل می‌کند؛ خودش مرور زنده وب یا ورود به صفحه احراز هویت‌شده Wallet/Withdraw انجام نمی‌دهد.",
+      "کیف پول داخلی یا ادعای تبلیغاتی سایت، اثبات برداشت نیست؛ شواهد مستقل TXID یا گزارش‌های دست‌اول لازم است.",
+      "نتیجه eligible_candidate تأیید نهایی نیست و به بازبینی انسانی نیاز دارد."
+    ]
+  };
+}
+
 export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
   const title = String(input.title || "").trim();
   if (!title) return { ok: false, error: "عنوان پروژه الزامی است." };
   if (input.taskType === "project_ops") return runProjectOpsAssistant(input);
+  if (input.taskType === "platform_review") return await platformReviewOnlyResult(input);
 
   const evidenceByField = parseOpportunityEvidence(input.evidenceText || "");
   const opportunity = assessOpportunity({
