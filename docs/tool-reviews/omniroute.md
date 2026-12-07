@@ -1,65 +1,108 @@
-# OmniRoute review: free Claude access and model routing
+# OmniRoute review: AI model gateway and free-tier routing
 
-- Reviewed: 2026-11-28
+- Reviewed: 2026-12-07
 - Upstream: https://github.com/cheaper-inference/OmniRoute
-- Upstream license: MIT (verify the license at the exact release before deployment)
-- Decision: **candidate for a controlled, isolated evaluation; not approved as a production dependency yet.**
-- Project priority: supporting infrastructure for AI Creative Earnings. It does not replace the app's opportunity, job-search, crypto, or creative-work modules.
+- Upstream license: MIT (re-check the exact release tag and its bundled dependencies before deployment)
+- Decision: **candidate for isolated evaluation; not approved as a production dependency yet.**
+- Project priority: optional cost-control and model-routing infrastructure for AI Creative Earnings. It must not delay the first-income workflow, APK release, or the existing five-assistant pipeline.
 
-## What OmniRoute actually provides
+## Executive summary
 
-OmniRoute is a self-hosted AI gateway/router. Its upstream README advertises a large provider catalogue, a single OpenAI-compatible endpoint, routing strategies, and automatic fallback. The free-tier guide explicitly says users must bring their own eligible provider accounts: OmniRoute aggregates third-party access; it does not issue free tokens or make paid models free.
+OmniRoute is a self-hosted AI gateway/router that exposes an OpenAI-compatible API and routes requests across configured providers. Its upstream README describes provider selection, routing strategies, quota tracking, prompt compression, and automatic fallback when a provider is unavailable or rate-limited.
 
-The upstream README currently states approximately 90M recurring/free tokens per month when shared pools are counted once, while a larger headline figure includes ended offers and duplicate/catalog rows. These are upstream estimates, not a guaranteed allowance for this project. Provider availability, quota, country access, authentication, and terms can change.
+This is potentially useful for reducing dependence on a single model provider and giving the five AI assistants a controlled fallback path. It is **not** itself an AI model host, a source of guaranteed free inference, or a grant of free tokens.
 
-## Claude-specific paths found in upstream documentation
+**Bring your own provider accounts and credentials.** OmniRoute combines access that the user separately obtains from third-party providers. Each provider's country eligibility, account requirements, API availability, quota, KYC, privacy policy, billing rules, and terms remain in force. A new OmniRoute installation may have no usable route until eligible providers are configured.
 
-### 1. Claude Code OAuth (claude provider)
+## Current upstream claims and how to interpret them
 
-- Uses an authenticated Claude Code subscription OAuth connection, or a setup token where supported.
-- It is not an anonymous/free Claude API endpoint.
-- A Claude subscription, applicable usage limits, and Anthropic's current terms govern access. Third-party routing may trigger extra-usage billing or restrictions on some accounts.
-- Upstream documentation describes request transformations that add Claude Code identity/billing markers and may alter third-party agent prompts. This can affect OpenCode compatibility and must be tested before relying on it.
-- Do not treat this path as free unless the account's current plan, quota, and billing behavior have been checked directly.
+The upstream README currently displays several different catalogue counters in different sections. Its headline also advertises a very large aggregate token number that includes catalogue rows and ended offers. The README's own footnote says that counting shared pools once gives a much smaller figure.
 
-### 2. Claude Web (claude-web provider)
+The upstream free-tier reference says to use approximately **116 million documented recurring tokens per month**, counted by shared quota pool rather than by duplicating per-model entries. It separately describes uncapped/rate-limited providers, signup credits, deposit-unlock boosts, and regionally gated quotas. These are upstream catalogue estimates, not guaranteed capacity for this project. Some source pages and catalogue audits have different timestamps, so all provider-level claims must be rechecked before use.
 
-- Uses an authenticated claude.ai browser session/cookie, not an Anthropic API key.
-- This is not a free-token grant from OmniRoute. It consumes access under the user's Claude Web account and is subject to that account's limits.
-- Cookie/session handling is sensitive. Never put session cookies in Git, app code, logs, shared agent context, or this repository.
-- Before any test, review Anthropic's current terms and the upstream provider implementation. Do not use this path to evade API billing, rate limits, access controls, or provider restrictions. No production use is approved by this review.
+Rules for this project:
 
-### 3. Kiro AI (Claude-family models)
+- Never repeat the largest README headline as if it were a real personal allowance.
+- Do not assume every listed provider or model is available to an Iranian passport holder located in Armenia without an Armenian residence permit.
+- Do not count one-time promotional credits as recurring free quota.
+- Do not count deposit-unlocked capacity as free under this project's zero-upfront-cost rule.
+- Exclude ended, discontinued, unclear, or regionally gated offers unless re-verified.
+- A provider marked with a terms-of-service warning such as `avoid` must not be force-enabled.
 
-- The upstream free-tier guide lists Kiro AI with Claude Sonnet 4.5 and Haiku 4.5 among its models and estimates a shared monthly quota.
-- Critically, the same upstream guide marks Kiro's terms-of-service status as **avoid**. OmniRoute says providers with this flag, including Kiro, are excluded from automatic routing by default.
-- Therefore Kiro is **not an approved route** for this project unless its current official terms are independently reviewed and the flag is resolved by the upstream maintainer. Do not bypass the warning or force-enable it.
+## Relevance to AI Creative Earnings
 
-## Safe conclusion
+Potential benefits:
 
-There is no verified basis to claim that OmniRoute makes official Claude API access free. It may route requests through an existing eligible Claude subscription/session, but that is different from free API usage and may be subject to plan limits, extra usage charges, or terms restrictions.
+1. **Five-assistant resilience:** route assistant requests to an eligible alternative when the primary provider reaches a rate limit or is unavailable.
+2. **Cost control:** use verified free tiers first and keep paid routes disabled unless the user explicitly approves them.
+3. **Provider flexibility:** expose one OpenAI-compatible endpoint to compatible clients, reducing provider-specific integration work.
+4. **Usage visibility:** inspect provider quotas and routing outcomes rather than relying on assumptions.
+5. **Model comparison:** test Persian-language quality, structured output reliability, latency, and failure rates across models.
 
-For genuinely free inference, use providers whose own current terms explicitly permit the intended third-party/API use. Route to free alternative models (for example, eligible Gemini, Groq, GitHub Models, or other currently verified free tiers) and use automatic fallback. Do not label those alternatives as Claude.
+Important limitations:
 
-## Proposed evaluation for AI Creative Earnings
+- An OpenAI-compatible endpoint does not guarantee that every provider supports every parameter, tool call, JSON mode, streaming mode, or model feature identically.
+- Automatic fallback can silently change model behavior unless routing decisions are logged and constrained.
+- A fallback route must never select a paid provider when the project is configured for zero-cost operation.
+- Prompt compression may change instructions, Persian wording, structured outputs, or task context; it must be disabled for sensitive or quality-critical tasks until validated.
+- OmniRoute is not a substitute for the current Supabase worker, assistant consent checks, privacy filtering, or human review. It must not gain access to passport, residence, KYC, wallet, or payment evidence.
 
-1. Keep OpenCode as the primary coding agent. Do not replace the current FCC/OpenCode setup.
-2. Evaluate OmniRoute in a separate Codespaces branch or disposable environment, not in the production app or main runtime.
-3. Inspect the exact release, license, install scripts, network exposure, authentication, data logging, and provider metadata before installation.
-4. Do not enable Kiro while its upstream ToS flag is avoid.
-5. Do not connect Claude Web cookies or Claude Code OAuth until the account-specific billing/usage and current Anthropic terms have been checked.
-6. First connect only explicitly permitted free providers, with paid providers disabled and no payment method added.
-7. Test OpenCode using non-sensitive sample prompts. Confirm selected provider/model, fallback behavior, rate limits, logs, and that no request can silently route to a paid provider.
-8. Record actual quota and cost observations. Stop if a provider requests a card, paid credit, subscription, or unclear authorization.
-9. Do not store API keys, OAuth tokens, cookies, passwords, OTPs, or wallet secrets in this repository. Keep credentials in the user's private local/Codespaces secret store only.
+## Provider and privacy screening
+
+The upstream free-tier guide gives examples that illustrate why a provider-by-provider review is required:
+
+- **Kiro AI:** the upstream guide itself marks its terms status as `avoid`. Do not connect or force-enable it unless current official terms are independently reviewed and the warning is resolved.
+- **Logfare:** the guide says requests are logged for research. Do not send private project data or user information to it.
+- **LongCat:** the guide lists an API-key path and KYC requirement. It is not an assumed eligible route.
+- **Cerebras:** the guide describes a promotional credit requiring a payment method; this violates the project's no-card/no-upfront-cost default and is not an approved free route.
+- **Vertex AI:** promotional credits and cloud billing eligibility are not equivalent to a recurring no-cost API tier.
+- **Gemini and Groq:** possible candidates only after checking current account limits, region/access rules, API terms, and the exact models available to the user's accounts.
+- **Pollinations / keyless services:** no credential requirement does not prove privacy, reliability, permission for third-party routing, or unlimited use.
+
+These examples are screening leads, not approvals. Verify the provider's official terms and account dashboard at the time of connection.
+
+## Security and deployment requirements
+
+Before any installation or connection:
+
+1. Inspect the exact tagged release, dependency tree, install scripts, container image, network listeners, authentication defaults, telemetry, logging, and credential-storage implementation.
+2. Confirm whether provider credentials are encrypted at rest in the exact deployment mode; inspect how the encryption key is configured and what happens if it is absent.
+3. Bind the gateway to a private network or localhost during testing. Never expose an unauthenticated gateway to the public internet.
+4. Use a strong gateway API key and restrict access to only the required app/worker.
+5. Keep all provider keys, OAuth tokens, cookies, and encryption keys in private environment secrets. Never commit them to Git or place them in client-side app variables.
+6. Disable provider request/response body logging where possible. Never send sensitive personal, identity, KYC, wallet, payment, or account data to third-party model providers.
+7. Configure an explicit provider allowlist. Paid providers, card-required offers, KYC-gated routes, and terms-unclear routes must be disabled by default.
+8. Configure hard cost limits and fail closed: if no approved free route is available, return an error rather than silently switching to a paid provider.
+9. Keep human review and the current assistant safety/consent checks unchanged.
+
+## Proposed evaluation plan
+
+1. **Documentation and source review only:** inspect the exact release, license, installation scripts, security model, provider metadata, and current terms.
+2. **Isolated installation:** use a disposable Codespaces environment or another private test host. Do not install into the production app, Supabase worker, or APK runtime.
+3. **Free-only configuration:** connect only providers whose official terms permit the intended API use and whose account/region requirements are satisfied. Do not add a payment method or paid route.
+4. **Non-sensitive test prompts:** use synthetic prompts in Persian and English. Do not use real user data or assistant job payloads.
+5. **Compatibility tests:** test OpenAI-compatible chat, streaming if needed, structured JSON, retries, timeout behavior, and the model/provider actually selected.
+6. **Fallback tests:** deliberately simulate quota exhaustion and provider failure. Confirm the next route is on the allowlist and remains free.
+7. **Quality and cost comparison:** compare Persian quality, factual accuracy, structured-output validity, latency, failure rate, and actual cost against the existing Gemini integration.
+8. **Decision gate:** only propose integration after the above tests pass and provider terms/privacy have been checked. Any card request, paid credit, subscription, KYC requirement, unclear term, or unexpected billing pauses that route.
+
+## Integration boundary for this repository
+
+- Keep the current Gemini-based assistant adapter and Supabase worker as the production path until an isolated evaluation demonstrates a measurable improvement.
+- Do not change the existing five assistant roles, consent requirements, privacy filter, scheduler, or human-review status rules as part of this evaluation.
+- If approved later, place OmniRoute behind a server-side adapter and a strict free-provider allowlist. Never put the gateway key or provider credentials in the browser or APK.
+- Do not make the user's phone a required always-on gateway host. Termux can be explored for a short experiment, but a production dependency needs a reliable private host with uptime, secure secrets, monitoring, and predictable network access.
+- No installation, provider connection, production configuration change, or paid usage has been authorized by this review.
 
 ## Current status
 
-**Documentation only / not installed / not connected / not tested in Codespaces.** No provider account has been created, no credentials have been added, and no production configuration has been changed.
+**Research recorded / not installed / not connected / not tested against this repository's five assistants / not approved for production.**
+
+The current production Gemini route remains unchanged. This document records a candidate for a later controlled test, not a completed integration.
 
 ## Upstream references
 
-- https://github.com/cheaper-inference/OmniRoute
-- https://github.com/cheaper-inference/OmniRoute/blob/main/docs/getting-started/FREE-TIERS-GUIDE.md
-- https://github.com/cheaper-inference/OmniRoute/blob/main/docs/providers/CLAUDE_CODE.md
-- https://github.com/cheaper-inference/OmniRoute/blob/main/docs/providers/CLAUDE_WEB.md
+- Main repository and README: https://github.com/cheaper-inference/OmniRoute
+- Free-tier guide: https://github.com/cheaper-inference/OmniRoute/blob/main/docs/getting-started/FREE-TIERS-GUIDE.md
+- Free-tier reference and counting methodology: https://github.com/cheaper-inference/OmniRoute/blob/main/docs/reference/FREE_TIERS.md
+- Supply-chain gates: https://github.com/cheaper-inference/OmniRoute/blob/main/docs/security/SUPPLY_CHAIN.md
