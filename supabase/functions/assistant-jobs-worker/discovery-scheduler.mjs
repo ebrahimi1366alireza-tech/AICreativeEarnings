@@ -117,10 +117,14 @@ export function selectWorkspaceBacklogItems(opportunities) {
       clean(record?.requirements, 500),
       clean(record?.triageReason, 500),
       clean(record?.decision, 300),
+      clean(record?.platformRequirements, 220),
+      clean(record?.deviceCompatibility, 320),
+      clean(record?.paymentCondition, 260),
       isReviewedViralAppBrief ? "Brief is advertised as worldwide; country, identity and payout eligibility remain unverified." : ""
     ].filter(Boolean).join(" ");
     const paymentNote = [
       "پرداخت: " + clean(record?.payout || record?.pay, 180),
+      "پرداخت‌یار: " + clean(record?.payoutProvider, 80),
       "دارایی: " + clean(record?.paymentAsset, 80),
       "شبکه: " + clean(record?.network, 60),
       "مسیر برداشت: " + clean(record?.withdrawalRoute, 140),
