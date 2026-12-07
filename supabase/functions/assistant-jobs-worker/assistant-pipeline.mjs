@@ -6,7 +6,7 @@ import { prepareDeliveryPack } from "./delivery-assistant.mjs";
 import { auditEarning } from "./earnings-auditor.mjs";
 import { runFiveAssistantReviews } from "./five-assistant-model-reviews.mjs";
 import { runProjectOpsAssistant } from "./project-ops-assistant.mjs";
-import { assessPlatformReview } from "../../../lib/platform-review-quality.mjs";
+import { assessPlatformReview } from "./platform-review-quality.mjs";
 
 const splitLines = (value) => String(value || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
 
