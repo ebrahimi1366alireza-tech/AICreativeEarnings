@@ -23,7 +23,9 @@
     "react-dom": "19.2.1",
     "@capacitor/core": "8.4.3",
     "three": "0.180.0",
-    "@react-three/fiber": "^9.4.0"
+    "@react-three/fiber": "^9.4.0",
+    "@capacitor/browser": "^8.0.0",
+    "@capacitor/local-notifications": "^8.0.0"
   },
   "devDependencies": {
     "@types/node": "22.19.1",
