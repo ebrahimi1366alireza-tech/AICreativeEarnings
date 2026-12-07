@@ -69,7 +69,6 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
               { role: "system", content: String(system) },
               { role: "user", content: String(user) }
             ],
-            temperature: 0.2,
             max_tokens: Math.min(2_000, Math.max(100, Number(maxTokens) || 900))
           }),
           signal: controller.signal
