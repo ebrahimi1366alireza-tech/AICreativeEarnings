@@ -1,0 +1,31 @@
+name: Validate opportunity filters
+
+on:
+  pull_request:
+    paths:
+      - "lib/**"
+      - "tests/**"
+      - "docs/opportunity-sources.md"
+      - ".github/workflows/validate-opportunity-filters.yml"
+      - "package.json"
+      - "package-lock.json"
+  push:
+    branches: [main]
+    paths:
+      - "lib/**"
+      - "tests/**"
+      - "package.json"
+      - "package-lock.json"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
