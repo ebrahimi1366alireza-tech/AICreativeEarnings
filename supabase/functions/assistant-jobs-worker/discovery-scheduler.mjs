@@ -65,10 +65,9 @@ const WORKSPACE_BACKLOG_STREAMS = new Set([
   "تولید آهنگ با هوش مصنوعی"
 ]);
 
-// The saved workspace contains a small set of actual Taskmarket creative/request
-// listings that are not part of the live-feed discovery response. Re-queue only
-// those individual public task URLs; never turn general job-board/program pages
-// into assistant jobs.
+// Saved workspace backlog supports individual Taskmarket requests and a narrow
+// allowlist of reviewed viral.app UGC briefs. Generic job-board landing pages,
+// unreviewed sources, and blocked records never enter the assistant queue.
 export function selectWorkspaceBacklogItems(opportunities) {
   const selected = [];
   const seen = new Set();
@@ -76,47 +75,63 @@ export function selectWorkspaceBacklogItems(opportunities) {
     const platform = clean(record?.platform, 160);
     const stream = clean(record?.stream, 80);
     const url = normalizeListingUrl(record?.proofUrl);
-    if (!platform.startsWith("Taskmarket") || !WORKSPACE_BACKLOG_STREAMS.has(stream) || !url) continue;
+    if (!url) continue;
     let parsed;
     try {
       parsed = new URL(url);
     } catch {
       continue;
     }
-    if (parsed.hostname !== "taskmarket.dev" || !parsed.pathname.startsWith("/tasks/") || seen.has(url)) continue;
+
+    const isTaskmarket = platform.startsWith("Taskmarket") &&
+      WORKSPACE_BACKLOG_STREAMS.has(stream) &&
+      parsed.hostname === "taskmarket.dev" &&
+      parsed.pathname.startsWith("/tasks/");
+    const isReviewedViralAppBrief = platform.startsWith("viral.app") &&
+      parsed.hostname === "viral.app" &&
+      /^\/creators\/ugc-jobs\/job\/[a-z0-9-]+$/i.test(parsed.pathname) &&
+      record?.triageStatus === "review_required" &&
+      record?.payoutType === "crypto" &&
+      /USDC/i.test(clean(record?.paymentAsset, 80)) &&
+      /ویدئو|video/i.test(stream);
+
+    if ((!isTaskmarket && !isReviewedViralAppBrief) || seen.has(url)) continue;
     const title = clean(record?.title, 180);
     if (!title) continue;
     const description = [
       clean(record?.description, 900),
       clean(record?.requirements, 500),
-      clean(record?.triageReason, 400),
-      clean(record?.decision, 300)
+      clean(record?.triageReason, 500),
+      clean(record?.decision, 300),
+      isReviewedViralAppBrief ? "Brief is advertised as worldwide; country, identity and payout eligibility remain unverified." : ""
     ].filter(Boolean).join(" ");
     const paymentNote = [
       "پرداخت: " + clean(record?.payout || record?.pay, 180),
-      "دارایی: " + clean(record?.paymentAsset, 60),
+      "دارایی: " + clean(record?.paymentAsset, 80),
       "شبکه: " + clean(record?.network, 60),
+      "مسیر برداشت: " + clean(record?.withdrawalRoute, 140),
       "حداقل برداشت: " + clean(record?.minimum, 60),
-      "کارمزد: " + clean(record?.fee, 60),
+      "کارمزد: " + clean(record?.fee, 80),
       "ودیعه: " + clean(record?.deposit, 80),
-      "KYC: " + clean(record?.kyc, 80)
+      "KYC: " + clean(record?.kyc, 100)
     ].join("؛ ");
     const item = {
       title,
       url,
-      source: "Taskmarket",
-      stream,
-      sourceType: "request",
+      source: isTaskmarket ? "Taskmarket" : "viral.app",
+      stream: isReviewedViralAppBrief ? "ویدئو" : stream,
+      sourceType: isTaskmarket ? "request" : "freelance",
       description,
-      salary: clean(record?.pay, 100),
+      salary: clean(record?.pay, 180),
       paymentNote,
-      actionNote: clean(Array.isArray(record?.missingEvidence) ? record.missingEvidence.join(", ") : record?.evidenceVerification, 300)
+      actionNote: clean(Array.isArray(record?.missingEvidence) ? record.missingEvidence.join(", ") : record?.evidenceVerification, 400)
     };
     if (!isQueueableDiscoveryItem(item)) continue;
     seen.add(url);
     selected.push(item);
   }
-  return selected;
+  // Prioritize the two deliberately curated UGC briefs over the older generic backlog.
+  return selected.sort((a, b) => Number(b.source === "viral.app") - Number(a.source === "viral.app"));
 }
 
 export function selectNewDiscoveryItems(items, existingPayloads, limit = 2) {
