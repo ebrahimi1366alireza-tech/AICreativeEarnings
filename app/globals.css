@@ -874,3 +874,27 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
 .social-connections-panel>.panel-head>button{border:1px solid #43577e;border-radius:9px;padding:8px 10px;color:#dceaff;background:#1b2a43;font:inherit;font-size:10px;cursor:pointer}
 .social-connections-panel>.panel-head>button:disabled{opacity:.6}
 @media(max-width:720px){.social-provider-grid{grid-template-columns:1fr}.social-provider-card{padding:12px}}
+
+
+/* Registration action center: foreground task handoff for email, phone and KYC steps. */
+.registration-action-banner{position:relative;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 14px;padding:12px 14px;border:1px solid #b77931;border-radius:14px;background:linear-gradient(120deg,#382b20,#30263b);color:#fff4dc}
+.registration-action-banner div{display:grid;gap:3px}
+.registration-action-banner strong{font-size:13px}
+.registration-action-banner span{font-size:11px;color:#e6d1ae}
+.registration-action-banner button,.registration-notification-settings button{border:1px solid #c18a4a;border-radius:9px;padding:8px 11px;background:#60401f;color:#fff4dc;font:inherit;font-size:11px;cursor:pointer}
+.registration-action-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:18px;background:rgba(4,9,22,.78);backdrop-filter:blur(8px)}
+.registration-action-dialog{width:min(100%,480px);max-height:min(88vh,720px);overflow:auto;padding:22px;border:1px solid #52658c;border-radius:20px;background:linear-gradient(155deg,#192943,#111a2b 70%);box-shadow:0 24px 80px rgba(0,0,0,.5);color:#f4f7ff}
+.registration-action-topline{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#9fb9e8;font-size:9px;letter-spacing:.8px}
+.registration-action-topline button{width:32px;height:32px;border:1px solid #52617d;border-radius:9px;background:#25344e;color:#fff;font-size:23px;line-height:1;cursor:pointer}
+.registration-action-dialog h2{margin:16px 0 6px;font-size:21px;line-height:1.6}
+.registration-action-platform{margin:0;color:#b9c9e5;font-size:12px}
+.registration-action-reason{margin:17px 0;padding:13px;border-radius:12px;background:#202f49;color:#e5edff;font-size:13px;line-height:1.9}
+.registration-action-safety{padding:12px;border:1px solid #765d35;border-radius:11px;background:#332c20;color:#ffdfaa;font-size:11px;line-height:1.9}
+.registration-action-open{display:block;margin-top:16px;padding:13px 15px;border-radius:11px;background:linear-gradient(110deg,#246e9b,#5147a4);color:#fff;text-align:center;text-decoration:none;font-size:13px;font-weight:700}
+.registration-action-buttons{display:flex;gap:9px;margin-top:11px}
+.registration-action-buttons button{flex:1;min-height:40px;border:1px solid #4a628b;border-radius:10px;background:#253a5b;color:#f4f7ff;font:inherit;font-size:12px;cursor:pointer}
+.registration-action-buttons button:first-child{border-color:#277c63;background:#174c40}
+.registration-action-remaining{margin:12px 0 0;color:#aebbd1;font-size:10px;text-align:center}
+.registration-notification-settings{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:8px 14px;color:#91a3bf;font-size:10px}
+.registration-notification-settings button{padding:5px 9px;font-size:10px}
+@media(max-width:520px){.registration-action-banner{align-items:flex-start;margin:8px 10px;padding:11px}.registration-action-banner button{white-space:nowrap}.registration-action-dialog{padding:18px;border-radius:17px}.registration-action-dialog h2{font-size:18px}}
