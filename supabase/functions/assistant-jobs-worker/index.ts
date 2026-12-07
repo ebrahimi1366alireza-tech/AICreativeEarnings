@@ -71,7 +71,7 @@ async function enqueueNewOpportunities() {
   const warnings: string[] = [];
   for (const ownerId of owners) {
     // The worker handles one queued item per invocation. The production cron runs
-    // every 30 minutes during Armenia daytime, keeping model usage bounded.
+    // hourly from 08:00 through 19:00 Armenia time, keeping model usage bounded.
     const { data: existingRows, error: existingError } = await admin
       .from("assistant_jobs")
       .select("payload")
