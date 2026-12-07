@@ -105,3 +105,32 @@ These entries are saved as research candidates only. Free application does not e
 | LaborX | https://laborx.com/ | Crypto freelance marketplace | Keep as candidate. Official terms prohibit users barred by applicable law, including residence/use-country law; reviewed terms do not explicitly list Iranian passports as banned. Verify phone/KYC, exact token/network, withdrawal and fee in-account. |
 
 Detailed official-source review: docs/platform-reviews/crypto-creator-platforms-2026-12-07.md. These are not marked eligible; unknown country/KYC/payment facts remain review_required.
+
+## Fresh creative-work eligibility review — 2026-12-08
+
+The following leads were checked against public listing pages and official eligibility/support pages. A posted rate is not an offer or a guarantee of available tasks. The user's Iranian passport, current physical location in Armenia, lack of Armenian residence permit, and payout access must remain separate checks.
+
+| Lead | Official listing / policy | Work and advertised pay | Country / identity findings | Payout / cost findings | Status for this user |
+|---|---|---|---|---|---|
+| AIDO — Remote Video Editor & AI Creative Producer | https://aidopro.live/careers/video-editor-ai-creative-producer | Short-form travel ads and AI-assisted footage; USD 50–150 per finished video. | Listing says remote worldwide excluding sanctioned countries and says lawful contracting is confirmed before an offer. It does not publicly resolve whether a person with an Iranian passport physically in Armenia and without Armenian residence documentation can contract. | Public listing reviewed does not establish a usable payout rail, withdrawal minimum, or fee. No mandatory candidate deposit was stated on the listing. | **review_required**; do not apply or label eligible until written confirmation of country/identity acceptance and payout access. |
+| Micro1 — Video Editor Specialist | https://hiring.sojistudio.com/jobs/video-editor-specialist and https://www.micro1.ai/experts | Contract video editing; SOJI listing shows USD 10–40/hour. | Micro1's official FAQ says it hires globally but cannot hire individuals who reside in Iran and several other named jurisdictions. This is a residence restriction, not proof that Iranian nationality alone is disqualifying. User's current physical location is Armenia, but legal residence evidence and KYC acceptance remain unresolved. | The listing does not establish direct crypto payout or a payout method usable by this user. No upfront fee is stated; do not infer payout availability. | **review_required / payout_unverified**; do not auto-approve. |
+| Handshake AI — Short-Form Video Creator | https://joinhandshake.com/ai/opportunities/short-form-video-creator/ | Creator footage/editing for AI research; up to USD 30/hour depending on project. | Official listing requires US work authorization. The user has not indicated US work authorization, so this is not a viable match based on known facts. | Official onboarding guidance describes identity verification through Persona and Stripe payout setup; this is not a confirmed accessible payout route for the user. | **blocked** by explicit US work-authorization requirement; retain only as a negative eligibility example, not an actionable lead. |
+
+### Confirmed country exclusions to enforce in triage
+
+These are official platform-level restrictions and must not be confused with an Iranian passport being held by someone physically elsewhere. Apply each rule using the platform's exact scope (residence, location, nationality, or payout account):
+
+- **Upwork:** official eligibility page explicitly prohibits individuals located in or traveling in Iran and other listed restricted locations. https://support.upwork.com/hc/en-us/articles/211067778-Who-s-eligible-to-join-and-use-Upwork
+- **Freelancer.com:** official support page says individuals or businesses based in Iran are not permitted to use the website. https://www.freelancer.com/support/General/restrictions-in-some-countries
+- **Toloka:** official eligibility page excludes onboarding, service provision, residence, and payout routing to/from Iran. https://toloka.ai/legal/eligibility-and-geographic-restrictions
+- **Useme:** official help page lists Iran among sanctioned countries for individual residence or company registration. https://help.useme.com/en/can-i-become-a-freelancer-on-useme
+- **Micro1:** official FAQ restriction is framed around individuals who reside in Iran, not simply Iranian citizenship. https://www.micro1.ai/experts
+- **Handshake AI:** the reviewed creator listing requires US work authorization; do not treat generic “remote” language as worldwide eligibility. https://joinhandshake.com/ai/opportunities/short-form-video-creator/
+
+### Triage rules reinforced
+
+1. Never turn “remote”, “worldwide”, or an advertised hourly/project rate into an eligible status without official country, KYC, and payout evidence.
+2. For Iranian passport + Armenia location, record citizenship, physical location, legal residence evidence, IP region, KYC document acceptance, sanctions screening, and payout-country requirements as separate fields.
+3. A platform that requires a bank account or payment provider unavailable to the user is not actionable even if account creation is possible.
+4. Keep unknown payout rails as `payout_unverified`; keep unresolved country/KYC as `review_required`. Do not auto-apply, auto-register, or submit identity documents.
+5. Do not source or recommend any task requiring a deposit, subscription, purchase, or paid unlock.
