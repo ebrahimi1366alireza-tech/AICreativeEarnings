@@ -152,3 +152,25 @@ A separate discovery stream covers paid social/community actions and marketing b
 - Whether AI-assisted content is permitted and whether advertising/sponsorship disclosure is required.
 
 Do not auto-follow, auto-join, comment, repost, or publish from the user's accounts. The app may discover, classify, prepare a checklist, and queue opportunities. Any action on a personal account or submission of personal data requires explicit user approval. Keep unclear country/KYC cases visible for human review.
+
+## Evidence-first eligibility and payout verification (2026-12-07)
+
+The filter must distinguish four independent geography/identity dimensions: nationality, residence country, current IP country, and issuing country/type of identity document. A country appearing in an access/IP or general restricted-country list is **not** evidence that a passport issued by that country is rejected. Reject an Iranian-passport opportunity only when an authoritative source explicitly says Iranian passports or Iranian nationals are not accepted, and record the exact scope and source. An explicitly blocked Armenian IP or residence may independently disqualify access without implying a passport ban.
+
+Every platform review must capture:
+- `nationality`, `residence_country`, `ip_country`, `passport_issuing_country`, and `passport_acceptance` as separate fields, each with status, scope, source URL, quote/snippet, checked_at, and confidence.
+- Platform category, including browser games/reward games as a first-class category, not just freelance/creator platforms.
+- Internal wallet presence and the exact in-account Wallet/Withdraw page URL or evidence; supported crypto assets and networks; external-wallet availability; minimum withdrawal per asset/network; platform fee and network fee separately.
+- At least one independent real-user payout proof. Prefer an on-chain transaction with TXID and a public explorer URL. If unavailable, require at least two dated, detailed firsthand reports that identify asset and amount, and mark them as community-reported rather than independently transaction-verified. Search Reddit, relevant forums, video walkthroughs, and complaint sites for both successful withdrawals and failed/held withdrawals. Record source, date, asset, amount, country context if volunteered, and any TXID. Never treat a platform's own payout counter or an internal balance as proof of withdrawal.
+- Mandatory deposit, paid activation, subscription, purchase, stake, and withdrawal-unlock fee as separate booleans and amounts. Any mandatory upfront payment or withdrawal-unlock fee is disqualifying under the user's criteria.
+- Evidence status for every material field: confirmed, contradicted, or unknown. Unknown remains review_required and must never be auto-promoted to eligible.
+
+Decision policy:
+1. Reject only on an explicit disqualifier supported by an authoritative, scope-matched source (e.g. explicit Iranian-passport rejection, explicit Armenian residence/IP block, or mandatory upfront payment).
+2. A general restricted-country list with no stated scope is ambiguous; do not convert it into a passport/document ban.
+3. A platform's internal wallet is only a wallet feature, not payout proof. Verify the Withdraw screen, threshold, assets, networks, fees, and independent user withdrawal reports.
+4. Direct crypto withdrawal to the user's own external wallet is required for the user's crypto-first shortlist. PayPal-only and gift-card-only routes do not qualify.
+5. A platform is never marked eligible merely because signup works, a game can be played, an internal balance appears, or a platform claims it pays.
+6. Keep positive and negative payout reports together; note dates and whether the transaction is independently verifiable.
+
+RollerCoin is the initial regression fixture: it is a browser-game platform with an internal wallet and crypto withdrawal flow to investigate. The user's prior account/signup and reported IP access problem are separate facts. Do not infer that an Iranian passport is prohibited from a general country/IP list. Its final fit remains review_required until account-specific access, withdrawal thresholds/fees, and independent payout evidence are checked.
