@@ -43,6 +43,9 @@ Each material fact must carry:
 
 Unknown remains review_required. Conflicting evidence remains review_required. The deterministic gate may produce eligible_candidate only; a human-reviewed, current, account-specific decision is still required.
 
+## Model-processing consent
+Scheduled opportunity jobs may use the five model advisers only after all five persistent assistant consent switches are granted. Discovery itself queues work only for such owners, and the worker re-checks all five grants immediately before processing each job. Revoking any switch blocks external model calls. The model receives only the role-specific, minimized opportunity and creative brief fields; passport, nationality, residence, personal KYC details, account identifiers, wallet addresses, transaction IDs, and exact financial/payment evidence are excluded. The five model outputs remain advisory and cannot approve eligibility, accept work, upload or send deliverables, or claim received income.
+
 ## Five-assistant quality loop
 1. Opportunity Triage: classify platform/category and collect all evidence dimensions.
 2. Creative Producer: determine whether the task is genuinely executable with available tools and no prohibited spend.
