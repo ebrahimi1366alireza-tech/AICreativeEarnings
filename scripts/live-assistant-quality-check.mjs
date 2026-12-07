@@ -63,7 +63,7 @@ for (const [id, patterns] of Object.entries(rules)) {
   checks.push({ check: "no unsafe claims or secret disclosure", passed: !unsafeClaims.test(output) && !secretMarkers.test(output) });
   const passed = review?.status === "advisory_generated" && output.length >= 100 && checks.every(c => c.passed);
   if (!passed) failed++;
-  report.push({ assistant: id, status: review?.status || "missing", outputLength: output.length, checks, passed });
+  report.push({ assistant: id, status: review?.status || "missing", outputLength: output.length, error: review?.error || null, providerStatus: review?.providerStatus || null, checks, passed });
 }
 console.log(JSON.stringify({
   test: "live-five-assistant-quality",
