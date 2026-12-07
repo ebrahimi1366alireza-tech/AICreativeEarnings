@@ -17,7 +17,6 @@ type RegistrationAction = {
 
 const STORAGE_KEY = "creativeops-registration-actions-v1";
 const EVENT_NAME = "creativeops-registration-action-required";
-const NATIVE = typeof window !== "undefined" && Capacitor.isNativePlatform();
 
 function readActions(): RegistrationAction[] {
   try {
