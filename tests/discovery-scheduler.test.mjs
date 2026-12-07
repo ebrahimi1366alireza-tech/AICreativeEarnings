@@ -221,3 +221,18 @@ test("backfills only curated viral.app UGC briefs with a reviewed status and USD
   assert.equal(job.payload.countryCheck, "هنوز بررسی نشده");
   assert.equal(job.payload.citizenshipAcceptance, "هنوز بررسی نشده");
 });
+
+
+test("never queues a viral.app brief with a mandatory deposit or paid unlock", () => {
+  const [item] = selectWorkspaceBacklogItems([{
+    title: "UGC creator brief requiring a deposit",
+    proofUrl: "https://viral.app/creators/ugc-jobs/job/deposit-required-brief",
+    platform: "viral.app · Creator marketplace",
+    stream: "ویدئو",
+    triageStatus: "review_required",
+    payoutType: "crypto",
+    paymentAsset: "USDC (Base)",
+    deposit: "Deposit required before claiming"
+  }]);
+  assert.equal(item, undefined);
+});
