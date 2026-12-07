@@ -31,6 +31,9 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
   const model = String(config.model || "").trim();
   const baseUrl = String(config.baseUrl || "").trim();
   const timeoutMs = Math.min(60_000, Math.max(1_000, Number(config.timeoutMs) || DEFAULT_TIMEOUT_MS));
+  const gatewayProviderOnly = Array.isArray(config.gatewayProviderOnly)
+    ? [...new Set(config.gatewayProviderOnly.map((item) => String(item).trim()).filter((item) => /^[a-z0-9-]+$/.test(item)))]
+    : [];
 
   let endpoint = "";
   let configurationError = "";
@@ -57,20 +60,24 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), timeoutMs);
       try {
+        const requestBody = {
+          model,
+          messages: [
+            { role: "system", content: String(system) },
+            { role: "user", content: String(user) }
+          ],
+          max_tokens: Math.min(2_000, Math.max(100, Number(maxTokens) || 900))
+        };
+        if (gatewayProviderOnly.length) {
+          requestBody.providerOptions = { gateway: { only: gatewayProviderOnly } };
+        }
         const response = await fetchImpl(endpoint, {
           method: "POST",
           headers: {
             "content-type": "application/json",
             authorization: `Bearer ${apiKey}`
           },
-          body: JSON.stringify({
-            model,
-            messages: [
-              { role: "system", content: String(system) },
-              { role: "user", content: String(user) }
-            ],
-            max_tokens: Math.min(2_000, Math.max(100, Number(maxTokens) || 900))
-          }),
+          body: JSON.stringify(requestBody),
           signal: controller.signal
         });
         if (!response.ok) {
