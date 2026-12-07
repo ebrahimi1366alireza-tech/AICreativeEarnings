@@ -26,3 +26,19 @@ Redeploy the Edge Function after changing secrets if the dashboard does not appl
 The five calls are separate and advisory-only. The following are deliberately excluded from model requests: nationality, residence, passport and personal KYC details, account identifiers, client/order identifiers, exact financial amounts, wallet addresses, transaction IDs and payment evidence.
 
 The model has no web-browsing tool in this integration. It cannot verify opportunity pages, platform rules, KYC, country eligibility, licensing, delivered files, or received payments. Its output must never override the rules-based eligibility, rights, quality, delivery, or payment gates. No registration, purchase, upload, message, wallet connection, or client delivery is performed.
+
+
+## Isolated Amazon Ergo evaluation (optional)
+
+Amazon Ergo can be probed separately through Vercel AI Gateway without replacing the current Gemini configuration or entering the scheduled five-assistant pipeline.
+
+Configure these **separate Supabase Edge Function secrets** only after approving the test and its spending limit:
+
+- `ERGO_ASSISTANT_ENABLED=true`
+- `ERGO_MODEL_API_KEY=...` (a Vercel AI Gateway API key; never commit it)
+- `ERGO_MODEL_NAME=amazon/ergo-1.0`
+- `ERGO_MODEL_BASE_URL=https://ai-gateway.vercel.sh/v1`
+
+The probe hard-restricts routing to the `bedrock` provider. This is intentional: the current AI Gateway catalog lists other Ergo providers that do not advertise zero-data-retention, while Bedrock does. The probe is available only through the worker's authenticated diagnostics request with `testErgo: true`; it sends a synthetic `Reply with exactly OK` prompt and does not process queued opportunities. It does not alter Gemini secrets, model selection, consent rules, or scheduled jobs.
+
+The existing worker authentication secret is still required for diagnostics. Never send it, the Gateway API key, or any other secret in chat. Check Vercel AI Gateway's current model pricing and set an API-key spend cap before making the live request. A code-level or mock test is not proof of live provider connectivity.

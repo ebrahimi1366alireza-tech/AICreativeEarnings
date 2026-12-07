@@ -17,6 +17,16 @@ const modelClient = createAssistantModelClient({
   timeoutMs: 12_000
 });
 
+// Isolated, opt-in Ergo probe. It never replaces Gemini or enters scheduled jobs.
+const ergoModelClient = createAssistantModelClient({
+  enabled: Deno.env.get("ERGO_ASSISTANT_ENABLED") === "true",
+  apiKey: Deno.env.get("ERGO_MODEL_API_KEY") || "",
+  model: Deno.env.get("ERGO_MODEL_NAME") || "amazon/ergo-1.0",
+  baseUrl: Deno.env.get("ERGO_MODEL_BASE_URL") || "https://ai-gateway.vercel.sh/v1",
+  gatewayProviderOnly: ["bedrock"],
+  timeoutMs: 30_000
+});
+
 const DISCOVERY_ENDPOINT = "https://ai-creative-earnings.vercel.app/api/opportunities/discover";
 
 function constantTimeEqual(a: string, b: string) {
@@ -150,6 +160,22 @@ Deno.serve(async (req: Request) => {
     const providerReady = enabledConfigured && apiKeyConfigured && modelConfigured && baseUrlConfigured && modelClient.status === "ready";
     let providerConnectivity = "not_tested";
     let providerHttpStatus: number | null = null;
+    const ergoEnabledConfigured = Deno.env.get("ERGO_ASSISTANT_ENABLED") === "true";
+    const ergoApiKeyConfigured = Boolean(Deno.env.get("ERGO_MODEL_API_KEY")?.trim());
+    const ergoProviderReady = ergoEnabledConfigured && ergoApiKeyConfigured && ergoModelClient.status === "ready";
+    let ergoConnectivity = "not_tested";
+    let ergoHttpStatus: number | null = null;
+    if (requestBody?.testErgo === true && ergoProviderReady) {
+      const probe = await ergoModelClient.complete({
+        system: "Reply with exactly OK. This is an isolated connectivity check. Do not include any other text.",
+        user: "Connectivity check. Reply with exactly OK.",
+        maxTokens: 100
+      });
+      ergoConnectivity = probe.ok ? "connected" : probe.reason || "connection_failed";
+      ergoHttpStatus = typeof probe.status === "number" ? probe.status : null;
+    } else if (requestBody?.testErgo === true && !ergoProviderReady) {
+      ergoConnectivity = "not_ready";
+    }
     let nativeProviderConnectivity = "not_tested";
     let nativeProviderHttpStatus: number | null = null;
 
@@ -201,7 +227,16 @@ Deno.serve(async (req: Request) => {
         providerConnectivity,
         providerHttpStatus,
         nativeProviderConnectivity,
-        nativeProviderHttpStatus
+        nativeProviderHttpStatus,
+        ERGO_ASSISTANT_ENABLED: ergoEnabledConfigured,
+        ERGO_MODEL_API_KEY: ergoApiKeyConfigured,
+        ERGO_MODEL_NAME: Deno.env.get("ERGO_MODEL_NAME") || "amazon/ergo-1.0",
+        ERGO_MODEL_BASE_URL: Boolean(Deno.env.get("ERGO_MODEL_BASE_URL") || "https://ai-gateway.vercel.sh/v1"),
+        ergoProviderReady,
+        ergoModelClientStatus: ergoModelClient.status,
+        ergoConnectivity,
+        ergoHttpStatus,
+        ergoProviderRestriction: ["bedrock"]
       }
     });
   }
