@@ -10,7 +10,7 @@ Endpoint: `GET /api/social/connections` (requires the app's Supabase session coo
 
 | Platform | Auth model | Server environment variables | Important restrictions |
 |---|---|---|---|
-| Instagram | Meta Instagram Login | `SOCIAL_META_APP_ID`, `SOCIAL_META_APP_SECRET` | Current Instagram API is oriented around professional accounts and approved business scopes; do not use retired Basic Display. |
+| Instagram | Instagram Business Login | `SOCIAL_INSTAGRAM_APP_ID`, `SOCIAL_INSTAGRAM_APP_SECRET` | Current Instagram API is oriented around professional accounts and approved business scopes; do not use retired Basic Display. |
 | Facebook | Meta OAuth / Page selection | Same Meta variables | Page permissions and Page selection are separate from basic identity login. |
 | YouTube | Google OAuth | `SOCIAL_GOOGLE_CLIENT_ID`, `SOCIAL_GOOGLE_CLIENT_SECRET` | Channel selection, API quota and Google OAuth verification may apply. |
 | Discord | OAuth2 plus optional bot install | `SOCIAL_DISCORD_CLIENT_ID`, `SOCIAL_DISCORD_CLIENT_SECRET` | User identity OAuth is not equivalent to bot installation or permission to join/manage servers. |
@@ -20,6 +20,12 @@ Endpoint: `GET /api/social/connections` (requires the app's Supabase session coo
 | Reddit | Reddit OAuth | `SOCIAL_REDDIT_CLIENT_ID`, `SOCIAL_REDDIT_CLIENT_SECRET` | App registration and current API policy/access approval required. |
 | Pinterest | OAuth authorization code | `SOCIAL_PINTEREST_APP_ID`, `SOCIAL_PINTEREST_APP_SECRET` | App access tier and granted scopes constrain capabilities. |
 | Telegram | Bot install or Telegram Login, depending on use case | `SOCIAL_TELEGRAM_BOT_TOKEN` for bot-based integration | Not a generic user-account OAuth flow. Never request Telegram password, OTP, or 2FA secret. |
+
+## Meta app credentials distinction
+
+- Instagram Business Login uses the Instagram App ID and Instagram App Secret shown under the Instagram product's API setup / Business Login settings. These are configured as `SOCIAL_INSTAGRAM_APP_ID` and `SOCIAL_INSTAGRAM_APP_SECRET`.
+- Facebook Login uses the Meta App ID and Meta App Secret from App Settings → Basic, configured as `SOCIAL_META_APP_ID` and `SOCIAL_META_APP_SECRET`.
+- Do not swap these credential pairs. Register the exact callback URI for each product.
 
 ## Readiness states
 
