@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { evaluatePlatformEligibility } from "../lib/platform-eligibility.mjs";
+
+const profile = { nationality: "Iran", residenceCountry: "Armenia", ipCountry: "Armenia" };
+
+test("does not infer Iranian passport rejection from an unspecified country list", () => {
+  const result = evaluatePlatformEligibility(profile, {
+    identity: {},
+    geography: { restriction: { countries: ["Iran"], scope: "unspecified" }, allowedResidenceCountries: ["Armenia"], allowedIpCountries: ["Armenia"] },
+    payout: { crypto: true, directToExternalWallet: true, internalWallet: true, minimumWithdrawal: 10, withdrawalFee: 1 },
+    payoutProof: { independentReports: [{ kind: "verified_transaction", transactionId: "abc", transactionUrl: "https://explorer.example/tx/abc" }] },
+    costs: { mandatoryUpfrontPayment: false, mandatoryDeposit: false, mandatorySubscription: false, withdrawalUnlockFee: false },
+  });
+  assert.notEqual(result.factors.passport, "rejected");
+  assert.equal(result.status, "review_required");
+  assert.ok(result.review.some((item) => item.includes("scope is unspecified")));
+});
+
+test("rejects an explicit Iranian passport ban", () => {
+  const result = evaluatePlatformEligibility(profile, {
+    identity: { passportAcceptance: { status: "rejected", scope: "passport", country: "Iran" } },
+  });
+  assert.equal(result.status, "rejected");
+  assert.equal(result.factors.passport, "rejected");
+});
+
+test("rejects an explicitly blocked current IP without treating it as a passport ban", () => {
+  const result = evaluatePlatformEligibility(profile, {
+    geography: { blockedIpCountries: ["Armenia"] },
+  });
+  assert.equal(result.status, "rejected");
+  assert.equal(result.factors.ip, "rejected");
+  assert.notEqual(result.factors.passport, "rejected");
+});
+
+test("internal wallet alone is not proof of real payouts", () => {
+  const result = evaluatePlatformEligibility(profile, {
+    payout: { internalWallet: true, crypto: true, directToExternalWallet: true, minimumWithdrawal: 10, withdrawalFee: 1 },
+    payoutProof: { independentReports: [] },
+  });
+  assert.equal(result.factors.realPayoutProof, "unknown");
+  assert.ok(result.review.some((item) => item.includes("not independently corroborated")));
+});
+
+test("two detailed firsthand reports can support payout evidence", () => {
+  const result = evaluatePlatformEligibility(profile, {
+    payoutProof: { independentReports: [
+      { kind: "firsthand_report", date: "2026-11-01", asset: "USDT", amount: "12" },
+      { kind: "firsthand_report", date: "2026-11-05", asset: "USDT", amount: "20" },
+    ] },
+  });
+  assert.equal(result.factors.realPayoutProof, "supported_by_independent_evidence");
+});
