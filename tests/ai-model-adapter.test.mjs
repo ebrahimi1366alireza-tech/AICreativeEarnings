@@ -95,3 +95,23 @@ test("provider errors return a safe status without exposing response content", a
   const result = await client.complete({ system: "system", user: "user" });
   assert.deepEqual(result, { ok: false, skipped: false, reason: "provider_http_error", status: 429 });
 });
+
+
+test("AI Gateway provider allowlist is sent as a providerOptions extension", async () => {
+  let capturedBody;
+  const client = createAssistantModelClient({
+    enabled: true,
+    apiKey: "gateway-secret",
+    model: "amazon/ergo-1.0",
+    baseUrl: "https://ai-gateway.vercel.sh/v1",
+    gatewayProviderOnly: ["bedrock", "bedrock", "bad provider"]
+  }, async (_url, options) => {
+    capturedBody = JSON.parse(options.body);
+    return new Response(JSON.stringify({ choices: [{ message: { content: "OK" } }] }), { status: 200 });
+  });
+  const result = await client.complete({ system: "system", user: "probe", maxTokens: 100 });
+  assert.equal(result.ok, true);
+  assert.deepEqual(capturedBody.providerOptions, { gateway: { only: ["bedrock"] } });
+  assert.equal(capturedBody.model, "amazon/ergo-1.0");
+  assert.equal(capturedBody.max_tokens, 100);
+});
