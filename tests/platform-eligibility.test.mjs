@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluatePlatformEligibility } from "../lib/platform-eligibility.mjs";\nimport { runAssistantPipeline } from "../lib/assistant-pipeline.mjs";
+import { evaluatePlatformEligibility } from "../lib/platform-eligibility.mjs";
+import { runAssistantPipeline } from "../lib/assistant-pipeline.mjs";
 
 const profile = { nationality: "Iran", residenceCountry: "Armenia", ipCountry: "Armenia" };
 
