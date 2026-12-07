@@ -160,3 +160,64 @@ test("keeps workspace backlog personal eligibility and payment unknown in the ge
   assert.equal(job.payload.deposit, "نامشخص");
   assert.match(job.payload.message, /USDC Base/);
 });
+
+
+test("backfills only curated viral.app UGC briefs with a reviewed status and USDC payout evidence", () => {
+  const saved = [
+    {
+      title: "Canvas UGC creator for an AI video editor",
+      proofUrl: "https://viral.app/creators/ugc-jobs/job/ai-video-editor-canvas-ugc-1jy1op",
+      platform: "viral.app · Creator marketplace",
+      stream: "ویدئوی کوتاه UGC",
+      triageStatus: "review_required",
+      payoutType: "crypto",
+      paymentAsset: "USDC (Base)",
+      pay: "USD 700/month plus conditional bonuses",
+      network: "Base",
+      deposit: "Free application; no mandatory deposit",
+      kyc: "Identity check may be required at payout",
+      missingEvidence: ["Armenia payout availability", "Iranian passport KYC"]
+    },
+    {
+      title: "Generic creator category",
+      proofUrl: "https://viral.app/creators/ugc-jobs",
+      platform: "viral.app · Creator marketplace",
+      stream: "ویدئو",
+      triageStatus: "review_required",
+      payoutType: "crypto",
+      paymentAsset: "USDC"
+    },
+    {
+      title: "Blocked creator listing",
+      proofUrl: "https://viral.app/creators/ugc-jobs/job/blocked-brief-123",
+      platform: "viral.app · Creator marketplace",
+      stream: "ویدئو",
+      triageStatus: "ineligible",
+      payoutType: "crypto",
+      paymentAsset: "USDC"
+    },
+    {
+      title: "Unverified fiat creator listing",
+      proofUrl: "https://viral.app/creators/ugc-jobs/job/fiat-brief-123",
+      platform: "viral.app · Creator marketplace",
+      stream: "ویدئو",
+      triageStatus: "review_required",
+      payoutType: "fiat",
+      paymentAsset: "USD"
+    }
+  ];
+
+  const selected = selectWorkspaceBacklogItems(saved);
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0].source, "viral.app");
+  assert.equal(selected[0].sourceType, "freelance");
+  assert.equal(selected[0].stream, "ویدئو");
+  assert.equal(selected[0].url, "https://viral.app/creators/ugc-jobs/job/ai-video-editor-canvas-ugc-1jy1op");
+  assert.match(selected[0].paymentNote, /USDC/);
+  assert.match(selected[0].actionNote, /Armenia payout availability/);
+
+  const job = buildDiscoveredOpportunityJob(selected[0], "123e4567-e89b-42d3-a456-426614174000");
+  assert.equal(job.payload.allowExternalProcessing, true);
+  assert.equal(job.payload.countryCheck, "هنوز بررسی نشده");
+  assert.equal(job.payload.citizenshipAcceptance, "هنوز بررسی نشده");
+});
