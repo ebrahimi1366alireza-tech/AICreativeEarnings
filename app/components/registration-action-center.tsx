@@ -37,6 +37,21 @@ function safeHttpUrl(value: string): string {
   }
 }
 
+export type RegistrationActionRequest = {
+  id?: string;
+  title: string;
+  platform: string;
+  reason: string;
+  url: string;
+  kind?: RegistrationAction["kind"];
+};
+
+/** Call from a registration flow when the user must complete a sensitive step. */
+export function requestRegistrationAction(request: RegistrationActionRequest) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: request }));
+}
+
 const kindLabels: Record<RegistrationAction["kind"], string> = {
   email: "تأیید ایمیل",
   phone: "تأیید شماره تلفن",
