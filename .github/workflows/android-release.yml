@@ -3,12 +3,6 @@ name: Build signed Android release APK
 on:
   workflow_dispatch:
     inputs:
-      target:
-        description: "Server URL loaded by the APK"
-        required: true
-        type: choice
-        options: [production, preview]
-        default: production
 
 permissions:
   contents: read
@@ -67,7 +61,7 @@ jobs:
 
       - name: Generate Android project
         env:
-          CAPACITOR_SERVER_URL: ${{ inputs.target == 'preview' && 'https://ai-creative-earnings-git-fix-opportunity-disco-97787c-alireza58.vercel.app' || 'https://ai-creative-earnings.vercel.app' }}
+          CAPACITOR_SERVER_URL: https://ai-creative-earnings.vercel.app
         run: |
           npx cap add android
           npx cap sync android
@@ -99,12 +93,16 @@ jobs:
           """
           if "signingConfigs {" not in source:
               source = source.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
-          pattern = r"(?m)^(\s*)release\s*\{"
-          match = re.search(pattern, source)
+          build_types = re.search(r"(?m)^\\s*buildTypes\\s*\\{", source)
+          if not build_types:
+              raise SystemExit("Could not locate buildTypes in generated Gradle file")
+          match = re.search(r"(?m)^(\\s*)release\\s*\\{", source[build_types.end():])
           if not match:
-              raise SystemExit("Could not locate the release buildType in generated Gradle file")
-          insertion = match.group(0) + '\n            signingConfig signingConfigs.release'
-          source = source[:match.start()] + insertion + source[match.end():]
+              raise SystemExit("Could not locate release buildType in generated Gradle file")
+          start = build_types.end() + match.start()
+          end = build_types.end() + match.end()
+          insertion = match.group(0) + '\\n            signingConfig signingConfigs.release'
+          source = source[:start] + insertion + source[end:]
           path.write_text(source)
           PY
 
