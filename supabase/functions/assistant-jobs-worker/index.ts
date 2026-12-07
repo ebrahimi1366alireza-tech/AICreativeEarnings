@@ -136,6 +136,10 @@ Deno.serve(async (req: Request) => {
     const providerReady = enabledConfigured && apiKeyConfigured && modelConfigured && baseUrlConfigured && modelClient.status === "ready";
     let providerConnectivity = "not_tested";
     let providerHttpStatus: number | null = null;
+    let providerMessage: string | null = null;
+    let nativeProviderConnectivity = "not_tested";
+    let nativeProviderHttpStatus: number | null = null;
+    let nativeProviderMessage: string | null = null;
 
     if (requestBody?.testProvider === true && providerReady) {
       const probe = await modelClient.complete({
@@ -145,8 +149,37 @@ Deno.serve(async (req: Request) => {
       });
       providerConnectivity = probe.ok ? "connected" : probe.reason || "connection_failed";
       providerHttpStatus = typeof probe.status === "number" ? probe.status : null;
+      providerMessage = typeof probe.providerMessage === "string" ? probe.providerMessage : null;
     } else if (requestBody?.testProvider === true && !providerReady) {
       providerConnectivity = "not_ready";
+    }
+
+    if (requestBody?.testProvider === true && providerReady) {
+      try {
+        const key = Deno.env.get("AI_MODEL_API_KEY") || Deno.env.get("AI_ASSISTANT_API_KEY") || "";
+        const model = Deno.env.get("AI_MODEL_NAME") || Deno.env.get("AI_ASSISTANT_MODEL") || "";
+        const nativeResponse = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: "Reply with exactly OK." }] }],
+              generationConfig: { maxOutputTokens: 32 }
+            }),
+            signal: AbortSignal.timeout(30000)
+          }
+        );
+        nativeProviderHttpStatus = nativeResponse.status;
+        const nativeText = await nativeResponse.text();
+        let nativePayload: any = null;
+        try { nativePayload = JSON.parse(nativeText); } catch { /* bounded diagnostic below */ }
+        nativeProviderConnectivity = nativeResponse.ok ? "connected" : "provider_http_error";
+        const rawMessage = String(nativePayload?.error?.message || nativeText || "");
+        nativeProviderMessage = rawMessage.replace(key, "[REDACTED]").replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED]").replace(/[\\u0000-\\u001F]/g, " ").replace(/\\s+/g, " ").slice(0, 400);
+      } catch (error) {
+        nativeProviderConnectivity = error instanceof Error ? error.name : "request_failed";
+      }
     }
 
     return Response.json({
@@ -160,7 +193,11 @@ Deno.serve(async (req: Request) => {
         modelClientStatus: modelClient.status,
         modelClientReason: modelClient.reason || null,
         providerConnectivity,
-        providerHttpStatus
+        providerHttpStatus,
+        providerMessage,
+        nativeProviderConnectivity,
+        nativeProviderHttpStatus,
+        nativeProviderMessage
       }
     });
   }
