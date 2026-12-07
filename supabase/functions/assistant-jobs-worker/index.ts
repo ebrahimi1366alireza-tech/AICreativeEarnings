@@ -14,7 +14,7 @@ const modelClient = createAssistantModelClient({
   apiKey: Deno.env.get("AI_MODEL_API_KEY") || Deno.env.get("AI_ASSISTANT_API_KEY") || "",
   model: Deno.env.get("AI_MODEL_NAME") || Deno.env.get("AI_ASSISTANT_MODEL") || "",
   baseUrl: Deno.env.get("AI_MODEL_BASE_URL") || Deno.env.get("AI_ASSISTANT_BASE_URL") || "",
-  timeoutMs: 20_000
+  timeoutMs: 12_000
 });
 
 const DISCOVERY_ENDPOINT = "https://ai-creative-earnings.vercel.app/api/opportunities/discover";
@@ -70,8 +70,8 @@ async function enqueueNewOpportunities() {
   let queued = 0;
   const warnings: string[] = [];
   for (const ownerId of owners) {
-    // The worker handles one queued item per minute. Enqueue one fresh item per
-    // owner per tick to avoid building a backlog faster than it can be reviewed.
+    // The worker handles one queued item per invocation. The production cron runs
+    // hourly from 08:00 through 19:00 Armenia time, keeping model usage bounded.
     const { data: existingRows, error: existingError } = await admin
       .from("assistant_jobs")
       .select("payload")
@@ -111,8 +111,8 @@ async function enqueueNewOpportunities() {
       continue;
     }
     queued++;
-    // The worker claims at most one job per minute globally. Keep discovery at
-    // the same rate so multiple opted-in owners cannot create an unbounded backlog.
+    // The worker claims at most one job per invocation. Keep discovery at the same
+    // rate so multiple opted-in owners cannot create an unbounded backlog.
     break;
   }
 
@@ -136,6 +136,8 @@ Deno.serve(async (req: Request) => {
     const providerReady = enabledConfigured && apiKeyConfigured && modelConfigured && baseUrlConfigured && modelClient.status === "ready";
     let providerConnectivity = "not_tested";
     let providerHttpStatus: number | null = null;
+    let nativeProviderConnectivity = "not_tested";
+    let nativeProviderHttpStatus: number | null = null;
 
     if (requestBody?.testProvider === true && providerReady) {
       const probe = await modelClient.complete({
@@ -149,6 +151,29 @@ Deno.serve(async (req: Request) => {
       providerConnectivity = "not_ready";
     }
 
+    if (requestBody?.testProvider === true && providerReady) {
+      try {
+        const key = Deno.env.get("AI_MODEL_API_KEY") || Deno.env.get("AI_ASSISTANT_API_KEY") || "";
+        const model = Deno.env.get("AI_MODEL_NAME") || Deno.env.get("AI_ASSISTANT_MODEL") || "";
+        const nativeResponse = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: "Reply with exactly OK." }] }],
+              generationConfig: { maxOutputTokens: 32 }
+            }),
+            signal: AbortSignal.timeout(30000)
+          }
+        );
+        nativeProviderHttpStatus = nativeResponse.status;
+        nativeProviderConnectivity = nativeResponse.ok ? "connected" : "provider_http_error";
+      } catch (error) {
+        nativeProviderConnectivity = error instanceof Error ? error.name : "request_failed";
+      }
+    }
+
     return Response.json({
       ok: true,
       diagnostics: {
@@ -160,7 +185,9 @@ Deno.serve(async (req: Request) => {
         modelClientStatus: modelClient.status,
         modelClientReason: modelClient.reason || null,
         providerConnectivity,
-        providerHttpStatus
+        providerHttpStatus,
+        nativeProviderConnectivity,
+        nativeProviderHttpStatus
       }
     });
   }
@@ -188,8 +215,8 @@ Deno.serve(async (req: Request) => {
 
       const payload = {
         ...(job.payload || {}),
-        // External model processing still requires separate consent for this exact job.
-        // Scheduled discovery always sets this false and continues with deterministic stages.
+        // Scheduled discovery only queues for owners with all five saved assistant opt-ins.
+        // Re-check every grant at execution time so revoked consent immediately blocks model calls.
         allowExternalProcessing: shouldAllowExternalProcessing(job.payload, consentRows)
       };
 

@@ -114,7 +114,9 @@ export function buildDiscoveredOpportunityJob(item, id) {
     deposit: "نامشخص",
     kyc: "نامشخص",
     evidenceText: "",
-    allowExternalProcessing: false
+    // The queue only inserts jobs for owners with all five saved assistant opt-ins.
+    // The worker re-checks those grants immediately before each external model call.
+    allowExternalProcessing: true
   };
   return { id, title, payload };
 }

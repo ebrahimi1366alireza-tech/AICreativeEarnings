@@ -42,10 +42,10 @@ test("deduplicates by canonical listing URL and respects the per-tick cap", () =
   assert.equal(selected[0].normalizedUrl, "https://example.com/jobs/456");
 });
 
-test("new opportunity payload keeps personal eligibility unknown and external-model consent off", () => {
+test("scheduled opportunity payload inherits the five saved assistant opt-ins while personal eligibility stays unknown", () => {
   const job = buildDiscoveredOpportunityJob(valid, "123e4567-e89b-42d3-a456-426614174000");
   assert.equal(job.payload.taskType, "opportunity");
-  assert.equal(job.payload.allowExternalProcessing, false);
+  assert.equal(job.payload.allowExternalProcessing, true);
   assert.equal(job.payload.countryCheck, "هنوز بررسی نشده");
   assert.equal(job.payload.citizenshipAcceptance, "هنوز بررسی نشده");
   assert.equal(job.payload.deposit, "نامشخص");

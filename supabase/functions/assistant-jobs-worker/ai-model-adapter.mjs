@@ -69,12 +69,12 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
               { role: "system", content: String(system) },
               { role: "user", content: String(user) }
             ],
-            temperature: 0.2,
             max_tokens: Math.min(2_000, Math.max(100, Number(maxTokens) || 900))
           }),
           signal: controller.signal
         });
         if (!response.ok) {
+          // Provider error bodies may contain sensitive diagnostics. Keep only a safe status code.
           return { ok: false, skipped: false, reason: "provider_http_error", status: response.status };
         }
         const payload = await response.json();
