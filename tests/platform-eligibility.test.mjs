@@ -47,8 +47,8 @@ test("internal wallet alone is not proof of real payouts", () => {
 test("community payout reports are recorded but still require transaction verification", () => {
   const result = evaluatePlatformEligibility(profile, {
     payoutProof: { independentReports: [
-      { kind: "firsthand_report", date: "2026-11-01", asset: "USDT", amount: "12" },
-      { kind: "firsthand_report", date: "2026-11-05", asset: "USDT", amount: "20" },
+      { kind: "firsthand_report", date: "2026-11-01", asset: "USDT", amount: "12", sourceUrl: "https://forum.example/report-1" },
+      { kind: "firsthand_report", date: "2026-11-05", asset: "USDT", amount: "20", sourceUrl: "https://forum.example/report-2" },
     ] },
   });
   assert.equal(result.factors.realPayoutProof, "community_reports_found");
@@ -95,4 +95,34 @@ test("only a transaction explicitly verified on-chain counts as verified payout 
     }] }
   });
   assert.equal(result.factors.realPayoutProof, "onchain_transaction_verified");
+});
+
+test("rejects an explicitly disallowed Iranian identity document", () => {
+  const result = evaluatePlatformEligibility(profile, {
+    identity: {
+      identityDocumentAcceptance: {
+        status: "rejected",
+        scope: "identity_document",
+        issuingCountry: "Iran",
+        documentType: "national_id"
+      }
+    }
+  });
+  assert.equal(result.status, "rejected");
+  assert.equal(result.factors.identityDocument, "rejected");
+});
+
+test("an internal wallet and a displayed balance do not replace withdrawal-route evidence", () => {
+  const result = evaluatePlatformEligibility(profile, {
+    payout: {
+      internalWallet: true,
+      crypto: true,
+      directToExternalWallet: true,
+      minimumWithdrawal: 5,
+      withdrawalFee: 0
+    }
+  });
+  assert.equal(result.factors.withdrawal, "unknown");
+  assert.equal(result.factors.cryptoAssetsNetworks, "unknown");
+  assert.equal(result.status, "review_required");
 });
