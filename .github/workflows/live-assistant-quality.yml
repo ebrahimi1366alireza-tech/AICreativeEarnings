@@ -1,0 +1,30 @@
+name: Live five-assistant quality test
+
+on:
+  push:
+    branches:
+      - feat/assistant-quality-framework
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-assistant-quality
+  cancel-in-progress: false
+
+jobs:
+  live-model-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run five real model reviews with synthetic, privacy-safe data
+        env:
+          GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
+          AI_MODEL_NAME: gemini-3.1-flash-lite
+        run: node scripts/live-assistant-quality-check.mjs
