@@ -26,8 +26,30 @@ test("a deposit is an automatic rejection", () => { const r=assessOpportunity({.
 test("passport KYC remains reviewable, not auto-approved", () => {
  const r=assessOpportunity({...eligibleForReview,kyc:"مدرک هویتی/پاسپورت"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("content_verification")); assert.equal(r.evidenceVerification,"not_verified");
 });
-test("additional local address or tax documents are rejected", () => {
- const r=assessOpportunity({...eligibleForReview,kyc:"مدرک آدرس/مالیات"}); assert.equal(r.status,"ineligible"); assert.match(r.reason,/مدرک غیرایرانی/);
+test("proof of address or tax information alone is not treated as an Iranian passport ban", () => {
+ const r=assessOpportunity({...eligibleForReview,kyc:"proof of address / utility bill / tax information"});
+ assert.equal(r.status,"review_required");
+ assert.notEqual(r.status,"ineligible");
+});
+test("an explicitly required residence permit is rejected for this user", () => {
+ const r=assessOpportunity({...eligibleForReview,kyc:"A valid Armenian residence permit is required"});
+ assert.equal(r.status,"ineligible");
+ assert.match(r.reason,/اجازه اقامت رسمی/);
+});
+test("an explicitly required local bank statement is rejected when no local bank account exists", () => {
+ const r=assessOpportunity({...eligibleForReview,kyc:"Local bank statement required"});
+ assert.equal(r.status,"ineligible");
+ assert.match(r.reason,/حساب یا صورت‌حساب بانکی محلی/);
+});
+test("an explicit Iranian passport rejection is a hard stop", () => {
+ const r=assessOpportunity({...eligibleForReview,kyc:"Iranian passports are not accepted"});
+ assert.equal(r.status,"ineligible");
+ assert.match(r.reason,/پاسپورت یا مدرک هویتی ایرانی/);
+});
+test("a generic foreign passport request does not imply Iranian passport rejection", () => {
+ const r=assessOpportunity({...eligibleForReview,kyc:"Foreign passport required"});
+ assert.equal(r.status,"review_required");
+ assert.notEqual(r.status,"ineligible");
 });
 test("unknown KYC requirements remain unresolved", () => { const r=assessOpportunity({...eligibleForReview,kyc:"نامشخص"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("kyc")); });
 test("non-HTTPS evidence cannot satisfy a requirement", () => {
