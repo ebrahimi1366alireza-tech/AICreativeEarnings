@@ -46,6 +46,12 @@ export default function SocialAccountConnections() {
 
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(() => {
+    const onAuthChanged = () => { void load(); };
+    window.addEventListener("creativeops-auth-changed", onAuthChanged);
+    return () => window.removeEventListener("creativeops-auth-changed", onAuthChanged);
+  }, [load]);
+
   async function refresh(provider: Provider) {
     setBusy(provider.id);
     setNotice("");
@@ -57,8 +63,8 @@ export default function SocialAccountConnections() {
       });
       const data = await response.json() as { error?: string };
       if (!response.ok) throw new Error(data.error || "تمدید دسترسی انجام نشد.");
-      setNotice(`دسترسی ${provider.name} به‌روزرسانی شد.`);
       await load();
+      setNotice(`دسترسی ${provider.name} به‌روزرسانی شد.`);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "تمدید دسترسی انجام نشد.");
     } finally {
@@ -78,10 +84,10 @@ export default function SocialAccountConnections() {
       });
       const data = await response.json() as { error?: string; providerRevoked?: boolean };
       if (!response.ok) throw new Error(data.error || "قطع اتصال انجام نشد.");
+      await load();
       setNotice(data.providerRevoked
         ? `اتصال ${provider.name} و مجوز آن در سرویس لغو شد.`
         : `اتصال ${provider.name} از برنامه قطع شد؛ لغو مجوز سمت سرویس تأیید نشد.`);
-      await load();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "قطع اتصال انجام نشد.");
     } finally {
