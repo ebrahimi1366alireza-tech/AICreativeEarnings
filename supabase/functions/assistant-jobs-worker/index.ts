@@ -225,8 +225,8 @@ Deno.serve(async (req: Request) => {
 
       const payload = {
         ...(job.payload || {}),
-        // External model processing still requires separate consent for this exact job.
-        // Scheduled discovery always sets this false and continues with deterministic stages.
+        // Scheduled discovery only queues for owners with all five saved assistant opt-ins.
+        // Re-check every grant at execution time so revoked consent immediately blocks model calls.
         allowExternalProcessing: shouldAllowExternalProcessing(job.payload, consentRows)
       };
 
