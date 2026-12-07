@@ -558,7 +558,7 @@ export default function Home() {
         <button type="button" className="mobile-menu-button" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><i/><i/><i/></button>
         <div className="mobile-app-brand"><span className="mobile-brand-mark">AI</span><strong>AI Creative<br/><b>Earnings</b></strong></div>
         <div className="mobile-header-actions">
-          <button type="button" className="mobile-notification-button" aria-label="بازکردن پیام‌ها" aria-expanded={messagesOpen} aria-haspopup="dialog" onClick={() => setMessagesOpen(true)}><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5c-8 0-13 6-13 14v8L6 35h36l-5-8v-8C37 11 32 5 24 5Z" fill="#3f8dff" stroke="#c4f3ff" strokeWidth="2"/><path d="M18 37a6 6 0 0 0 12 0" fill="#ffd36a"/></svg><span className="mobile-notification-count">3</span></button>
+          <button type="button" className="mobile-notification-button" aria-label="بازکردن پیام‌ها" aria-expanded={messagesOpen} aria-haspopup="dialog" onClick={() => setMessagesOpen(true)}><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5c-8 0-13 6-13 14v8L6 35h36l-5-8v-8C37 11 32 5 24 5Z" fill="#3f8dff" stroke="#c4f3ff" strokeWidth="2"/><path d="M18 37a6 6 0 0 0 12 0" fill="#ffd36a"/></svg></button>
           <span className="mobile-user-avatar" aria-label="حساب کاربری">{profileInitials}</span>
         </div>
       </header>
