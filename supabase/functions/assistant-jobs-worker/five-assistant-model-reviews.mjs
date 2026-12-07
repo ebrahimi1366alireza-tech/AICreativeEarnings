@@ -127,14 +127,14 @@ export async function runFiveAssistantReviews({ input = {}, production, quality,
 
     let response;
     let attempts = 0;
-    for (; attempts < 3; attempts++) {
+    for (; attempts < 2; attempts++) {
       externalCalls++;
       response = await modelClient.complete(request);
       if (response.ok || response.skipped) break;
       const retryable = response.status === 429
         || (typeof response.status === "number" && response.status >= 500)
         || ["provider_timeout", "provider_request_failed"].includes(response.reason);
-      if (!retryable || attempts === 2) break;
+      if (!retryable || attempts === 1) break;
       await new Promise(resolve => setTimeout(resolve, 750 * (attempts + 1)));
     }
 
