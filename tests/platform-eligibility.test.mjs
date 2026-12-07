@@ -69,6 +69,7 @@ test("platform_review jobs use the dedicated evidence-only route", () => {
   assert.equal(result.stages.length, 1);
   assert.equal(result.stages[0].id, "platform_evidence_review");
   assert.equal(result.project.status, "review_required");
+  assert.equal(result.stages[0].output.category, "browser_game");
   assert.equal(result.stages[0].output.researchNotPerformedByWorker, true);
 });
 
