@@ -1,9 +1,7 @@
 name: Live five-assistant quality test
 
 on:
-  push:
-    branches:
-      - feat/assistant-quality-framework
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,6 +23,6 @@ jobs:
           node-version: 22
       - name: Run five real model reviews with synthetic, privacy-safe data
         env:
-          GEMINI_API_KEY: \${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AI_MODEL_NAME: gemini-3.1-flash-lite
         run: node scripts/live-assistant-quality-check.mjs
