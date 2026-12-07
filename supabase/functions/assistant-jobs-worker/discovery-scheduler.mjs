@@ -87,13 +87,24 @@ export function selectWorkspaceBacklogItems(opportunities) {
       WORKSPACE_BACKLOG_STREAMS.has(stream) &&
       parsed.hostname === "taskmarket.dev" &&
       parsed.pathname.startsWith("/tasks/");
+    const costText = [
+      record?.deposit,
+      record?.mandatoryDeposit,
+      record?.mandatorySubscription,
+      record?.withdrawalUnlockFee
+    ].map(value => clean(value, 120)).join(" ").toLowerCase();
+    const mandatoryCost = record?.mandatoryDeposit === true ||
+      record?.mandatorySubscription === true ||
+      record?.withdrawalUnlockFee === true ||
+      /\b(?:deposit|subscription|paid unlock|upfront fee)\s*(?:required|mandatory)\b|\b(?:required|mandatory)\s+(?:deposit|subscription)\b/i.test(costText);
     const isReviewedViralAppBrief = platform.startsWith("viral.app") &&
       parsed.hostname === "viral.app" &&
       /^\/creators\/ugc-jobs\/job\/[a-z0-9-]+$/i.test(parsed.pathname) &&
       record?.triageStatus === "review_required" &&
       record?.payoutType === "crypto" &&
       /USDC/i.test(clean(record?.paymentAsset, 80)) &&
-      /ویدئو|video/i.test(stream);
+      /ویدئو|video/i.test(stream) &&
+      !mandatoryCost;
 
     if ((!isTaskmarket && !isReviewedViralAppBrief) || seen.has(url)) continue;
     const title = clean(record?.title, 180);
