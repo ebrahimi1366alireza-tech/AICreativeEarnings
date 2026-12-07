@@ -51,7 +51,8 @@ test("community payout reports are recorded but still require transaction verifi
       { kind: "firsthand_report", date: "2026-11-05", asset: "USDT", amount: "20" },
     ] },
   });
-  assert.equal(result.factors.realPayoutProof, "community_reports_found");\n  assert.equal(result.status, "review_required");
+  assert.equal(result.factors.realPayoutProof, "community_reports_found");
+  assert.equal(result.status, "review_required");
 });
 
 test("platform_review jobs use the dedicated evidence-only route", () => {
