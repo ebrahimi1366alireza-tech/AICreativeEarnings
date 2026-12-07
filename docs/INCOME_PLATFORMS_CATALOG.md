@@ -150,3 +150,17 @@ These are official platform-level restrictions and must not be confused with an 
 2. Ask UGCCreators support to reconcile the contradictory official payout/country pages before treating it as actionable.
 3. On Taskmarket, filter out claim-mode tasks with any deposit and ignore paid pitch/auction routes unless the expected reward clearly justifies the 0.001 token action fee.
 4. No opportunity above is marked eligible. Country, passport/KYC, payout-provider onboarding and task-level costs remain separate evidence fields.
+
+
+### Live viral.app creator briefs observed — 2026-12-08
+
+The public job board was checked directly. “Worldwide” is the job's published location filter, not confirmation that every payout/KYC combination will work. Application counts are competitive signals, not evidence of selection.
+
+| Live brief | Published pay and requirements | Fit / caution | Status |
+|---|---|---|---|
+| AI video editor app | https://viral.app/creators/ugc-jobs/job/ai-video-editor-canvas-ugc-1jy1op — USD 700/month plus bonuses up to USD 1,000/video; 7+ videos/week; worldwide; any language; new account; no followers or test video required; 250+ applications shown. | Strong language and geography match on the public brief. High weekly output and very high bonus ceiling should not be treated as guaranteed pay; verify base-pay conditions and campaign duration after sign-in. | **review_required / high competition** |
+| iOS meal-planning app | https://viral.app/creators/ugc-jobs/job/ios-meal-planning-app-canvas-ugc-q490ny — USD 15/video plus bonus up to USD 400/video; worldwide; English; no followers or test video required; 250+ applications shown. | Food and cooking theme has potential relevance, but the job requires English and an iOS app context. Bonus is conditional, not guaranteed. | **review_required / English required / high competition** |
+| iPhone/Mac productivity app | https://viral.app/creators/ugc-jobs/job/iphone-and-mac-productivity-app-canvas-ugc-c00qa6 — EUR 15/video plus bonus up to EUR 500/video; worldwide; English; 250+ applications shown. | Requires English and content about a productivity app; no reason to assume the user has suitable Apple hardware. | **review_required / equipment and language check** |
+| Teleprompter app | https://viral.app/creators/ugc-jobs/job/teleprompter-app-canvas-ugc — USD 15/video plus bonus up to USD 500/video; worldwide; English; 100+ applications shown. | English requirement; confirm account type, weekly video quota and exact job still open before applying. | **review_required / English required** |
+
+The live board says applications are free, no followers are needed for many Canvas UGC roles, and each brief sets its own country/language rules. Do not publish or submit any application without the user's approval. Before work starts, record the guaranteed base pay separately from bonuses, the required account/platform, posting schedule, content rights, payout asset/network, and any KYC prompts.
