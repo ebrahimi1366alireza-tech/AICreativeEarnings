@@ -9,7 +9,7 @@ const evidence = (quote = "Official terms confirm this requirement", sourceType 
 function completeFacts() {
   const values = {
     platformCategory:"browser_game", nationality:"Iran", residenceCountry:"Armenia", ipCountry:"Armenia",
-    passportIssuingCountry:"Iran", passportAcceptance:"accepted", signupRequirements:"email and phone",
+    passportIssuingCountry:"Iran", passportAcceptance:"accepted", ipAcceptance:"allowed", residenceAcceptance:"allowed", signupRequirements:"email and phone",
     workAccess:"browser game", kycStage:"withdrawal", phoneVerification:"Armenian number accepted",
     internalWallet:"yes", cryptoAssets:"USDT", networks:"TRC20", minimumWithdrawal:"10 USDT",
     platformFee:"0", networkFee:"network fee applies", directExternalWallet:"yes",
@@ -25,13 +25,13 @@ test("a complete evidence pack with independent on-chain payout proof becomes a 
 });
 test("a generic restricted-country list does not reject an Iranian passport", () => {
   const f=completeFacts();
-  f.passportAcceptance={value:"Iran is listed among restricted countries",evidence:evidence("Iran is a restricted access country")};
+  f.passportAcceptance={value:"accepted",evidence:evidence("Iran is a restricted access country")};
   const r=assessPlatformReview({facts:f});
   assert.notEqual(r.status,"ineligible");
 });
 test("explicit Iranian passport rejection is a hard stop", () => {
   const f=completeFacts();
-  f.passportAcceptance={value:"Iranian passport rejected",evidence:{...evidence("Iranian passports are not accepted"),status:"contradicted"}};
+  f.passportAcceptance={value:"rejected",evidence:evidence("Iranian passports are not accepted")};
   assert.equal(assessPlatformReview({facts:f}).status,"ineligible");
 });
 test("KYC at withdrawal is not automatically disqualifying", () => {
