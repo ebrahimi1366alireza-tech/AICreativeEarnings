@@ -75,7 +75,11 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
           signal: controller.signal
         });
         if (!response.ok) {
-          return { ok: false, skipped: false, reason: "provider_http_error", status: response.status };
+          const errorPayload = await response.json().catch(() => ({}));
+          const providerMessage = typeof errorPayload?.error?.message === "string"
+            ? errorPayload.error.message.replace(/[\\u0000-\\u001F]/g, " ").slice(0, 500)
+            : "Provider returned a non-success HTTP response.";
+          return { ok: false, skipped: false, reason: "provider_http_error", status: response.status, providerMessage };
         }
         const payload = await response.json();
         const content = payload?.choices?.[0]?.message?.content;
