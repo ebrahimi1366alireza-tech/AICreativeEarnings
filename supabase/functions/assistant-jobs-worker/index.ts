@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { runAssistantPipeline } from "./assistant-pipeline.mjs";
 import { createAssistantModelClient } from "./ai-model-adapter.mjs";
 import { REQUIRED_ASSISTANT_CONSENTS, shouldAllowExternalProcessing } from "./assistant-consent.mjs";
-import { buildDiscoveredOpportunityJob, selectNewDiscoveryItems } from "./discovery-scheduler.mjs";
+import { buildDiscoveredOpportunityJob, selectNewDiscoveryItems, selectWorkspaceBacklogItems } from "./discovery-scheduler.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -45,7 +45,8 @@ async function enqueueNewOpportunities() {
     .map(([ownerId]) => ownerId);
   if (!owners.length) return { queued: 0, warning: null };
 
-  let discovery: any;
+  let discovery: any = null;
+  let discoveryWarning: string | null = null;
   try {
     const endpoint = new URL(DISCOVERY_ENDPOINT);
     // A minute bucket bypasses the CDN response cache; source feeds remain cached
@@ -58,17 +59,14 @@ async function enqueueNewOpportunities() {
     if (!response.ok) throw new Error(`Discovery endpoint returned HTTP ${response.status}`);
     discovery = await response.json();
   } catch (error) {
-    return {
-      queued: 0,
-      warning: error instanceof Error ? error.message.slice(0, 240) : "Discovery endpoint unavailable."
-    };
+    discoveryWarning = error instanceof Error ? error.message.slice(0, 240) : "Discovery endpoint unavailable.";
   }
 
-  const items = Array.isArray(discovery?.jobs) ? discovery.jobs : [];
-  if (!items.length) return { queued: 0, warning: "No public creative freelance/request listings returned." };
-
+  const liveItems = Array.isArray(discovery?.jobs) ? discovery.jobs : [];
   let queued = 0;
   const warnings: string[] = [];
+  if (discoveryWarning) warnings.push(discoveryWarning);
+
   for (const ownerId of owners) {
     // The worker handles one queued item per invocation. The production cron runs
     // hourly from 08:00 through 19:00 Armenia time, keeping model usage bounded.
@@ -83,8 +81,21 @@ async function enqueueNewOpportunities() {
       continue;
     }
 
+    // Backfill only individual Taskmarket creative/request listings already saved
+    // in the owner's workspace. General employment, category pages, and monetization
+    // programs are intentionally excluded from this queue.
+    const { data: workspaceRow, error: workspaceError } = await admin
+      .from("workspace_state")
+      .select("data")
+      .eq("owner_id", ownerId)
+      .maybeSingle();
+    if (workspaceError) warnings.push("Could not read saved workspace opportunities.");
+    const workspaceItems = selectWorkspaceBacklogItems(workspaceRow?.data?.opportunities);
+
+    // Existing workspace backlog is prioritized before newly discovered feed items.
+    // URL deduplication prevents previously reviewed tasks from being re-enqueued.
     const selected = selectNewDiscoveryItems(
-      items,
+      [...workspaceItems, ...liveItems],
       (existingRows || []).map((row) => row.payload),
       1
     );
@@ -116,6 +127,9 @@ async function enqueueNewOpportunities() {
     break;
   }
 
+  if (!liveItems.length && !discoveryWarning) {
+    warnings.push("No new public creative freelance/request listings returned.");
+  }
   return { queued, warning: warnings.length ? warnings.join(" ") : null };
 }
 
