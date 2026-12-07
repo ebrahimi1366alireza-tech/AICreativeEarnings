@@ -56,6 +56,8 @@ test("scheduled opportunity payload inherits the five saved assistant opt-ins wh
 test("rejects harmful or out-of-scope creative listings before they enter the queue", () => {
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Crypto scam-victim lead generation — paid per lead" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Design a physical progress-tracking board" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Chalet-Style Weekend Home Design with steel H beam foundation" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Structural engineering load calculations for a steel foundation" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Verified faucet and allowlist quest checklist" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Draft posts promoting a token project" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short fictional vignette", stream: "نوشتن و مقاله" }), false);
