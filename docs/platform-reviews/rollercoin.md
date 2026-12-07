@@ -21,8 +21,8 @@ Official sources:
 - RollerCoin warns that some assets may be mineable/depositable but not withdrawable. The presence of an internal balance does not prove that a particular asset can be withdrawn.
 - Official deposit FAQ says RollerCoin does not charge its own deposit/withdrawal fee; blockchain network fees still apply. Terms say transaction costs are paid by the user.
 - Official FAQ says withdrawal cannot be submitted below the minimum, and coins without an active Withdraw option are unavailable for withdrawal.
-- Minimums and enabled assets change. The exact minimum must be read from the user's in-account Wallet/Withdraw screen for each asset and network; do not copy third-party tables into a current eligibility decision.
-- Official sources give different processing windows: an older FAQ says up to 10 business days, while a newer official blog says Bitcoin withdrawals typically take up to 24 hours and some may take 72 hours. Use the longer window as the conservative planning assumption until the in-account screen/support confirms otherwise.
+The current official RollerCoin blog publishes a Bitcoin withdrawal minimum of **0.00085 BTC on the Bitcoin network**. Other assets and networks have different thresholds or may not have Withdraw enabled. Confirm the current threshold in the user's in-account Wallet/Withdraw screen before acting; do not copy third-party tables into a current eligibility decision.
+- Official sources conflict on processing time: the Terms say 1–5 business days, an older FAQ says up to 10 business days, and the newer official blog says Bitcoin withdrawals typically take up to 24 hours and some may take 72 hours. Treat timing as variable and do not promise a payout date.
 
 Official sources:
 - Withdraw steps: https://faq.rollercoin.com/rollercoin/f.a.q./wallet/8.-how-to-make-a-withdrawal
