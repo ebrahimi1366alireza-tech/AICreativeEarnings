@@ -94,3 +94,14 @@ These entries are saved as research candidates only. Free application does not e
 - **StudyScout AI:** exclude from income opportunities; it is a paid study-support product, not a platform paying workers.
 
 **Safety / cost rule:** no deposits, paid memberships, paid application fees, purchases, or paid unlocks. Any paid feature is excluded unless the user explicitly approves it. No account signup, identity submission, or application was performed as part of this catalog update.
+
+## Crypto and creator platform review — 2026-12-07
+
+| Platform | Official site | Work type | Current assessment |
+|---|---|---|---|
+| Taskmarket | https://docs.taskmarket.dev/ | Onchain bounty/task work | Search and work submission are free; standard paid actions may cost 0.001 USDC/OUSD; claim tasks may require a requester-configured deposit. Only no-deposit tasks qualify. Official docs describe Base USDC and Tempo OUSD escrow/payout. Per-task net reward and chain must be checked. |
+| Superteam Earn | https://superteam.fun/earn | Bounties, grants and freelance projects | Official Iran regional landing page exists, but listing-specific geography can exclude Iran. Terms allow fees/gas and partner-agreed fiat or crypto payments; escrow is optional and controlled by the Partner. Listing-specific review required. |
+| Subnano | https://subnano.ai/ | Creator self-publishing / pay-per-post | Free publishing, no monthly plan or minimum payout; creator can receive Nano or USDC on Base. Platform fee is 7.5% for Nano and 15% for USDC sales. Revenue depends on readers buying content; not a guaranteed job. |
+| LaborX | https://laborx.com/ | Crypto freelance marketplace | Keep as candidate. Official terms prohibit users barred by applicable law, including residence/use-country law; reviewed terms do not explicitly list Iranian passports as banned. Verify phone/KYC, exact token/network, withdrawal and fee in-account. |
+
+Detailed official-source review: docs/platform-reviews/crypto-creator-platforms-2026-12-07.md. These are not marked eligible; unknown country/KYC/payment facts remain review_required.
