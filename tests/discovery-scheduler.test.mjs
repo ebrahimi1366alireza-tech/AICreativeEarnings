@@ -236,3 +236,30 @@ test("never queues a viral.app brief with a mandatory deposit or paid unlock", (
   }]);
   assert.equal(item, undefined);
 });
+
+
+test("accepts the exact saved viral.app UGC workspace record without relaxing country or KYC checks", () => {
+  const selected = selectWorkspaceBacklogItems([{
+    title: "Canvas UGC creator for an AI video editor",
+    platform: "viral.app · Creator marketplace",
+    proofUrl: "https://viral.app/creators/ugc-jobs/job/ai-video-editor-canvas-ugc-1jy1op",
+    stream: "ویدئوی کوتاه و تولید محتوای UGC برای اپلیکیشن هوش مصنوعی",
+    pay: "USD 700/month advertised base + conditional bonus up to USD 1,000/video; 7+ videos/week",
+    payoutType: "crypto",
+    payoutProvider: "Talentir",
+    network: "Base",
+    paymentAsset: "USDC (listed payout option; country availability unverified)",
+    deposit: "Free application; no mandatory deposit or paid unlock stated",
+    triageStatus: "review_required",
+    triageReason: "آگهی عمومی Worldwide و هر زبان را می‌پذیرد و درخواست رایگان است؛ اما ۷ ویدئو یا بیشتر در هفته می‌خواهد و پاداش‌های بالا تضمینی نیستند. پذیرش کشور محل زندگی، پاسپورت ایرانی، KYC و امکان برداشت USDC برای این حساب هنوز تأیید نشده است.",
+    missingEvidence: ["Armenia country onboarding confirmation", "Iranian passport / Talentir KYC acceptance", "USDC Base payout availability for Armenia profile"]
+  }]);
+
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0].source, "viral.app");
+  assert.equal(selected[0].url, "https://viral.app/creators/ugc-jobs/job/ai-video-editor-canvas-ugc-1jy1op");
+  const job = buildDiscoveredOpportunityJob(selected[0], "123e4567-e89b-42d3-a456-426614174000");
+  assert.equal(job.payload.countryCheck, "هنوز بررسی نشده");
+  assert.equal(job.payload.citizenshipAcceptance, "هنوز بررسی نشده");
+  assert.match(job.payload.message, /Armenia country onboarding confirmation/);
+});
