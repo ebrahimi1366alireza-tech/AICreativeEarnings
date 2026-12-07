@@ -73,7 +73,7 @@ const kindLabels: Record<RegistrationAction["kind"], string> = {
 export default function RegistrationActionCenter() {
   const [actions, setActions] = useState<RegistrationAction[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [permission, setPermission] = useState<NotificationPermission | "unsupported" | "checking">("checking");
+  const [permission, setPermission] = useState<NotificationPermission | "prompt" | "prompt-with-rationale" | "unsupported" | "checking">("checking");
   const [opening, setOpening] = useState(false);
   const activeAction = actions.find((item) => item.id === activeId) || null;
 
