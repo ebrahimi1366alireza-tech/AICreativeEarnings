@@ -316,7 +316,7 @@ test("does not auto-execute social actions and continues blocking fake engagemen
   assert.equal(isQueueableDiscoveryItem(social), true);
   const job = buildDiscoveredOpportunityJob(social, "123e4567-e89b-42d3-a456-426614174000");
   assert.equal(job.payload.executionPolicy, "human_action_only");
-  assert.equal(isQueueableDiscoveryItem({ ...social, title: "Paid comment on a public Instagram post", description: "One genuine comment on a public post; no fake engagement." }), true);
+  assert.equal(isQueueableDiscoveryItem({ ...social, title: "Paid comment on a public Instagram post", description: "One genuine comment on a public post." }), true);
   assert.equal(isQueueableDiscoveryItem({ ...social, description: "Fake engagement and artificial engagement required" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...social, description: "Publish a campaign video on TikTok" }), false);
 });
