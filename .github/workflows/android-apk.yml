@@ -3,25 +3,8 @@ name: Build Android APK
 on:
   push:
     branches: [main, "fix/**"]
-    paths:
-      - "package.json"
-      - "capacitor.config.ts"
-      - "www/**"
-      - "app/**"
-      - "lib/**"
-      - "maestro/**"
-      - "public/**"
-      - "styles/**"
-      - ".github/workflows/android-apk.yml"
   pull_request:
     branches: [main]
-    paths:
-      - "package.json"
-      - "capacitor.config.ts"
-      - "app/**"
-      - "lib/**"
-      - "public/**"
-      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
     inputs:
       target:
