@@ -13,6 +13,7 @@ type RegistrationAction = {
   url: string;
   kind: "email" | "phone" | "face" | "document" | "manual";
   createdAt: string;
+  handoffId?: string;
 };
 
 const STORAGE_KEY = "creativeops-registration-actions-v1";
@@ -111,6 +112,24 @@ export default function RegistrationActionCenter() {
         return next;
       });
       setActiveId(action.id);
+      const actionType = action.kind === "face" ? "face_liveness"
+         : action.kind === "document" ? "kyc_identity_details"
+        : action.kind === "email" ? "other_human_action"
+        : "other_human_action";
+      void fetch("/api/verification-handoffs", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actionType, title: action.title, description: action.reason, providerUrl: action.url, platform: action.platform })
+      }).then(async (response) => {
+        if (!response.ok) return;
+        const data = await response.json();
+        const handoffId = data?.handoff?.id;
+        if (typeof handoffId !== "string") return;
+        setActions((current) => {
+          const next = current.map((item) => item.id === action.id ? { ...item, handoffId } : item);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          return next;
+        });
+      }).catch(() => undefined);
 
       if (Capacitor.isNativePlatform()) {
         void LocalNotifications.checkPermissions().then(async (result) => {
@@ -175,7 +194,14 @@ export default function RegistrationActionCenter() {
     };
   }, []);
 
-  function complete(id: string) {
+  async function complete(id: string) {
+    const action = actions.find((item) => item.id === id);
+    if (action?.handoffId) {
+      await fetch("/api/verification-handoffs/" + action.handoffId, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "user_marked_complete" })
+      }).catch(() => undefined);
+    }
     const next = actions.filter((item) => item.id !== id);
     persist(next);
     setActiveId(next[0]?.id || null);
