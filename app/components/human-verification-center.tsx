@@ -53,6 +53,19 @@ export default function HumanVerificationCenter() {
   }catch{setNotice("ارسال اعلان ممکن نشد؛ کار همچنان در فهرست داخل اپ ذخیره است.");}
   return false;
  }
+ async function enableNotifications(){
+  try{
+   if(Capacitor.isNativePlatform()){
+    let permission=await LocalNotifications.checkPermissions();
+    if(permission.display!=="granted")permission=await LocalNotifications.requestPermissions();
+    setNotice(permission.display==="granted"?"اعلان‌های گوشی فعال شد؛ از این به بعد مراحل انسانیِ ثبت‌شده می‌توانند اعلان بفرستند.":"مجوز اعلان گوشی داده نشد؛ کارها همچنان داخل اپ نمایش داده می‌شوند.");
+   }else if("Notification" in window){
+    let permission=Notification.permission;
+    if(permission==="default")permission=await Notification.requestPermission();
+    setNotice(permission==="granted"?"اعلان‌های مرورگر فعال شد؛ مراحل انسانیِ ثبت‌شده می‌توانند اعلان بفرستند.":"مجوز اعلان مرورگر داده نشد؛ کارها همچنان داخل اپ نمایش داده می‌شوند.");
+   }else setNotice("این محیط از اعلان مرورگر پشتیبانی نمی‌کند؛ فهرست داخل اپ در دسترس است.");
+  }catch{setNotice("فعال‌سازی اعلان‌ها ممکن نشد؛ تنظیمات اعلان Android را هم بررسی کن.");}
+ }
  async function openProvider(item:Handoff){
   try{const opening=Capacitor.isNativePlatform()?Browser.open({url:item.provider_url,presentationStyle:"popover"}):Promise.resolve(window.open(item.provider_url,"_blank","noopener,noreferrer"));const r=await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"opened"})});if(!r.ok)throw new Error();await opening;await refresh();}
   catch{setNotice("بازکردن صفحه سرویس انجام نشد. پیوند فقط HTTPS است و می‌توانی آن را در مرورگر باز کنی.");}
@@ -63,7 +76,7 @@ export default function HumanVerificationCenter() {
   else setNotice("ثبت وضعیت انجام نشد؛ دوباره تلاش کن.");
  }
  return <section className="panel handoff-panel" id="human-verification-center">
-  <div className="panel-head"><div><span className="eyebrow">HUMAN VERIFICATION HANDOFF</span><h2>تأییدهای موردنیاز از شما</h2></div><span className="counter">{items.filter(x=>!["verified","rejected","expired"].includes(x.status)).length} مورد</span></div>
+  <div className="panel-head"><div><span className="eyebrow">HUMAN VERIFICATION HANDOFF</span><h2>تأییدهای موردنیاز از شما</h2></div><div className="handoff-actions"><span className="counter">{items.filter(x=>!["verified","rejected","expired"].includes(x.status)).length} مورد</span><button type="button" className="secondary" onClick={()=>void enableNotifications()}>فعال‌سازی اعلان‌های گوشی</button></div></div>
   <p className="handoff-note">{notice} اگر سایت به‌طور خودکار به اپ برنگردد، اعلان گوشی تو را به همین بخش می‌آورد. اگر اعلان‌ها بسته باشند، کار اینجا باقی می‌ماند.</p>
   {items.length===0?<div className="empty-state"><span>✓</span><strong>کار منتظری ثبت نشده</strong><p>به‌محض ثبت یک مرحله نیازمند هویت یا تأیید انسانی، اینجا نمایش داده می‌شود.</p></div>:
    <div className="handoff-list">{items.map(item=><article className="handoff-item" id={"handoff-"+item.id} key={item.id}>
