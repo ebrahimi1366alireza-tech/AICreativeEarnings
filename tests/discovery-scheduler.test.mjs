@@ -142,7 +142,8 @@ test("backfills only individual Taskmarket creative listings from saved workspac
     [{ sourceUrl: "https://taskmarket.dev/tasks/0xabc" }],
     1
   );
-  assert.equal(alreadyReviewed.length, 0);
+  assert.equal(alreadyReviewed.length, 1);
+  assert.equal(alreadyReviewed[0].stream, "نظرسنجی و تحقیقات بازار");
 });
 
 test("keeps workspace backlog personal eligibility and payment unknown in the generated assistant payload", () => {
