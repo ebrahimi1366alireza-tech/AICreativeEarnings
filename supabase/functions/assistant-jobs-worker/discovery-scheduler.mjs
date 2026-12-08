@@ -26,7 +26,6 @@ const EXCLUDED_DISCOVERY_TEXT = [
   /art installation/i,
   /faucet|allowlist|airdrop quest/i,
   /publish.{0,40}(?:post|tweet|video|campaign|findings|public|account|medium|dev\.to|x\.com|twitter|instagram|tiktok)/i,
-  /public.{0,40}(?:publish|post|account|page)/i,
   /توکن.{0,40}(?:تبلیغ|انتشار|پست)|(?:تبلیغ|انتشار|پست).{0,40}توکن/,
   /promot(?:e|ed|ing|ion|ional).{0,30}(?:token|coin|project)/i,
   /buy.{0,20}(?:token|coin)|token.{0,20}promotion/i,
