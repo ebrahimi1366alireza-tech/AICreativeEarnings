@@ -32,6 +32,22 @@ A separate XFCE + Chrome + VNC + noVNC launcher is available in `scripts/start-c
 
 The desktop is temporary and its browser profile is ephemeral. Do not use it for passport/KYC, banking, wallet secrets, or other sensitive data.
 
+## Supervised Freelancer profile fill
+
+After opening the private desktop, run:
+
+```bash
+cd AICreativeEarnings
+uv sync
+uv run playwright install-deps chromium
+uv run python browser-agent/freelancer-profile-assist.py --dry-run
+uv run python browser-agent/freelancer-profile-assist.py
+```
+
+The helper attaches to the desktop's Chrome over a loopback-only DevTools endpoint. Sign in and navigate to the Freelancer Edit Profile page yourself. It detects only clearly labelled headline and summary fields, displays its matches, and requires typing `FILL` before changing those two fields. It does not fill skills because Freelancer's skill picker is a custom control and its exact behavior has not been verified. It never saves or submits the form; review and save manually. It does not handle passwords, OTP, CAPTCHA, KYC, identity documents, payments, contracts, or wallet actions.
+
+The cloud desktop's browser profile is temporary. Use this only for non-sensitive profile copy. The DevTools endpoint is bound to localhost and must never be forwarded publicly.
+
 ## Game readiness
 
 See [GAME_BROWSER_READINESS.md](./GAME_BROWSER_READINESS.md). The current browser checks only public app pages and API responses. No browser game has been selected, opened, tested, or connected to the five assistants. Non-installable games are therefore **not ready for use or earning yet**.
