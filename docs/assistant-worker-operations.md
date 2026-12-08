@@ -20,6 +20,12 @@
 
 All model outputs are advisory. They cannot override deterministic eligibility, rights, quality, delivery, or payment gates. Every completed run remains in human review; review_required is not approval or delivery completion.
 
+## Automatic discovery and external model consent
+
+- Automatically discovered opportunity jobs are queued with `allowExternalProcessing=false`. They still run the five deterministic in-app stages, but no task details are sent to Gemini or another external model.
+- All five saved assistant switches are not a substitute for consent to external processing on each individual job. A user must explicitly approve external processing for that specific job before the worker may make model calls.
+- Existing queued discovery jobs were also changed to `allowExternalProcessing=false` so that previously generated queue payloads cannot accidentally imply consent.
+
 ## Worker and provider operation
 
 - The Supabase Edge Function assistant-jobs-worker is protected by its own worker-secret check. JWT gateway verification remains disabled because the function performs this separate authentication itself.
