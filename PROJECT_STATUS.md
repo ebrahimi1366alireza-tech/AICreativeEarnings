@@ -247,3 +247,11 @@ Important limitations:
 - Expanded Maestro Android emulator flow to launch the APK and navigate across the same five primary workspaces. The APK build and emulator UI flow run in the Android Actions workflow.
 - This is automated UI/API boundary coverage, not proof that every third-party account is connected. Authenticated end-to-end checks against a real Supabase user and provider OAuth accounts require dedicated test credentials and provider app configuration; never use the user's production login or bypass consent/OTP/KYC.
 - CI was triggered for the expanded suite on commit `4a0ac02ac573c6793952200c6a4b110edbd7f590`; results must be checked before calling the expanded suite passing.
+
+
+## Automated test suite repair and notification coverage (2026-12-08)
+- Inspected the failed GitHub Actions run `48146039843`: 10/12 Playwright tests passed. The two failures were test defects: the JSON filename regex was over-escaped even though the app downloaded a correctly named `.json` file; the workspace test expected a heading that did not match the actual production panel heading.
+- Corrected both expectations and strengthened the notification-center browser test to assert that the activation/test action is visible and that the unauthenticated handoff state is shown. Added an unauthenticated POST boundary check for handoff creation.
+- Expanded the Maestro Android emulator flow to navigate to the human-verification/notification center and invoke the local notification test action. The Android workflow now grants notification permission only inside its disposable emulator and checks Android's notification service for the scheduled test notification.
+- Important scope boundary: current implementation is Capacitor Local Notifications, not FCM/APNs remote push. The emulator test validates local scheduled notification delivery only. Remote push for new server-side handoffs while the app is backgrounded/force-stopped still requires FCM/APNs credentials, device-token registration/storage, a secure server sender, and end-to-end tests. No remote push is claimed complete.
+- These changes are awaiting fresh Playwright and Android emulator CI results; do not mark the testing system or notification delivery complete until both workflows pass.
