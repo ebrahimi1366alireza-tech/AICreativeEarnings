@@ -38,13 +38,17 @@ export default function HumanVerificationCenter() {
   try{
    if(Capacitor.isNativePlatform()){
     let permission=await LocalNotifications.checkPermissions();
-    if(permission.display!=="granted")permission=await LocalNotifications.requestPermissions();
+    // Background refresh must never trigger an OS permission prompt. Only an explicit
+    // user tap on "یادآوری با اعلان" may request notification permission.
+    if(permission.display!=="granted" && !automatic)permission=await LocalNotifications.requestPermissions();
     if(permission.display==="granted"){let notificationId=0;for(const char of item.id.replace(/-/g,""))notificationId=(notificationId*31+char.charCodeAt(0))>>>0;await LocalNotifications.schedule({notifications:[{id:notificationId||1,title:body.title,body:body.body,extra:{handoffId:item.id},schedule:{at:new Date(Date.now()+1000)}}]});if(automatic)await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"notified"})});return true;}
-    else setNotice("اجازه اعلان گوشی داده نشده؛ کار در فهرست داخل اپ باقی می‌ماند.");
+    else setNotice(automatic ? "برای این کار اعلان خودکار ارسال نشد؛ می‌توانی با دکمه یادآوری، مجوز اعلان را فعال کنی." : "اجازه اعلان گوشی داده نشده؛ کار در فهرست داخل اپ باقی می‌ماند.");
    }else if("Notification" in window){
-    let permission=Notification.permission;if(permission==="default")permission=await Notification.requestPermission();
+    let permission=Notification.permission;
+    // Do not request browser permission during a background refresh.
+    if(permission==="default" && !automatic)permission=await Notification.requestPermission();
     if(permission==="granted"){new Notification(body.title,{body:body.body,tag:item.id});if(automatic)await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"notified"})});return true;}
-    else setNotice("اعلان مرورگر مجاز نیست؛ کار در فهرست داخل اپ باقی می‌ماند.");
+    else setNotice(automatic ? "برای این کار اعلان خودکار ارسال نشد؛ با دکمه یادآوری می‌توانی مجوز را فعال کنی." : "اعلان مرورگر مجاز نیست؛ کار در فهرست داخل اپ باقی می‌ماند.");
    }
   }catch{setNotice("ارسال اعلان ممکن نشد؛ کار همچنان در فهرست داخل اپ ذخیره است.");}
   return false;
