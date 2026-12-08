@@ -1,13 +1,30 @@
 # Automated UI testing
 
-This project uses two free, open-source UI automation tools:
+The app uses layered, unattended automation. The user should not have to manually walk through routine app tests.
 
-- **Playwright** tests the Next.js web experience in Chromium.
-- **Maestro** tests the Capacitor Android APK on an Android emulator.
+## Browser and API tests
 
-## Browser tests
+**Playwright** runs in GitHub Actions after the production build. It covers:
+- Main dashboard and all primary workspace navigation.
+- Opportunity creation, status changes, and browser-local persistence.
+- Production order creation, status changes, and browser-local persistence.
+- Income ledger pending-versus-received behavior.
+- Encrypted backup export and filename validation.
+- Notification center navigation, availability of the activation action, and the unauthenticated state.
+- Authentication boundaries for assistant status, social connections, human-verification handoffs, and cloud workspace sync, including unauthenticated handoff creation.
+- Safe unauthenticated auth status.
 
-Run the deterministic tests and production build, then install Chromium and execute the browser checks:
+These browser tests validate UI behavior and API security boundaries. Local browser storage is not evidence of Supabase cloud persistence. Signed-in tests require a dedicated disposable test account and isolated test data; never use the user's production account or bypass OTP, CAPTCHA, KYC, legal consent, or wallet approval.
+
+## Android APK and notification test
+
+**Maestro** runs against the generated debug APK on an API 35 Android emulator. The flow navigates through the primary workspaces, opens the human-verification center, and invokes the app's explicit local-notification activation/test action.
+
+The workflow grants the Android 13+ notification permission only inside the disposable emulator, then verifies that the scheduled test notification is present in Android's notification service. This is an automated emulator check, not a request for the user to tap through the app.
+
+Current implementation uses Capacitor Local Notifications. It can schedule on-device notifications while the app is running or when the OS can deliver scheduled local notifications. It is **not remote push** and cannot reliably notify a force-stopped app about a newly created server-side handoff. FCM/APNs remote delivery, device-token registration, server-side sending, and force-closed/background delivery remain separate work.
+
+## Run locally
 
     npm install
     npm test
@@ -15,17 +32,10 @@ Run the deterministic tests and production build, then install Chromium and exec
     npm run build
     npx playwright install --with-deps chromium
     npm run test:e2e
-
-The browser suite checks the home dashboard and navigation, manual opportunity creation/review/persistence, production-order creation/status/persistence, income-ledger pending-versus-received behavior, encrypted backup download, and unauthenticated access gates for human verification and social connections. These flows validate local UI behavior and safe auth boundaries; they do not pretend to validate a signed-in production account or a provider's external OAuth approval. On failure, Playwright retains screenshots, video, and traces. GitHub Actions uploads its report for seven days.
-
-## Android smoke test
-
-The Android APK workflow builds the debug APK, installs it on an API 35 emulator, and runs:
-
     npm run test:android:ui
 
-The first Maestro flow launches com.aicreativeearnings.app and checks the dashboard and order workflow. The emulator job is deliberately separate from the web quality job.
+GitHub Actions retains Playwright screenshots, video, traces, and reports for seven days. Android APK artifacts are retained for fourteen days.
 
-## Scope and safety
+## Human-only boundaries
 
-These are UI smoke tests, not proof that every business integration or payment works. Expand the flows as application sections stabilize. Real provider login, CAPTCHA, SMS/email OTP, identity/face/KYC checks, legal consent, wallet approvals, and money movement remain human-controlled. Never put production credentials or real wallet secrets in test fixtures.
+Real provider login, OTP, CAPTCHA, identity/face/KYC checks, legal consent, wallet approvals, and money movement remain human-controlled. Automated tests use disposable emulator state and synthetic fixtures only.
