@@ -15,3 +15,9 @@ This feature stores only task metadata. Never send/store passwords, OTPs, passpo
 - Apply migration `202612080001_human_verification_handoffs.sql` to the linked Supabase project before enabling this panel in production.
 - The current APK workflow generates the Android project during CI and injects the custom callback intent filter. The Capacitor App listener routes a valid handoff UUID back into the app. Confirm notification permission and callback behavior on a physical device before claiming device-level verification.
 - This first slice provides authenticated persistence, in-app fallback, user-triggered notifications, and provider opening. Assistant-worker event detection/automatic handoff creation and provider-specific verification callbacks still need integration; do not claim the end-to-end assistant pause/resume is active yet.
+
+
+## Notification deduplication (2026-12-08)
+- RegistrationActionCenter now records the in-app action and creates the authenticated handoff, but does not send OS/browser notifications.
+- HumanVerificationCenter is the single notification owner and sends a notification only after the persisted handoff is discovered. This avoids two notifications for the same registration checkpoint.
+- This change is code-committed but awaits CI/build verification and a physical Android test.
