@@ -2,6 +2,10 @@
 
 A Persian RTL workspace for discovering, reviewing, producing, delivering, and tracking paid creative work. This project is completely separate from AIRDROP AI.
 
+## Personal Android browser handoff
+
+The supported Android flow is a user-mediated handoff through the system browser / Chrome Custom Tab, with return-to-app tracking in the human verification center. The app cannot read or reuse the personal Chrome profile's cookies or authenticated tabs. Google OAuth may reject embedded WebViews, and cloud browsers do not inherit phone sessions. For security boundaries and future integration requirements, see [Safe mobile browser handoff](docs/safe-mobile-browser-handoff.md). No Chrome credentials, cookies, OTPs, identity documents, or biometric data are copied into the app.
+
 ## Browser automation runtime
 
 The official Browser Use Python runtime is isolated under `browser-agent/` and pinned to `browser-use==1.0.9`. Install it with `npm run browser:install` (requires Python 3.11+ and uv), then run `npm run browser:doctor`. It is a local/supervised runtime scaffold, not a live connected browser session. Keep it read-only by default and follow `browser-agent/POLICY.md`. Browser Use Cloud, paid model gateways, hosted browsers, proxies, and CAPTCHA-solving services are not enabled by this integration and require explicit owner approval.
