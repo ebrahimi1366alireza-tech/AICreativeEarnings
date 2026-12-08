@@ -11,7 +11,7 @@ if (!base || /^0+$/.test(base)) {
 let changed;
 try {
   changed = execFileSync("git", ["diff", "--name-only", base, head], { encoding: "utf8" })
-    .split("\\n").map((value) => value.trim()).filter(Boolean);
+    .split("\n").map((value) => value.trim()).filter(Boolean);
 } catch (error) {
   console.error("Unable to compute changed files for test mapping:", error.message);
   process.exit(1);
