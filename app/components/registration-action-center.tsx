@@ -11,7 +11,7 @@ type RegistrationAction = {
   platform: string;
   reason: string;
   url: string;
-  kind: "email" | "phone" | "face" | "document" | "manual";
+  kind: "email" | "phone" | "captcha" | "face" | "document" | "manual";
   createdAt: string;
   handoffId?: string;
   formFields?: Array<{ label: string; value: string }>;
@@ -103,6 +103,7 @@ export function requestRegistrationAction(request: RegistrationActionRequest) {
 const kindLabels: Record<RegistrationAction["kind"], string> = {
   email: "تأیید ایمیل",
   phone: "تأیید شماره تلفن",
+  captcha: "حل CAPTCHA",
   face: "احراز هویت چهره",
   document: "بررسی مدرک یا KYC",
   manual: "اقدام دستی"
@@ -141,7 +142,7 @@ export default function RegistrationActionCenter() {
         platform: detail.platform.slice(0, 100),
         reason: detail.reason.slice(0, 500),
         url,
-        kind: ["email", "phone", "face", "document", "manual"].includes(detail.kind || "")
+        kind: ["email", "phone", "captcha", "face", "document", "manual"].includes(detail.kind || "")
           ? detail.kind as RegistrationAction["kind"] : "manual",
         createdAt: new Date().toISOString(),
         formFields: safePreparedFields(detail.formFields)
@@ -156,6 +157,7 @@ export default function RegistrationActionCenter() {
          : action.kind === "document" ? "kyc_identity_details"
          : action.kind === "email" ? "gmail_login_or_google_consent"
          : action.kind === "phone" ? "phone_verification"
+         : action.kind === "captcha" ? "captcha"
          : "other_human_action";
       void fetch("/api/verification-handoffs", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -218,8 +220,14 @@ export default function RegistrationActionCenter() {
       void LocalNotifications.addListener("localNotificationActionPerformed", (event) => {
         const actionId = event.notification.extra?.actionId;
         if (typeof actionId === "string") {
+          const action = readActions().find((item) => item.id === actionId);
           setActiveId(actionId);
           window.setTimeout(() => window.focus(), 0);
+          // The notification tap is the owner gesture: open the official HTTPS page directly.
+          if (action) {
+            const url = safeHttpUrl(action.url);
+            if (url) void Browser.open({ url, presentationStyle: "popover" }).catch(() => undefined);
+          }
         }
       }).then((listener) => {
         notificationListener = listener;
