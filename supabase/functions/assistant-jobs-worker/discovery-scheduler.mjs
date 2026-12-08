@@ -25,7 +25,6 @@ const EXCLUDED_DISCOVERY_TEXT = [
   /physical (?:progress|tracking|installation|fabrication|manufactur)/i,
   /art installation/i,
   /faucet|allowlist|airdrop quest/i,
-  /post.{0,40}(?:twitter|x\.com|instagram|tiktok)/i,
   /publish.{0,40}(?:post|tweet|video|campaign|findings|public|account|medium|dev\.to|x\.com|twitter|instagram|tiktok)/i,
   /public.{0,40}(?:publish|post|account|page)/i,
   /توکن.{0,40}(?:تبلیغ|انتشار|پست)|(?:تبلیغ|انتشار|پست).{0,40}توکن/,
