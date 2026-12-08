@@ -9,8 +9,14 @@ appId: com.aicreativeearnings.app
 - tapOn: "فرصت‌ها"
 - assertVisible: "فرصت‌های درآمدی"
 - tapOn: "کارها و سفارش‌ها"
-- assertVisible: "سفارش‌های تولید"
+- assertVisible: "میز تولید و پیگیری تحویل"
 - tapOn: "دستیارها"
 - assertVisible: "دستیارهای هوشمند"
 - tapOn: "درآمد و کیف پول"
 - assertVisible: "ثبت درآمد و پرداخت‌ها"
+- tapOn: "اعلان‌ها و تأییدها"
+- assertVisible: "تأییدهای موردنیاز از شما"
+- tapOn: "فعال‌سازی و آزمایش اعلان"
+- extendedWaitUntil:
+    visible: "مجوز اعلان گوشی فعال شد"
+    timeout: 15000
