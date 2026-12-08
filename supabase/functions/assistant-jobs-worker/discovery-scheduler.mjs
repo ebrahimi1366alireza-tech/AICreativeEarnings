@@ -219,6 +219,8 @@ export function buildDiscoveredOpportunityJob(item, id) {
     deposit: "نامشخص",
     kyc: "نامشخص",
     evidenceText: "",
+    taskCategory: clean(item?.stream, 80),
+    executionPolicy: item?.stream === "وظایف شبکه‌های اجتماعی و کامیونیتی" ? "human_action_only" : "analysis_only_until_owner_approval",
     // The queue only inserts jobs for owners with all five saved assistant opt-ins.
     // The worker re-checks those grants immediately before each external model call.
     allowExternalProcessing: true
