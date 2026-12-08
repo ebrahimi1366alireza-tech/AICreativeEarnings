@@ -34,6 +34,12 @@ This is a project-specific continuity rule. It does not imply that every unrelat
 - Five assistant roles previously defined: Opportunity Triage, Creative Producer, Quality Reviewer, Delivery Assistant, Earnings Auditor.
 - Do not enable Ergo or replace Gemini unless user asks.
 
+## Latest continuation update (2026-12-08)
+- Fixed Android human-verification notification tap ordering in `app/components/human-verification-center.tsx`: the handler now attempts Capacitor Browser.open for a validated HTTPS provider URL before navigating the app to the matching handoff. Commit: `3bbf71d060c38fc72d12488617c15b20d0afb87b`.
+- Previous APK workflow run `48091557282` completed successfully and produced artifact `ai-creative-earnings-android-debug` (3,889,767 bytes; expires 2026-12-22). This APK predates the latest ordering fix and must be rebuilt before device testing the fix.
+- Quality workflow run `48091557156` succeeded. The APK workflow on the previous handoff commit succeeded. New workflow runs for commit `3bbf71d060c38fc72d12488617c15b20d0afb87b` were not yet visible at the time of this update.
+- Physical Android notification/browser test remains NOT_VERIFIED. Assistant worker event detection and pause/resume remain IN_PROGRESS / NOT_IMPLEMENTED.
+
 ## Human verification handoff — current state (2026-12-08)
 Existing code already present:
 - app/components/registration-action-center.tsx
