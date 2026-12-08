@@ -97,6 +97,35 @@ test("provider errors return a safe status without exposing response content", a
 });
 
 
+test("retries one transient 503 and succeeds without exposing the error body", async () => {
+  let calls = 0;
+  const client = createAssistantModelClient({
+    enabled: true, apiKey: "server-secret", model: "test", baseUrl: "https://api.example/v1",
+    maxRetries: 1, retryDelayMs: 0
+  }, async () => {
+    calls += 1;
+    if (calls === 1) return new Response("private provider detail", { status: 503 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: "Recovered" } }] }), { status: 200 });
+  });
+  const result = await client.complete({ system: "system", user: "user" });
+  assert.equal(calls, 2);
+  assert.deepEqual(result, { ok: true, content: "Recovered", model: "test" });
+});
+
+test("caps repeated transient 503 failures at one retry and returns a safe status", async () => {
+  let calls = 0;
+  const client = createAssistantModelClient({
+    enabled: true, apiKey: "server-secret", model: "test", baseUrl: "https://api.example/v1",
+    maxRetries: 3, retryDelayMs: 0
+  }, async () => {
+    calls += 1;
+    return new Response("private provider detail", { status: 503 });
+  });
+  const result = await client.complete({ system: "system", user: "user" });
+  assert.equal(calls, 2);
+  assert.deepEqual(result, { ok: false, skipped: false, reason: "provider_http_error", status: 503 });
+});
+
 test("AI Gateway provider allowlist is sent as a providerOptions extension", async () => {
   let capturedBody;
   const client = createAssistantModelClient({
