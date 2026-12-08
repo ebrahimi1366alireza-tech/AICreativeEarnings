@@ -111,3 +111,41 @@ test("notifications navigation opens the human verification center", async ({ pa
   await notifications.click();
   await expect(page.locator("#human-verification-center")).toBeInViewport();
 });
+
+
+test("all primary workspaces open from navigation", async ({ page }) => {
+  await page.goto("/");
+  const cases = [
+    { label: "خانه", heading: "نمای کلی عملکرد" },
+    { label: "فرصت‌ها", heading: "فرصت‌های درآمدی" },
+    { label: "کارها و سفارش‌ها", heading: "سفارش‌های تولید" },
+    { label: "دستیارها", heading: "دستیارهای هوشمند" },
+    { label: "درآمد و کیف پول", heading: "ثبت درآمد و پرداخت‌ها" }
+  ];
+  for (const item of cases) {
+    await page.locator("button.nav-item").filter({ hasText: item.label }).click();
+    await expect(page.getByRole("heading", { name: item.heading }).first()).toBeVisible();
+  }
+});
+
+test("API authentication boundaries protect assistant, cloud sync, social and human verification integrations", async ({ request }) => {
+  const checks = [
+    { path: "/api/assistants/status", expected: 401 },
+    { path: "/api/social/connections", expected: 401 },
+    { path: "/api/verification-handoffs", expected: 401 },
+    { path: "/api/workspace", expected: 401 }
+  ];
+  for (const item of checks) {
+    const response = await request.get(item.path);
+    expect(response.status(), item.path).toBe(item.expected);
+    expect(response.headers()["cache-control"] || "").not.toContain("public");
+  }
+});
+
+test("auth status endpoint reports a safe unauthenticated state", async ({ request }) => {
+  const response = await request.get("/api/auth/status");
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body.connected).toBe(false);
+  expect(body.profile).toBeNull();
+});
