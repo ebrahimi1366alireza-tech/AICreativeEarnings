@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 const platforms = [
   { name: "Subnano", stream: "فروش محتوای دیجیتال", payout: "Nano / USDC روی Base", fit: "نیازمند بررسی حساب", url: "https://subnano.ai/faq", note: "کارمزد فروش و شرایط کشور/KYC را پیش از انتشار بررسی کن." },
   { name: "Microworker.app", stream: "میکروتسک، نظرسنجی، تحقیق و تست وب", payout: "USDT / USDC روی BNB Smart Chain (BEP20)", kycStatus: "روش KYC و پذیرش پاسپورت ایرانی نامشخص؛ کشور ایران طبق شرایط رسمی مسدود است", fit: "ارمنستان در فهرست مجازِ بررسی‌شده؛ تابعیت و مدارک باید پیش از کار تأیید شوند", url: "https://microworker.app/about/", note: "عضویت کارگر رایگان و بدون کارمزد برداشت اعلام شده؛ حداقل cash-out برابر ۵ دلار و برداشت ۳ روز پس از پرداخت پاداش ممکن است. پاداش کارگر کارمزد پلتفرم ندارد. فقط در صورت تأیید حساب از ارمنستان بررسی شود؛ استفاده از داخل ایران ممنوع است." },
@@ -72,7 +74,12 @@ type Props = {
 };
 
 export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Props) {
+  const [notice, setNotice] = useState("");
   function addPlatform(item: (typeof platforms)[number]) {
+    if (existingPlatforms.includes(item.name)) {
+      setNotice(item.name + " قبلاً به فهرست فرصت‌ها اضافه شده است.");
+      return;
+    }
     const slug = item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     onAdd({
       id: "platform-catalog-" + slug,
@@ -91,11 +98,13 @@ export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Prop
       kyc: item.kycStatus ?? "نامشخص؛ نیازمند تأیید",
       proofUrl: item.url
     });
+    setNotice("«" + item.name + "» به فهرست فرصت‌ها اضافه شد و با وضعیت «نیازمند بررسی» ثبت شد.");
   }
   return (
     <section className="panel vetted-opportunities" id="platform-review-catalog">
       <div className="panel-head"><div><span className="eyebrow">PLATFORM COMPATIBILITY REVIEW</span><h2>فهرست سایت‌های بررسی‌شده برای شرایط حساب</h2></div><span className="free-tag">{platforms.length} پلتفرم · بررسی اولیه</span></div>
       <p className="hub-intro">این فهرست عمداً سایت‌هایی را هم نگه می‌دارد که شرایط احراز هویت، پذیرش پاسپورت ایرانی یا کشور محل اقامتشان هنوز روشن نیست. این موارد با برچسب مستقل «KYC نامشخص» نمایش داده می‌شوند و حذف خودکار نمی‌شوند. معیار بررسی: اقامت ارمنستان، تابعیت و پاسپورت ایرانی، KYC، روش واقعی پرداخت و برداشت (فیات یا رمزارز)، کارمزد و نبود سپرده یا اشتراک اجباری.</p>
+      <p className="backup-notice" role="status" aria-live="polite">{notice || "پس از افزودن هر پلتفرم، نتیجه همین‌جا نمایش داده می‌شود."}</p>
       <div className="lead-grid">
         {platforms.map((item) => (
           <article className="saved-opportunity" key={item.name}>
