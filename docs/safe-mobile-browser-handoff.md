@@ -17,14 +17,15 @@ Android Chrome does not expose its cookies, passwords, or authenticated tabs to 
 ## Supported flow
 
 1. The app creates a `human_verification_handoffs` record for a specific provider action.
-2. The app opens the provider's HTTPS URL using the existing Capacitor Browser handoff.
-3. The user completes login, OAuth consent, CAPTCHA, phone OTP, KYC, or final legal confirmation directly with the provider.
-4. The user returns to AI Creative Earnings. The app refreshes the handoff and may let the user mark the step complete.
-5. The assistant continues only with non-sensitive work. The provider's own confirmation page, official callback, or independently verifiable account state is required before setting `verified`.
+2. The app opens the provider's HTTPS URL using the existing Capacitor Browser handoff. On Android, the system Custom Tab may use the browser's existing signed-in state, but this is browser-dependent and is never read or copied by the app.
+3. For supported tasks, the app can display a bounded set of non-sensitive prepared text fields with one-tap copy controls. The user pastes each value into the matching field on the official site and reviews it there.
+4. The user completes login, OAuth consent, CAPTCHA, phone OTP, KYC, or final legal confirmation directly with the provider.
+5. The user returns to AI Creative Earnings. The app refreshes the handoff and may let the user mark the step complete.
+6. The assistant continues only with non-sensitive work. The provider's own confirmation page, official callback, or independently verifiable account state is required before setting `verified`.
 
 ## Freelancer profile workflow
 
-For Freelancer, the safe near-term workflow is to open the official Freelancer page on the user's phone, have the user complete Google sign-in, and then let the user return to the app. Profile copy, skills, and genuine portfolio samples can be prepared in AI Creative Earnings. Profile fields should only be submitted through a supported official API or a browser session explicitly controlled by the user; do not pretend the app can see the personal Chrome session.
+For Freelancer, the app now has a **Prepare Freelancer profile text** action in the registration panel. It opens the official Freelancer site and presents the previously drafted professional headline, profile summary, and skills as individual copy buttons. The user completes Google sign-in in the browser, pastes the prepared values into the profile form, checks the result, and chooses whether to save it. This is assisted copy/paste, not DOM autofill or remote browser control. Do not claim that the app can inspect the personal Chrome session or that profile changes were saved. Genuine portfolio samples still need to be created separately.
 
 ## Future integration gates
 
