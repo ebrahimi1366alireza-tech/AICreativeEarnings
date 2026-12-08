@@ -19,7 +19,8 @@
     "browser:freelancer-profile": "cd browser-agent && uv run python freelancer-profile-assist.py",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:android:ui": "maestro test maestro/flows"
+    "test:android:ui": "maestro test maestro/flows",
+    "test:map": "node scripts/check-test-map.mjs"
   },
   "dependencies": {
     "next": "15.5.29",
