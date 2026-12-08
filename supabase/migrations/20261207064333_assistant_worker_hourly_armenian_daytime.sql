@@ -1,6 +1,6 @@
 select cron.alter_job(
   job_id := (select jobid from cron.job where jobname = 'assistant-jobs-worker'),
-  schedule := '0 4-15 * * *',
+  schedule := '*/15 4-15 * * *',
   command := $job$
     select net.http_post(
       url := 'https://hkbyijbvkymwnsgyoqmm.supabase.co/functions/v1/assistant-jobs-worker',
