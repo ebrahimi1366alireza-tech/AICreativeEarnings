@@ -79,3 +79,20 @@ test("classifies individual social micro-actions requested by the owner", () => 
   ];
   for (const [brief, expected] of examples) assert.equal(inferOpportunityStream(brief), expected);
 });
+
+
+test("excludes software development, sales outreach, legal filings, and licensed engineering from the creative feed", () => {
+  for (const brief of [
+    "Restaurant Ordering Platform Development",
+    "Build AI-Powered CRM SaaS Platform",
+    "Update Wordpress Site",
+    "Marketplace Seller Outreach Assistant",
+    "Client Outreach Chat Support",
+    "Submit Virginia FOIA Request",
+    "Kentucky Licensed Civil Engineer Needed"
+  ]) {
+    assert.equal(inferOpportunityStream(brief), null, brief);
+  }
+  assert.equal(inferOpportunityStream("3D Halloween Video Loop"), "ویدئو");
+  assert.equal(inferOpportunityStream("Graphic Designer – Lived Experience Storytelling Guide"), "عکس و طراحی");
+});
