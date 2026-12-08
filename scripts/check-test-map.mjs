@@ -1,0 +1,43 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+
+const base = process.env.TEST_MAP_BASE_SHA;
+const head = process.env.TEST_MAP_HEAD_SHA || process.env.GITHUB_SHA || "HEAD";
+if (!base || /^0+$/.test(base)) {
+  console.log("Test map: no comparable base commit; mapping check skipped for this initial push.");
+  process.exit(0);
+}
+
+let changed;
+try {
+  changed = execFileSync("git", ["diff", "--name-only", base, head], { encoding: "utf8" })
+    .split("\\n").map((value) => value.trim()).filter(Boolean);
+} catch (error) {
+  console.error("Unable to compute changed files for test mapping:", error.message);
+  process.exit(1);
+}
+
+const manifest = JSON.parse(readFileSync("test-map.json", "utf8"));
+const rules = manifest.rules.map((rule) => ({ ...rule, regex: new RegExp(rule.pattern) }));
+const ignored = manifest.ignored.map((pattern) => new RegExp(pattern));
+const failures = [];
+
+for (const file of changed) {
+  if (ignored.some((pattern) => pattern.test(file))) continue;
+  const rule = rules.find((candidate) => candidate.regex.test(file));
+  if (!rule) {
+    failures.push(`${file}: no test-map rule. Add an explicit mapping or a documented ignore.`);
+    continue;
+  }
+  for (const testFile of rule.tests) {
+    if (!existsSync(testFile)) failures.push(`${file}: mapped test file is missing: ${testFile}`);
+  }
+}
+
+if (failures.length) {
+  console.error("Test mapping check failed:");
+  for (const failure of failures) console.error(`- ${failure}`);
+  process.exit(1);
+}
+
+console.log(`Test mapping check passed for ${changed.length} changed file(s).`);
