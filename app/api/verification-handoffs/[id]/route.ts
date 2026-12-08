@@ -10,10 +10,10 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   const { id } = await context.params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "شناسه معتبر نیست." }, { status: 400 });
   const body = await request.json().catch(() => null);
-  if (!body || !["opened","user_marked_complete","rejected"].includes(body.status)) return NextResponse.json({ error: "تغییر وضعیت مجاز نیست." }, { status: 400 });
+  if (!body || !["opened","notified","user_marked_complete","rejected"].includes(body.status)) return NextResponse.json({ error: "تغییر وضعیت مجاز نیست." }, { status: 400 });
   const update: Record<string,string> = { status: body.status, updated_at: new Date().toISOString() };
   if (body.status === "user_marked_complete") update.user_completed_at = new Date().toISOString();
-  const response = await fetch(`${base}/rest/v1/verification_handoffs?id=eq.${encodeURIComponent(id)}&select=id,status,updated_at`, {
+  const response = await fetch(`${base}/rest/v1/human_verification_handoffs?id=eq.${encodeURIComponent(id)}&select=id,status,updated_at`, {
     method: "PATCH", headers: { apikey: key, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=representation" },
     body: JSON.stringify(update), cache: "no-store"
   });
