@@ -113,8 +113,8 @@ export default function RegistrationActionCenter() {
       });
       setActiveId(action.id);
       const actionType = action.kind === "face" ? "face_liveness"
-        : action.kind === "document" ? "passport_upload_or_scan"
-        : action.kind === "email" ? "gmail_login_or_google_consent"
+         : action.kind === "document" ? "kyc_identity_details"
+        : action.kind === "email" ? "other_human_action"
         : "other_human_action";
       void fetch("/api/verification-handoffs", {
         method: "POST", headers: { "Content-Type": "application/json" },
