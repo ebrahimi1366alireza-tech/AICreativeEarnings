@@ -50,3 +50,13 @@ Confirm that the OpenCode integration is detected and the worker is healthy. Thi
 - https://github.com/thedotmack/claude-mem
 - https://github.com/thedotmack/claude-mem/blob/main/docs/public/platform-integration.mdx
 - https://github.com/thedotmack/claude-mem/blob/main/docs/public/introduction.mdx
+## Owner environment clarification (2026-12-08)
+
+The owner currently works from an Android phone and GitHub's web/mobile interface. They have not installed or registered for OpenCode, and there is no known persistent OpenCode host or terminal attached to this repository. Therefore:
+
+- Do not tell the owner to paste the install command into GitHub, a browser address bar, or the Android app.
+- Do not create a Vercel desktop or other billable/temporary runtime just to claim installation. A temporary runner would lose its local worker/config when it is destroyed and would not provide persistent memory to the owner's workflow.
+- Do not add the Claude-Mem npm package to the Next.js app or Android APK; it is a developer-agent service, not an application dependency.
+- Revisit installation only if a persistent OpenCode/Codex development runtime is provisioned and authorized. Then install and verify Claude-Mem on that runtime, not in the web app deployment.
+
+**Current result: NOT INSTALLED; no persistent compatible host is available.**
