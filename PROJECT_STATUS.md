@@ -69,6 +69,11 @@ Important limitations:
 - Physical Android device test is still required.
 - APK rebuild and artifact availability must be checked; never claim device-level success from CI alone.
 
+## Latest notification deduplication change (2026-12-08)
+- Removed direct OS/browser notification scheduling and its duplicate notification-tap listener from `RegistrationActionCenter`.
+- `HumanVerificationCenter` is now the single owner for notifications after the authenticated handoff is persisted; the registration center still shows its in-app action and opens the official HTTPS page manually.
+- Code commit: `0bb4c1715318ea46a8ba3904bdb949ab600b47d9` (followed by documentation commit below). CI status not yet returned for the code commit; physical Android test remains NOT_VERIFIED.
+
 ## Open work — ordered
 1. Inspect latest repo state, commits, workflow runs, Vercel deployment and current Supabase worker state.
 2. Inspect assistant-jobs-worker and browser-agent execution path; identify the true point where human verification gates can be detected.
