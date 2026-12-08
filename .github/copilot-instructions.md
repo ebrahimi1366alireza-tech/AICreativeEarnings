@@ -33,3 +33,7 @@ For substantial project work, perform these six distinct passes within one Copil
 - Do not merge or deploy when required checks fail or are pending.
 - Report exact files changed, checks actually run, results, and blockers. Never invent progress percentages or claim background execution.
 - Do not claim a role, integration, OAuth connection, feed, or automation is active until a successful end-to-end test proves it.
+## Context7 documentation lookup
+- Use the repository's Context7 MCP server for current, version-specific official documentation before implementing or changing Next.js, React, Supabase, Capacitor, or React Three Fiber APIs.
+- Check the versions in `package.json`; do not use examples for a different major version.
+- Context7 is development-time only. Never send secrets, user data, identity documents, or production database contents to it. If Context7 is unavailable, use official versioned docs and do not invent APIs.
