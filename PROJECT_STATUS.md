@@ -126,3 +126,14 @@ Important limitations:
 - Added `docs/ferdium-integration-review.md` with compatibility, license, security, and next-step findings.
 - Documentation commit: `06bd6ae23da706bcc531bcafd107489629acfb0d`.
 - No Ferdium runtime, dependency, recipe script, or account session was added to production. This is an intentional no-integration decision based on technical fit and security, not an unfinished install.
+
+
+## Notification CI verification (2026-12-08, latest check)
+- Re-checked the notification test commit `8e6e0a51ad024ffb4247ab26539ac4730f1e5a73`.
+- Opportunity triage run `48119997329`: completed successfully.
+- App quality / TypeScript and production build run `48119997304`: completed successfully.
+- Android debug APK run `48119944486`: completed successfully. Artifact `ai-creative-earnings-android-debug`, artifact ID `16194363982`, 3,889,767 bytes, created 2026-12-08 and expires 2026-12-22. Artifact is attached to the exact notification-test commit above.
+- A separate opportunity triage run `48119944497` also completed successfully.
+- This confirms CI/build, not physical-device behavior. Still NOT_VERIFIED: install and permission test on a real Android phone, scheduled test notification delivery, notification tap/provider browser launch, app return/resume, and delivery of newly created handoffs while the app is force-closed.
+- Remote push is not implemented. Current app has Local Notifications but no Capacitor Push Notifications package or Firebase configuration. FCM requires Firebase Android app registration/config, server credentials stored only in deployment secrets, device-token registration/storage, and a server sender. Do not ask the user to paste credentials into chat.
+- Assistant-worker automatic CAPTCHA/OTP/KYC detection, handoff creation, and same-step pause/resume are also still not implemented. Therefore notification work is partially implemented and CI-validated, but NOT complete end-to-end.
