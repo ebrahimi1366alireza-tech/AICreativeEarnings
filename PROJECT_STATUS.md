@@ -90,3 +90,10 @@ Important limitations:
 - Separate code committed, CI passed, deployment ready, APK artifact produced, and physical-device test passed.
 - If cloud quota/credentials block work, state the exact blocker and continue with available GitHub/API-based operations where possible.
 - Keep this file current after each meaningful change.
+
+## Notification continuation update (2026-12-08, latest)
+- Investigated the failing CI logs. The actual TypeScript parser error was an unterminated string in the prepared-fields copy handler in `app/components/registration-action-center.tsx` around line 227: newline characters had been inserted literally inside quoted strings.
+- Fixed the copy formatting to use escaped newline sequences (`\\n` and `\\n\\n`). Commit: `8e6cd2f9993839495d35d5876ba846d7a14212ed`.
+- The previous code commit `0bb4c1715318ea46a8ba3904bdb949ab600b47d9` produced a debug APK successfully (workflow run `48116776900`; artifact `ai-creative-earnings-android-debug`, 3,889,765 bytes, expires 2026-12-22). This artifact includes the notification deduplication code but predates the TypeScript syntax fix. Do not treat it as the final validated APK.
+- Opportunity triage tests passed in the failing CI runs; application type-check failed on the malformed string. CI for the syntax-fix commit has not yet appeared; re-check workflows before claiming validation.
+- Physical Android notification permission, notification tap, Chrome handoff, and return/resume remain NOT_VERIFIED.
