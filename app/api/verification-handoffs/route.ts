@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const COOKIE = "creativeops_supabase_access";
-const TYPES = new Set(["gmail_login_or_google_consent","passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof","captcha","legal_consent","permission_consent","final_confirmation","other_human_action"]);
+const TYPES = new Set(["gmail_login_or_google_consent","phone_verification","passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof","captcha","legal_consent","permission_consent","final_confirmation","other_human_action"]);
 const STATUSES = new Set(["pending_user","notified","opened","user_marked_complete","verified","rejected","expired","needs_review"]);
 
 async function auth(request: NextRequest) {
