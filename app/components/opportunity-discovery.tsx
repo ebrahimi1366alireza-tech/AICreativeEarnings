@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { assessOpportunity, parseOpportunityEvidence } from "../../lib/opportunity-triage.mjs";
 import { classifyQuickStartEffort, compareQuickStartEffort } from "../../lib/quick-start-priority.mjs";
+import { requestRegistrationAction } from "./registration-action-center";
 
 export type DiscoveryLead = {
   id: string;
@@ -339,6 +340,7 @@ export default function OpportunityDiscovery({ onAdd, enabled = true }: Props) {
         <span className="free-tag">منابع رایگان</span>
       </div>
       <p className="hub-intro">فرصت‌های درآمدی تصویر و طراحی، ویدئو، نویسندگی و مقاله، تولید موسیقی اصیل با AI، داوری موسیقی، نظرسنجی پولی، پاداش تماشای محتوا و وظایف شبکه‌های اجتماعی و کامیونیتی را در مسیرهای جداگانه ثبت و ارزیابی کن. فید زنده ۱۰ منبع عمومی دارد و آگهی‌های استخدامی از سفارش‌های فریلنسری و پروژه‌ای جدا می‌شوند؛ بعضی زیرشاخه‌ها مانند نظرسنجی و داوری موسیقی هنوز فید اختصاصی ندارند. هر فرصت تا تأیید رسمی کشور، تابعیت، KYC، مسیر برداشت، کارمزد و هزینه ورود در وضعیت بررسی می‌ماند. امتیاز موضوعی فقط میزان تطابق کار با مهارت‌ها را نشان می‌دهد و تأیید پرداخت نیست. هیچ روش پرداختی به‌طور خودکار بر دیگری ترجیح داده نمی‌شود.</p>
+      <details className="compact-section"><summary>هدف هفتگی و اولویت‌های درآمدی</summary>
       <section className="live-discovery-block" aria-label="weekly income target and work priorities">
         <div className="panel-head discovery-form-head">
           <div><span className="eyebrow">WEEKLY EARNING PLAN</span><h3>هدف اولیه درآمد هفتگی</h3></div>
@@ -350,7 +352,8 @@ export default function OpportunityDiscovery({ onAdd, enabled = true }: Props) {
           <article className="saved-opportunity"><div><strong>۳۰٪ تمرکز مکمل</strong><p>ساخت و تدوین ویدئوهای کوتاه و موشن‌گرافیک، فقط با ابزار قابل‌دسترسی و هزینه و مجوز تجاری روشن.</p></div></article>
         </div>
         <p className="hub-footnote">تقسیم هدف آزمایشی: ۲۰ دلار طراحی و تصویر محصول، ۱۵ دلار محتوای بصری شبکه‌های اجتماعی و ۱۵ دلار ویدئوهای کوتاه. این اعداد سهمیه هدف‌اند، نه سفارش موجود یا درآمد ثبت‌شده. فرصت‌ها بر اساس امکان انجام توسط AI، بودجه واقعی، کشور مجاز، روش پرداخت و هزینه ورود رتبه‌بندی می‌شوند.</p>
-      </section>
+      </section></details>
+      <details className="compact-section"><summary>انواع کارهای قابل انجام با هوش مصنوعی</summary>
       <section className="live-discovery-block" aria-label="AI-assisted remote work">
         <div className="panel-head discovery-form-head">
           <div><span className="eyebrow">AI-ASSISTED REMOTE WORK</span><h3>میز کار دورکاری قابل انجام با هوش مصنوعی</h3></div>
@@ -370,7 +373,7 @@ export default function OpportunityDiscovery({ onAdd, enabled = true }: Props) {
           <article className="saved-opportunity"><div><strong>نظرسنجی‌های پولی</strong><p>بررسی نظرسنجی‌ها و مطالعات کاربری دارای پاداش، با کنترل کشور مجاز، روش برداشت و حداقل پرداخت.</p><small>تا زمان تأیید پرداخت و واجدشرایط‌بودن کشور، درآمد تضمین‌شده نیست.</small></div></article>
         </div>
         <p className="hub-footnote">محدودیت‌ها: ثبت‌نام و احراز هویت، مصاحبه زنده، تماس تلفنی، تصمیم حقوقی، پذیرش قرارداد، ارسال نهایی از حساب کاربر و دریافت پول به تأیید و اقدام تو نیاز دارند. هیچ ابزار پولی یا تولید دارای هزینه بدون تأیید قبلی استفاده نمی‌شود؛ ارسال نهایی فقط پس از بازبینی و تأیید تو انجام می‌شود.</p>
-      </section>
+      </section></details>
       <div className="live-discovery-block">
         <div className="panel-head discovery-form-head">
           <div><span className="eyebrow">LIVE PUBLIC LISTINGS</span><h3>جست‌وجوی زنده فرصت‌های درآمدی</h3></div>
@@ -399,7 +402,7 @@ export default function OpportunityDiscovery({ onAdd, enabled = true }: Props) {
         {liveNotice && <p className="discovery-assessment">{liveNotice}</p>}
         {liveJobs.length > 0 && <div className="lead-grid">
           {liveJobs.map(job => <article className="saved-opportunity" key={job.url}>
-            <div><strong>{job.title}</strong><p>{job.company} · {job.location}</p><p>{job.description || "توضیحات در صفحه اصلی آگهی"}</p><p className="opportunity-meta">بودجه/حقوق اعلام‌شده: {job.salary} · نوع: {job.sourceType === "freelance" ? "پروژه فریلنسری" : job.sourceType === "request" ? "درخواست عمومی" : "استخدام دورکاری"} · اولویت شروع: {classifyQuickStartEffort(job).label}{classifyQuickStartEffort(job).limitedSlots ? " · ظرفیت محدود" : ""} · امتیاز تطابق موضوعی: {job.score}/100</p><p className="discovery-assessment">وضعیت انطباق: <strong>تأییدنشده، فعلاً واجد شرایط نیست</strong> · وضعیت KYC، کشور مجاز، روش برداشت، کارمزد و سپرده باید از منبع رسمی بررسی شوند.</p>{job.budgetScope && <small>دامنه بودجه: {job.budgetScope}</small>}{job.postedAt && <small>تاریخ انتشار: {new Date(job.postedAt).toLocaleDateString("fa-IR")}</small>}{job.paymentNote && <p>{job.paymentNote}</p>}{job.actionNote && <p>{job.actionNote}</p>}<p><a href={job.url} target="_blank" rel="noreferrer">مشاهده صفحه اقدام یا آگهی ↗</a>{job.sourceUrl && job.sourceUrl !== job.url && <> · <a href={job.sourceUrl} target="_blank" rel="noreferrer">منبع اصلی {job.source} ↗</a></>}</p></div>
+            <div><strong>{job.title}</strong><p>{job.company} · {job.location}</p><p>{job.description || "توضیحات در صفحه اصلی آگهی"}</p><p className="opportunity-meta">بودجه/حقوق اعلام‌شده: {job.salary} · نوع: {job.sourceType === "freelance" ? "پروژه فریلنسری" : job.sourceType === "request" ? "درخواست عمومی" : "استخدام دورکاری"} · اولویت شروع: {classifyQuickStartEffort(job).label}{classifyQuickStartEffort(job).limitedSlots ? " · ظرفیت محدود" : ""} · امتیاز تطابق موضوعی: {job.score}/100</p><p className="discovery-assessment">وضعیت انطباق: <strong>تأییدنشده، فعلاً واجد شرایط نیست</strong> · وضعیت KYC، کشور مجاز، روش برداشت، کارمزد و سپرده باید از منبع رسمی بررسی شوند.</p>{job.budgetScope && <small>دامنه بودجه: {job.budgetScope}</small>}{job.postedAt && <small>تاریخ انتشار: {new Date(job.postedAt).toLocaleDateString("fa-IR")}</small>}{job.paymentNote && <p>{job.paymentNote}</p>}{job.actionNote && <p>{job.actionNote}</p>}<div className="discovery-actions"><button type="button" onClick={() => requestRegistrationAction({ title: "شروع ثبت‌نام یا اقدام", platform: job.company, reason: "صفحه رسمی فرصت باز می‌شود. پیش از ارسال مدرک، تأیید هویت یا پذیرش قرارداد، شرایط کشور، تابعیت، KYC، هزینه و روش برداشت را بررسی کن.", url: job.url, kind: "manual" })}>شروع ثبت‌نام / بازکردن صفحه اقدام ↗</button>{job.sourceUrl && job.sourceUrl !== job.url && <a href={job.sourceUrl} target="_blank" rel="noreferrer">منبع اصلی {job.source} ↗</a>}</div></div>
             <span className="free-tag">ذخیره خودکار در رادار فرصت‌ها</span>
           </article>)}
         </div>}
