@@ -263,3 +263,20 @@ test("accepts the exact saved viral.app UGC workspace record without relaxing co
   assert.equal(job.payload.citizenshipAcceptance, "هنوز بررسی نشده");
   assert.match(job.payload.message, /Armenia country onboarding confirmation/);
 });
+
+
+test("excludes unsupported OUSD and Tempo rewards even when the token appears only in salary or message fields", () => {
+  const base = {
+    title: "One-question agent survey",
+    url: "https://taskmarket.dev/tasks/0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    source: "Taskmarket",
+    stream: "میکروتسک و ارزیابی وب",
+    sourceType: "request",
+    description: "Short survey task",
+    paymentNote: "Payment details pending"
+  };
+
+  assert.equal(isQueueableDiscoveryItem({ ...base, salary: "0.25 OUSD reward" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...base, message: "Budget: 0.25 OUSD" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...base, specifications: "Payout on Tempo" }), false);
+});
