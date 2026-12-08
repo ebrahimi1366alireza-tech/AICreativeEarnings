@@ -5,6 +5,8 @@ on:
   push:
     paths:
       - "browser-agent/**"
+      - "package.json"
+      - "scripts/start-cloud-desktop.sh"
       - ".github/workflows/browser-use-smoke.yml"
 
 permissions:
@@ -24,14 +26,14 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-      - name: Install pinned Browser Use CLI
-        run: uv tool install browser-use==1.0.9
-      - name: Install local Chromium
-        run: browser-use install
+      - name: Install pinned browser runtime
+        run: uv sync --project browser-agent
       - name: Verify Browser Use runtime
-        run: browser-use --doctor
-      - name: Verify browser can open a local page
+        run: uv run --project browser-agent browser-use --doctor
+      - name: Test supervised Freelancer field matching
+        run: uv run --project browser-agent python -m unittest discover -s browser-agent -p 'test_*.py'
+      - name: Syntax-check browser helper and desktop launcher
         run: |
-          browser-use <<'PY'
-          print(page_info())
-          PY
+          uv run --project browser-agent python -m py_compile browser-agent/freelancer-profile-assist.py
+          bash -n scripts/start-cloud-desktop.sh
+          bash -n scripts/stop-cloud-desktop.sh

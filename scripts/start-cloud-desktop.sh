@@ -104,7 +104,7 @@ done
 echo "Launching Google Chrome..."
 CHROME_PROFILE="$(mktemp -d "$STATE_DIR/chrome-profile.XXXXXX")"
 DISPLAY="$DISPLAY_NUM" google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
-  --disable-dev-shm-usage --start-maximized about:blank \
+  --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
 track_pid "$CHROME_PID"

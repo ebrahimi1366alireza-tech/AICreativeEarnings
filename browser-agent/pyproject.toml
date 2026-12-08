@@ -5,6 +5,7 @@ description = "Restricted Browser Use runtime for supervised browser-only resear
 requires-python = ">=3.11"
 dependencies = [
   "browser-use==1.0.9",
+  "playwright==1.56.0",
 ]
 
 [tool.uv]
