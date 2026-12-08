@@ -17,11 +17,7 @@ Priority libraries for this repository:
 
 The repository includes `.vscode/mcp.json` with the hosted Context7 HTTP MCP endpoint. Open the repository in a VS Code-compatible client with MCP support and enable the Context7 server. A Context7 API key is optional for basic access; add one only through the client's secret/environment mechanism if higher rate limits are needed. Never commit API keys.
 
-When implementing or debugging framework/library code, ask the coding agent to use Context7 and specify the installed major/minor version. Prefer the official library ID when known, for example:
-- `/vercel/next.js`
-- `/facebook/react`
-- `/supabase/supabase`
-- `/capacitor-community` only when the package's official docs identify that exact library; otherwise resolve the package ID first.
+When implementing or debugging framework/library code, ask the coding agent to use Context7 and specify the installed major/minor version. Resolve the exact library ID from Context7 before querying; do not guess IDs or assume that similarly named packages share documentation.
 
 ## CLI + Skills alternative
 
