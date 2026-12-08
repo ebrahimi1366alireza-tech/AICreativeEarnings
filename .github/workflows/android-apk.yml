@@ -150,4 +150,7 @@ jobs:
           script: |
             curl -Ls "https://get.maestro.mobile.dev" | bash
             adb install artifacts/app-debug.apk
+            adb shell pm grant com.aicreativeearnings.app android.permission.POST_NOTIFICATIONS || true
             "$HOME/.maestro/bin/maestro" test maestro/flows/app-launch.yaml
+            sleep 5
+            adb shell dumpsys notification --noredact | grep -F "اعلان‌های AI Creative فعال شد"
