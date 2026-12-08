@@ -19,7 +19,7 @@ const requiredChecks = [
   "triage-tests",
 ];
 
-const deadline = Date.now() + 20 * 60 * 1000;
+const deadline = Date.now() + 30 * 60 * 1000;
 const apiUrl = `https://api.github.com/repos/${repository}/commits/${sha}/check-runs?per_page=100`;
 
 while (Date.now() < deadline) {
@@ -66,7 +66,7 @@ while (Date.now() < deadline) {
     `${name} (${check ? check.status : "not reported yet"})`
   ).join(", "));
 
-  await new Promise((resolve) => setTimeout(resolve, 30_000));
+  await new Promise((resolve) => setTimeout(resolve, 45_000));
 }
 
-throw new Error("CI release gate timed out after 20 minutes. Production build blocked; inspect GitHub Actions and retry after required checks complete.");
+throw new Error("CI release gate timed out after 30 minutes. Production build blocked; inspect GitHub Actions and retry after required checks complete.");

@@ -119,6 +119,20 @@ jobs:
           name: ai-creative-earnings-android-debug
           path: artifacts
 
+      - name: Enable KVM acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Cache Android emulator
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: android-avd-pixel6-api34-${{ runner.os }}-v1
+
       - name: Run app on Android emulator with Maestro
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
@@ -130,15 +144,22 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          force-avd-creation: false
+          emulator-boot-timeout: 1200
+          cores: 4
+          ram-size: 6144M
+          heap-size: 576M
+          disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
-            curl -Ls "https://get.maestro.mobile.dev" | bash
+            curl --fail --location --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 120 "https://get.maestro.mobile.dev" | bash
             adb install artifacts/app-debug.apk
             adb shell pm grant com.aicreativeearnings.app android.permission.POST_NOTIFICATIONS || true
             mkdir -p maestro-results
             set +e
-            "$HOME/.maestro/bin/maestro" test maestro/flows/app-launch.yaml 2>&1 | tee maestro-results/maestro.log
+            set -o pipefail
+            timeout 12m "$HOME/.maestro/bin/maestro" test maestro/flows/app-launch.yaml 2>&1 | tee maestro-results/maestro.log
             test_status=${PIPESTATUS[0]}
             adb logcat -d > maestro-results/android-logcat.txt
             adb shell dumpsys notification --noredact > maestro-results/android-notifications.txt
