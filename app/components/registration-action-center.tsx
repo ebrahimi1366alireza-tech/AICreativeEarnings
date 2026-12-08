@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Browser } from "@capacitor/browser";
+import { Capacitor } from "@capacitor/core";
 
 type RegistrationAction = {
   id: string;
