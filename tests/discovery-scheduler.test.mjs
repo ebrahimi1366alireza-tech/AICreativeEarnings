@@ -43,10 +43,10 @@ test("deduplicates by canonical listing URL and respects the per-tick cap", () =
   assert.equal(selected[0].normalizedUrl, "https://example.com/jobs/456");
 });
 
-test("scheduled opportunity payload inherits the five saved assistant opt-ins while personal eligibility stays unknown", () => {
+test("scheduled opportunity payload does not imply external model consent", () => {
   const job = buildDiscoveredOpportunityJob(valid, "123e4567-e89b-42d3-a456-426614174000");
   assert.equal(job.payload.taskType, "opportunity");
-  assert.equal(job.payload.allowExternalProcessing, true);
+  assert.equal(job.payload.allowExternalProcessing, false);
   assert.equal(job.payload.countryCheck, "هنوز بررسی نشده");
   assert.equal(job.payload.citizenshipAcceptance, "هنوز بررسی نشده");
   assert.equal(job.payload.deposit, "نامشخص");
@@ -156,7 +156,7 @@ test("keeps workspace backlog personal eligibility and payment unknown in the ge
     citizenshipAcceptance: "هنوز بررسی نشده"
   }]);
   const job = buildDiscoveredOpportunityJob(item, "123e4567-e89b-42d3-a456-426614174000");
-  assert.equal(job.payload.allowExternalProcessing, true);
+  assert.equal(job.payload.allowExternalProcessing, false);
   assert.equal(job.payload.countryCheck, "هنوز بررسی نشده");
   assert.equal(job.payload.citizenshipAcceptance, "هنوز بررسی نشده");
   assert.equal(job.payload.deposit, "نامشخص");
@@ -219,7 +219,7 @@ test("backfills only curated viral.app UGC briefs with a reviewed status and USD
   assert.match(selected[0].actionNote, /Armenia payout availability/);
 
   const job = buildDiscoveredOpportunityJob(selected[0], "123e4567-e89b-42d3-a456-426614174000");
-  assert.equal(job.payload.allowExternalProcessing, true);
+  assert.equal(job.payload.allowExternalProcessing, false);
   assert.equal(job.payload.countryCheck, "هنوز بررسی نشده");
   assert.equal(job.payload.citizenshipAcceptance, "هنوز بررسی نشده");
 });
