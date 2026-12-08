@@ -1,4 +1,7 @@
 const DEFAULT_TIMEOUT_MS = 20_000;
+const DEFAULT_MAX_RETRIES = 1;
+const DEFAULT_RETRY_DELAY_MS = 500;
+const RETRYABLE_PROVIDER_STATUSES = new Set([502, 503, 504]);
 
 function normalizeEndpoint(baseUrl) {
   let raw = String(baseUrl || "").trim();
@@ -31,6 +34,14 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
   const model = String(config.model || "").trim();
   const baseUrl = String(config.baseUrl || "").trim();
   const timeoutMs = Math.min(60_000, Math.max(1_000, Number(config.timeoutMs) || DEFAULT_TIMEOUT_MS));
+  const configuredRetries = Number(config.maxRetries ?? DEFAULT_MAX_RETRIES);
+  const maxRetries = Number.isFinite(configuredRetries)
+    ? Math.min(1, Math.max(0, Math.floor(configuredRetries)))
+    : DEFAULT_MAX_RETRIES;
+  const configuredRetryDelay = Number(config.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS);
+  const retryDelayMs = Number.isFinite(configuredRetryDelay)
+    ? Math.min(1_500, Math.max(0, configuredRetryDelay))
+    : DEFAULT_RETRY_DELAY_MS;
   const gatewayProviderOnly = Array.isArray(config.gatewayProviderOnly)
     ? [...new Set(config.gatewayProviderOnly.map((item) => String(item).trim()).filter((item) => /^[a-z0-9-]+$/.test(item)))]
     : [];
@@ -57,48 +68,61 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
         return { ok: false, skipped: true, reason: "empty_prompt" };
       }
 
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const requestBody = {
-          model,
-          messages: [
-            { role: "system", content: String(system) },
-            { role: "user", content: String(user) }
-          ],
-          max_tokens: Math.min(2_000, Math.max(100, Number(maxTokens) || 900))
-        };
-        if (gatewayProviderOnly.length) {
-          requestBody.providerOptions = { gateway: { only: gatewayProviderOnly } };
-        }
-        const response = await fetchImpl(endpoint, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            authorization: `Bearer ${apiKey}`
-          },
-          body: JSON.stringify(requestBody),
-          signal: controller.signal
-        });
-        if (!response.ok) {
-          // Provider error bodies may contain sensitive diagnostics. Keep only a safe status code.
-          return { ok: false, skipped: false, reason: "provider_http_error", status: response.status };
-        }
-        const payload = await response.json();
-        const content = payload?.choices?.[0]?.message?.content;
-        if (typeof content !== "string" || !content.trim()) {
-          return { ok: false, skipped: false, reason: "empty_provider_response" };
-        }
-        return { ok: true, content: content.trim(), model };
-      } catch (error) {
-        return {
-          ok: false,
-          skipped: false,
-          reason: error?.name === "AbortError" ? "provider_timeout" : "provider_request_failed"
-        };
-      } finally {
-        clearTimeout(timeout);
+      const requestBody = {
+        model,
+        messages: [
+          { role: "system", content: String(system) },
+          { role: "user", content: String(user) }
+        ],
+        max_tokens: Math.min(2_000, Math.max(100, Number(maxTokens) || 900))
+      };
+      if (gatewayProviderOnly.length) {
+        requestBody.providerOptions = { gateway: { only: gatewayProviderOnly } };
       }
+
+      for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const response = await fetchImpl(endpoint, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              authorization: `Bearer ${apiKey}`
+            },
+            body: JSON.stringify(requestBody),
+            signal: controller.signal
+          });
+          if (!response.ok) {
+            if (attempt < maxRetries && RETRYABLE_PROVIDER_STATUSES.has(response.status)) {
+              if (response.body) await response.body.cancel().catch(() => {});
+              await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
+              continue;
+            }
+            // Provider error bodies may contain sensitive diagnostics. Keep only a safe status code.
+            return { ok: false, skipped: false, reason: "provider_http_error", status: response.status };
+          }
+          const payload = await response.json();
+          const content = payload?.choices?.[0]?.message?.content;
+          if (typeof content !== "string" || !content.trim()) {
+            return { ok: false, skipped: false, reason: "empty_provider_response" };
+          }
+          return { ok: true, content: content.trim(), model };
+        } catch (error) {
+          if (attempt < maxRetries && error?.name !== "AbortError") {
+            await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
+            continue;
+          }
+          return {
+            ok: false,
+            skipped: false,
+            reason: error?.name === "AbortError" ? "provider_timeout" : "provider_request_failed"
+          };
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+      return { ok: false, skipped: false, reason: "provider_request_failed" };
     }
   };
 }
