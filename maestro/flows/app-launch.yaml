@@ -27,5 +27,13 @@ appId: com.aicreativeearnings.app
 - assertVisible: "تأییدهای موردنیاز از شما"
 - tapOn: "فعال‌سازی و آزمایش اعلان"
 - extendedWaitUntil:
-    visible: "مجوز اعلان گوشی فعال شد"
+    visible:
+      textRegex: "مجوز اعلان گوشی فعال شد.*"
+    timeout: 15000
+- swipe:
+    start: 50%, 0%
+    end: 50%, 80%
+    duration: 500
+- extendedWaitUntil:
+    visible: "اعلان‌های AI Creative فعال شد"
     timeout: 15000
