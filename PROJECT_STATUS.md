@@ -1,0 +1,81 @@
+# AI Creative Earnings — Project Status
+
+Last updated: 2026-12-08 (Asia/Yerevan)
+
+## Operating rule for every continuation
+Before doing any work on this project in any conversation:
+1. Read this file from the default branch.
+2. Inspect the latest GitHub commits and relevant workflow/deployment state.
+3. Check the linked automation's latest result when useful.
+4. Compare the live repository against the open items below. Do not ask the user to repeat context.
+5. Update this file whenever work is completed, blocked, or materially changed.
+6. Never claim background execution, provider verification, APK success, or device testing without evidence.
+This is a project-specific continuity rule. It does not imply that every unrelated conversation requires a repository check.
+
+## User's priority and constraints
+- Main project: AI Creative Earnings (also called «پروژه درآمد دلاری»). Do not confuse it with the separate, not-yet-implemented AIRDROP AI project.
+- Main priority: get the first usable Android APK and first real income. Do not divert into job-search or unrelated marketing analytics.
+- User: Iranian passport holder, living in Armenia without official Armenian residence permit. Search globally but evaluate nationality, residence, IP, sanctions, identity document acceptance, KYC, and payout eligibility independently.
+- No mandatory deposit, stake, subscription, upfront payment, or payment to unlock withdrawals.
+- Crypto payouts to the user's own wallet preferred. Do not source PayPal-only opportunities until user confirms a PayPal account is ready.
+- The user wants routine tasks automated and human-only checkpoints (CAPTCHA, SMS/phone, email confirmation, face/identity/KYC, legal consent, wallet approval) handed to their Android phone. Never bypass verification or make financial/legal approvals for the user.
+- User expects actual continuation from existing progress, not repeated plans or requests to resend screenshots.
+
+## Confirmed technical baseline
+- Repository: https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings
+- App: https://ai-creative-earnings.vercel.app
+- Stack: Next.js 15 / React 19 / Supabase / Capacitor 8.
+- Supabase project: hkbyijbvkymwnsgyoqmm.
+- Android app ID: com.aicreativeearnings.app.
+- Codespaces free monthly quota had been exhausted; Supabase free-tier resource limits had also blocked some work. Gmail/Google account connection does not itself provide Codespaces or cloud compute quota.
+- Gemini 3.1 Flash Lite configured in the worker; prior provider API 503 observed. Do not report LLM processing as healthy based only on config or HTTP worker invocation.
+- Latest known worker version 54; scheduled hourly worker invocations were HTTP-successful, but that alone does not prove assistant jobs were processed.
+- Last known queue snapshot: 10 queued, 295 review_required. review_required is not approved income opportunity.
+- Five assistant roles previously defined: Opportunity Triage, Creative Producer, Quality Reviewer, Delivery Assistant, Earnings Auditor.
+- Do not enable Ergo or replace Gemini unless user asks.
+
+## Human verification handoff — current state (2026-12-08)
+Existing code already present:
+- app/components/registration-action-center.tsx
+- app/components/human-verification-center.tsx
+- app/api/verification-handoffs/route.ts
+- app/api/verification-handoffs/[id]/route.ts
+- docs/human-verification-handoff.md
+- docs/REGISTRATION_ACTION_CENTER.md
+- app/page.tsx mounts the centers.
+- Capacitor Browser and Local Notifications dependencies already exist.
+- Authenticated handoff persistence and user-marked-complete status exist. User-marked-complete is NOT provider verification.
+- opportunity-discovery has a manual registration action trigger.
+
+Changes just committed in this session:
+- Added CAPTCHA to RegistrationActionCenter kinds/labels/action-type mapping.
+- On tapping Android registration notification, focus the action and attempt to open its HTTPS provider URL through Capacitor Browser.
+- On tapping Android human-verification notification, focus the handoff and attempt to open its HTTPS provider URL.
+- Updated handoff docs to describe this behavior.
+- Relevant commits: see latest GitHub history; do not assume workflow or APK succeeded until checked.
+
+Important limitations:
+- Assistant/browser worker is NOT yet proven to detect CAPTCHA/phone/face/KYC/email gates and automatically create handoffs.
+- End-to-end pause/resume at the exact assistant job step is NOT yet implemented/proven.
+- Browser automation must not attempt to bypass CAPTCHA or identity checks.
+- Notification permission must be enabled by the user. On Android, tap notification launches app-mediated browser open; do not claim arbitrary browser launch without the user's tap.
+- Cloud browser cookies are not transferred to the phone; provider may require sign-in again.
+- Physical Android device test is still required.
+- APK rebuild and artifact availability must be checked; never claim device-level success from CI alone.
+
+## Open work — ordered
+1. Inspect latest repo state, commits, workflow runs, Vercel deployment and current Supabase worker state.
+2. Inspect assistant-jobs-worker and browser-agent execution path; identify the true point where human verification gates can be detected.
+3. Implement authenticated handoff creation bound to the owner/job from trusted persisted job data (never trust arbitrary owner IDs from a client).
+4. Add assistant job waiting_for_user (or existing equivalent) state while preserving provider URL, task/step identifier, and safe resume context.
+5. When user returns/completes the handoff, resume/re-check the same provider step. Do not equate user click with successful verification; verify provider state when possible.
+6. Ensure all relevant registration routes call the handoff contract, including CAPTCHA.
+7. Run tests/build, inspect GitHub Actions, inspect Vercel deployment, and check APK artifact. Report each separately.
+8. Test notifications/browser behavior on the user's physical Android device; until then mark device test pending.
+9. Continue toward first usable APK and first real income; do not reopen paused chef job-search work.
+
+## Reporting discipline
+- Use statuses: DONE, IN_PROGRESS, BLOCKED, NOT_VERIFIED.
+- Separate code committed, CI passed, deployment ready, APK artifact produced, and physical-device test passed.
+- If cloud quota/credentials block work, state the exact blocker and continue with available GitHub/API-based operations where possible.
+- Keep this file current after each meaningful change.
