@@ -180,3 +180,31 @@ Official sources: https://humanbased.ai/ ; https://docs.humanbased.ai/start/acco
 - No mandatory deposit or subscription for contributor registration is stated in the official contributor onboarding materials. This is not a claim that every Campaign has no other conditions.
 
 **Status: review_required / high-priority platform candidate.** Strong payout match (USDC on Base) and free contributor registration, but no country/passport/KYC clearance and no verified open campaign matching the user's creative skills yet. Do not treat signup as proof of eligibility; do not sign agreements, bind a wallet or submit identity documents without the user's action.
+
+
+## Reellu clipper marketplace — USDC/Solana review — 2026-12-08
+
+Official sources: https://reellu.com/join-clipper.html ; https://reellu.com/clippers.html ; https://reellu.com/terms.html ; https://reellu.com/payout-rules.html
+
+- Clipper signup is advertised as free, with no subscription or seat fee. Brands fund campaign vaults before clippers work; the platform says it does not custody campaign funds.
+- Creators edit source material into original short clips and post them to their own social accounts. Payment is based on verified views, not merely submitting a clip. Each campaign sets its CPM, minimum payout and maximum payout.
+- Payout asset/network: USDC on Solana. Payout rules state a 6% fee is deducted from the clipper payout; the remaining amount goes to the creator wallet. The creator is responsible for having a compatible Solana wallet. Never connect or sign with a wallet until the exact network, recipient and transaction are understood.
+- Terms prohibit users who are located in or residents of jurisdictions subject to comprehensive U.S. or E.U. sanctions, or who appear on a sanctions list. This is location/residence and listed-person language, not an explicit blanket rejection of every Iranian passport holder. However, public pages do not confirm how Reellu treats an Iranian passport holder physically in Armenia without Armenian residence documentation, or which identity/KYC provider and checks apply.
+- Public materials conflict on payout timing: the join page mentions weekly payouts, the campaigns page says every 48 hours, and payout rules describe a three-day review lock followed by payment after approval. Treat actual campaign payout timing as unverified until shown in the account.
+- The public campaign board currently advertises clipping and UGC campaigns. Individual campaigns may restrict platforms, content rights, language, minimum views and payout caps. The campaign page must be inspected before any clip is produced or posted. The displayed campaign budget is not a guarantee of the user's earnings. The smart-contract and campaign escrow claims have not been independently audited by this review.
+
+**Status: review_required / promising crypto candidate.** Strong direct USDC payout and no creator subscription/deposit, but country/passport/KYC acceptance, exact payout timing, wallet compatibility and campaign-specific eligibility remain unresolved. Do not sign up, connect a wallet, or submit clips without the user's approval.
+
+
+### Reellu public campaigns observed — 2026-12-08
+
+Public board: https://reellu.com/clippers.html. The indexed live board showed 10 open campaigns at the time of this review; individual campaign URLs were not exposed in the retrieved public page, so do not invent them. Campaign availability and budgets can change.
+
+| Campaign shown on board | Advertised reward | Remaining budget shown | Platforms | Fit / caution |
+|---|---:|---:|---|---|
+| AlphaBeats — Clip Our Music Drops | USD 1.50 per 1,000 verified views | USD 900 of USD 1,200 | TikTok, Reels, Shorts, X | Music editing; all genres welcome. Verify audio usage rights, clip length, minimum views and exact payout caps before joining. |
+| TechTalkDaily — AI & Tech News Clips | USD 1.00 per 1,000 verified views | USD 610 of USD 700 | TikTok, Reels, Shorts, X | AI/tech clips from a YouTube source; likely requires a separate topical fanpage and ongoing editing. No guaranteed earnings; views must be verified. |
+| MindsetMaster — Motivational Clips | USD 0.75 per 1,000 verified views | USD 590 of USD 800 | TikTok, Reels, Shorts, X | Simple clipping, but requires an appropriate fanpage and verified organic views. |
+| NovaGaming — Ranked Highlights | USD 1.25 per 1,000 verified views | USD 520 of USD 600 | TikTok, Shorts, X | Requires gaming knowledge and platform access; weaker match without a gaming channel. |
+
+The board's displayed budget is the campaign's remaining pool, not a promised payout to any one clipper. Reellu's payout rules state a 6% creator fee, a three-day review lock, and campaign-specific minimum/maximum payout. The public pages also disagree on weekly versus 48-hour payment timing. Keep these as **campaign leads**, not approved opportunities, until the campaign's full requirements and account eligibility are visible.
