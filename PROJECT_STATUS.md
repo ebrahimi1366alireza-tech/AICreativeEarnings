@@ -97,3 +97,10 @@ Important limitations:
 - The previous code commit `0bb4c1715318ea46a8ba3904bdb949ab600b47d9` produced a debug APK successfully (workflow run `48116776900`; artifact `ai-creative-earnings-android-debug`, 3,889,765 bytes, expires 2026-12-22). This artifact includes the notification deduplication code but predates the TypeScript syntax fix. Do not treat it as the final validated APK.
 - Opportunity triage tests passed in the failing CI runs; application type-check failed on the malformed string. CI for the syntax-fix commit has not yet appeared; re-check workflows before claiming validation.
 - Physical Android notification permission, notification tap, Chrome handoff, and return/resume remain NOT_VERIFIED.
+
+## Notification setup improvement (2026-12-08)
+- Added a persistent, explicit `فعال‌سازی اعلان‌های گوشی` action to HumanVerificationCenter. This lets the user grant Android/browser notification permission before any registration checkpoint appears; background polling still never opens a permission prompt. Commit: `b55adf86a4559b4a635cfef996532b05064cbba0`.
+- The first syntax-fix CI run exposed a second TypeScript issue: `Capacitor` was referenced in RegistrationActionCenter without importing it. Added the missing import from `@capacitor/core`. Commit: `a174f65dbaf08796975d24a3c7bfe56aa61f2529`.
+- CI for `a174f65` is running (runs `48118692364` Opportunity triage tests and `48118692222` App quality checks at last check). APK workflow has not yet been confirmed for this commit.
+- Current behavior: user explicitly enables notification permission once; after an authenticated handoff is persisted, HumanVerificationCenter is the single notification sender. Tapping the notification attempts to open the provider HTTPS URL and focuses the handoff in the app.
+- Remaining NOT_VERIFIED: real Android permission grant, delivery while app backgrounded/closed, notification tap, Chrome launch, and provider return/resume on a physical device. Assistant-worker gate detection and exact-step pause/resume remain unimplemented.
