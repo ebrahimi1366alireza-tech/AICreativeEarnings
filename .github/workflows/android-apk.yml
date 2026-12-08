@@ -140,8 +140,10 @@ jobs:
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+          MAESTRO_CLI_NO_ANALYTICS: "1"
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -151,6 +153,25 @@ jobs:
             curl -Ls "https://get.maestro.mobile.dev" | bash
             adb install artifacts/app-debug.apk
             adb shell pm grant com.aicreativeearnings.app android.permission.POST_NOTIFICATIONS || true
-            "$HOME/.maestro/bin/maestro" test maestro/flows/app-launch.yaml
-            sleep 5
-            adb shell dumpsys notification --noredact | grep -F "اعلان‌های AI Creative فعال شد"
+            mkdir -p maestro-results
+            set +e
+            "$HOME/.maestro/bin/maestro" test maestro/flows/app-launch.yaml 2>&1 | tee maestro-results/maestro.log
+            test_status=${PIPESTATUS[0]}
+            adb logcat -d > maestro-results/android-logcat.txt
+            adb shell dumpsys notification --noredact > maestro-results/android-notifications.txt
+            adb shell screencap -p /sdcard/maestro-final.png || true
+            adb pull /sdcard/maestro-final.png maestro-results/final-screen.png || true
+            if [ "$test_status" -eq 0 ]; then
+              grep -F "اعلان‌های AI Creative فعال شد" maestro-results/android-notifications.txt
+              test_status=$?
+            fi
+            exit "$test_status"
+
+      - name: Upload Android emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-maestro-evidence
+          path: maestro-results/
+          if-no-files-found: ignore
+          retention-days: 14
