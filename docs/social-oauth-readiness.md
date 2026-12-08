@@ -2,9 +2,11 @@
 
 ## Current implementation boundary
 
-The app has a ten-platform preference catalogue. This phase adds a server-only readiness registry and authenticated status endpoint. It does not create OAuth redirects, exchange codes, store provider tokens, or mark any account connected. No provider secret or access token is returned to the browser.
+The app includes a server-side OAuth authorization-code flow for Instagram, Facebook, YouTube, Discord, X, TikTok, LinkedIn, Reddit, and Pinterest, plus an authenticated connection-status UI. The implementation includes signed short-lived state, one-time persisted OAuth attempts, PKCE for supported providers, server-side code exchange and profile lookup, AES-256-GCM token encryption, owner-scoped token persistence, refresh/disconnect routes, and a readiness endpoint. Telegram remains a separate bot-install flow and is not treated as generic user-account OAuth.
 
-Endpoint: `GET /api/social/connections` (requires the app's Supabase session cookie).
+This means the OAuth code path is implemented, but a provider is not connected until its developer credentials are configured, its exact callback is registered with the provider, the user completes the official consent screen, the callback validates the account, and the encrypted connection record is saved. Do not report a provider as connected based only on environment setup or a visible button. No provider secret or token is returned to the browser.
+
+Endpoints: `GET /api/social/connections` (authenticated status), `GET /api/social/connect/[provider]` (start OAuth), and `GET /api/social/callback/[provider]` (validate and persist callback).
 
 ## Provider setup matrix
 
