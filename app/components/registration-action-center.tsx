@@ -14,6 +14,7 @@ type RegistrationAction = {
   kind: "email" | "phone" | "face" | "document" | "manual";
   createdAt: string;
   handoffId?: string;
+  formFields?: Array<{ label: string; value: string }>;
 };
 
 const STORAGE_KEY = "creativeops-registration-actions-v1";
@@ -41,6 +42,41 @@ function safeHttpUrl(value: string): string {
   }
 }
 
+function safePreparedFields(value: unknown): Array<{ label: string; value: string }> {
+  if (!Array.isArray(value)) return [];
+  const blocked = /password|passcode|one.?time|otp|verification.?code|token|secret|private.?key|recovery|passport|national.?id|identity.?document|biometric|face.?scan|wallet|bank|payment/i;
+  return value.slice(0, 8).flatMap((entry) => {
+    if (!entry || typeof entry !== "object") return [];
+    const field = entry as { label?: unknown; value?: unknown };
+    if (typeof field.label !== "string" || typeof field.value !== "string") return [];
+    const label = field.label.trim().slice(0, 60);
+    const text = field.value.trim().slice(0, 2500);
+    if (!label || !text || blocked.test(label)) return [];
+    return [{ label, value: text }];
+  });
+}
+
+async function copyPreparedText(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+    const field = document.createElement("textarea");
+    field.value = value;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    document.body.appendChild(field);
+    field.select();
+    const copied = document.execCommand("copy");
+    field.remove();
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
 function notificationId(id: string): number {
   let hash = 0;
   for (let index = 0; index < id.length; index += 1) hash = (hash * 31 + id.charCodeAt(index)) | 0;
@@ -54,6 +90,8 @@ export type RegistrationActionRequest = {
   reason: string;
   url: string;
   kind?: RegistrationAction["kind"];
+  /** Non-sensitive text prepared for manual copy/paste on the official site. */
+  formFields?: Array<{ label: string; value: string }>;
 };
 
 /** Call from a registration flow when the account owner must complete a sensitive step. */
@@ -75,6 +113,7 @@ export default function RegistrationActionCenter() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [permission, setPermission] = useState<NotificationPermission | "prompt" | "prompt-with-rationale" | "unsupported" | "checking">("checking");
   const [opening, setOpening] = useState(false);
+  const [copyNotice, setCopyNotice] = useState("");
   const activeAction = actions.find((item) => item.id === activeId) || null;
 
   const persist = useCallback((next: RegistrationAction[]) => {
@@ -104,7 +143,8 @@ export default function RegistrationActionCenter() {
         url,
         kind: ["email", "phone", "face", "document", "manual"].includes(detail.kind || "")
           ? detail.kind as RegistrationAction["kind"] : "manual",
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        formFields: safePreparedFields(detail.formFields)
       };
       setActions((current) => {
         const next = [action, ...current.filter((item) => item.id !== action.id)];
@@ -269,6 +309,15 @@ export default function RegistrationActionCenter() {
             <p className="registration-action-platform">{activeAction.platform} · {kindLabels[activeAction.kind]}</p>
             <p className="registration-action-reason">{activeAction.reason}</p>
             <div className="registration-action-safety">این مرحله را خودت در سایت رسمی انجام بده. رمز، کد یک‌بارمصرف، تصویر چهره یا مدرک را داخل اپ یا گفتگو ارسال نکن.</div>
+            {activeAction.formFields && activeAction.formFields.length > 0 && <section className="registration-form-fields" aria-label="متن‌های آماده برای کپی">
+              <strong>متن‌های آماده برای فرم سایت</strong>
+              <p>هر مورد را کپی کن و در فیلد متناظر سایت رسمی جای‌گذاری کن. این بخش فرم را خودکار ارسال نمی‌کند.</p>
+              {activeAction.formFields.map((field, index) => <div className="registration-form-field" key={field.label + "-" + index}>
+                <div><b>{field.label}</b><span>{field.value}</span></div>
+                <button type="button" onClick={() => void copyPreparedText(field.value).then((ok) => setCopyNotice(ok ? "«" + field.label + "» کپی شد." : "کپی خودکار در این دستگاه در دسترس نیست."))}>کپی</button>
+              </div>)}
+              {copyNotice && <small role="status">{copyNotice}</small>}
+            </section>}
             <button className="registration-action-open" type="button" disabled={opening} onClick={() => void openOfficialPage()}>{opening ? "در حال بازکردن..." : "بازکردن در Chrome گوشی و ادامه ثبت‌نام ↗"}</button>
             <div className="registration-action-buttons">
               <button type="button" onClick={() => complete(activeAction.id)}>انجام شد</button>
@@ -280,6 +329,18 @@ export default function RegistrationActionCenter() {
       )}
 
       <div className="registration-notification-settings">
+        <button type="button" onClick={() => requestRegistrationAction({
+          title: "تکمیل پروفایل Freelancer",
+          platform: "Freelancer",
+          reason: "صفحه رسمی Freelancer را باز کن. متن‌های آماده را در بخش Profile وارد و پیش از ذخیره نهایی خودت بازبینی کن.",
+          url: "https://www.freelancer.com/",
+          kind: "manual",
+          formFields: [
+            { label: "Professional headline", value: "AI Content Creator | Video Editor | Social Media Content Producer" },
+            { label: "Profile summary", value: "I am an AI-powered content creator specializing in producing engaging digital content for online platforms and social media. I work with AI tools to create short-form videos, promotional content, visual designs, product presentations, and social media materials. My focus is on creative storytelling, attractive visuals, efficient production, and delivering high-quality content tailored to each client's needs. I am committed to learning new tools, meeting deadlines, and delivering professional results." },
+            { label: "Skills", value: "AI Content Creation, AI Video Generation, Video Editing, Social Media Content, YouTube Shorts, Instagram Reels, Graphic Design, Image Generation, Content Writing" }
+          ]
+        })}>آماده‌سازی متن پروفایل Freelancer</button>
         <span>{permissionText}</span>
         {permission !== "granted" && permission !== "unsupported" && <button type="button" onClick={() => void enableNotifications()}>فعال‌سازی اعلان اندروید</button>}
       </div>
