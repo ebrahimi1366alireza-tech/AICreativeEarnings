@@ -34,14 +34,21 @@ The desktop is temporary and its browser profile is ephemeral. Do not use it for
 
 ## Supervised Freelancer profile fill
 
-After opening the private desktop, run:
+On Android, open Google Cloud Shell in Chrome and sign in to your Google account. In its terminal:
+
+```bash
+git clone https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings.git
+cd AICreativeEarnings
+bash scripts/start-cloud-desktop.sh
+```
+
+Open the private noVNC preview URL printed by the script. Keep that terminal running. Open a second Cloud Shell terminal tab and run:
 
 ```bash
 cd AICreativeEarnings
-uv sync
-uv run playwright install-deps chromium
-uv run python browser-agent/freelancer-profile-assist.py --dry-run
-uv run python browser-agent/freelancer-profile-assist.py
+npm run browser:install
+npm run browser:freelancer-profile -- --dry-run
+npm run browser:freelancer-profile
 ```
 
 The helper attaches to the desktop's Chrome over a loopback-only DevTools endpoint. Sign in and navigate to the Freelancer Edit Profile page yourself. It detects only clearly labelled headline and summary fields, displays its matches, and requires typing `FILL` before changing those two fields. It does not fill skills because Freelancer's skill picker is a custom control and its exact behavior has not been verified. It never saves or submits the form; review and save manually. It does not handle passwords, OTP, CAPTCHA, KYC, identity documents, payments, contracts, or wallet actions.
