@@ -56,3 +56,13 @@ test("includes discovery keywords for the newly added streams", () => {
     assert.ok(OPPORTUNITY_SEARCH_TAGS.includes(tag));
   }
 });
+
+
+test("classifies image/media evaluation and browser game testing separately from production", () => {
+  const examples = [
+    ["Rate images and label photos", "ارزیابی عکس و رسانه"],
+    ["Image evaluation task", "ارزیابی عکس و رسانه"],
+    ["تست بازی مرورگری و گزارش باگ", "بازی و تست بازی مرورگری"]
+  ];
+  for (const [brief, expected] of examples) assert.equal(inferOpportunityStream(brief), expected);
+});
