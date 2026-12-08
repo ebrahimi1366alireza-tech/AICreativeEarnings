@@ -123,3 +123,23 @@ test("non-retryable provider failures are recorded without repeated calls", asyn
   assert.equal(result.reviews[2].attempts, 1);
   assert.equal(result.externalCalls, 5);
 });
+
+
+test("all five advisers receive the official platform-specific eligibility note", async () => {
+  const calls = [];
+  const result = await runFiveAssistantReviews({
+    input: { ...input, platform: "Toloka", taskCategory: "نظرسنجی و تحقیقات بازار" },
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        calls.push(request);
+        return { ok: true, content: "بررسی شد" };
+      }
+    }
+  });
+  assert.equal(result.externalCalls, 5);
+  assert.equal(calls.length, 5);
+  assert.ok(calls.every(call => call.user.includes("Iran is a restricted jurisdiction")));
+  assert.ok(calls.every(call => call.user.includes("does not explicitly say Iranian citizenship alone")));
+  assert.ok(calls.every(call => call.user.includes("نظرسنجی و تحقیقات بازار")));
+});
