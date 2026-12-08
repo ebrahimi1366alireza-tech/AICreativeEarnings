@@ -126,13 +126,39 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Cache Android SDK image
+        uses: actions/cache@v4
+        with:
+          path: |
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+            /usr/local/lib/android/sdk/platform-tools
+            /usr/local/lib/android/sdk/platforms/android-34
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images/android-34/google_apis/x86_64
+          key: android-sdk-api34-${{ runner.os }}-v1
+
+      - name: Preinstall Android SDK packages with retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          for attempt in 1 2 3; do
+            if sdkmanager --install 'build-tools;37.0.0' platform-tools 'platforms;android-34' emulator 'system-images;android-34;google_apis;x86_64' --channel=0; then
+              exit 0
+            fi
+            echo "Android SDK package download failed on attempt $attempt; retrying"
+            rm -rf "$ANDROID_HOME/system-images/android-34/google_apis/x86_64" "$ANDROID_HOME/.temp"
+            sleep 15
+          done
+          exit 1
+
       - name: Cache Android emulator
         uses: actions/cache@v4
         with:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: android-avd-pixel6-api34-${{ runner.os }}-v1
+          key: android-avd-pixel2-api34-${{ runner.os }}-v1
 
       - name: Run app on Android emulator with Maestro
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
