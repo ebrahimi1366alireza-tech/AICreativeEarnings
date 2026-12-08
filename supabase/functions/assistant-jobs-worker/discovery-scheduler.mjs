@@ -51,9 +51,10 @@ export function isQueueableDiscoveryItem(item) {
   // Employment belongs in the separate chef/job-intelligence stream.
   if (item.sourceType !== "freelance" && item.sourceType !== "request") return false;
   if (!ALLOWED_CREATIVE_STREAMS.some(pattern => pattern.test(clean(item.stream, 80)))) return false;
-  const searchable = [item.title, item.description, item.actionNote, item.paymentNote]
-    .map(value => clean(value, 1800))
-    .join(" ");
+  const searchable = [
+    item.title, item.description, item.actionNote, item.paymentNote,
+    item.salary, item.message, item.specifications
+  ].map(value => clean(value, 1800)).join(" ");
   if (EXCLUDED_DISCOVERY_TEXT.some(pattern => pattern.test(searchable))) return false;
   return true;
 }
