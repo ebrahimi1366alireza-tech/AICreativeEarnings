@@ -16,7 +16,7 @@ Run the deterministic tests and production build, then install Chromium and exec
     npx playwright install --with-deps chromium
     npm run test:e2e
 
-The initial suite checks that the home dashboard renders its workflow and that the main navigation opens the opportunities workspace and its form. On failure, Playwright retains screenshots, video, and traces. GitHub Actions uploads its report for seven days.
+The browser suite checks the home dashboard and navigation, manual opportunity creation/review/persistence, production-order creation/status/persistence, income-ledger pending-versus-received behavior, encrypted backup download, and unauthenticated access gates for human verification and social connections. These flows validate local UI behavior and safe auth boundaries; they do not pretend to validate a signed-in production account or a provider's external OAuth approval. On failure, Playwright retains screenshots, video, and traces. GitHub Actions uploads its report for seven days.
 
 ## Android smoke test
 
