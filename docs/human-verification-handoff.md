@@ -9,6 +9,7 @@ This feature stores only task metadata. Never send/store passwords, OTPs, passpo
 - If the provider supports an app redirect, configure its approved return URL to `aicreativeearnings://verification-handoff/<handoff-id>` (or the HTTPS app URL `https://ai-creative-earnings.vercel.app/?verification_handoff=<handoff-id>` where supported). Android registers the custom URI and Capacitor App forwards it to the handoff panel. Provider support and provider-side allowlisting are still required; the app cannot force an arbitrary third-party site to redirect.
 - If redirect is unavailable, the task remains in the app. When Android notifications are permitted, tapping the local notification returns to the app, focuses the task, and attempts to open its official HTTPS provider URL in the Android browser. The user can also open the provider from the in-app task card.
 - Browser notification fallback requires user permission. If notifications are denied, the in-app task list remains the fallback.
+- The handoff panel includes an explicit notification-permission setup button, so the user can grant Android/browser permission before a checkpoint arrives. Background polling never triggers the OS permission prompt; without permission, tasks remain visible in-app.
 - “I completed this step” records only a user assertion. It must never set `verified`; a provider callback or trusted server-side evidence is required for that state.
 
 ## Deployment requirements / limitations
