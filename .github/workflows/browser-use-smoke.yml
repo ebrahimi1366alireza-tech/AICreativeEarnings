@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "browser-agent/**"
+      - "package.json"
       - "scripts/start-cloud-desktop.sh"
       - ".github/workflows/browser-use-smoke.yml"
 
