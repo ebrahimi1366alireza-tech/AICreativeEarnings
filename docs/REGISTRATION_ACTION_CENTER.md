@@ -18,7 +18,7 @@ requestRegistrationAction({
 });
 ```
 
-Supported `kind` values: `email`, `phone`, `face`, `document`, `manual`.
+Supported `kind` values: `email`, `phone`, `captcha`, `face`, `document`, `manual`.
 Only HTTPS destinations are accepted. The request is stored in browser local storage
 and opens the in-app action dialog while the app is in the foreground.
 
@@ -27,7 +27,7 @@ and opens the in-app action dialog while the app is in the foreground.
 - On a native Capacitor Android build, the app asks for Android notification permission
   only after the user taps **فعال‌سازی اعلان اندروید**.
 - When permission is granted, a new action schedules a local Android notification.
-  Tapping that notification brings the app forward and opens the matching action dialog.
+  Tapping that notification brings the app forward and attempts to open the matching official HTTPS provider page in the Android browser; the matching action dialog remains available in the app.
 - Tapping **بازکردن در Chrome گوشی** uses Capacitor Browser to open the official HTTPS
   destination in the Android system browser / Chrome Custom Tab. The cloud desktop is
   not involved in the user's verification session.
