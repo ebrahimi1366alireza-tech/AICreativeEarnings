@@ -39,3 +39,14 @@ GitHub Actions retains Playwright screenshots, video, traces, and reports for se
 ## Human-only boundaries
 
 Real provider login, OTP, CAPTCHA, identity/face/KYC checks, legal consent, wallet approvals, and money movement remain human-controlled. Automated tests use disposable emulator state and synthetic fixtures only.
+
+
+## Changed-feature test mapping and CI evidence
+
+The required quality workflow now runs `npm run test:map` before the suites. It compares changed files with `test-map.json`; implementation files without a mapping, or mappings that point to missing test files, fail the workflow. This is a guard against shipping untracked feature changes, not a claim that an AI has inferred perfect test cases. Add a specific test and a narrow mapping rule for each new feature.
+
+The quality workflow runs on pushes to main/feature branches and pull requests. It executes the mapping guard, unit tests, TypeScript, production build, and Playwright. Playwright emits HTML and JUnit reports and uploads test evidence even when tests fail.
+
+The Android workflow builds the debug APK, installs it on an API 34 emulator, and runs the Maestro flow. The driver startup timeout is extended for slower CI emulators. Emulator logs, notification-service output, and a final screenshot are uploaded even when the UI flow fails.
+
+See [the test coverage matrix](test-coverage-matrix.md) for the current mapping and honest integration boundaries.
