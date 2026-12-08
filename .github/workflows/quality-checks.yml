@@ -14,40 +14,59 @@ concurrency:
 
 jobs:
   validate:
-    name: TypeScript and production build
+    name: Test mapping, TypeScript, unit, API and browser E2E
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+          cache: npm
+
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Verify changed-file test mapping
+        env:
+          TEST_MAP_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TEST_MAP_HEAD_SHA: ${{ github.sha }}
+        run: npm run test:map
+
       - name: Check shell scripts and Codespaces configuration
         run: |
           bash -n scripts/install-fcc.sh
           bash -n scripts/start-cloud-desktop.sh
           bash -n scripts/stop-cloud-desktop.sh
           node -e "for (const f of ['.devcontainer/devcontainer.json', '.devcontainer/cloud-desktop/devcontainer.json']) JSON.parse(require('fs').readFileSync(f, 'utf8'))"
-      - name: Test backup encryption
+
+      - name: Run unit and assistant pipeline tests
         run: npm test
+
       - name: Check TypeScript
         run: npm run lint
+
       - name: Build production app
         run: npm run build
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
+
       - name: Run browser end-to-end tests
         run: npm run test:e2e
-      - name: Upload browser test report on failure
-        if: failure()
+
+      - name: Upload browser test evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-test-evidence
           path: |
             playwright-report/
             test-results/
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 14
