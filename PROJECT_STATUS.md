@@ -116,3 +116,13 @@ Important limitations:
 - Added an explicit notification test: after the user taps the permission button and grants permission, Android schedules a one-off local test notification for 3 seconds later; web sends a browser test notification immediately. Commit: `8e6e0a51ad024ffb4247ab26539ac4730f1e5a73`.
 - Important delivery distinction: once a native local notification has been successfully scheduled on the device, Android's OS scheduler can deliver it even if the app is later backgrounded or closed. However, discovering a NEW handoff still depends on the app polling while running (20-second interval) unless remote push is added. Remote push is therefore needed for new handoffs created while the app is not running, not for delivery of an already-scheduled local notification.
 - Re-check CI for `8e6e0a5`; no workflow run had appeared immediately after the commit at the time of this update.
+
+
+## Ferdium integration review (2026-12-08)
+- Reviewed the official `ferdium/ferdium-app`, `ferdium/ferdium-recipes`, and `ferdium/ferdium-server` repositories, their package metadata, recipe documentation, and licenses.
+- Decision: do NOT embed Ferdium or import its recipe runtime into AI Creative Earnings. Ferdium is an Electron desktop app; recipes are Node/Electron-oriented service WebView modules, not portable Next.js/Capacitor plugins or general social publishing APIs.
+- Confirmed useful design ideas only: unified service directory, per-service settings/status, notification summaries where official APIs permit, and workspace grouping.
+- Our app already has provider-specific OAuth adapters for Instagram, Facebook, YouTube, Discord, X, TikTok, LinkedIn, Reddit, and Pinterest. These are currently identity/read-oriented; write scopes and social publishing remain intentionally unimplemented. Production OAuth still depends on provider developer credentials, callback registration, provider review/scopes, and real account tests.
+- Added `docs/ferdium-integration-review.md` with compatibility, license, security, and next-step findings.
+- Documentation commit: `06bd6ae23da706bcc531bcafd107489629acfb0d`.
+- No Ferdium runtime, dependency, recipe script, or account session was added to production. This is an intentional no-integration decision based on technical fit and security, not an unfinished install.
