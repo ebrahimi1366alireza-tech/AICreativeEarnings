@@ -11,7 +11,7 @@ appId: com.aicreativeearnings.app
 - tapOn: "کارها و سفارش‌ها"
 - assertVisible: "میز تولید و پیگیری تحویل"
 - tapOn: "دستیارها"
-- assertVisible: "دستیارهای هوشمند"
+- assertVisible: "حسابرسی درآمد و تطبیق پرداخت"
 - tapOn: "درآمد و کیف پول"
 - assertVisible: "ثبت درآمد و پرداخت‌ها"
 - tapOn: "اعلان‌ها و تأییدها"
