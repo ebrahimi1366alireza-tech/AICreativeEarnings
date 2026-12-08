@@ -18,7 +18,7 @@ These browser tests validate UI behavior and API security boundaries. Local brow
 
 ## Android APK and notification test
 
-**Maestro** runs against the generated debug APK on an API 35 Android emulator. The flow navigates through the primary workspaces, opens the human-verification center, and invokes the app's explicit local-notification activation/test action.
+**Maestro** runs against the generated debug APK on an API 34 Android emulator. The flow navigates through the primary workspaces, opens the human-verification center, and invokes the app's explicit local-notification activation/test action.
 
 The workflow grants the Android 13+ notification permission only inside the disposable emulator, then verifies that the scheduled test notification is present in Android's notification service. This is an automated emulator check, not a request for the user to tap through the app.
 
@@ -34,7 +34,7 @@ Current implementation uses Capacitor Local Notifications. It can schedule on-de
     npm run test:e2e
     npm run test:android:ui
 
-GitHub Actions retains Playwright screenshots, video, traces, and reports for seven days. Android APK artifacts are retained for fourteen days.
+GitHub Actions retains Playwright screenshots, video, traces, and reports for fourteen days. Android APK artifacts are retained for fourteen days.
 
 ## Human-only boundaries
 
@@ -50,3 +50,10 @@ The quality workflow runs on pushes to main/feature branches and pull requests. 
 The Android workflow builds the debug APK, installs it on an API 34 emulator, and runs the Maestro flow. The driver startup timeout is extended for slower CI emulators. Emulator logs, notification-service output, and a final screenshot are uploaded even when the UI flow fails.
 
 See [the test coverage matrix](test-coverage-matrix.md) for the current mapping and honest integration boundaries.
+
+
+## Notification change coverage contract
+
+Changes to `app/components/human-verification-center.tsx` are explicitly mapped to both `e2e/app-smoke.spec.ts` and `maestro/flows/app-launch.yaml`. The quality workflow runs Playwright; the Android workflow builds the APK and runs Maestro. Therefore, after this mapping is committed, later changes to this notification component automatically trigger the relevant existing suites in CI.
+
+This is not automatic test-case generation. A new behavior such as notification tap routing, permission-denial recovery, per-handoff reminders, or remote push needs a new assertion/flow added when that behavior is implemented. The current Maestro test pre-grants permission in its disposable emulator and checks local notification visibility only; it does not verify FCM/APNs or physical-device delivery.

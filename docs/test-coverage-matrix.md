@@ -1,20 +1,29 @@
 # Automated test coverage matrix
 
-This matrix describes what CI actually executes. A mapped test file is a minimum coverage pointer, not proof that every external provider is integrated.
+This matrix describes what CI actually executes. A mapped test file is a required coverage pointer, not proof that every external provider is integrated.
 
 | Area | Automated runner | Current coverage | Evidence / boundary |
 | --- | --- | --- | --- |
 | Type safety and production build | TypeScript / Next.js | Full configured TypeScript check and production build | CI job summary |
 | Unit and assistant logic | Node test runner | All files matched by `tests/*.test.mjs` | Test output |
-| Browser UI | Playwright | Dashboard, five primary workspaces, opportunity/order/ledger flows, backup export, notification center, selected auth/API boundaries | HTML, JUnit, traces/screenshots/videos on failure |
-| Android UI | Maestro + Android emulator | APK installation, primary navigation, human-verification center, local notification activation and OS notification check | Maestro log, Android logcat, notification dump, screenshot |
-| Changed-file coverage mapping | `scripts/check-test-map.mjs` | Every changed implementation file must match a rule in `test-map.json` and reference an existing test file | Required CI check |
+| Browser UI | Playwright | Dashboard, primary workspaces, opportunity/order/ledger flows, backup export, notification-center navigation and activation-action visibility, selected auth/API boundaries | HTML, JUnit, traces/screenshots/videos on failure |
+| Notification center and permission entry point | Playwright | Notification center opens; activation/test action is visible; unauthenticated handoff state is rendered safely | Browser test report; browser test does not validate native Android permission UI |
+| Android local notification | Maestro + Android emulator | APK install/launch, primary navigation, notification-center open, explicit local test-notification action, notification visible in Android notification shade/service | Maestro log, Android logcat, notification dump, screenshot; permission is pre-granted inside disposable emulator |
+| Changed-file coverage mapping | `scripts/check-test-map.mjs` | Every changed implementation file must match a rule in `test-map.json` and reference existing test files; changes to `human-verification-center.tsx` explicitly map to both Playwright and Maestro | Required CI check |
 | APK packaging | Capacitor + Gradle | Debug APK build and artifact upload | APK artifact |
+
+## Notification change contract
+
+A change to `app/components/human-verification-center.tsx` must keep both test layers mapped:
+1. Playwright checks the notification-center browser UI and the safe unauthenticated handoff state.
+2. Maestro builds/installs the Android APK, opens the notification center, invokes the explicit local test-notification action, and checks the Android OS notification.
+
+The mapping guard verifies that these test files exist. The quality and Android workflows execute their respective suites on pushes and pull requests; the guard does not generate new assertions automatically. If a new notification capability is added (for example tap-through routing, denied-permission recovery, per-handoff reminders, or remote push), add the corresponding assertion/flow before treating that capability as covered.
 
 ## How the mapping guard works
 
 1. CI calculates changed files against the pull-request base or previous push commit.
-2. Implementation paths are matched against `test-map.json`.
+2. Implementation paths are matched against `test-map.json`; the first matching rule is used.
 3. A changed implementation file with no rule, or a rule pointing to a missing test file, fails the check.
 4. The unit, browser, and Android suites still run independently; a mapping does not replace execution.
 
@@ -24,6 +33,9 @@ When adding a feature, add or refine a narrow rule and add the actual relevant t
 
 - Browser-local persistence tests do not prove authenticated Supabase persistence.
 - Unauthenticated API tests prove access boundaries, not successful authenticated workflows.
+- The current Maestro flow pre-grants notification permission in the disposable emulator; it does not test the Android permission prompt or denied-permission recovery.
+- The current Android test verifies local notification scheduling/OS visibility, not notification tap routing or delivery for a real handoff.
+- Current notification implementation uses Capacitor Local Notifications, not FCM/APNs remote push. New server-side handoffs cannot be assumed to notify a force-stopped app.
 - No production account, OTP, CAPTCHA, KYC, legal consent, wallet approval, or real money movement is automated.
 - Gemini, social OAuth, cloud sync, remote push, and payout providers require dedicated test credentials or isolated provider sandboxes before their real integrations can be marked verified.
 - Maestro emulator success is not a physical-device test.

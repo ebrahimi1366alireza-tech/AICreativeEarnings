@@ -1,14 +1,56 @@
 {
   "version": 1,
-  "description": "Changed implementation paths must resolve to an existing automated test file. Add a narrower rule when a new feature gets dedicated coverage.",
+  "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes explicitly require both browser and Android notification coverage.",
   "rules": [
-    { "pattern": "^app/.*\\.(ts|tsx|js|jsx)$", "tests": ["e2e/app-smoke.spec.ts"] },
-    { "pattern": "^lib/.*\\.(ts|tsx|js|jsx|mjs)$", "tests": ["tests/assistant-pipeline.test.mjs"] },
-    { "pattern": "^supabase/functions/.*\\.(ts|tsx|js|jsx)$", "tests": ["tests/assistant-pipeline.test.mjs"] },
-    { "pattern": "^scripts/.*\\.(mjs|js)$", "tests": ["tests/assistant-pipeline.test.mjs"] },
-    { "pattern": "^maestro/.*\\.yaml$", "tests": ["maestro/flows/app-launch.yaml"] },
-    { "pattern": "^e2e/.*\\.spec\\.(ts|js)$", "tests": ["e2e/app-smoke.spec.ts"] },
-    { "pattern": "^tests/.*\\.test\\.mjs$", "tests": ["tests/assistant-pipeline.test.mjs"] }
+    {
+      "pattern": "^app/components/human-verification-center\\.tsx$",
+      "tests": [
+        "e2e/app-smoke.spec.ts",
+        "maestro/flows/app-launch.yaml"
+      ]
+    },
+    {
+      "pattern": "^app/.*\\.(ts|tsx|js|jsx)$",
+      "tests": [
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^lib/.*\\.(ts|tsx|js|jsx|mjs)$",
+      "tests": [
+        "tests/assistant-pipeline.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/.*\\.(ts|tsx|js|jsx)$",
+      "tests": [
+        "tests/assistant-pipeline.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/.*\\.(mjs|js)$",
+      "tests": [
+        "tests/assistant-pipeline.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^maestro/.*\\.yaml$",
+      "tests": [
+        "maestro/flows/app-launch.yaml"
+      ]
+    },
+    {
+      "pattern": "^e2e/.*\\.spec\\.(ts|js)$",
+      "tests": [
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^tests/.*\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-pipeline.test.mjs"
+      ]
+    }
   ],
   "ignored": [
     "^docs/",

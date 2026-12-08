@@ -295,3 +295,13 @@ Important limitations:
 - Android Maestro UI job `147820805539` failed at `maestro check-syntax` before executing the app flow. Exact error: `textRegex` is not a recognized property under `extendedWaitUntil.visible`. This was a test-flow schema defect, not an app assertion failure.
 - Removed the unsupported transient-toast regex wait. The flow proceeds from tapping the in-app notification test action to opening the Android notification shade and asserting the OS notification title. A new CI run must pass before marking Android UI smoke as DONE.
 - Current status: web/API/unit/build and opportunity triage CI = DONE for this commit; APK artifact = DONE; Maestro emulator UI and actual OS notification assertion = IN_PROGRESS pending rerun; physical-device behavior and remote push remain NOT_VERIFIED / out of scope for this test-tool completion.
+
+
+## Notification test mapping contract (2026-12-09)
+
+- Added a specific first-match test-map rule for `app/components/human-verification-center.tsx` requiring both the Playwright browser suite and the Maestro Android flow.
+- Updated the coverage matrix to state exactly what the current notification tests do: browser navigation/action visibility; Android emulator pre-grants notification permission, invokes the explicit local test action, and checks OS notification visibility.
+- Explicitly documented uncovered notification behaviors: permission prompt/denial recovery, real handoff notification routing/tap-through, FCM/APNs remote push, force-stopped delivery, and physical-device behavior.
+- Android workflow already runs on pushes to `main` and pull requests targeting `main`; the quality workflow runs on pushes to `main` and pull requests. A change to the mapped notification component therefore triggers the two relevant suites automatically.
+- This mapping validates that the test files exist; it does not invent tests for new behavior. Add the actual test assertion/flow at the time a new notification capability is implemented.
+- Latest CI on commit `01fd504541e21364bdcaae388fe312cbca73fa72`: quality workflow `48163763963` SUCCESS (mapping, unit/API checks, TypeScript, production build, Playwright); opportunity triage `48163763850` SUCCESS; APK build job in Android workflow `48163764124` SUCCESS. Maestro job `147824284610` was still running at the time of this update; do not claim Android notification smoke test success until its conclusion is checked.
