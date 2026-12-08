@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { requestRegistrationAction } from "./registration-action-center";
 
 const platforms = [
@@ -78,6 +79,8 @@ type Props = {
 };
 
 export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Props) {
+  const [notice, setNotice] = useState("");
+
   function queueRegistrationHandoff(item: (typeof platforms)[number]) {
     const blocked = /رد برای شرایط فعلی|غیرقابل اقدام|محدودیت قطعی|دامنه .* پارک شده|گواهی TLS نامعتبر/i.test(item.fit);
     if (blocked) return;
@@ -91,6 +94,7 @@ export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Prop
   }
 
   function addPlatform(item: (typeof platforms)[number]) {
+    const alreadyAdded = existingPlatforms.includes(item.name);
     const slug = item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     onAdd({
       id: "platform-catalog-" + slug,
@@ -110,6 +114,9 @@ export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Prop
       proofUrl: item.url,
       decision: item.note
     });
+    setNotice(alreadyAdded
+      ? `اطلاعات ${item.name} در فهرست فرصت‌ها به‌روزرسانی شد؛ وضعیت آن همچنان نیازمند بررسی است.`
+      : `${item.name} به فهرست فرصت‌ها اضافه شد؛ وضعیت آن «نیازمند بررسی» است.`);
   }
   return (
     <section className="panel vetted-opportunities" id="platform-review-catalog">
@@ -133,6 +140,7 @@ export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Prop
           </article>
         ))}
       </div>
+      {notice && <p className="backup-notice" role="status" aria-live="polite">{notice}</p>}
       <p className="hub-footnote">ثبت در این فهرست به معنی تأیید نهایی کشور، احراز هویت یا امکان برداشت نیست. هیچ VPN، اطلاعات نادرست، سپرده، خرید اجباری یا هزینه آزادسازی برداشت مجاز نیست. ثبت‌نام و تأیید هویت فقط با اجازه کاربر انجام می‌شود.</p>
     </section>
   );
