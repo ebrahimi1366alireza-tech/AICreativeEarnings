@@ -222,3 +222,12 @@ Important limitations:
 - Maestro run `48136731623` failed before app installation because Android Emulator 37 on the GitHub Linux runner refuses `-accel off` unless `ANDROID_I_WANT_MY_TCG=yes` is explicitly set. The log showed `Software CPU emulation (-accel off) is not supported` and then timed out waiting for the emulator; this was runner/emulator startup, not an app assertion failure.
 - Updated `.github/workflows/android-apk.yml` to set `ANDROID_I_WANT_MY_TCG: "yes"` for the emulator action and increased that job timeout to 35 minutes. Fix commit: `6fcb0dfbf39edc03d782def9ec3968ef15c54f0a`.
 - A fresh Android workflow run `48139591356` was queued on the fix commit; await its Maestro result before claiming Android UI smoke tests pass.
+
+
+## Continuation update — queue safety and throughput (2026-12-08 19:18 UTC)
+
+- Verified production Supabase worker version 54 is ACTIVE. The cron job was previously hourly (08:00–19:00 Armenia time), which left a backlog waiting for the next daily window.
+- Increased the production worker schedule to every 15 minutes between 08:00 and 19:00 Armenia time. The live cron query confirms `*/15 4-15 * * *` UTC and `active=true`. The worker still claims at most one job per invocation; this improves backlog drain without running concurrent batches.
+- Found a consent-boundary bug in automatic discovery: `buildDiscoveredOpportunityJob` was setting `allowExternalProcessing=true` merely because the user had enabled the five persistent assistants. That is not per-job consent. Changed new discovery payloads to false and updated scheduler tests. Existing queued discovery jobs were also changed to false in production (7 rows updated); the remaining queued jobs already had false. All 10 currently queued discovery jobs now run deterministic assistant stages only and will not send task data to Gemini unless explicit consent is granted for that individual job.
+- Updated `docs/assistant-worker-operations.md` and README to document the correct behavior and cadence. GitHub commits contain the source and test changes; verify the latest CI run before considering this change validated.
+- The previous live Gemini diagnostic and one real queued job were confirmed in the preceding audit: Gemini returned HTTP 200 and all five advisory stages completed on that specific job. This does not imply every queued job or every media-generation/delivery integration is complete.
