@@ -215,3 +215,10 @@ Important limitations:
 - Current queue snapshot after the run: 10 queued, 296 review_required. These are review states, not accepted jobs or income.
 - The hourly cron remains active (UTC schedule `0 4-15 * * *`, equivalent to 08:00–19:00 Armenia time in winter). Outside that window, no automatic hourly invocation is expected unless manually triggered.
 - Android Maestro emulator UI test for workflow run `48136731623` remained in progress at 19:12 UTC; APK build/upload had succeeded. Recheck final job conclusion before claiming Android UI test success.
+
+
+## Android emulator CI correction (2026-12-08)
+
+- Maestro run `48136731623` failed before app installation because Android Emulator 37 on the GitHub Linux runner refuses `-accel off` unless `ANDROID_I_WANT_MY_TCG=yes` is explicitly set. The log showed `Software CPU emulation (-accel off) is not supported` and then timed out waiting for the emulator; this was runner/emulator startup, not an app assertion failure.
+- Updated `.github/workflows/android-apk.yml` to set `ANDROID_I_WANT_MY_TCG: "yes"` for the emulator action and increased that job timeout to 35 minutes. Fix commit: `6fcb0dfbf39edc03d782def9ec3968ef15c54f0a`.
+- A fresh Android workflow run `48139591356` was queued on the fix commit; await its Maestro result before claiming Android UI smoke tests pass.
