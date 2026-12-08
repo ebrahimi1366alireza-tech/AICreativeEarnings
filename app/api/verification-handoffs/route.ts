@@ -28,7 +28,7 @@ async function db(token: string, path: string, init: RequestInit = {}) {
 }
 export async function GET(request: NextRequest) {
   const session = await auth(request); if ("response" in session) return session.response;
-  const response = await db(session.token, "verification_handoffs?select=id,action_type,title,description,provider_url,status,opportunity_id,platform,expires_at,created_at,updated_at&order=created_at.desc&limit=50");
+  const response = await db(session.token, "human_verification_handoffs?select=id,action_type,title,description,provider_url,status,opportunity_id,platform,expires_at,created_at,updated_at&order=created_at.desc&limit=50");
   if (!response.ok) return NextResponse.json({ error: "خواندن کارهای تأیید انسانی انجام نشد." }, { status: 502 });
   return NextResponse.json({ handoffs: await response.json() }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
   const payload = { owner_id: session.user.id, action_type: body.actionType, title: body.title.trim(), description: body.description,
     provider_url: body.providerUrl, platform: body.platform || null, opportunity_id: body.opportunityId || null,
     status: "pending_user", expires_at: body.expiresAt || null };
-  const response = await db(session.token, "verification_handoffs?select=id,action_type,title,description,provider_url,status,opportunity_id,platform,expires_at,created_at,updated_at",
+  const response = await db(session.token, "human_verification_handoffs?select=id,action_type,title,description,provider_url,status,opportunity_id,platform,expires_at,created_at,updated_at",
     { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
   if (!response.ok) return NextResponse.json({ error: "ثبت مرحله در انتظار انجام نشد." }, { status: 502 });
   const rows = await response.json(); return NextResponse.json({ handoff: rows[0] }, { status: 201 });
