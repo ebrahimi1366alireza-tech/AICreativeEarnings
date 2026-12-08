@@ -16,3 +16,89 @@ test("main navigation opens the opportunities workspace", async ({ page }) => {
   await expect(workspace.getByRole("textbox", { name: "عنوان فرصت" })).toBeVisible();
   await expect(workspace.getByRole("textbox", { name: "پلتفرم" })).toBeVisible();
 });
+
+
+test("manual opportunity creation, review status, and local persistence work", async ({ page }) => {
+  const title = "Playwright opportunity persistence check";
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "فرصت‌ها" }).click();
+  const form = page.locator("#opportunities form");
+  await form.getByRole("textbox", { name: "عنوان فرصت" }).fill(title);
+  await form.getByRole("textbox", { name: "پلتفرم" }).fill("Playwright fixture");
+  await form.getByRole("textbox", { name: "مبلغ و پاداش" }).fill("25 USDC");
+  await form.getByRole("button", { name: "ثبت برای بررسی" }).click();
+
+  const card = page.locator("#opportunities .saved-opportunity").filter({ hasText: title });
+  await expect(card).toBeVisible();
+  await card.getByLabel("وضعیت بررسی فرصت").selectOption({ label: "در حال بررسی" });
+  await page.reload();
+  await page.locator("button.nav-item").filter({ hasText: "فرصت‌ها" }).click();
+  const restored = page.locator("#opportunities .saved-opportunity").filter({ hasText: title });
+  await expect(restored).toBeVisible();
+  await expect(restored.getByLabel("وضعیت بررسی فرصت")).toHaveValue("در حال بررسی");
+});
+
+test("production order creation, status changes, and local persistence work", async ({ page }) => {
+  const title = "Playwright production order check";
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "کارها و سفارش‌ها" }).click();
+  const form = page.locator("#production form");
+  await form.getByRole("textbox", { name: "عنوان سفارش" }).fill(title);
+  await form.getByRole("textbox", { name: "مشتری" }).fill("Test client");
+  await form.getByRole("button", { name: "ثبت سفارش تولید" }).click();
+
+  const card = page.locator("#production .saved-opportunity").filter({ hasText: title });
+  await expect(card).toBeVisible();
+  await card.getByLabel("وضعیت تحویل").selectOption({ label: "آماده تحویل" });
+  await page.reload();
+  await page.locator("button.nav-item").filter({ hasText: "کارها و سفارش‌ها" }).click();
+  const restored = page.locator("#production .saved-opportunity").filter({ hasText: title });
+  await expect(restored).toBeVisible();
+  await expect(restored.getByLabel("وضعیت تحویل")).toHaveValue("آماده تحویل");
+});
+
+test("income entries remain pending until explicitly marked received", async ({ page }) => {
+  const source = "Playwright income ledger check";
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "درآمد و کیف پول" }).click();
+  const form = page.locator("form.income-form");
+  await form.getByRole("textbox", { name: "منبع درآمد" }).fill(source);
+  await form.getByRole("textbox", { name: "مبلغ" }).fill("12.50");
+  await form.getByRole("textbox", { name: "نماد ارز یا توکن" }).fill("USDC");
+  await form.getByRole("button", { name: "ثبت درآمد" }).click();
+
+  const card = page.locator(".income-log .saved-opportunity").filter({ hasText: source });
+  await expect(card).toBeVisible();
+  await expect(card.getByText("در انتظار دریافت")).toBeVisible();
+  await expect(card.getByRole("checkbox")).not.toBeChecked();
+  await card.getByRole("checkbox").check();
+  await page.reload();
+  await page.locator("button.nav-item").filter({ hasText: "درآمد و کیف پول" }).click();
+  const restored = page.locator(".income-log .saved-opportunity").filter({ hasText: source });
+  await expect(restored.getByText("دریافت شده")).toBeVisible();
+  await expect(restored.getByRole("checkbox")).toBeChecked();
+});
+
+test("encrypted backup export downloads a JSON file", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "درآمد و کیف پول" }).click();
+  await page.locator("#wallet summary").click();
+  await page.getByRole("textbox", { name: "رمزگذاری فایل پشتیبان" }).fill("playwright-test-password-2026");
+  await page.getByRole("textbox", { name: "تکرار رمز پشتیبان" }).fill("playwright-test-password-2026");
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "ساخت و دانلود پشتیبان رمزگذاری‌شده" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\\.json$/);
+});
+
+test("human verification remains gated behind an authenticated app session", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("برای دیدن کارهای منتظر، وارد حساب شو.")).toBeVisible();
+});
+
+test("social account connection status requires an authenticated app session", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "درآمد و کیف پول" }).click();
+  await page.locator("#accounts summary").click();
+  await expect(page.getByText("برای مشاهده وضعیت اتصال ابتدا وارد حساب شو.")).toBeVisible();
+});
