@@ -125,6 +125,7 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
   const category = clean(input.taskCategory || input.stream || "");
   return {
     taskCategory: category,
+    platformResearch: getPlatformResearch(input.platform),
     categoryGuidance: TASK_GUIDANCE[category] || "نوع تسک و خروجی واقعی را از تولید محتوا تفکیک کن.",
     executionPolicy: clean(input.executionPolicy || "analysis_only_until_owner_approval"),
     humanApprovalBoundary: "هیچ ثبت‌نام، لایک، فالو، کامنت، عضویت، ارسال عمومی، پاسخ نظرسنجی، اتصال کیف پول، امضای تراکنش، پیشنهاد قیمت یا تحویل نهایی خودکار انجام نده.",
