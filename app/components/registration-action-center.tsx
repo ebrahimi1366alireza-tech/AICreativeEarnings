@@ -27,7 +27,7 @@ function readActions(): RegistrationAction[] {
       item && typeof item.id === "string" && typeof item.title === "string" &&
       typeof item.platform === "string" && typeof item.reason === "string" &&
       typeof item.url === "string"
-    ) : [];
+    ).map((item) => ({ ...item, formFields: safePreparedFields(item.formFields) })) : [];
   } catch {
     return [];
   }
