@@ -280,3 +280,40 @@ test("excludes unsupported OUSD and Tempo rewards even when the token appears on
   assert.equal(isQueueableDiscoveryItem({ ...base, message: "Budget: 0.25 OUSD" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...base, specifications: "Payout on Tempo" }), false);
 });
+
+
+test("routes every requested paid-work category into the five-assistant queue", () => {
+  const categories = [
+    "نوشتن و مقاله",
+    "نظرسنجی و تحقیقات بازار",
+    "ارزیابی عکس و رسانه",
+    "رأی‌گیری و داوری موسیقی",
+    "تبلیغات، تماشای ویدئو و گوش دادن به موسیقی",
+    "وظایف شبکه‌های اجتماعی و کامیونیتی",
+    "بازی و تست بازی مرورگری",
+    "میکروتسک و ارزیابی وب"
+  ];
+  for (const [index, stream] of categories.entries()) {
+    const selected = selectNewDiscoveryItems([{
+      ...valid,
+      title: `Paid ${stream} task`,
+      url: `https://example.com/tasks/${index}`,
+      stream,
+      sourceType: "task",
+      description: "A genuine paid task with a public listing."
+    }], [], 10);
+    assert.equal(selected.length, 1, `category should route: ${stream}`);
+    const job = buildDiscoveredOpportunityJob(selected[0], "123e4567-e89b-42d3-a456-426614174000");
+    assert.equal(job.payload.taskCategory, stream);
+    assert.equal(job.payload.executionPolicy, stream === "وظایف شبکه‌های اجتماعی و کامیونیتی" ? "human_action_only" : "analysis_only_until_owner_approval");
+  }
+});
+
+test("does not auto-execute social actions and continues blocking fake engagement", () => {
+  const social = { ...valid, title: "Paid task: follow Instagram and join Telegram", stream: "وظایف شبکه‌های اجتماعی و کامیونیتی", sourceType: "task" };
+  assert.equal(isQueueableDiscoveryItem(social), true);
+  const job = buildDiscoveredOpportunityJob(social, "123e4567-e89b-42d3-a456-426614174000");
+  assert.equal(job.payload.executionPolicy, "human_action_only");
+  assert.equal(isQueueableDiscoveryItem({ ...social, description: "Fake engagement and artificial engagement required" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...social, description: "Publish a campaign video on TikTok" }), false);
+});
