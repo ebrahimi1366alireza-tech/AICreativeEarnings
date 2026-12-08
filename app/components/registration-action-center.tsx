@@ -1,9 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
-import { LocalNotifications } from "@capacitor/local-notifications";
 
 type RegistrationAction = {
   id: string;
@@ -77,12 +75,6 @@ async function copyPreparedText(value: string): Promise<boolean> {
   }
 }
 
-function notificationId(id: string): number {
-  let hash = 0;
-  for (let index = 0; index < id.length; index += 1) hash = (hash * 31 + id.charCodeAt(index)) | 0;
-  return Math.abs(hash) || 1;
-}
-
 export type RegistrationActionRequest = {
   id?: string;
   title: string;
@@ -112,7 +104,6 @@ const kindLabels: Record<RegistrationAction["kind"], string> = {
 export default function RegistrationActionCenter() {
   const [actions, setActions] = useState<RegistrationAction[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [permission, setPermission] = useState<NotificationPermission | "prompt" | "prompt-with-rationale" | "unsupported" | "checking">("checking");
   const [opening, setOpening] = useState(false);
   const [copyNotice, setCopyNotice] = useState("");
   const activeAction = actions.find((item) => item.id === activeId) || null;
@@ -124,8 +115,6 @@ export default function RegistrationActionCenter() {
   }, []);
 
   useEffect(() => {
-    let notificationListener: { remove: () => Promise<void> } | undefined;
-    let mounted = true;
     const initial = readActions();
     setActions(initial);
     if (initial.length) setActiveId(initial[0].id);
@@ -174,73 +163,7 @@ export default function RegistrationActionCenter() {
         });
       }).catch(() => undefined);
 
-      if (Capacitor.isNativePlatform()) {
-        void LocalNotifications.checkPermissions().then(async (result) => {
-          if (result.display === "granted") {
-            await LocalNotifications.schedule({ notifications: [{
-              id: notificationId(action.id),
-              title: "اقدام لازم برای ثبت‌نام",
-              body: `${action.platform}: ${kindLabels[action.kind]}`,
-              schedule: { at: new Date(Date.now() + 1200) },
-              extra: { actionId: action.id },
-              channelId: "registration-actions"
-            }] });
-          }
-        }).catch(() => undefined);
-      } else if ("Notification" in window && Notification.permission === "granted") {
-        try {
-          const notification = new Notification("اقدام لازم برای ثبت‌نام", {
-            body: `${action.platform}: ${kindLabels[action.kind]}`,
-            tag: action.id
-          });
-          notification.onclick = () => {
-            window.focus();
-            setActiveId(action.id);
-            notification.close();
-          };
-        } catch {
-          // The in-app action panel remains available if system notifications are blocked.
-        }
-      }
-    };
-
-    window.addEventListener(EVENT_NAME, receive);
-
-    if (Capacitor.isNativePlatform()) {
-      void LocalNotifications.createChannel({
-        id: "registration-actions",
-        name: "اقدامات ثبت‌نام",
-        description: "هشدار تأیید ایمیل، شماره و احراز هویت",
-        importance: 5,
-        vibration: true
-      }).catch(() => undefined);
-      void LocalNotifications.checkPermissions().then((result) => {
-        if (mounted) setPermission(result.display);
-      }).catch(() => { if (mounted) setPermission("unsupported"); });
-      void LocalNotifications.addListener("localNotificationActionPerformed", (event) => {
-        const actionId = event.notification.extra?.actionId;
-        if (typeof actionId === "string") {
-          const action = readActions().find((item) => item.id === actionId);
-          setActiveId(actionId);
-          window.setTimeout(() => window.focus(), 0);
-          // The notification tap is the owner gesture: open the official HTTPS page directly.
-          if (action) {
-            const url = safeHttpUrl(action.url);
-            if (url) void Browser.open({ url, presentationStyle: "popover" }).catch(() => undefined);
-          }
-        }
-      }).then((listener) => {
-        notificationListener = listener;
-      }).catch(() => undefined);
-    } else {
-      setPermission("Notification" in window ? Notification.permission : "unsupported");
-    }
-
-    return () => {
-      mounted = false;
-      window.removeEventListener(EVENT_NAME, receive);
-      void notificationListener?.remove();
-    };
+      // Notifications are sent only by HumanVerificationCenter after the authenticated\n      // handoff is persisted. This prevents duplicate alerts for the same checkpoint.\n    };\n\n    window.addEventListener(EVENT_NAME, receive);\n\n    return () => {\n      window.removeEventListener(EVENT_NAME, receive);\n    };
   }, []);
 
   async function complete(id: string) {
@@ -254,23 +177,6 @@ export default function RegistrationActionCenter() {
     const next = actions.filter((item) => item.id !== id);
     persist(next);
     setActiveId(next[0]?.id || null);
-  }
-
-  async function enableNotifications() {
-    if (Capacitor.isNativePlatform()) {
-      try {
-        const result = await LocalNotifications.requestPermissions();
-        setPermission(result.display);
-      } catch {
-        setPermission("unsupported");
-      }
-      return;
-    }
-    if (!("Notification" in window)) {
-      setPermission("unsupported");
-      return;
-    }
-    setPermission(await Notification.requestPermission());
   }
 
   async function openOfficialPage() {
@@ -289,16 +195,6 @@ export default function RegistrationActionCenter() {
       setOpening(false);
     }
   }
-
-  const permissionText = permission === "granted"
-    ? "اعلان‌های اندروید فعال‌اند؛ با لمس اعلان، همین مرحله در اپ باز می‌شود."
-    : permission === "denied"
-      ? "اعلان‌ها مسدودند؛ از تنظیمات اندروید، مجوز اعلان AI Creative Earnings را فعال کن."
-      : permission === "unsupported"
-        ? "اعلان بومی در این محیط پشتیبانی نمی‌شود؛ پنل داخل اپ همچنان فعال است."
-        : permission === "checking"
-          ? "در حال بررسی مجوز اعلان‌ها..."
-          : "برای دریافت هشدار حتی هنگام بسته بودن اپ، اعلان اندروید را فعال کن.";
 
   return (
     <>
@@ -350,8 +246,7 @@ export default function RegistrationActionCenter() {
             { label: "Skills", value: "AI Content Creation, AI Video Generation, Video Editing, Social Media Content, YouTube Shorts, Instagram Reels, Graphic Design, Image Generation, Content Writing" }
           ]
         })}>آماده‌سازی متن پروفایل Freelancer</button>
-        <span>{permissionText}</span>
-        {permission !== "granted" && permission !== "unsupported" && <button type="button" onClick={() => void enableNotifications()}>فعال‌سازی اعلان اندروید</button>}
+        <span>اعلان این مرحله پس از ثبت امن آن در مرکز تأیید انسانی، فقط از یک مسیر ارسال می‌شود.</span>
       </div>
     </>
   );
