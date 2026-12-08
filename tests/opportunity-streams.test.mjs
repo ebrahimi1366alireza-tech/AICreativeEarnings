@@ -66,3 +66,16 @@ test("classifies image/media evaluation and browser game testing separately from
   ];
   for (const [brief, expected] of examples) assert.equal(inferOpportunityStream(brief), expected);
 });
+
+test("classifies individual social micro-actions requested by the owner", () => {
+  const examples = [
+    ["Paid like Instagram post", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["Comment on a YouTube post for a reward", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["Subscribe to a channel and join Telegram", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["Follow Instagram account", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["Repost and share a community announcement", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["لایک و کامنت در شبکه اجتماعی", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["سابسکرایب کانال و عضویت در دیسکورد", "وظایف شبکه‌های اجتماعی و کامیونیتی"]
+  ];
+  for (const [brief, expected] of examples) assert.equal(inferOpportunityStream(brief), expected);
+});
