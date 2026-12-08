@@ -37,7 +37,7 @@ export default function HumanVerificationCenter() {
   }catch{setNotice("ارسال اعلان ممکن نشد؛ کار همچنان در فهرست داخل اپ ذخیره است.");}
  }
  async function openProvider(item:Handoff){
-  try{const r=await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"opened"})});if(!r.ok)throw new Error();if(Capacitor.isNativePlatform())await Browser.open({url:item.provider_url,presentationStyle:"popover"});else window.open(item.provider_url,"_blank","noopener,noreferrer");await refresh();}
+  try{const opening=Capacitor.isNativePlatform()?Browser.open({url:item.provider_url,presentationStyle:"popover"}):Promise.resolve(window.open(item.provider_url,"_blank","noopener,noreferrer"));const r=await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"opened"})});if(!r.ok)throw new Error();await opening;await refresh();}
   catch{setNotice("بازکردن صفحه سرویس انجام نشد. پیوند فقط HTTPS است و می‌توانی آن را در مرورگر باز کنی.");}
  }
  async function markComplete(item:Handoff){
