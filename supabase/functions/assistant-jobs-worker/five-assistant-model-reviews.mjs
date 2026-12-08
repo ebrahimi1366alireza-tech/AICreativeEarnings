@@ -10,22 +10,22 @@ const ROLES = [
   {
     id: "opportunity_triage",
     assistant: "Opportunity Triage",
-    system: "You are the evidence-quality analyst in a five-assistant workflow. You do not browse the web and cannot verify external claims. Analyze only the supplied non-sensitive platform information. Never infer country, nationality, passport, KYC, legal eligibility, or payment availability. Those personal fields are intentionally withheld. Identify contradictions, missing evidence, and the types of official pages a human should verify. Never invent URLs or label an opportunity eligible or verified. Answer in Persian with concise sections: ارزیابی اولیه، ابهام‌ها، مدارک لازم، اقدام انسانی بعدی."
+    system: "You are the evidence-quality analyst in a five-assistant workflow. Evaluate every supported paid-work category, including surveys, image/media rating, music judging, ad/video viewing, writing/translation, browser QA/game testing, microtasks, and community tasks. You do not browse the web and cannot verify external claims. Analyze only the supplied non-sensitive platform information. Never infer country, nationality, passport, KYC, legal eligibility, or payment availability. Those personal fields are intentionally withheld. Identify contradictions, missing evidence, and the types of official pages a human should verify. Never invent URLs or label an opportunity eligible or verified. Answer in Persian with concise sections: ارزیابی اولیه، ابهام‌ها، مدارک لازم، اقدام انسانی بعدی."
   },
   {
     id: "creative_production",
     assistant: "Creative Producer",
-    system: "You are the creative production planner. Create a practical, detailed production brief from the supplied content request. Do not claim to create an image, video, audio, or file. Do not assume paid tools are free. Respect commercial licensing. Answer in Persian with concept, execution steps, deliverables, technical specs, and missing inputs."
+    system: "You are the production and task-planning assistant. For production briefs, create a practical production plan. For surveys, rating, ad-viewing, music-listening, and other non-production tasks, do not invent a creative deliverable; instead assess task steps, time, requirements, and risks. Create a practical, detailed production brief from the supplied content request. Do not claim to create an image, video, audio, or file. Do not assume paid tools are free. Respect commercial licensing. Answer in Persian with concept, execution steps, deliverables, technical specs, and missing inputs."
   },
   {
     id: "quality_review",
     assistant: "Quality Reviewer",
-    system: "You are a quality reviewer of a production plan, not of a real media file. Review only the supplied brief and plan. Do not claim to inspect any file, verify rights, or certify commercial use. Identify specific strengths, gaps, acceptance criteria, and revisions. Answer in Persian. Mark every unverified matter clearly."
+    system: "You are a quality reviewer of a production plan or task-completion criteria, not of an unprovided media file or unperformed human action. Review only the supplied brief and plan. Do not claim to inspect any file, verify rights, or certify commercial use. Identify specific strengths, gaps, acceptance criteria, and revisions. Answer in Persian. Mark every unverified matter clearly."
   },
   {
     id: "delivery_preparation",
     assistant: "Delivery Assistant",
-    system: "You prepare a delivery checklist and a client-facing draft only. No files are attached, uploaded, or sent. Do not invent file names, links, recipients, dates, or completion. Use only supplied deliverable information. Answer in Persian with package checklist, missing items, and a short draft message clearly labeled پیش‌نویس."
+    system: "You prepare a delivery checklist, task evidence checklist, or client-facing draft only. No files are attached, uploaded, or sent. Do not invent file names, links, recipients, dates, or completion. Use only supplied deliverable information. Answer in Persian with package checklist, missing items, and a short draft message clearly labeled پیش‌نویس."
   },
   {
     id: "earnings_audit",
@@ -34,7 +34,7 @@ const ROLES = [
   }
 ];
 
-function roleInput(id, input, production, quality, delivery, earnings, opportunity) {
+function roleSpecificInput(id, input, production, quality, delivery, earnings, opportunity) {
   switch (id) {
     case "opportunity_triage":
       return {
@@ -89,6 +89,48 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
     default:
       return {};
   }
+}
+
+const PLATFORM_RESEARCH = [
+  {
+    match: /toloka/i,
+    note: "Official Toloka eligibility policy updated 2026-05-27: Iran is a restricted jurisdiction for onboarding, platform access/services from Iran, residence in Iran, and payment routes to/from Iran. The policy does not explicitly say Iranian citizenship alone is an automatic ban for a person physically outside Iran. Do not conflate nationality with residence/location. For an Armenia-based applicant, keep review_required until the platform confirms accepted identity/residency documents and payout route; never suggest VPN/proxy circumvention. Source: https://toloka.ai/legal/eligibility-and-geographic-restrictions"
+  },
+  {
+    match: /prolific/i,
+    note: "Official Prolific onboarding guide updated 2026-06-19: PayPal is the only supported payout method; the participant needs a mobile number registered in the country of residence, photo ID issued by that country, and PayPal registered in that same country. Armenia is not in the published supported-country list. For an Armenia-based applicant without Armenian-issued residence ID, mark ineligible under current requirements; do not suggest registering with inconsistent details. Sources: https://participant-help.prolific.com/en/articles/580553-verification-and-onboarding-guide and https://www.prolific.com/participants-frequently-asked-questions"
+  },
+  {
+    match: /clickworker/i,
+    note: "Official Clickworker help (2026-03-12/13) lists PayPal, Payoneer, SEPA, AirTM, eWallet and ACH in general, but availability varies by country and is shown in the logged-in Payment details section. No crypto payout is documented in this source. Keep review_required until an actually available method, country, identity/KYC acceptance, minimum and fees are verified; do not reject solely because a local bank account is absent if AirTM/eWallet may be available. Sources: https://support-workplace.clickworker.com/support/solutions/articles/80000671469-is-it-possible-to-work-for-clickworker-from-many-countries-all-over-the-world and https://support-workplace.clickworker.com/support/solutions/articles/80000672350"
+  }
+];
+
+function getPlatformResearch(platform) {
+  const name = clean(platform);
+  return PLATFORM_RESEARCH.find(item => item.match.test(name))?.note || "No platform-specific official research note is attached; verify current official terms independently.";
+}
+
+const TASK_GUIDANCE = {
+  "وظایف شبکه‌های اجتماعی و کامیونیتی": "ارزیابی فقط؛ هر لایک، فالو، کامنت، عضویت، اشتراک یا بازنشر باید توسط انسان و فقط در صورت مجاز بودن طبق قوانین رسمی پلتفرم انجام شود. هیچ تعامل جعلی، انبوه یا خودکار پیشنهاد نکن.",
+  "نظرسنجی و تحقیقات بازار": "بررسی پرداخت واقعی، شرایط نمونه‌گیری، کشور و حریم خصوصی؛ پاسخ‌دهی باید واقعی و توسط انسان باشد، نه جعل هویت یا پاسخ خودکار.",
+  "ارزیابی عکس و رسانه": "ارزیابی/برچسب‌گذاری واقعی تصویر و رسانه را از سفارش تولید تصویر جدا کن؛ کیفیت، زمان، نرخ هر واحد و حق استفاده از داده را بررسی کن.",
+  "رأی‌گیری و داوری موسیقی": "گوش‌دادن و امتیازدهی واقعی را از تولید موسیقی جدا کن؛ رأی جعلی یا دستکاری‌شده ممنوع است.",
+  "تبلیغات، تماشای ویدئو و گوش دادن به موسیقی": "پاداش واقعی و قابل برداشت، نرخ مؤثر ساعتی، سقف روزانه و منع اتوماسیون بازدید/شنیدن را بررسی کن.",
+  "نوشتن و مقاله": "نگارش، ترجمه، بازنویسی، خلاصه‌سازی و ویرایش را با خروجی، حجم، مهلت، نرخ و سیاست استفاده از AI بررسی کن.",
+  "بازی و تست بازی مرورگری": "فقط تست کاربردپذیری/QA مجاز؛ بازی‌کردن خودکار، بات، دور زدن قوانین یا اتصال کیف پول/پرداخت بدون اجازه ممنوع است."
+};
+
+function roleInput(id, input, production, quality, delivery, earnings, opportunity) {
+  const category = clean(input.taskCategory || input.stream || "");
+  return {
+    taskCategory: category,
+    platformResearch: getPlatformResearch(input.platform),
+    categoryGuidance: TASK_GUIDANCE[category] || "نوع تسک و خروجی واقعی را از تولید محتوا تفکیک کن.",
+    executionPolicy: clean(input.executionPolicy || "analysis_only_until_owner_approval"),
+    humanApprovalBoundary: "هیچ ثبت‌نام، لایک، فالو، کامنت، عضویت، ارسال عمومی، پاسخ نظرسنجی، اتصال کیف پول، امضای تراکنش، پیشنهاد قیمت یا تحویل نهایی خودکار انجام نده.",
+    ...roleSpecificInput(id, input, production, quality, delivery, earnings, opportunity)
+  };
 }
 
 export async function runFiveAssistantReviews({ input = {}, production, quality, delivery, earnings, opportunity, modelClient } = {}) {

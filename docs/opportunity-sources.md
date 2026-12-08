@@ -184,3 +184,22 @@ RollerCoin is the initial regression fixture: it is a browser-game platform with
 - **Important distinction:** LAB (lab.pro) is a different service from LaborX. LAB's terms explicitly prohibit Iranian citizens/residents; do not transfer that rule to LaborX. https://lab.pro/terms
 
 All four remain candidates or listing-specific review items, not user-eligible approvals. Keep nationality, residence, IP, passport, KYC, and payout route separate. No account, wallet, KYC or transaction action was performed.
+
+## Official microtask and survey eligibility recheck — 2026-12-08
+
+These findings are also injected into the five assistant model-review prompts when the platform name matches. They are platform-level evidence, not account verification.
+
+| Platform | Official finding | Current handling |
+|---|---|---|
+| Toloka | Its eligibility policy, updated 2026-05-27, lists Iran as a restricted jurisdiction for onboarding, access/services from Iran, residence in Iran, and payment routes to/from Iran. It does **not** explicitly say Iranian citizenship alone automatically disqualifies a person physically outside Iran. | Keep `review_required` for an Armenia-based applicant until Toloka confirms accepted identity/residency documents and payout route. Do not infer a nationality ban; never use VPN/proxy to bypass location restrictions. |
+| Prolific | Its onboarding guide, updated 2026-06-19, requires a mobile number registered in the country of residence, photo ID issued by that country, and PayPal registered in that same country. PayPal is the only supported payout method. Armenia is not in its published supported-country list. | `ineligible` for the current Armenia-based profile unless the official supported-country and document rules change. No registration or waitlist attempt using inconsistent country/ID details. |
+| Clickworker | Official help pages updated 2026-03-12/13 list PayPal, Payoneer, SEPA, AirTM, eWallet and ACH in general; availability is country- and account-specific and shown in Payment details. No crypto payout is documented in these pages. | Keep `review_required`. Verify the exact payment methods offered to the account, identity/KYC acceptance, minimum and fees before signup/work. Do not reject solely because a local bank account is absent while AirTM/eWallet might be available. |
+
+Official sources:
+- Toloka eligibility: https://toloka.ai/legal/eligibility-and-geographic-restrictions
+- Prolific onboarding: https://participant-help.prolific.com/en/articles/580553-verification-and-onboarding-guide
+- Prolific supported countries: https://www.prolific.com/participants-frequently-asked-questions
+- Clickworker country availability: https://support-workplace.clickworker.com/support/solutions/articles/80000671469-is-it-possible-to-work-for-clickworker-from-many-countries-all-over-the-world
+- Clickworker payment methods: https://support-workplace.clickworker.com/support/solutions/articles/80000672350
+
+No account was created and no registration, identity submission, task acceptance, or payment action was performed.

@@ -59,14 +59,14 @@ test("rejects harmful or out-of-scope creative listings before they enter the qu
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Design a physical progress-tracking board" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Verified faucet and allowlist quest checklist" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Draft posts promoting a token project" }), false);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short fictional vignette", stream: "نوشتن و مقاله" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short fictional vignette", stream: "نوشتن و مقاله" }), true);
 });
 
 
 test("holds unverified Tempo payouts and public-posting tasks out of the queue", () => {
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Paid task for OUSD on Tempo" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, description: "Publish a campaign video on TikTok" }), false);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short creative vignette", stream: "نوشتن و مقاله" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Write a short creative vignette", stream: "نوشتن و مقاله" }), true);
 });
 
 
@@ -75,8 +75,8 @@ test("queues only relevant creative and microtask streams, not general employmen
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "امنیت سایبری و باگ‌بانتی" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, actionNote: "This task requires public posting on Medium." }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Analyse a token and publish your findings" }), false);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نوشتن و مقاله" }), false);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نظرسنجی و تحقیقات بازار" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نوشتن و مقاله" }), true);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نظرسنجی و تحقیقات بازار" }), true);
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "عکس و طراحی" }), true);
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "میکروتسک و ارزیابی وب" }), true);
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "تولید آهنگ با هوش مصنوعی" }), true);
@@ -129,10 +129,11 @@ test("backfills only individual Taskmarket creative listings from saved workspac
   ];
 
   const selected = selectWorkspaceBacklogItems(saved);
-  assert.equal(selected.length, 1);
+  assert.equal(selected.length, 2);
   assert.equal(selected[0].sourceType, "request");
   assert.equal(selected[0].source, "Taskmarket");
   assert.equal(selected[0].url, "https://taskmarket.dev/tasks/0xabc");
+  assert.ok(selected.some(item => item.url === "https://taskmarket.dev/tasks/0xghi" && item.stream === "نظرسنجی و تحقیقات بازار"));
   assert.match(selected[0].paymentNote, /USDC Base/);
   assert.match(selected[0].description, /Country and payout evidence still needs review/);
 
@@ -141,7 +142,8 @@ test("backfills only individual Taskmarket creative listings from saved workspac
     [{ sourceUrl: "https://taskmarket.dev/tasks/0xabc" }],
     1
   );
-  assert.equal(alreadyReviewed.length, 0);
+  assert.equal(alreadyReviewed.length, 1);
+  assert.equal(alreadyReviewed[0].stream, "نظرسنجی و تحقیقات بازار");
 });
 
 test("keeps workspace backlog personal eligibility and payment unknown in the generated assistant payload", () => {
@@ -279,4 +281,42 @@ test("excludes unsupported OUSD and Tempo rewards even when the token appears on
   assert.equal(isQueueableDiscoveryItem({ ...base, salary: "0.25 OUSD reward" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...base, message: "Budget: 0.25 OUSD" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...base, specifications: "Payout on Tempo" }), false);
+});
+
+
+test("routes every requested paid-work category into the five-assistant queue", () => {
+  const categories = [
+    "نوشتن و مقاله",
+    "نظرسنجی و تحقیقات بازار",
+    "ارزیابی عکس و رسانه",
+    "رأی‌گیری و داوری موسیقی",
+    "تبلیغات، تماشای ویدئو و گوش دادن به موسیقی",
+    "وظایف شبکه‌های اجتماعی و کامیونیتی",
+    "بازی و تست بازی مرورگری",
+    "میکروتسک و ارزیابی وب"
+  ];
+  for (const [index, stream] of categories.entries()) {
+    const selected = selectNewDiscoveryItems([{
+      ...valid,
+      title: `Paid ${stream} task`,
+      url: `https://example.com/tasks/${index}`,
+      stream,
+      sourceType: "task",
+      description: "A genuine paid task with a public listing."
+    }], [], 10);
+    assert.equal(selected.length, 1, `category should route: ${stream}`);
+    const job = buildDiscoveredOpportunityJob(selected[0], "123e4567-e89b-42d3-a456-426614174000");
+    assert.equal(job.payload.taskCategory, stream);
+    assert.equal(job.payload.executionPolicy, stream === "وظایف شبکه‌های اجتماعی و کامیونیتی" ? "human_action_only" : "analysis_only_until_owner_approval");
+  }
+});
+
+test("does not auto-execute social actions and continues blocking fake engagement", () => {
+  const social = { ...valid, title: "Paid task: follow Instagram and join Telegram", stream: "وظایف شبکه‌های اجتماعی و کامیونیتی", sourceType: "task" };
+  assert.equal(isQueueableDiscoveryItem(social), true);
+  const job = buildDiscoveredOpportunityJob(social, "123e4567-e89b-42d3-a456-426614174000");
+  assert.equal(job.payload.executionPolicy, "human_action_only");
+  assert.equal(isQueueableDiscoveryItem({ ...social, title: "Paid comment on a public Instagram post", description: "One genuine comment on a public post." }), true);
+  assert.equal(isQueueableDiscoveryItem({ ...social, description: "Fake engagement and artificial engagement required" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...social, description: "Publish a campaign video on TikTok" }), false);
 });

@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getOpportunitySourceSummary, OPPORTUNITY_SOURCES } from "../lib/opportunity-sources.mjs";
 
-test("keeps all 50 reviewed platforms and live sources in the source registry", () => {
-  assert.equal(OPPORTUNITY_SOURCES.length, 52);
-  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 52);
+test("keeps all 51 reviewed platforms and live sources in the source registry", () => {
+  assert.equal(OPPORTUNITY_SOURCES.length, 53);
+  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 53);
 });
 
 test("includes the latest 20 reviewed candidates in the source registry without connecting unverified feeds", () => {
-  const expected = ["Preply", "Alignerr", "StudyScout", "Slice the Pie", "Playlist Push", "User Interviews", "Respondent", "Arise", "KellyConnect", "Gaggle", "Paidwork", "Toptal", "TranscriptionHub", "Omni Interactions", "Rev", "Taskrabbit", "Swagbucks", "NexRep", "Clickworker", "Prolific"];
+  const expected = ["Preply", "Alignerr", "StudyScout", "Slice the Pie", "Playlist Push", "User Interviews", "Respondent", "Arise", "KellyConnect", "Gaggle", "Paidwork", "Toptal", "TranscriptionHub", "Omni Interactions", "Rev", "Taskrabbit", "Swagbucks", "NexRep", "Clickworker", "Prolific", "Toloka"];
   for (const name of expected) {
     const source = OPPORTUNITY_SOURCES.find((item) => item.name === name);
     assert.equal(source?.status, "catalog_only", name);

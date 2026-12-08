@@ -56,3 +56,26 @@ test("includes discovery keywords for the newly added streams", () => {
     assert.ok(OPPORTUNITY_SEARCH_TAGS.includes(tag));
   }
 });
+
+
+test("classifies image/media evaluation and browser game testing separately from production", () => {
+  const examples = [
+    ["Rate images and label photos", "ارزیابی عکس و رسانه"],
+    ["Image evaluation task", "ارزیابی عکس و رسانه"],
+    ["تست بازی مرورگری و گزارش باگ", "بازی و تست بازی مرورگری"]
+  ];
+  for (const [brief, expected] of examples) assert.equal(inferOpportunityStream(brief), expected);
+});
+
+test("classifies individual social micro-actions requested by the owner", () => {
+  const examples = [
+    ["Paid like Instagram post", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["Comment on a YouTube post for a reward", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["Subscribe to a channel and join Telegram", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["Follow Instagram account", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["Repost and share a community announcement", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["لایک و کامنت در شبکه اجتماعی", "وظایف شبکه‌های اجتماعی و کامیونیتی"],
+    ["سابسکرایب کانال و عضویت در دیسکورد", "وظایف شبکه‌های اجتماعی و کامیونیتی"]
+  ];
+  for (const [brief, expected] of examples) assert.equal(inferOpportunityStream(brief), expected);
+});

@@ -5,7 +5,12 @@ const clean = (value, max = 1200) =>
 
 const ALLOWED_CREATIVE_STREAMS = [
   /عکس و طراحی/,
+  /ارزیابی عکس و رسانه/,
+  /بازی و تست بازی مرورگری/,
   /میکروتسک و ارزیابی وب/,
+  /نوشتن و مقاله/,
+  /نظرسنجی و تحقیقات بازار/,
+  /وظایف شبکه‌های اجتماعی و کامیونیتی/,
   /^ویدئو$/,
   /^تولید آهنگ با هوش مصنوعی$/,
   /^رأی.?گیری و داوری موسیقی$/,
@@ -20,10 +25,8 @@ const EXCLUDED_DISCOVERY_TEXT = [
   /physical (?:progress|tracking|installation|fabrication|manufactur)/i,
   /art installation/i,
   /faucet|allowlist|airdrop quest/i,
-  /follow.{0,30}(?:like|share)|like.{0,30}follow/i,
-  /post.{0,40}(?:twitter|x\.com|instagram|tiktok)/i,
+  /\bpublic posting\b|\bpost publicly\b|\bpublish publicly\b/i,
   /publish.{0,40}(?:post|tweet|video|campaign|findings|public|account|medium|dev\.to|x\.com|twitter|instagram|tiktok)/i,
-  /public.{0,40}(?:publish|post|account|page)/i,
   /توکن.{0,40}(?:تبلیغ|انتشار|پست)|(?:تبلیغ|انتشار|پست).{0,40}توکن/,
   /promot(?:e|ed|ing|ion|ional).{0,30}(?:token|coin|project)/i,
   /buy.{0,20}(?:token|coin)|token.{0,20}promotion/i,
@@ -49,7 +52,7 @@ export function isQueueableDiscoveryItem(item) {
   if (!clean(item.source, 120) || !clean(item.stream, 80)) return false;
   // AI Creative Earnings focuses on paid creative freelance/request work.
   // Employment belongs in the separate chef/job-intelligence stream.
-  if (item.sourceType !== "freelance" && item.sourceType !== "request") return false;
+  if (!["freelance", "request", "task", "survey", "microtask", "evaluation"].includes(item.sourceType)) return false;
   if (!ALLOWED_CREATIVE_STREAMS.some(pattern => pattern.test(clean(item.stream, 80)))) return false;
   const searchable = [
     item.title, item.description, item.actionNote, item.paymentNote,
@@ -62,6 +65,13 @@ export function isQueueableDiscoveryItem(item) {
 const WORKSPACE_BACKLOG_STREAMS = new Set([
   "میکروتسک و ارزیابی وب",
   "عکس و طراحی",
+  "ارزیابی عکس و رسانه",
+  "بازی و تست بازی مرورگری",
+  "نوشتن و مقاله",
+  "نظرسنجی و تحقیقات بازار",
+  "وظایف شبکه‌های اجتماعی و کامیونیتی",
+  "رأی‌گیری و داوری موسیقی",
+  "تبلیغات، تماشای ویدئو و گوش دادن به موسیقی",
   "ویدئو",
   "تولید آهنگ با هوش مصنوعی"
 ]);
@@ -209,6 +219,8 @@ export function buildDiscoveredOpportunityJob(item, id) {
     deposit: "نامشخص",
     kyc: "نامشخص",
     evidenceText: "",
+    taskCategory: clean(item?.stream, 80),
+    executionPolicy: item?.stream === "وظایف شبکه‌های اجتماعی و کامیونیتی" ? "human_action_only" : "analysis_only_until_owner_approval",
     // The queue only inserts jobs for owners with all five saved assistant opt-ins.
     // The worker re-checks those grants immediately before each external model call.
     allowExternalProcessing: true
