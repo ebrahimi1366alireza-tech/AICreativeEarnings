@@ -311,7 +311,8 @@ export default function RegistrationActionCenter() {
             <div className="registration-action-safety">این مرحله را خودت در سایت رسمی انجام بده. رمز، کد یک‌بارمصرف، تصویر چهره یا مدرک را داخل اپ یا گفتگو ارسال نکن.</div>
             {activeAction.formFields && activeAction.formFields.length > 0 && <section className="registration-form-fields" aria-label="متن‌های آماده برای کپی">
               <strong>متن‌های آماده برای فرم سایت</strong>
-              <p>هر مورد را کپی کن و در فیلد متناظر سایت رسمی جای‌گذاری کن. این بخش فرم را خودکار ارسال نمی‌کند.</p>
+              <p>می‌توانی همه متن‌های مجاز را یک‌جا کپی کنی یا هر فیلد را جداگانه برداری. این کار فرم سایت را خودکار پر یا ارسال نمی‌کند.</p>
+              <button type="button" onClick={() => void copyPreparedText(activeAction.formFields!.map((field) => field.label + ":\n" + field.value).join("\n\n")).then((ok) => setCopyNotice(ok ? "همه متن‌های مجاز کپی شدند؛ در فرم سایت جای‌گذاری کن." : "کپی خودکار در این دستگاه در دسترس نیست."))}>کپی همه متن‌های مجاز</button>
               {activeAction.formFields.map((field, index) => <div className="registration-form-field" key={field.label + "-" + index}>
                 <div><b>{field.label}</b><span>{field.value}</span></div>
                 <button type="button" onClick={() => void copyPreparedText(field.value).then((ok) => setCopyNotice(ok ? "«" + field.label + "» کپی شد." : "کپی خودکار در این دستگاه در دسترس نیست."))}>کپی</button>
