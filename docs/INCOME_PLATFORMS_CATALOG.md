@@ -208,3 +208,13 @@ Public board: https://reellu.com/clippers.html. The indexed live board showed 10
 | NovaGaming — Ranked Highlights | USD 1.25 per 1,000 verified views | USD 520 of USD 600 | TikTok, Shorts, X | Requires gaming knowledge and platform access; weaker match without a gaming channel. |
 
 The board's displayed budget is the campaign's remaining pool, not a promised payout to any one clipper. Reellu's payout rules state a 6% creator fee, a three-day review lock, and campaign-specific minimum/maximum payout. The public pages also disagree on weekly versus 48-hour payment timing. Keep these as **campaign leads**, not approved opportunities, until the campaign's full requirements and account eligibility are visible.
+
+
+### viral.app / Talentir payout and counterparty risk clarification — 2026-12-08
+
+Additional official evidence: https://viral.app/docs/creators/payouts ; https://viral.app/docs/creators/faq ; https://viral.app/legal/creator-terms ; support contact: support@viral.app.
+
+- Talentir says it pays creators in more than 180 countries, but the actual claim page only offers methods available for the creator's country. Armenia-specific USDC/Base availability and Iranian-passport acceptance remain unconfirmed.
+- The official fee table lists USDC on Base as free of payout-method fees. Talentir may require identity verification once when the creator first claims a payout. The claim page shows the fee and net amount before confirmation.
+- Critical counterparty risk: viral.app explicitly says it does not hold creator funds in escrow and does not guarantee that a brand will pay. The brand approves and issues each payout; the status Due means the brand is still settling it. Do not begin production or publish content until the brand has accepted the creator and the campaign's guaranteed pay, schedule, tracked accounts, content rights and payment conditions are agreed in chat.
+- Creator signup and applications are free, and the platform takes no cut of creator earnings. The payout provider's own method fee, if any, is separate and visible before a claim is confirmed.
