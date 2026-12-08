@@ -88,7 +88,7 @@ test("encrypted backup export downloads a JSON file", async ({ page }) => {
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "ساخت و دانلود پشتیبان رمزگذاری‌شده" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/\\.json$/);
+  expect(download.suggestedFilename()).toMatch(/\.json$/);
 });
 
 test("human verification remains gated behind an authenticated app session", async ({ page }) => {
@@ -109,7 +109,10 @@ test("notifications navigation opens the human verification center", async ({ pa
   const notifications = page.locator("button.nav-item").filter({ hasText: "اعلان‌ها و تأییدها" });
   await expect(notifications).toBeEnabled();
   await notifications.click();
-  await expect(page.locator("#human-verification-center")).toBeInViewport();
+  const center = page.locator("#human-verification-center");
+  await expect(center).toBeInViewport();
+  await expect(center.getByRole("button", { name: "فعال‌سازی و آزمایش اعلان" })).toBeVisible();
+  await expect(center.getByText("برای دیدن کارهای منتظر، وارد حساب شو.")).toBeVisible();
 });
 
 
@@ -118,7 +121,7 @@ test("all primary workspaces open from navigation", async ({ page }) => {
   const cases = [
     { label: "خانه", heading: "نمای کلی عملکرد" },
     { label: "فرصت‌ها", heading: "فرصت‌های درآمدی" },
-    { label: "کارها و سفارش‌ها", heading: "سفارش‌های تولید" },
+    { label: "کارها و سفارش‌ها", heading: "میز تولید و پیگیری تحویل" },
     { label: "دستیارها", heading: "دستیارهای هوشمند" },
     { label: "درآمد و کیف پول", heading: "ثبت درآمد و پرداخت‌ها" }
   ];
@@ -140,6 +143,8 @@ test("API authentication boundaries protect assistant, cloud sync, social and hu
     expect(response.status(), item.path).toBe(item.expected);
     expect(response.headers()["cache-control"] || "").not.toContain("public");
   }
+  const createHandoff = await request.post("/api/verification-handoffs", { data: {} });
+  expect(createHandoff.status()).toBe(401);
 });
 
 test("auth status endpoint reports a safe unauthenticated state", async ({ request }) => {
