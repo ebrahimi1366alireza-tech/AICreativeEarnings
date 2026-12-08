@@ -203,3 +203,15 @@ Important limitations:
 5. Implement remote push delivery for closed/background app state, then verify via emulator automation and final physical-device checkpoint.
 6. Expand Playwright/Maestro coverage to critical user journeys (auth, opportunity add/save, assistant queue, production, assets, delivery gates, ledger, backup/restore, social connection, verification handoff, notifications), run all CI, inspect Vercel runtime and Supabase logs, and rebuild final APK.
 7. Keep provider-specific human checkpoints (OTP, CAPTCHA, face/KYC, legal consent, wallet approval, final submission) visible and user-controlled.
+
+
+## Live assistant execution verification (2026-12-08 19:12 UTC)
+
+- A fresh authenticated worker invocation was run against the production Supabase Edge Function `assistant-jobs-worker` after the model diagnostics initially showed intermittent HTTP 503 responses.
+- The fresh Gemini connectivity diagnostic returned `providerConnectivity=connected` and native Gemini `HTTP 200`. Provider configuration is present and active; do not treat earlier 503 responses as current outage, but retain retry/monitoring because intermittent 503 was observed earlier today.
+- The worker claimed and completed the queued opportunity `Retro Disco Airbrush Poster` (job `92e0bf1a-6776-48f8-af22-d8c1eea4ad5e`) successfully: status `review_required`, attempts 1, completed_at 2026-12-08 19:12:12 UTC.
+- That job ran all five assistant advisory stages with one successful Gemini advisory each: Opportunity Triage, Creative Producer, Quality Reviewer, Delivery Assistant, Earnings Auditor. `modelExecution.status=all_advisories_generated`, `externalCalls=5`, `providerConfigured=true`; each stage reported `advisory_generated`.
+- This verifies the five-stage advisory pipeline and Gemini connectivity on a real queued job. It does NOT mean media files were generated, a final deliverable was quality-checked, an application was submitted, a payout was received, or any external action occurred. Those remain gated and require the relevant execution integrations and human approval.
+- Current queue snapshot after the run: 10 queued, 296 review_required. These are review states, not accepted jobs or income.
+- The hourly cron remains active (UTC schedule `0 4-15 * * *`, equivalent to 08:00–19:00 Armenia time in winter). Outside that window, no automatic hourly invocation is expected unless manually triggered.
+- Android Maestro emulator UI test for workflow run `48136731623` remained in progress at 19:12 UTC; APK build/upload had succeeded. Recheck final job conclusion before claiming Android UI test success.
