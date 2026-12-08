@@ -1,6 +1,6 @@
 const DEFAULT_TIMEOUT_MS = 20_000;
 const DEFAULT_MAX_RETRIES = 1;
-const DEFAULT_RETRY_DELAY_MS = 500;
+const DEFAULT_RETRY_DELAY_MS = 1_500;
 const RETRYABLE_PROVIDER_STATUSES = new Set([502, 503, 504]);
 
 function normalizeEndpoint(baseUrl) {
