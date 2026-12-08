@@ -49,7 +49,7 @@ export function isQueueableDiscoveryItem(item) {
   if (!clean(item.source, 120) || !clean(item.stream, 80)) return false;
   // AI Creative Earnings focuses on paid creative freelance/request work.
   // Employment belongs in the separate chef/job-intelligence stream.
-  if (item.sourceType !== "freelance" && item.sourceType !== "request") return false;
+  if (!["freelance", "request", "task", "survey", "microtask", "evaluation"].includes(item.sourceType)) return false;
   if (!ALLOWED_CREATIVE_STREAMS.some(pattern => pattern.test(clean(item.stream, 80)))) return false;
   const searchable = [
     item.title, item.description, item.actionNote, item.paymentNote,
