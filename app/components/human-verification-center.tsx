@@ -19,7 +19,7 @@ export default function HumanVerificationCenter() {
  useEffect(()=>{void refresh(); const timer=window.setInterval(()=>void refresh(),20000); let listener: {remove:()=>Promise<void>}|undefined;
   let appUrlListener: {remove:()=>Promise<void>}|undefined;
   if(Capacitor.isNativePlatform()){
-   LocalNotifications.addListener("localNotificationActionPerformed",event=>{const id=String(event.notification.extra?.handoffId||"");if(id)window.location.href="/?verification_handoff="+encodeURIComponent(id);}).then(x=>listener=x).catch(()=>{});
+   LocalNotifications.addListener("localNotificationActionPerformed",event=>{const id=String(event.notification.extra?.handoffId||"");const providerUrl=String(event.notification.extra?.providerUrl||"");if(id){window.location.href="/?verification_handoff="+encodeURIComponent(id);if(/^https:\/\//i.test(providerUrl))void Browser.open({url:providerUrl,presentationStyle:"popover"}).catch(()=>{});}}).then(x=>listener=x).catch(()=>{});
    App.addListener("appUrlOpen",event=>{
     try{
      const url=new URL(event.url);
@@ -41,7 +41,7 @@ export default function HumanVerificationCenter() {
     // Background refresh must never trigger an OS permission prompt. Only an explicit
     // user tap on "یادآوری با اعلان" may request notification permission.
     if(permission.display!=="granted" && !automatic)permission=await LocalNotifications.requestPermissions();
-    if(permission.display==="granted"){let notificationId=0;for(const char of item.id.replace(/-/g,""))notificationId=(notificationId*31+char.charCodeAt(0))>>>0;await LocalNotifications.schedule({notifications:[{id:notificationId||1,title:body.title,body:body.body,extra:{handoffId:item.id},schedule:{at:new Date(Date.now()+1000)}}]});if(automatic)await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"notified"})});return true;}
+    if(permission.display==="granted"){let notificationId=0;for(const char of item.id.replace(/-/g,""))notificationId=(notificationId*31+char.charCodeAt(0))>>>0;await LocalNotifications.schedule({notifications:[{id:notificationId||1,title:body.title,body:body.body,extra:{handoffId:item.id,providerUrl:item.provider_url},schedule:{at:new Date(Date.now()+1000)}}]});if(automatic)await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"notified"})});return true;}
     else setNotice(automatic ? "برای این کار اعلان خودکار ارسال نشد؛ می‌توانی با دکمه یادآوری، مجوز اعلان را فعال کنی." : "اجازه اعلان گوشی داده نشده؛ کار در فهرست داخل اپ باقی می‌ماند.");
    }else if("Notification" in window){
     let permission=Notification.permission;
