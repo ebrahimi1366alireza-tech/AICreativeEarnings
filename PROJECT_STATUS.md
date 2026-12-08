@@ -167,3 +167,39 @@ Important limitations:
 - Initial GitHub CI run exposed a truncated package/workflow configuration during commit transfer; this was corrected by restoring full source files before retrying. The initial CI run did not reach browser or emulator tests.
 - Maestro emulator execution is NOT_VERIFIED until the GitHub Actions Android workflow runs. No physical-device testing is claimed.
 - Human-only gates remain manual: CAPTCHA, OTP, identity/face/KYC, legal consent, wallet approvals, and real-money transactions are never automated or bypassed.
+
+
+## Full-readiness audit update (2026-12-08, latest verified)
+
+### Verified healthy components
+- Production Vercel deployment is READY on `main`, commit `f3f3c4724bc3cae57ae168595f3ba487eca6b1f8` (deployment `dpl_3RWXL2Hbyf6gCMd6QBpvQgojiHS5`).
+- Supabase project `hkbyijbvkymwnsgyoqmm` is `ACTIVE_HEALTHY`.
+- Supabase Edge Function `assistant-jobs-worker` is ACTIVE at deployed version 54; `verification-handoff` is ACTIVE at version 20.
+- App quality workflow `48136741521` completed SUCCESS, including Playwright smoke tests, TypeScript check, and production build.
+- Opportunity triage workflow `48136741341` completed SUCCESS.
+- Android workflow `48136731623`: debug APK build and upload job completed SUCCESS; Maestro emulator UI job was still IN_PROGRESS at audit time. Do not report full Android UI smoke success until its final conclusion is SUCCESS.
+- Current Supabase queue snapshot: 10 queued jobs and 295 review_required jobs. The queued rows have attempts=0; review_required is not approval, income, or completion.
+
+### Critical integration gaps confirmed by source and live state
+- The deployed five-assistant pipeline currently creates advisory plans/reviews only. Creative Producer does not generate actual media files; Quality Reviewer reviews plans rather than finished files; Delivery Assistant prepares a checklist but does not upload/send; Earnings Auditor does not verify incoming payments. All completed runs remain human-review gated.
+- External Gemini/model review is conditional on both saved five-assistant consents and a separate per-job external-processing consent. A configured provider alone is not proof of successful model calls. Prior provider HTTP 503 was observed; current live provider connectivity has NOT been freshly verified in this audit.
+- Browser Use remains a supervised/read-only scaffold, not a live connected browser session. Automatic CAPTCHA/phone/face/KYC gate detection, authenticated handoff creation from the running assistant step, and exact-step pause/resume are NOT_IMPLEMENTED / NOT_VERIFIED.
+- Social OAuth source documentation explicitly says no provider redirects, code exchange, token storage, or connected-account status is implemented by the current readiness layer. Real provider credentials, callbacks, token refresh/revocation, and per-provider connection tests remain required. Do not claim Instagram/Facebook/YouTube/etc. are connected.
+- Local notification behavior is not reliable after force-close; remote push/FCM remains a separate implementation and configuration phase.
+- Physical Android device verification remains NOT_VERIFIED.
+
+### Live Supabase advisory findings to resolve before broad integration
+- Leaked-password protection is disabled.
+- Six SECURITY DEFINER social OAuth RPCs are executable by the authenticated role according to Supabase security lint, including token-read/write helpers. Inspect their authorization checks and narrow EXECUTE grants to the intended trusted roles before enabling social OAuth in production.
+- RLS performance advisory: social_connections read policy should wrap auth function calls in SELECT.
+- pg_net is installed in public schema; review moving it to a non-exposed schema where supported.
+- Security/performance/health lint checks completed; warnings above are real findings, not a clean bill of health.
+
+### Next execution order (do not ask user to manually test every feature)
+1. Resolve and verify social OAuth RPC grants and auth checks before activating provider connections.
+2. Implement real five-assistant worker lifecycle: model status observability, queue claim/retry/lease handling, per-job outcomes, actual media generation adapters, asset persistence, and explicit human approval before external submission/payment.
+3. Implement browser-agent supervised runtime and trusted human-verification handoff with pause/recheck/resume of the same job step.
+4. Add real service integrations and secrets/configuration checks for each provider; never mark a provider connected without a successful OAuth callback and account validation.
+5. Implement remote push delivery for closed/background app state, then verify via emulator automation and final physical-device checkpoint.
+6. Expand Playwright/Maestro coverage to critical user journeys (auth, opportunity add/save, assistant queue, production, assets, delivery gates, ledger, backup/restore, social connection, verification handoff, notifications), run all CI, inspect Vercel runtime and Supabase logs, and rebuild final APK.
+7. Keep provider-specific human checkpoints (OTP, CAPTCHA, face/KYC, legal consent, wallet approval, final submission) visible and user-controlled.
