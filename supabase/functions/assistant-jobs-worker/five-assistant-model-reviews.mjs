@@ -167,18 +167,11 @@ export async function runFiveAssistantReviews({ input = {}, production, quality,
       maxTokens: 500
     };
 
-    let response;
-    let attempts = 0;
-    for (; attempts < 2; attempts++) {
-      externalCalls++;
-      response = await modelClient.complete(request);
-      if (response.ok || response.skipped) break;
-      const retryable = response.status === 429
-        || (typeof response.status === "number" && response.status >= 500)
-        || ["provider_timeout", "provider_request_failed"].includes(response.reason);
-      if (!retryable || attempts === 1) break;
-      await new Promise(resolve => setTimeout(resolve, 750 * (attempts + 1)));
-    }
+    // Retry/backoff is centralized in the model adapter. A second retry loop here
+    // multiplied provider requests during 503 incidents and increased upstream load.
+    externalCalls++;
+    const response = await modelClient.complete(request);
+    const attempts = 1;
 
     reviews.push({
       id: role.id,
@@ -189,7 +182,7 @@ export async function runFiveAssistantReviews({ input = {}, production, quality,
       error: response.ok ? null : response.reason,
       providerStatus: response.status || null,
       providerMessage: response.providerMessage || null,
-      attempts: attempts + 1,
+      attempts,
       verified: false,
       externalActionPerformed: false
     });
