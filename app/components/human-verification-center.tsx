@@ -7,7 +7,7 @@ import { LocalNotifications } from "@capacitor/local-notifications";
 
 type Handoff = { id:string; action_type:string; title:string; description:string; provider_url:string; status:string; platform?:string|null; created_at:string };
 const labels: Record<string,string> = {
- gmail_login_or_google_consent:"ورود Gmail یا رضایت گوگل", passport_upload_or_scan:"بارگذاری یا اسکن پاسپورت",
+ gmail_login_or_google_consent:"ورود Gmail یا رضایت گوگل", phone_verification:"تأیید شماره تلفن", passport_upload_or_scan:"بارگذاری یا اسکن پاسپورت",
  face_liveness:"اسکن چهره و زنده‌سنجی", kyc_identity_details:"اطلاعات هویتی KYC", kyc_address_proof:"مدرک آدرس",
  captcha:"تأیید CAPTCHA", legal_consent:"پذیرش قرارداد یا شرایط حقوقی", permission_consent:"مجوز دسترسی",
  final_confirmation:"تأیید نهایی", other_human_action:"اقدام انسانی"
