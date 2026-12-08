@@ -122,7 +122,7 @@ test("all primary workspaces open from navigation", async ({ page }) => {
     { label: "خانه", heading: "نمای کلی عملکرد" },
     { label: "فرصت‌ها", heading: "فرصت‌های درآمدی" },
     { label: "کارها و سفارش‌ها", heading: "میز تولید و پیگیری تحویل" },
-    { label: "دستیارها", heading: "دستیارهای هوشمند" },
+    { label: "دستیارها", heading: "حسابرسی درآمد و تطبیق پرداخت" },
     { label: "درآمد و کیف پول", heading: "ثبت درآمد و پرداخت‌ها" }
   ];
   for (const item of cases) {
