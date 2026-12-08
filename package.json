@@ -15,7 +15,8 @@
     "test:assistant-pipeline": "node --test tests/assistant-pipeline.test.mjs",
     "prebuild": "npm test",
     "browser:install": "cd browser-agent && uv sync",
-    "browser:doctor": "cd browser-agent && uv run browser-use --doctor",\n    "browser:freelancer-profile": "cd browser-agent && uv run python freelancer-profile-assist.py"
+    "browser:doctor": "cd browser-agent && uv run browser-use --doctor",
+    "browser:freelancer-profile": "cd browser-agent && uv run python freelancer-profile-assist.py"
   },
   "dependencies": {
     "next": "15.5.29",
