@@ -286,3 +286,12 @@ Important limitations:
   4. Verify whether branch protection / deployment gating can actually be enforced with current GitHub permissions. Do not claim Vercel production deployment is blocked by tests unless that is verified and configured.
   5. Update this status file with exact run IDs, conclusions, and remaining limitations.
 - Do not start notification feature implementation until the automated test infrastructure has passed these checks.
+
+
+## Automated test infrastructure follow-up (2026-12-09)
+- Latest quality workflow run `48162627332` on commit `2bd8d7626268656b780e3d3f1df731fb935f8093`: SUCCESS. The combined job covering test-map validation, TypeScript, unit/API checks, Playwright browser E2E, and production build completed successfully; Playwright evidence artifact `playwright-test-evidence` was uploaded.
+- Opportunity triage workflow run `48162627105`: SUCCESS.
+- Android APK workflow run `48162627084`: APK build and upload SUCCESS; artifact `ai-creative-earnings-android-debug` (3,889,769 bytes; artifact ID `16219760586`) is available for 14 days.
+- Android Maestro UI job `147820805539` failed at `maestro check-syntax` before executing the app flow. Exact error: `textRegex` is not a recognized property under `extendedWaitUntil.visible`. This was a test-flow schema defect, not an app assertion failure.
+- Removed the unsupported transient-toast regex wait. The flow proceeds from tapping the in-app notification test action to opening the Android notification shade and asserting the OS notification title. A new CI run must pass before marking Android UI smoke as DONE.
+- Current status: web/API/unit/build and opportunity triage CI = DONE for this commit; APK artifact = DONE; Maestro emulator UI and actual OS notification assertion = IN_PROGRESS pending rerun; physical-device behavior and remote push remain NOT_VERIFIED / out of scope for this test-tool completion.

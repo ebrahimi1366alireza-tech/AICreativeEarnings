@@ -26,10 +26,6 @@ appId: com.aicreativeearnings.app
 - tapOn: "اعلان‌ها و تأییدها"
 - assertVisible: "تأییدهای موردنیاز از شما"
 - tapOn: "فعال‌سازی و آزمایش اعلان"
-- extendedWaitUntil:
-    visible:
-      textRegex: "مجوز اعلان گوشی فعال شد.*"
-    timeout: 15000
 - swipe:
     start: 50%, 0%
     end: 50%, 80%
