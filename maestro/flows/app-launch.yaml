@@ -6,3 +6,11 @@ appId: com.aicreativeearnings.app
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
 - assertVisible: "مراحل اجرای سفارش"
+- tapOn: "فرصت‌ها"
+- assertVisible: "فرصت‌های درآمدی"
+- tapOn: "کارها و سفارش‌ها"
+- assertVisible: "سفارش‌های تولید"
+- tapOn: "دستیارها"
+- assertVisible: "دستیارهای هوشمند"
+- tapOn: "درآمد و کیف پول"
+- assertVisible: "ثبت درآمد و پرداخت‌ها"
