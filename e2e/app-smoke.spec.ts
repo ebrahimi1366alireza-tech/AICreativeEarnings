@@ -102,3 +102,12 @@ test("social account connection status requires an authenticated app session", a
   await page.locator("#accounts summary").click();
   await expect(page.getByText("برای مشاهده وضعیت اتصال ابتدا وارد حساب شو.")).toBeVisible();
 });
+
+
+test("notifications navigation opens the human verification center", async ({ page }) => {
+  await page.goto("/");
+  const notifications = page.locator("button.nav-item").filter({ hasText: "اعلان‌ها و تأییدها" });
+  await expect(notifications).toBeEnabled();
+  await notifications.click();
+  await expect(page.locator("#human-verification-center")).toBeInViewport();
+});
