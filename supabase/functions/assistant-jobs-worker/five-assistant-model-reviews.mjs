@@ -91,6 +91,26 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
   }
 }
 
+const PLATFORM_RESEARCH = [
+  {
+    match: /toloka/i,
+    note: "Official Toloka eligibility policy updated 2026-05-27: Iran is a restricted jurisdiction for onboarding, platform access/services from Iran, residence in Iran, and payment routes to/from Iran. The policy does not explicitly say Iranian citizenship alone is an automatic ban for a person physically outside Iran. Do not conflate nationality with residence/location. For an Armenia-based applicant, keep review_required until the platform confirms accepted identity/residency documents and payout route; never suggest VPN/proxy circumvention. Source: https://toloka.ai/legal/eligibility-and-geographic-restrictions"
+  },
+  {
+    match: /prolific/i,
+    note: "Official Prolific onboarding guide updated 2026-06-19: PayPal is the only supported payout method; the participant needs a mobile number registered in the country of residence, photo ID issued by that country, and PayPal registered in that same country. Armenia is not in the published supported-country list. For an Armenia-based applicant without Armenian-issued residence ID, mark ineligible under current requirements; do not suggest registering with inconsistent details. Sources: https://participant-help.prolific.com/en/articles/580553-verification-and-onboarding-guide and https://www.prolific.com/participants-frequently-asked-questions"
+  },
+  {
+    match: /clickworker/i,
+    note: "Official Clickworker help (2026-03-12/13) lists PayPal, Payoneer, SEPA, AirTM, eWallet and ACH in general, but availability varies by country and is shown in the logged-in Payment details section. No crypto payout is documented in this source. Keep review_required until an actually available method, country, identity/KYC acceptance, minimum and fees are verified; do not reject solely because a local bank account is absent if AirTM/eWallet may be available. Sources: https://support-workplace.clickworker.com/support/solutions/articles/80000671469-is-it-possible-to-work-for-clickworker-from-many-countries-all-over-the-world and https://support-workplace.clickworker.com/support/solutions/articles/80000672350"
+  }
+];
+
+function getPlatformResearch(platform) {
+  const name = clean(platform);
+  return PLATFORM_RESEARCH.find(item => item.match.test(name))?.note || "No platform-specific official research note is attached; verify current official terms independently.";
+}
+
 const TASK_GUIDANCE = {
   "وظایف شبکه‌های اجتماعی و کامیونیتی": "ارزیابی فقط؛ هر لایک، فالو، کامنت، عضویت، اشتراک یا بازنشر باید توسط انسان و فقط در صورت مجاز بودن طبق قوانین رسمی پلتفرم انجام شود. هیچ تعامل جعلی، انبوه یا خودکار پیشنهاد نکن.",
   "نظرسنجی و تحقیقات بازار": "بررسی پرداخت واقعی، شرایط نمونه‌گیری، کشور و حریم خصوصی؛ پاسخ‌دهی باید واقعی و توسط انسان باشد، نه جعل هویت یا پاسخ خودکار.",
