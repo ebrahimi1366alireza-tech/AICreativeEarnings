@@ -14,6 +14,7 @@ import { normalizeOpenRadarLeads } from "../../../../lib/openradar-feed.mjs";
 
 export const runtime = "nodejs";
 export const revalidate = 900;
+export const maxDuration = 60;
 
 type DiscoveredItem = {
   id: string; title: string; company: string; url: string; sourceUrl?: string; location: string;
@@ -343,9 +344,29 @@ async function fetchSuperteam(warnings: string[]): Promise<DiscoveredItem[]> {
 
 export async function GET() {
   const warnings: string[] = [];
-  const [openradar, laborx, subnano, superteam, dealwork, remotive, himalayas, remoteOk, taskmarket, jobicy, weworkremotely] = await Promise.all([
-    fetchOpenRadar(warnings), fetchLaborX(warnings), fetchSubnano(warnings), fetchSuperteam(warnings), fetchDealwork(warnings), fetchRemotive(warnings), fetchHimalayas(warnings), fetchRemoteOk(warnings), fetchTaskmarket(warnings), fetchJobicy(warnings), fetchWeWorkRemotely(warnings)
+  const sourceTasks = [
+    fetchOpenRadar(warnings), fetchLaborX(warnings), fetchSubnano(warnings), fetchSuperteam(warnings),
+    fetchDealwork(warnings), fetchRemotive(warnings), fetchHimalayas(warnings), fetchRemoteOk(warnings),
+    fetchTaskmarket(warnings), fetchJobicy(warnings), fetchWeWorkRemotely(warnings)
+  ];
+  const sourceResults: DiscoveredItem[][] = Array.from({ length: sourceTasks.length }, () => []);
+  const allSourcesSettled = Promise.all(sourceTasks.map((task, index) => task.then(items => {
+    sourceResults[index] = items;
+    return items;
+  })));
+  let discoveryTimedOut = false;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    allSourcesSettled,
+    new Promise<void>(resolve => {
+      timeoutId = setTimeout(() => { discoveryTimedOut = true; resolve(); }, 45000);
+    })
   ]);
+  if (timeoutId) clearTimeout(timeoutId);
+  if (discoveryTimedOut) {
+    warnings.push("برخی منابع عمومی بیش از ۴۵ ثانیه پاسخ ندادند؛ فرصت‌های دریافت‌شده نمایش داده شدند.");
+  }
+  const [openradar, laborx, subnano, superteam, dealwork, remotive, himalayas, remoteOk, taskmarket, jobicy, weworkremotely] = sourceResults;
   const all = [...openradar, ...laborx, ...subnano, ...superteam, ...dealwork, ...remotive, ...himalayas, ...remoteOk, ...taskmarket, ...jobicy, ...weworkremotely];
   const unique = new Map<string, DiscoveredItem>();
   for (const item of all) {
