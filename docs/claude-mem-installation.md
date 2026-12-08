@@ -4,7 +4,7 @@ Last updated: 2026-12-08 (Asia/Yerevan)
 
 ## Current status
 
-<badge>INSTALLED AND VERIFIED</badge>
+**INSTALLED AND VERIFIED**
 
 A persistent Vercel Sandbox named `aicreative-opencode-memory` now hosts the development tools. This is separate from the production Next.js app and Android APK.
 
@@ -46,7 +46,7 @@ The Claude-Mem observer uses a local OpenAI-compatible bridge on `127.0.0.1:3777
 - The sandbox was stopped, snapshotted, resumed under a new session ID, and the same test fact was successfully recalled afterward. This verifies that the filesystem/database and memory survive sandbox restarts.
 - Telemetry was disabled and Cloud Sync remained off.
 
-This verifies OpenCode + Claude-Mem within the persistent cloud development environment. It does NOT mean ChatGPT's own conversation memory is automatically connected to Claude-Mem.
+This verifies OpenCode + Claude-Mem within the persistent cloud development environment. It does NOT mean ChatGPT's own conversation memory is automatically connected to Claude-Mem. The sandbox session was stopped after verification to avoid leaving compute running; the filesystem and database were snapshotted and remain resumable.
 
 ## Resume procedure
 
