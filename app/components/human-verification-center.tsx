@@ -1,0 +1,58 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { Browser } from "@capacitor/browser";
+import { LocalNotifications } from "@capacitor/local-notifications";
+
+type Handoff = { id:string; action_type:string; title:string; description:string; provider_url:string; status:string; platform?:string|null; created_at:string };
+const labels: Record<string,string> = {
+ gmail_login_or_google_consent:"ورود Gmail یا رضایت گوگل", passport_upload_or_scan:"بارگذاری یا اسکن پاسپورت",
+ face_liveness:"اسکن چهره و زنده‌سنجی", kyc_identity_details:"اطلاعات هویتی KYC", kyc_address_proof:"مدرک آدرس",
+ captcha:"تأیید CAPTCHA", legal_consent:"پذیرش قرارداد یا شرایط حقوقی", permission_consent:"مجوز دسترسی",
+ final_confirmation:"تأیید نهایی", other_human_action:"اقدام انسانی"
+};
+const statusLabels: Record<string,string> = {pending_user:"منتظر اقدام شما",notified:"اعلان ارسال شد",opened:"صفحه سرویس باز شد",user_marked_complete:"شما انجام کار را اعلام کرده‌اید",verified:"تأییدشده توسط سرویس",rejected:"ردشده",expired:"منقضی",needs_review:"نیازمند بررسی"};
+export default function HumanVerificationCenter() {
+ const [items,setItems]=useState<Handoff[]>([]), [notice,setNotice]=useState("در حال بررسی کارهای منتظر...");
+ const refresh=useCallback(async()=>{try{const r=await fetch("/api/verification-handoffs",{cache:"no-store"});if(r.status===401){setNotice("برای دیدن کارهای منتظر، وارد حساب شو.");return;}const d=await r.json();if(!r.ok)throw new Error(d.error);setItems(d.handoffs||[]);setNotice((d.handoffs||[]).length?"کارهای نیازمند اقدام انسانی ذخیره شده‌اند.":"فعلاً کار تأیید انسانی در انتظارت نیست.");}catch{setNotice("اتصال به فهرست کارهای تأیید انسانی برقرار نشد؛ بعداً دوباره تلاش می‌کنیم.");}},[]);
+ useEffect(()=>{void refresh(); const timer=window.setInterval(()=>void refresh(),20000); let listener: {remove:()=>Promise<void>}|undefined;
+  if(Capacitor.isNativePlatform()){LocalNotifications.addListener("localNotificationActionPerformed",event=>{const id=String(event.notification.extra?.handoffId||"");if(id)window.location.href="/?verification_handoff="+encodeURIComponent(id);}).then(x=>listener=x).catch(()=>{});}
+  const onVisible=()=>{if(document.visibilityState==="visible")void refresh();};document.addEventListener("visibilitychange",onVisible);
+  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);void listener?.remove();};
+ },[refresh]);
+ useEffect(()=>{const id=new URLSearchParams(window.location.search).get("verification_handoff");if(id){document.getElementById("handoff-"+id)?.scrollIntoView({behavior:"smooth",block:"center"});}},[items]);
+ async function notify(item:Handoff){
+  const body={title:"اقدام شما برای ادامه کار لازم است",body:item.title, id:item.id};
+  try{
+   if(Capacitor.isNativePlatform()){
+    let permission=await LocalNotifications.checkPermissions();
+    if(permission.display!=="granted")permission=await LocalNotifications.requestPermissions();
+    if(permission.display==="granted")await LocalNotifications.schedule({notifications:[{id:Math.floor(Math.random()*2000000000)+1,title:body.title,body:body.body,extra:{handoffId:item.id},schedule:{at:new Date(Date.now()+1000)}}]});
+    else setNotice("اجازه اعلان گوشی داده نشده؛ کار در فهرست داخل اپ باقی می‌ماند.");
+   }else if("Notification" in window){
+    let permission=Notification.permission;if(permission==="default")permission=await Notification.requestPermission();
+    if(permission==="granted")new Notification(body.title,{body:body.body,tag:item.id});
+    else setNotice("اعلان مرورگر مجاز نیست؛ کار در فهرست داخل اپ باقی می‌ماند.");
+   }
+  }catch{setNotice("ارسال اعلان ممکن نشد؛ کار همچنان در فهرست داخل اپ ذخیره است.");}
+ }
+ async function openProvider(item:Handoff){
+  try{const r=await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"opened"})});if(!r.ok)throw new Error();if(Capacitor.isNativePlatform())await Browser.open({url:item.provider_url,presentationStyle:"popover"});else window.open(item.provider_url,"_blank","noopener,noreferrer");await refresh();}
+  catch{setNotice("بازکردن صفحه سرویس انجام نشد. پیوند فقط HTTPS است و می‌توانی آن را در مرورگر باز کنی.");}
+ }
+ async function markComplete(item:Handoff){
+  const r=await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"user_marked_complete"})});
+  if(r.ok){setNotice("اعلام انجام مرحله ثبت شد؛ این به معنی تأیید نهایی KYC نیست. دستیار باید نتیجه سرویس را بررسی کند.");await refresh();}
+  else setNotice("ثبت وضعیت انجام نشد؛ دوباره تلاش کن.");
+ }
+ return <section className="panel handoff-panel" id="human-verification-center">
+  <div className="panel-head"><div><span className="eyebrow">HUMAN VERIFICATION HANDOFF</span><h2>تأییدهای موردنیاز از شما</h2></div><span className="counter">{items.filter(x=>!["verified","rejected","expired"].includes(x.status)).length} مورد</span></div>
+  <p className="handoff-note">{notice} اگر سایت به‌طور خودکار به اپ برنگردد، اعلان گوشی تو را به همین بخش می‌آورد. اگر اعلان‌ها بسته باشند، کار اینجا باقی می‌ماند.</p>
+  {items.length===0?<div className="empty-state"><span>✓</span><strong>کار منتظری ثبت نشده</strong><p>به‌محض ثبت یک مرحله نیازمند هویت یا تأیید انسانی، اینجا نمایش داده می‌شود.</p></div>:
+   <div className="handoff-list">{items.map(item=><article className="handoff-item" id={"handoff-"+item.id} key={item.id}>
+    <div className="handoff-copy"><strong>{item.title}</strong><p>{labels[item.action_type]||"اقدام انسانی"}{item.platform?" · "+item.platform:""}</p><small>{statusLabels[item.status]||item.status}</small>{item.description?<p>{item.description}</p>:null}</div>
+    <div className="handoff-actions"><button type="button" onClick={()=>void openProvider(item)}>بازکردن در Chrome</button><button type="button" className="secondary" onClick={()=>void notify(item)}>یادآوری با اعلان</button>{["pending_user","notified","opened","needs_review"].includes(item.status)?<button type="button" className="secondary" onClick={()=>void markComplete(item)}>کار را انجام دادم</button>:null}</div>
+   </article>)}</div>}
+  <p className="handoff-safety">رمز Gmail، کد یک‌بارمصرف، تصویر پاسپورت و اطلاعات چهره در این اپ ذخیره نمی‌شوند. اعلام «انجام دادم» فقط گزارش شماست، نه تأیید رسمی سرویس.</p>
+ </section>;
+}
