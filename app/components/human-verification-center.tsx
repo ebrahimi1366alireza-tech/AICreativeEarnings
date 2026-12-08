@@ -14,24 +14,24 @@ const labels: Record<string,string> = {
 const statusLabels: Record<string,string> = {pending_user:"منتظر اقدام شما",notified:"اعلان ارسال شد",opened:"صفحه سرویس باز شد",user_marked_complete:"شما انجام کار را اعلام کرده‌اید",verified:"تأییدشده توسط سرویس",rejected:"ردشده",expired:"منقضی",needs_review:"نیازمند بررسی"};
 export default function HumanVerificationCenter() {
  const [items,setItems]=useState<Handoff[]>([]), [notice,setNotice]=useState("در حال بررسی کارهای منتظر...");
- const refresh=useCallback(async()=>{try{const r=await fetch("/api/verification-handoffs",{cache:"no-store"});if(r.status===401){setNotice("برای دیدن کارهای منتظر، وارد حساب شو.");return;}const d=await r.json();if(!r.ok)throw new Error(d.error);setItems(d.handoffs||[]);setNotice((d.handoffs||[]).length?"کارهای نیازمند اقدام انسانی ذخیره شده‌اند.":"فعلاً کار تأیید انسانی در انتظارت نیست.");}catch{setNotice("اتصال به فهرست کارهای تأیید انسانی برقرار نشد؛ بعداً دوباره تلاش می‌کنیم.");}},[]);
+ const refresh=useCallback(async()=>{try{const r=await fetch("/api/verification-handoffs",{cache:"no-store"});if(r.status===401){setNotice("برای دیدن کارهای منتظر، وارد حساب شو.");return;}const d=await r.json();if(!r.ok)throw new Error(d.error);const rows=(d.handoffs||[]) as Handoff[];setItems(rows);setNotice(rows.length?"کارهای نیازمند اقدام انسانی ذخیره شده‌اند.":"فعلاً کار تأیید انسانی در انتظارت نیست.");for(const item of rows){if(item.status==="pending_user"){const key="creativeops-handoff-notified-"+item.id;if(!localStorage.getItem(key)){localStorage.setItem(key,"attempted");void notify(item,true);}}}}catch{setNotice("اتصال به فهرست کارهای تأیید انسانی برقرار نشد؛ بعداً دوباره تلاش می‌کنیم.");}},[]);
  useEffect(()=>{void refresh(); const timer=window.setInterval(()=>void refresh(),20000); let listener: {remove:()=>Promise<void>}|undefined;
   if(Capacitor.isNativePlatform()){LocalNotifications.addListener("localNotificationActionPerformed",event=>{const id=String(event.notification.extra?.handoffId||"");if(id)window.location.href="/?verification_handoff="+encodeURIComponent(id);}).then(x=>listener=x).catch(()=>{});}
   const onVisible=()=>{if(document.visibilityState==="visible")void refresh();};document.addEventListener("visibilitychange",onVisible);
   return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);void listener?.remove();};
  },[refresh]);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("verification_handoff");if(id){document.getElementById("handoff-"+id)?.scrollIntoView({behavior:"smooth",block:"center"});}},[items]);
- async function notify(item:Handoff){
+ async function notify(item:Handoff, automatic=false){
   const body={title:"اقدام شما برای ادامه کار لازم است",body:item.title, id:item.id};
   try{
    if(Capacitor.isNativePlatform()){
     let permission=await LocalNotifications.checkPermissions();
     if(permission.display!=="granted")permission=await LocalNotifications.requestPermissions();
-    if(permission.display==="granted")await LocalNotifications.schedule({notifications:[{id:Math.floor(Math.random()*2000000000)+1,title:body.title,body:body.body,extra:{handoffId:item.id},schedule:{at:new Date(Date.now()+1000)}}]});
+    if(permission.display==="granted"){await LocalNotifications.schedule({notifications:[{id:parseInt(item.id.replace(/-/g,"").slice(0,7),16)||1,title:body.title,body:body.body,extra:{handoffId:item.id},schedule:{at:new Date(Date.now()+1000)}}]});if(automatic)await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"notified"})});}
     else setNotice("اجازه اعلان گوشی داده نشده؛ کار در فهرست داخل اپ باقی می‌ماند.");
    }else if("Notification" in window){
     let permission=Notification.permission;if(permission==="default")permission=await Notification.requestPermission();
-    if(permission==="granted")new Notification(body.title,{body:body.body,tag:item.id});
+    if(permission==="granted"){new Notification(body.title,{body:body.body,tag:item.id});if(automatic)await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"notified"})});}
     else setNotice("اعلان مرورگر مجاز نیست؛ کار در فهرست داخل اپ باقی می‌ماند.");
    }
   }catch{setNotice("ارسال اعلان ممکن نشد؛ کار همچنان در فهرست داخل اپ ذخیره است.");}
