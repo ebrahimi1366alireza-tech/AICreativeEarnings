@@ -1,62 +1,73 @@
-# Claude-Mem installation for the project development environment
+# OpenCode + Claude-Mem cloud development environment
 
-## Important scope
-
-Claude-Mem is a local developer-agent memory service. It is not installed by adding a dependency to the Next.js app, and it must not be bundled into the Android APK or deployed to Vercel. Its installer writes to the machine's user configuration and starts a local worker. The GitHub connector cannot run that installer on the user's OpenCode machine.
-
-Upstream confirms native OpenCode installation is supported (OpenCode 1.3.4+ and OpenCode 2):
-https://github.com/thedotmack/claude-mem
-https://github.com/thedotmack/claude-mem/blob/main/docs/public/platform-integration.mdx
-
-## Install command
-
-Run this in the terminal on the same computer/user account where OpenCode is installed:
-
-```bash
-npx claude-mem install --ide opencode
-```
-
-Then restart OpenCode. Do not use `npm install -g claude-mem` for setup: upstream says that installs only the SDK/library and does not register hooks or start the worker.
-
-## Privacy defaults to review
-
-- Memory is stored locally under `~/.claude-mem` by default.
-- Cloud sync is opt-in; leave it off for this project unless separately approved.
-- Anonymous usage analytics are on by default upstream. Disable them after installation with:
-
-```bash
-npx claude-mem telemetry disable
-```
-
-- Do not enable a hosted observer or start a paid trial. If the installer presents provider or online-account choices, choose a local/private option only if the current installer explicitly offers one; otherwise stop and review the prompt rather than accepting a paid/cloud option.
-- Never store API keys, passwords, OAuth tokens, cookies, OTPs, seed phrases, wallet secrets, identity documents, KYC files, or user opportunity/payment records in Claude-Mem.
-
-## Verify
-
-After installation, run:
-
-```bash
-npx claude-mem doctor
-```
-
-Confirm that the OpenCode integration is detected and the worker is healthy. This verifies local setup only; it does not prove ChatGPT itself can automatically read this memory. Claude-Mem captures and recalls context for supported coding agents such as OpenCode.
+Last updated: 2026-12-08 (Asia/Yerevan)
 
 ## Current status
 
-**NOT INSTALLED.** No shell/terminal access to the user's OpenCode host is available through the connected GitHub repository. A repository commit alone cannot install a per-user local service. Do not claim installation until the command has been run on that host and `doctor` passes.
+<badge>INSTALLED AND VERIFIED</badge>
+
+A persistent Vercel Sandbox named `aicreative-opencode-memory` now hosts the development tools. This is separate from the production Next.js app and Android APK.
+
+- Region: `fra1` (Frankfurt)
+- Runtime: Node.js 24
+- Resources: 1 vCPU, 2 GiB RAM
+- Persistent filesystem snapshots: enabled
+- Snapshot retention: one latest snapshot; current snapshot expiry is approximately 30 days after last use
+- Session timeout: 20 minutes; resume the named sandbox to continue from its latest snapshot
+- Project: the existing AI Creative Earnings Vercel project
+- Repository clone: `~/AICreativeEarnings`, branch `main`, origin is the public GitHub repository
+
+## Installed software
+
+- OpenCode CLI: `1.19.6`, installed at `~/.opencode/bin/opencode`
+- Claude-Mem: `17.3.0`
+- OpenCode plugin: `~/.config/opencode/plugins/claude-mem.js`
+- OpenCode config: `~/.config/opencode/opencode.json`
+- Claude-Mem database and settings: `~/.claude-mem/`
+- Worker: loopback-only at `127.0.0.1:37700`
+- Startup helper: `~/.local/bin/start-aicreative-memory.sh`
+
+## Model and privacy configuration
+
+The Claude-Mem observer uses a local OpenAI-compatible bridge on `127.0.0.1:37778`, which invokes OpenCode's `opencode/deepseek-v4.1-flash-free` model. No Anthropic key, Gemini key, OpenRouter key, CMEM Pro account, or paid trial was configured.
+
+- Cloud Sync: OFF
+- Anonymous telemetry: DISABLED
+- Quota fallback: OFF (it will not silently switch to a paid provider)
+- The bridge binds only to loopback; neither the bridge nor the Claude-Mem worker is exposed as a public port.
+- Do not store passwords, OAuth tokens, cookies, OTPs, seed phrases, wallet secrets, identity documents, KYC files, or private payment records in this memory store.
+- The selected free model may have rate limits or availability changes; if it becomes unavailable, memory generation pauses rather than falling back to a paid provider.
+
+## Verification performed
+
+- `opencode --version` returned `1.19.6`.
+- `npx claude-mem doctor` reports all required checks passed, the worker healthy, and the OpenAI-compatible observer provider configured.
+- A harmless test fact was saved in one OpenCode session and recalled in a second session.
+- The sandbox was stopped, snapshotted, resumed under a new session ID, and the same test fact was successfully recalled afterward. This verifies that the filesystem/database and memory survive sandbox restarts.
+- Telemetry was disabled and Cloud Sync remained off.
+
+This verifies OpenCode + Claude-Mem within the persistent cloud development environment. It does NOT mean ChatGPT's own conversation memory is automatically connected to Claude-Mem.
+
+## Resume procedure
+
+When the named sandbox is stopped, resume it through the Vercel Sandbox control plane, then run:
+
+```bash
+~/.local/bin/start-aicreative-memory.sh
+cd ~/AICreativeEarnings
+opencode
+```
+
+The startup helper restarts the local inference bridge and Claude-Mem worker. Processes do not survive a stopped sandbox session, but the files and SQLite database are restored from the latest snapshot.
+
+## GitHub access boundary
+
+The repository was cloned successfully over its public HTTPS URL. No GitHub CLI credential was added to this sandbox, so direct `git push` from OpenCode is not configured yet. Repository changes can still be committed through the connected GitHub integration; direct OpenCode pushes would require a separate GitHub authorization.
 
 ## Upstream references
 
 - https://github.com/thedotmack/claude-mem
 - https://github.com/thedotmack/claude-mem/blob/main/docs/public/platform-integration.mdx
 - https://github.com/thedotmack/claude-mem/blob/main/docs/public/introduction.mdx
-## Owner environment clarification (2026-12-08)
-
-The owner currently works from an Android phone and GitHub's web/mobile interface. They have not installed or registered for OpenCode, and there is no known persistent OpenCode host or terminal attached to this repository. Therefore:
-
-- Do not tell the owner to paste the install command into GitHub, a browser address bar, or the Android app.
-- Do not create a Vercel desktop or other billable/temporary runtime just to claim installation. A temporary runner would lose its local worker/config when it is destroyed and would not provide persistent memory to the owner's workflow.
-- Do not add the Claude-Mem npm package to the Next.js app or Android APK; it is a developer-agent service, not an application dependency.
-- Revisit installation only if a persistent OpenCode/Codex development runtime is provisioned and authorized. Then install and verify Claude-Mem on that runtime, not in the web app deployment.
-
-**Current result: NOT INSTALLED; no persistent compatible host is available.**
+- https://vercel.com/changelog/sandbox-persistence-is-now-ga
+- https://vercel.com/pricing
