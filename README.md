@@ -6,7 +6,7 @@ A Persian RTL workspace for discovering, reviewing, producing, delivering, and t
 
 The official Browser Use Python runtime is isolated under `browser-agent/` and pinned to `browser-use==1.0.9`. Install it with `npm run browser:install` (requires Python 3.11+ and uv), then run `npm run browser:doctor`. It is a local/supervised runtime scaffold, not a live connected browser session. Keep it read-only by default and follow `browser-agent/POLICY.md`. Browser Use Cloud, paid model gateways, hosted browsers, proxies, and CAPTCHA-solving services are not enabled by this integration and require explicit owner approval.
 
-## Ten income streams
+## Twelve income streams
 
 1. Paid writing and text services: articles, product copy, editing, translation, and related client work.
 2. AI music and audio production: original tracks, sound effects, voice/audio assets, and promotional audio.
