@@ -140,7 +140,7 @@ jobs:
       - name: Preinstall Android SDK packages with retry
         shell: bash
         run: |
-          set -euo pipefail
+          set -eu
           yes | sdkmanager --licenses >/dev/null
           for attempt in 1 2 3; do
             if sdkmanager --install 'build-tools;37.0.0' platform-tools 'platforms;android-34' emulator 'system-images;android-34;google_apis;x86_64' --channel=0; then
