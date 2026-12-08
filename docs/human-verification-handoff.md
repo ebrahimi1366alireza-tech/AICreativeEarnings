@@ -7,7 +7,7 @@ This feature stores only task metadata. Never send/store passwords, OTPs, passpo
 - Authenticated assistant/backend creates a `human_verification_handoffs` row using the authenticated user's identity. The browser UI lists pending tasks from `/api/verification-handoffs`.
 - The user opens the official HTTPS provider URL from the app. On Android the Capacitor Browser plugin opens the system browser/custom tab.
 - If the provider supports an app redirect, configure its approved return URL to `aicreativeearnings://verification-handoff/<handoff-id>` (or the HTTPS app URL `https://ai-creative-earnings.vercel.app/?verification_handoff=<handoff-id>` where supported). Android registers the custom URI and Capacitor App forwards it to the handoff panel. Provider support and provider-side allowlisting are still required; the app cannot force an arbitrary third-party site to redirect.
-- If redirect is unavailable, the task remains in the app. The user can request a local notification; tapping it returns to the app and focuses the task.
+- If redirect is unavailable, the task remains in the app. When Android notifications are permitted, tapping the local notification returns to the app, focuses the task, and attempts to open its official HTTPS provider URL in the Android browser. The user can also open the provider from the in-app task card.
 - Browser notification fallback requires user permission. If notifications are denied, the in-app task list remains the fallback.
 - “I completed this step” records only a user assertion. It must never set `verified`; a provider callback or trusted server-side evidence is required for that state.
 
