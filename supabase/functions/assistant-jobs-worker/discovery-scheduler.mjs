@@ -221,9 +221,9 @@ export function buildDiscoveredOpportunityJob(item, id) {
     evidenceText: "",
     taskCategory: clean(item?.stream, 80),
     executionPolicy: item?.stream === "وظایف شبکه‌های اجتماعی و کامیونیتی" ? "human_action_only" : "analysis_only_until_owner_approval",
-    // The queue only inserts jobs for owners with all five saved assistant opt-ins.
-    // The worker re-checks those grants immediately before each external model call.
-    allowExternalProcessing: true
+    // Automatic discovery is not per-job permission to send task details to an external model.
+    // Deterministic assistant stages still run; model reviews require explicit consent on this job.
+    allowExternalProcessing: false
   };
   return { id, title, payload };
 }
