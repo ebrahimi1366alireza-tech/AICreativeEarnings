@@ -255,3 +255,34 @@ Important limitations:
 - Expanded the Maestro Android emulator flow to navigate to the human-verification/notification center and invoke the local notification test action. The Android workflow now grants notification permission only inside its disposable emulator and checks Android's notification service for the scheduled test notification.
 - Important scope boundary: current implementation is Capacitor Local Notifications, not FCM/APNs remote push. The emulator test validates local scheduled notification delivery only. Remote push for new server-side handoffs while the app is backgrounded/force-stopped still requires FCM/APNs credentials, device-token registration/storage, a secure server sender, and end-to-end tests. No remote push is claimed complete.
 - These changes are awaiting fresh Playwright and Android emulator CI results; do not mark the testing system or notification delivery complete until both workflows pass.
+
+
+## Automated test infrastructure implementation (2026-12-08, current work)
+
+- User priority: complete the automated test system first. Do not switch to notification feature implementation or other backlog items until this test-infrastructure task is validated.
+- Investigated the latest prior CI results on commit `a042fcc47c4f9870c6b0d956d0840d13c62ce39a`:
+  - App quality run `48149500908`: SUCCESS. Unit tests, TypeScript, production build, and Playwright E2E all passed.
+  - Android run `48149500833`: APK build/upload SUCCESS; Maestro emulator UI job FAILED before any flow assertion. Emulator booted and APK installed, but Maestro's Android driver did not start before its timeout. This was a runner/driver startup failure, not a demonstrated app UI failure.
+- Implemented changed-file test mapping:
+  - Added `test-map.json` with implementation-path-to-test mappings.
+  - Added `scripts/check-test-map.mjs` and `npm run test:map`. CI compares changed files against the push/PR base; unmapped implementation files or mappings to missing test files fail the quality workflow.
+  - This is an explicit coverage-mapping guard, not automatic test generation. New features still need a real dedicated test and a narrow mapping entry; broad legacy mappings are documented as minimum coverage pointers.
+- Strengthened the quality workflow:
+  - Full git history is fetched for reliable diffing.
+  - Runs mapping validation, unit tests, TypeScript, production build, and Playwright.
+  - Playwright now emits HTML and JUnit reports; evidence is uploaded even when tests fail.
+- Strengthened Android CI:
+  - Switched emulator target from API 35 to API 34 to reduce runner startup pressure.
+  - Set Maestro driver startup timeout to 300 seconds and disabled Maestro CLI analytics in CI.
+  - Captures Maestro output, Android logcat, notification-service dump, and final screenshot as artifacts even on failure.
+  - APK build and Maestro emulator UI test remain separate jobs and statuses.
+- Added `docs/test-coverage-matrix.md` and expanded `docs/automated-ui-testing.md` with scope, artifacts, and honest limits.
+- Changes were pushed to main in commits beginning `f7521c7`, `95488e5`, `e019553`, `7bfbc4f`, `e8e62e3`, `e09fd5f`, `2cf8158`, `489951f`, `74a6a01`, and `9bbde40`. Some intermediate CI runs were cancelled by subsequent pushes; only the latest run on the final commit should be used for validation.
+- Latest known final-code workflows were queued/pending at the time of this note. Re-check them and fix any failures before declaring DONE.
+- Remaining required work before DONE:
+  1. Confirm latest test-map guard, unit tests, TypeScript, production build, and Playwright all pass on the same final commit.
+  2. Confirm APK build and Maestro emulator UI/notification smoke flow pass on the same final commit; if Maestro still fails, inspect uploaded diagnostics and fix the driver/runner issue.
+  3. Inspect artifacts and ensure reports are retained.
+  4. Verify whether branch protection / deployment gating can actually be enforced with current GitHub permissions. Do not claim Vercel production deployment is blocked by tests unless that is verified and configured.
+  5. Update this status file with exact run IDs, conclusions, and remaining limitations.
+- Do not start notification feature implementation until the automated test infrastructure has passed these checks.
