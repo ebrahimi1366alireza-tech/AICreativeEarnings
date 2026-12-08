@@ -5,6 +5,10 @@ appId: com.aicreativeearnings.app
 - extendedWaitUntil:
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
+- scrollUntilVisible:
+    element: "مراحل اجرای سفارش"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "مراحل اجرای سفارش"
 - tapOn: "بازکردن منوی اصلی"
 - tapOn: "فرصت‌ها"
