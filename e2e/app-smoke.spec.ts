@@ -63,7 +63,7 @@ test("income entries remain pending until explicitly marked received", async ({ 
   await page.locator("button.nav-item").filter({ hasText: "درآمد و کیف پول" }).click();
   const form = page.locator("form.income-form");
   await form.getByRole("textbox", { name: "منبع درآمد" }).fill(source);
-  await form.getByRole("textbox", { name: "مبلغ" }).fill("12.50");
+  await form.getByRole("spinbutton", { name: "مبلغ" }).fill("12.50");
   await form.getByRole("textbox", { name: "نماد ارز یا توکن" }).fill("USDC");
   await form.getByRole("button", { name: "ثبت درآمد" }).click();
 
@@ -83,8 +83,8 @@ test("encrypted backup export downloads a JSON file", async ({ page }) => {
   await page.goto("/");
   await page.locator("button.nav-item").filter({ hasText: "درآمد و کیف پول" }).click();
   await page.locator("#wallet summary").click();
-  await page.getByRole("textbox", { name: "رمزگذاری فایل پشتیبان" }).fill("playwright-test-password-2026");
-  await page.getByRole("textbox", { name: "تکرار رمز پشتیبان" }).fill("playwright-test-password-2026");
+  await page.locator('input[aria-label="رمزگذاری فایل پشتیبان"]').fill("playwright-test-password-2026");
+  await page.locator('input[aria-label="تکرار رمز پشتیبان"]').fill("playwright-test-password-2026");
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "ساخت و دانلود پشتیبان رمزگذاری‌شده" }).click();
   const download = await downloadPromise;
