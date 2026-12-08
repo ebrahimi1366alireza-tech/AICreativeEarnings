@@ -106,7 +106,7 @@ jobs:
     name: Maestro Android UI smoke test
     needs: build-apk
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -143,33 +143,17 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: pixel_2
           force-avd-creation: false
           emulator-boot-timeout: 1200
           cores: 4
-          ram-size: 6144M
-          heap-size: 576M
+          ram-size: 4096M
+          heap-size: 512M
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
-            curl --fail --location --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 120 "https://get.maestro.mobile.dev" | bash
-            adb install artifacts/app-debug.apk
-            adb shell pm grant com.aicreativeearnings.app android.permission.POST_NOTIFICATIONS || true
-            mkdir -p maestro-results
-            set +e
-            set -o pipefail
-            timeout 12m "$HOME/.maestro/bin/maestro" test maestro/flows/app-launch.yaml 2>&1 | tee maestro-results/maestro.log
-            test_status=${PIPESTATUS[0]}
-            adb logcat -d > maestro-results/android-logcat.txt
-            adb shell dumpsys notification --noredact > maestro-results/android-notifications.txt
-            adb shell screencap -p /sdcard/maestro-final.png || true
-            adb pull /sdcard/maestro-final.png maestro-results/final-screen.png || true
-            if [ "$test_status" -eq 0 ]; then
-              grep -F "اعلان‌های AI Creative فعال شد" maestro-results/android-notifications.txt
-              test_status=$?
-            fi
-            exit "$test_status"
+            bash -lc 'set +e; set -o pipefail; mkdir -p maestro-results; adb devices -l > maestro-results/adb-before.txt; curl --fail --location --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 120 "https://get.maestro.mobile.dev" | bash; install_status=$?; if [ "$install_status" -ne 0 ]; then exit "$install_status"; fi; adb install artifacts/app-debug.apk; install_status=$?; if [ "$install_status" -ne 0 ]; then exit "$install_status"; fi; adb shell pm grant com.aicreativeearnings.app android.permission.POST_NOTIFICATIONS || true; sleep 5; timeout 12m "$HOME/.maestro/bin/maestro" test maestro/flows/app-launch.yaml 2>&1 | tee maestro-results/maestro.log; test_status=$?; adb devices -l > maestro-results/adb-after.txt || true; adb logcat -d -b all > maestro-results/android-logcat.txt || true; adb shell dumpsys notification --noredact > maestro-results/android-notifications.txt || true; adb shell screencap -p /sdcard/maestro-final.png || true; adb pull /sdcard/maestro-final.png maestro-results/final-screen.png || true; if [ "$test_status" -eq 0 ]; then grep -F "اعلان‌های AI Creative فعال شد" maestro-results/android-notifications.txt; test_status=$?; fi; exit "$test_status"'
 
       - name: Upload Android emulator evidence
         if: always()
