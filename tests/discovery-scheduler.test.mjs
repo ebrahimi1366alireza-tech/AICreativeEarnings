@@ -75,8 +75,8 @@ test("queues only relevant creative and microtask streams, not general employmen
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "امنیت سایبری و باگ‌بانتی" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, actionNote: "This task requires public posting on Medium." }), false);
   assert.equal(isQueueableDiscoveryItem({ ...valid, title: "Analyse a token and publish your findings" }), false);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نوشتن و مقاله" }), false);
-  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نظرسنجی و تحقیقات بازار" }), false);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نوشتن و مقاله" }), true);
+  assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "نظرسنجی و تحقیقات بازار" }), true);
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "عکس و طراحی" }), true);
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "میکروتسک و ارزیابی وب" }), true);
   assert.equal(isQueueableDiscoveryItem({ ...valid, stream: "تولید آهنگ با هوش مصنوعی" }), true);
@@ -129,10 +129,11 @@ test("backfills only individual Taskmarket creative listings from saved workspac
   ];
 
   const selected = selectWorkspaceBacklogItems(saved);
-  assert.equal(selected.length, 1);
+  assert.equal(selected.length, 2);
   assert.equal(selected[0].sourceType, "request");
   assert.equal(selected[0].source, "Taskmarket");
   assert.equal(selected[0].url, "https://taskmarket.dev/tasks/0xabc");
+  assert.ok(selected.some(item => item.url === "https://taskmarket.dev/tasks/0xghi" && item.stream === "نظرسنجی و تحقیقات بازار"));
   assert.match(selected[0].paymentNote, /USDC Base/);
   assert.match(selected[0].description, /Country and payout evidence still needs review/);
 
