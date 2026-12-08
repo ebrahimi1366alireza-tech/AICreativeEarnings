@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "description": "Changed implementation paths must resolve to an existing automated test file. Add a narrower rule when a new feature gets dedicated coverage.",
+  "rules": [
+    { "pattern": "^app/.*\\.(ts|tsx|js|jsx)$", "tests": ["e2e/app-smoke.spec.ts"] },
+    { "pattern": "^lib/.*\\.(ts|tsx|js|jsx|mjs)$", "tests": ["tests/assistant-pipeline.test.mjs"] },
+    { "pattern": "^supabase/functions/.*\\.(ts|tsx|js|jsx)$", "tests": ["tests/assistant-pipeline.test.mjs"] },
+    { "pattern": "^scripts/.*\\.(mjs|js)$", "tests": ["tests/assistant-pipeline.test.mjs"] },
+    { "pattern": "^maestro/.*\\.yaml$", "tests": ["maestro/flows/app-launch.yaml"] },
+    { "pattern": "^e2e/.*\\.spec\\.(ts|js)$", "tests": ["e2e/app-smoke.spec.ts"] },
+    { "pattern": "^tests/.*\\.test\\.mjs$", "tests": ["tests/assistant-pipeline.test.mjs"] }
+  ],
+  "ignored": [
+    "^docs/",
+    "^README",
+    "^PROJECT_STATUS\\.md$",
+    "^\\.github/",
+    "^package(-lock)?\\.json$",
+    "^.*\\.(md|yml|yaml|json|svg|png|jpg|webp|css|scss)$",
+    "^playwright\\.config\\.ts$",
+    "^tsconfig\\.json$",
+    "^next-env\\.d\\.ts$"
+  ]
+}
