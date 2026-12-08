@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Component, Suspense, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Shape } from "three";
 
@@ -8,6 +9,23 @@ export type IconName =
   | "home" | "search" | "production" | "assistant" | "account" | "wallet"
   | "messages" | "notifications" | "settings" | "help" | "logout"
   | "star" | "fire" | "chart" | "briefcase" | "cart";
+
+type WebGLErrorBoundaryProps = { fallback: ReactNode; children: ReactNode };
+type WebGLErrorBoundaryState = { hasError: boolean };
+
+// A failed WebGL context must never take down the entire application page.
+// Browsers with disabled, unavailable, or exhausted GPU contexts use the glyph fallback.
+class WebGLErrorBoundary extends Component<WebGLErrorBoundaryProps, WebGLErrorBoundaryState> {
+  state: WebGLErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): WebGLErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
+  }
+}
 
 const starShape = new Shape();
 for (let i = 0; i < 10; i += 1) {
@@ -185,7 +203,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
 
   return (
     <span ref={containerRef} className="menu-3d-icon" aria-hidden="true">
-      {visible && <Canvas
+      {visible && <WebGLErrorBoundary fallback={<span className={`menu-3d-fallback menu-3d-fallback-${name}`}>{fallbackGlyphs[name]}</span>}><Canvas
         camera={{ position: [0, 0, 4.1], fov: 36 }}
         dpr={[1, 1.25]}
         frameloop="demand"
@@ -195,7 +213,7 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
         <Suspense fallback={null}>
           <IconModel name={name} />
         </Suspense>
-      </Canvas>}
+      </Canvas></WebGLErrorBoundary>}
     </span>
   );
 }
