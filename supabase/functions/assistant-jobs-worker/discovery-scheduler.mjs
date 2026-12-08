@@ -5,7 +5,12 @@ const clean = (value, max = 1200) =>
 
 const ALLOWED_CREATIVE_STREAMS = [
   /عکس و طراحی/,
+  /ارزیابی عکس و رسانه/,
+  /بازی و تست بازی مرورگری/,
   /میکروتسک و ارزیابی وب/,
+  /نوشتن و مقاله/,
+  /نظرسنجی و تحقیقات بازار/,
+  /وظایف شبکه‌های اجتماعی و کامیونیتی/,
   /^ویدئو$/,
   /^تولید آهنگ با هوش مصنوعی$/,
   /^رأی.?گیری و داوری موسیقی$/,
@@ -20,7 +25,6 @@ const EXCLUDED_DISCOVERY_TEXT = [
   /physical (?:progress|tracking|installation|fabrication|manufactur)/i,
   /art installation/i,
   /faucet|allowlist|airdrop quest/i,
-  /follow.{0,30}(?:like|share)|like.{0,30}follow/i,
   /post.{0,40}(?:twitter|x\.com|instagram|tiktok)/i,
   /publish.{0,40}(?:post|tweet|video|campaign|findings|public|account|medium|dev\.to|x\.com|twitter|instagram|tiktok)/i,
   /public.{0,40}(?:publish|post|account|page)/i,
@@ -62,6 +66,13 @@ export function isQueueableDiscoveryItem(item) {
 const WORKSPACE_BACKLOG_STREAMS = new Set([
   "میکروتسک و ارزیابی وب",
   "عکس و طراحی",
+  "ارزیابی عکس و رسانه",
+  "بازی و تست بازی مرورگری",
+  "نوشتن و مقاله",
+  "نظرسنجی و تحقیقات بازار",
+  "وظایف شبکه‌های اجتماعی و کامیونیتی",
+  "رأی‌گیری و داوری موسیقی",
+  "تبلیغات، تماشای ویدئو و گوش دادن به موسیقی",
   "ویدئو",
   "تولید آهنگ با هوش مصنوعی"
 ]);
