@@ -16,26 +16,26 @@
     "prebuild": "npm test",
     "browser:install": "cd browser-agent && uv sync",
     "browser:doctor": "cd browser-agent && uv run browser-use --doctor",
-    "browser:freelancer-profile": "cd browser-agent && uv run python freelancer-profile-assist.py"
+    "browser:freelancer-profile": "cd browser-agent && uv run python freelancer-profile-assist.py",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:android:ui": "maestro test maestro/flows"
   },
   "dependencies": {
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/browser": "^8.0.0",
+    "@capacitor/core": "8.4.3",
+    "@capacitor/local-notifications": "^8.0.0",
+    "@react-three/fiber": "^9.4.0",
     "next": "15.5.29",
     "react": "19.2.1",
     "react-dom": "19.2.1",
-    "@capacitor/core": "8.4.3",
-    "three": "0.180.0",
-    "@react-three/fiber": "^9.4.0",
-    "@capacitor/browser": "^8.0.0",
-    "@capacitor/local-notifications": "^8.0.0",
-    "@capacitor/app": "^8.0.0"
+    "three": "0.180.0"
   },
   "devDependencies": {
-    "@types/node": "22.19.1",
-    "@types/react": "19.1.16",
-    "@types/react-dom": "19.1.9",
-    "typescript": "5.9.3",
     "@capacitor/android": "8.4.3",
     "@capacitor/cli": "8.4.3",
-    "@types/three": "0.180.0"
-  }
-}
+    "@playwright/test": "^1.65.2",
+    "@types/node": "22.19.1",
+    "@types/react": "19.1.16",
+ ¶»§q«^

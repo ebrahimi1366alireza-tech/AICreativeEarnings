@@ -1,0 +1,8 @@
+appId: com.aicreativeearnings.app
+---
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "استودیوی درآمد خلاق"
+    timeout: 60000
+- assertVisible: "مراحل اجرای سفارش"

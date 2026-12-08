@@ -9,6 +9,7 @@ on:
       - "www/**"
       - "app/**"
       - "lib/**"
+      - "maestro/**"
       - "public/**"
       - "styles/**"
       - ".github/workflows/android-apk.yml"
@@ -19,6 +20,7 @@ on:
       - "capacitor.config.ts"
       - "app/**"
       - "lib/**"
+      - "maestro/**"
       - "public/**"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
@@ -63,57 +65,4 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Prepare Capacitor web directory
-        run: |
-          mkdir -p www
-          printf '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>AI Creative Earnings</body></html>' > www/index.html
-
-      - name: Generate Android project
-        env:
-          CAPACITOR_SERVER_URL: ${{ inputs.target == 'preview' && 'https://ai-creative-earnings-git-fix-opportunity-disco-97787c-alireza58.vercel.app' || 'https://ai-creative-earnings.vercel.app' }}
-        run: |
-          npx cap add android
-          npx cap sync android
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          manifest = "android/app/src/main/AndroidManifest.xml"
-          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
-          tree = ET.parse(manifest)
-          root = tree.getroot()
-          ns = "{http://schemas.android.com/apk/res/android}"
-          app = root.find("application")
-          if app is None:
-              raise SystemExit("Android manifest has no application element")
-          activity = None
-          for candidate in app.findall("activity"):
-              for intent in candidate.findall("intent-filter"):
-                  actions = [node.get(ns + "name") for node in intent.findall("action")]
-                  categories = [node.get(ns + "name") for node in intent.findall("category")]
-                  if "android.intent.action.MAIN" in actions and "android.intent.category.LAUNCHER" in categories:
-                      activity = candidate
-                      break
-              if activity is not None:
-                  break
-          if activity is None:
-              raise SystemExit("Could not locate the launcher activity")
-          callback = ET.SubElement(activity, "intent-filter")
-          ET.SubElement(callback, "action", {ns + "name": "android.intent.action.VIEW"})
-          ET.SubElement(callback, "category", {ns + "name": "android.intent.category.DEFAULT"})
-          ET.SubElement(callback, "category", {ns + "name": "android.intent.category.BROWSABLE"})
-          ET.SubElement(callback, "data", {ns + "scheme": "aicreativeearnings", ns + "host": "verification-handoff"})
-          tree.write(manifest, encoding="utf-8", xml_declaration=True)
-          PY
-
-      - name: Build debug APK
-        working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
-
-      - name: Upload installable APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ai-creative-earnings-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+        run: npm install --no-¶»§q«^
