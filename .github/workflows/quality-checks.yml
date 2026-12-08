@@ -48,4 +48,6 @@ jobs:
           name: playwright-report
           path: |
             playwright-report/
-            test-res¶»§q«^
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
