@@ -19,7 +19,7 @@ export default function HumanVerificationCenter() {
  useEffect(()=>{void refresh(); const timer=window.setInterval(()=>void refresh(),20000); let listener: {remove:()=>Promise<void>}|undefined;
   let appUrlListener: {remove:()=>Promise<void>}|undefined;
   if(Capacitor.isNativePlatform()){
-   LocalNotifications.addListener("localNotificationActionPerformed",event=>{const id=String(event.notification.extra?.handoffId||"");const providerUrl=String(event.notification.extra?.providerUrl||"");if(id){window.location.href="/?verification_handoff="+encodeURIComponent(id);if(/^https:\/\//i.test(providerUrl))void Browser.open({url:providerUrl,presentationStyle:"popover"}).catch(()=>{});}}).then(x=>listener=x).catch(()=>{});
+   LocalNotifications.addListener("localNotificationActionPerformed",async event=>{const id=String(event.notification.extra?.handoffId||"");const providerUrl=String(event.notification.extra?.providerUrl||"");if(!id)return; if(/^https:\/\//i.test(providerUrl)){try{await Browser.open({url:providerUrl,presentationStyle:"popover"});}catch{/* Keep the in-app handoff available if browser launch fails. */}} window.location.href="/?verification_handoff="+encodeURIComponent(id);}).then(x=>listener=x).catch(()=>{});
    App.addListener("appUrlOpen",event=>{
     try{
      const url=new URL(event.url);
