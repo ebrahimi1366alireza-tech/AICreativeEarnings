@@ -80,12 +80,12 @@ jobs:
           if plugin not in root_text:
               if "plugins {" not in root_text:
                   raise SystemExit("Unexpected generated root Gradle format")
-              root_text = root_text.replace("plugins {", "plugins {\\n    id '" + plugin + "' version '4.4.4' apply false", 1)
+              root_text = root_text.replace("plugins {", "plugins {\n    id '" + plugin + "' version '4.4.4' apply false", 1)
               root_gradle.write_text(root_text)
           if plugin not in app_text:
               if "plugins {" not in app_text:
                   raise SystemExit("Unexpected generated app Gradle format")
-              app_text = app_text.replace("plugins {", "plugins {\\n    id '" + plugin + "'", 1)
+              app_text = app_text.replace("plugins {", "plugins {\n    id '" + plugin + "'", 1)
               app_gradle.write_text(app_text)
           print("Firebase Android configuration validated and Google Services plugin applied.")
           PY
