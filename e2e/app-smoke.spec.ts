@@ -200,6 +200,7 @@ test("API authentication boundaries protect assistant, cloud sync, social and hu
     { path: "/api/assistants/status", expected: 401 },
     { path: "/api/social/connections", expected: 401 },
     { path: "/api/verification-handoffs", expected: 401 },
+    { path: "/api/push-tokens", expected: 401 },
     { path: "/api/workspace", expected: 401 }
   ];
   for (const item of checks) {
@@ -209,6 +210,8 @@ test("API authentication boundaries protect assistant, cloud sync, social and hu
   }
   const createHandoff = await request.post("/api/verification-handoffs", { data: {} });
   expect(createHandoff.status()).toBe(401);
+  const registerPushToken = await request.post("/api/push-tokens", { data: { token: "x".repeat(64), platform: "android" } });
+  expect(registerPushToken.status()).toBe(401);
 });
 
 test("auth status endpoint reports a safe unauthenticated state", async ({ request }) => {
