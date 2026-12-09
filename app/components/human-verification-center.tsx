@@ -4,6 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { PushNotifications } from "@capacitor/push-notifications";
 
 type Handoff = { id:string; action_type:string; title:string; description:string; provider_url:string; status:string; platform?:string|null; created_at:string };
 const labels: Record<string,string> = {
@@ -19,6 +20,24 @@ export default function HumanVerificationCenter() {
  useEffect(()=>{void refresh(); const timer=window.setInterval(()=>void refresh(),20000); let listener: {remove:()=>Promise<void>}|undefined;
   let appUrlListener: {remove:()=>Promise<void>}|undefined;
   if(Capacitor.isNativePlatform()){
+   PushNotifications.addListener("registration",async token=>{
+    const platform=Capacitor.getPlatform();
+    try{
+     const response=await fetch("/api/push-devices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token.value,platform})});
+     if(response.ok)setNotice("توکن اعلان راه دور این دستگاه در حساب ثبت شد.");
+     else setNotice("گوشی توکن اعلان را گرفت، اما ثبت امن آن در حساب انجام نشد.");
+    }catch{setNotice("ثبت توکن اعلان با سرور انجام نشد؛ اعلان‌های داخل برنامه همچنان فعال‌اند.");}
+   }).catch(()=>{});
+   PushNotifications.addListener("registrationError",()=>setNotice("ثبت اعلان راه دور انجام نشد؛ پیکربندی Firebase هنوز کامل نیست یا اتصال گوشی در دسترس نیست.")).catch(()=>{});
+   PushNotifications.addListener("pushNotificationReceived",notification=>setNotice(notification.body||"اعلان جدید دریافت شد.")).catch(()=>{});
+   PushNotifications.addListener("pushNotificationActionPerformed",async event=>{
+    const data=event.notification.data||{};
+    const id=String(data.handoffId||"");
+    const providerUrl=String(data.providerUrl||"");
+    if(!id)return;
+    if(/^https:\/\//i.test(providerUrl)){try{await Browser.open({url:providerUrl,presentationStyle:"popover"});}catch{/* Keep the handoff available if browser launch fails. */}}
+    window.location.href="/?verification_handoff="+encodeURIComponent(id);
+   }).catch(()=>{});
    LocalNotifications.addListener("localNotificationActionPerformed",async event=>{const id=String(event.notification.extra?.handoffId||"");const providerUrl=String(event.notification.extra?.providerUrl||"");if(!id)return; if(/^https:\/\//i.test(providerUrl)){try{await Browser.open({url:providerUrl,presentationStyle:"popover"});}catch{/* Keep the in-app handoff available if browser launch fails. */}} window.location.href="/?verification_handoff="+encodeURIComponent(id);}).then(x=>listener=x).catch(()=>{});
    App.addListener("appUrlOpen",event=>{
     try{
@@ -59,8 +78,9 @@ export default function HumanVerificationCenter() {
     let permission=await LocalNotifications.checkPermissions();
     if(permission.display!=="granted")permission=await LocalNotifications.requestPermissions();
     if(permission.display==="granted"){
+     try{await PushNotifications.register();}catch{setNotice("مجوز اعلان محلی فعال است، اما اتصال Firebase برای اعلان راه دور هنوز آماده نیست.");}
      await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی است؛ مراحل تأیید انسانی بعدی می‌توانند به گوشی اطلاع بدهند.",schedule:{at:new Date(Date.now()+3000)}}]});
-     setNotice("مجوز اعلان گوشی فعال شد و یک اعلان آزمایشی برای چند ثانیه دیگر زمان‌بندی شد.");
+     setNotice("مجوز اعلان گوشی فعال شد؛ ثبت توکن اعلان راه دور آغاز شد و اعلان آزمایشی محلی نیز زمان‌بندی شد.");
     }else setNotice("مجوز اعلان گوشی داده نشد؛ کارها همچنان داخل اپ نمایش داده می‌شوند.");
    }else if("Notification" in window){
     let permission=Notification.permission;
