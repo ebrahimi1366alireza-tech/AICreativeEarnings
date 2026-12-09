@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Browser } from "@capacitor/browser";
 import { Capacitor } from "@capacitor/core";
+import freelancerProfile from "../../browser-agent/profiles/freelancer-ai-content-creator.json";
 
 type RegistrationAction = {
   id: string;
@@ -250,9 +251,9 @@ export default function RegistrationActionCenter() {
           url: "https://www.freelancer.com/",
           kind: "manual",
           formFields: [
-            { label: "Professional headline", value: "Executive Chef | Persian & Afghan Cuisine | Recipe and Menu Development" },
-            { label: "Profile summary", value: "I am an Executive Chef and Persian cuisine specialist with more than 22 years of hands-on kitchen experience. My background includes Persian and Afghan dishes, traditional kebabs, fast food, and finger foods. I have worked in Istanbul and Tbilisi and am currently based in Armenia. I can support clients with recipe development, menu planning, clear dish descriptions, and practical culinary content based on real kitchen experience. I value accurate recipes, consistent preparation, food quality, and clear communication. For English-language written materials, I use translation and editing support to ensure the final text is clear and professional." },
-            { label: "Skills", value: "Persian Cuisine, Afghan Cuisine, Executive Chef, Recipe Development, Menu Development, Kebab Preparation, Fast Food, Finger Foods, Food Preparation, Culinary Content, Recipe Writing, Menu Descriptions" }
+            { label: "Professional headline", value: freelancerProfile.headline },
+            { label: "Profile summary", value: freelancerProfile.summary },
+            { label: "Skills", value: freelancerProfile.skills.join(", ") }
           ]
         })}>آماده‌سازی متن پروفایل Freelancer</button>
         <span>اعلان این مرحله پس از ثبت امن آن در مرکز تأیید انسانی، فقط از یک مسیر ارسال می‌شود.</span>
