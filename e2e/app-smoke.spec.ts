@@ -154,3 +154,43 @@ test("auth status endpoint reports a safe unauthenticated state", async ({ reque
   expect(body.connected).toBe(false);
   expect(body.profile).toBeNull();
 });
+
+test("secondary drawer actions open the correct destinations", async ({ page }) => {
+  await page.goto("/");
+
+  await page.locator("button.nav-item").filter({ hasText: "پیام‌ها" }).click();
+  const inbox = page.getByRole("dialog", { name: "پیام‌های سیستمی" });
+  await expect(inbox).toBeVisible();
+  await expect(inbox.getByText("بررسی فرصت‌های درآمدی")).toBeVisible();
+  await inbox.getByRole("button", { name: "متوجه شدم" }).click();
+  await expect(inbox).toBeHidden();
+
+  await page.locator("button.nav-item").filter({ hasText: "پروفایل و حساب" }).click();
+  await expect(page.locator("#accounts")).toBeVisible();
+  await expect(page.locator("#accounts summary")).toContainText("حساب کاربری و همگام‌سازی ابری");
+
+  await page.locator("button.nav-item").filter({ hasText: "تنظیمات و امنیت" }).click();
+  await expect(page.locator("#accounts")).toBeVisible();
+
+  const support = page.locator("a.nav-item").filter({ hasText: "راهنما و پشتیبانی" });
+  await expect(support).toHaveAttribute("href", /github.com\/ebrahimi1366alireza-tech\/AICreativeEarnings\/issues/);
+  await expect(support).toHaveAttribute("target", "_blank");
+});
+
+test("account workspace disclosures expose their intended sections", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "درآمد و کیف پول" }).click();
+
+  const accounts = page.locator("#accounts");
+  await accounts.locator("summary").click();
+  await expect(accounts).toHaveAttribute("open", "");
+
+  const tools = page.locator("#tools");
+  await tools.locator("summary").click();
+  await expect(tools).toHaveAttribute("open", "");
+
+  const incomeHub = page.locator("#income-hub");
+  await incomeHub.locator("summary").click();
+  await expect(incomeHub).toHaveAttribute("open", "");
+  await expect(incomeHub.getByRole("heading", { name: "مرکز درآمد چندگانه · AI Income Hub" })).toBeVisible();
+});
