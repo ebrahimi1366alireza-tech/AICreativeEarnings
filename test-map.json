@@ -3,6 +3,19 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes explicitly require both browser and Android notification coverage.",
   "rules": [
     {
+      "pattern": "^app/api/verification-handoffs/route\\\\.ts$",
+      "tests": [
+        "e2e/app-smoke.spec.ts",
+        "tests/verification-push.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/verification-push\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/verification-push.test.mjs"
+      ]
+    },
+    {
       "pattern": "^app/components/human-verification-center\\.tsx$",
       "tests": [
         "e2e/app-smoke.spec.ts",
