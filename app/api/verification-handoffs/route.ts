@@ -51,6 +51,7 @@ export async function POST(request: NextRequest) {
   const handoff = rows[0];
   // Best-effort remote push: never fail to save a human checkpoint if FCM is not configured.
   // A missing device token or service-account secret must leave the in-app handoff usable.
+  // Do not return FCM provider errors or credential details to the browser.
   // The Edge Function validates the caller's JWT and only sends to this user's registered Android devices.
   try {
     const pushResponse = await fetch(`${SUPABASE_URL}/functions/v1/push-notification`, {
