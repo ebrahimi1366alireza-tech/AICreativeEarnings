@@ -1115,3 +1115,21 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
   }
   .drawer-backdrop{background:rgba(19,2,53,.72)!important;backdrop-filter:blur(7px)!important}
 }
+
+
+/* Confirmed Windsor publishing composer */
+.social-publish-composer{margin-top:16px;padding:16px;border:1px solid #354564;border-radius:14px;background:linear-gradient(145deg,rgba(29,39,65,.92),rgba(18,25,43,.96))}
+.social-publish-composer>.panel-head{margin-bottom:8px}
+.social-publish-composer h3{margin:4px 0;font-size:16px;color:var(--text)}
+.social-form-field{display:grid;gap:7px;margin:13px 0;color:#dbe5f8;font-size:12px;font-weight:600}
+.social-form-field input,.social-form-field textarea,.social-form-field select{width:100%;min-width:0;border:1px solid #405274;border-radius:9px;padding:11px 12px;background:#0f1728;color:#f2f5ff;font:inherit;font-size:13px;line-height:1.7}
+.social-form-field textarea{resize:vertical}
+.social-form-field input:focus,.social-form-field textarea:focus,.social-form-field select:focus{outline:2px solid #7c68db;outline-offset:1px}
+.social-publish-confirm{display:flex;align-items:flex-start;gap:9px;margin:14px 0;padding:11px;border:1px solid #495775;border-radius:9px;background:rgba(8,14,28,.42);color:#e3eaf8;font-size:11px;line-height:1.9}
+.social-publish-confirm input{width:18px;height:18px;flex:0 0 18px;margin:2px 0 0;accent-color:#8d72ed}
+.social-publish-composer>button{min-height:42px;padding:10px 18px;border:1px solid #8b79e8;border-radius:10px;background:linear-gradient(135deg,#5d55b9,#754bb4);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.social-publish-composer>button:disabled{opacity:.45;cursor:not-allowed}
+.social-publish-composer [role="alert"],.social-publish-composer [role="status"]{padding:10px 12px;border-radius:8px;font-size:11px;line-height:1.8;overflow-wrap:anywhere}
+.social-publish-composer [role="alert"]{background:#3a202b;color:#ffc2cf}
+.social-publish-composer [role="status"]{background:#17352f;color:#a8f0d3}
+@media(max-width:720px){.social-publish-composer{padding:12px}.social-form-field input,.social-form-field textarea,.social-form-field select{font-size:16px}}
