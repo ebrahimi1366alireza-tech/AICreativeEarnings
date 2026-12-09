@@ -367,3 +367,28 @@ test("mobile 3D navigation icons report WebGL rendering versus text fallback", a
   expect(diagnostics.every(icon => icon.canvasCreated || icon.fallbackShown)).toBe(true);
   expect(diagnostics.every(icon => !icon.canvasCreated || !icon.fallbackShown)).toBe(true);
 });
+
+
+test("verification handoffs refresh immediately when the device reconnects", async ({ page, context }) => {
+  let getCount = 0;
+  await page.route("**/api/verification-handoffs**", async route => {
+    if (route.request().method() === "GET") {
+      getCount += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ handoffs: [] })
+      });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({}) });
+  });
+
+  await page.goto("/");
+  await expect.poll(() => getCount).toBeGreaterThan(0);
+  const beforeOffline = getCount;
+  await context.setOffline(true);
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect.poll(() => getCount).toBeGreaterThan(beforeOffline);
+});
