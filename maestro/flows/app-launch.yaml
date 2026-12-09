@@ -6,19 +6,24 @@ appId: com.aicreativeearnings.app
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
 # Open the drawer while the mobile header is still in the viewport.
-- tapOn: "بازکردن منوی اصلی"
+- tapOn:
+    point: "8%, 6%"
 - tapOn: "فرصت‌ها"
 - assertVisible: "فرصت‌های درآمدی"
-- tapOn: "بازکردن منوی اصلی"
+- tapOn:
+    point: "8%, 6%"
 - tapOn: "کارها و سفارش‌ها"
 - assertVisible: "میز تولید و پیگیری تحویل"
-- tapOn: "بازکردن منوی اصلی"
+- tapOn:
+    point: "8%, 6%"
 - tapOn: "دستیارها"
 - assertVisible: "حسابرسی درآمد و تطبیق پرداخت"
-- tapOn: "بازکردن منوی اصلی"
+- tapOn:
+    point: "8%, 6%"
 - tapOn: "درآمد و کیف پول"
 - assertVisible: "ثبت درآمد و پرداخت‌ها"
-- tapOn: "بازکردن منوی اصلی"
+- tapOn:
+    point: "8%, 6%"
 - tapOn: "اعلان‌ها و تأییدها"
 - assertVisible: "تأییدهای موردنیاز از شما"
 - tapOn: "فعال‌سازی و آزمایش اعلان"
