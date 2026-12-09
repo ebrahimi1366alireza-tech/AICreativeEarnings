@@ -332,3 +332,108 @@
   }
   .main{padding-bottom:116px!important}
 }
+
+
+/* CreativeOps Studio design-system integration: nocturnal plum, editorial type, tactile drawer. */
+@import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@600;700&family=Hanken+Grotesk:wght@400;500;600;700;800&family=Source+Code+Pro:wght@500;600;700&display=swap');
+:root{
+  --nav-ink:#F5EEFF;
+  --nav-muted:#C3B5DF;
+  --nav-cyan:#E4B7F4;
+  --nav-blue:#C53C69;
+  --nav-violet:#CCBEFF;
+  --nav-green:#34D399;
+  --nav-edge:rgba(204,190,255,.18);
+  color-scheme:dark;
+}
+html,body{background:#19083A!important;color:#EADDFF;font-family:"Hanken Grotesk",system-ui,sans-serif}
+body{background:radial-gradient(100% 48% at 50% -10%,rgba(197,60,105,.16),transparent 68%),linear-gradient(180deg,#19083A 0%,#211142 100%)!important}
+.sidebar{
+  background:radial-gradient(110% 34% at 80% 0,rgba(197,60,105,.19),transparent 70%),linear-gradient(180deg,#251646 0%,#19083A 68%,#130235 100%)!important;
+  border-left:1px solid rgba(204,190,255,.2)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),14px 0 38px rgba(8,0,28,.34)!important;
+}
+.drawer-brand,.drawer-profile{
+  border:1px solid rgba(204,190,255,.18)!important;
+  background:linear-gradient(145deg,rgba(74,59,129,.42),rgba(37,22,70,.78))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 26px rgba(8,0,28,.22)!important;
+}
+.drawer-brand .brand-icon{
+  color:#FFF2F3!important;
+  background:linear-gradient(145deg,#FFB1C2 0%,#C53C69 52%,#886198 100%)!important;
+  border-color:rgba(255,242,243,.38)!important;
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.3),inset 0 -8px 14px rgba(75,12,50,.35),0 9px 22px rgba(197,60,105,.22)!important;
+}
+.drawer-profile-avatar{
+  border-color:rgba(255,177,194,.65)!important;
+  background:radial-gradient(circle at 35% 25%,#E4B7F4,#4A3B81 68%,#19083A)!important;
+  box-shadow:0 0 17px rgba(197,60,105,.2),inset 0 1px 4px rgba(255,255,255,.18)!important;
+}
+.drawer-profile-copy small,.sidebar .side-label{color:#C3B5DF!important}
+.drawer-profile-role{border-color:rgba(255,177,194,.28)!important;color:#FFE1E8!important;background:rgba(197,60,105,.16)!important}
+.sidebar .nav-item{
+  min-height:58px!important;
+  padding:7px 12px!important;
+  gap:12px!important;
+  border:1px solid transparent!important;
+  border-radius:9999px!important;
+  color:#EADDFF!important;
+  font-family:"Hanken Grotesk",system-ui,sans-serif!important;
+  font-size:17px!important;
+  font-weight:600!important;
+  transition:transform 120ms ease-out,background 120ms ease-out,border-color 120ms ease-out!important;
+}
+.sidebar .nav-item .nav-label{font-size:17px!important;font-weight:600!important}
+.sidebar .nav-item .menu-3d-icon{width:46px!important;height:46px!important;flex-basis:46px!important}
+.sidebar .nav-item.active{
+  color:#FFF2F3!important;
+  border-color:rgba(255,177,194,.26)!important;
+  background:linear-gradient(100deg,rgba(197,60,105,.36),rgba(136,97,152,.24))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 5px 18px rgba(8,0,28,.16)!important;
+}
+.sidebar .nav-item:not(:disabled):hover{
+  border-color:rgba(204,190,255,.25)!important;
+  background:linear-gradient(100deg,rgba(74,59,129,.34),rgba(197,60,105,.12))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important;
+}
+.sidebar .logout-button{border-radius:9999px!important}
+.mobile-app-header{
+  background:rgba(25,8,58,.92)!important;
+  border-color:rgba(204,190,255,.18)!important;
+  box-shadow:0 8px 24px rgba(8,0,28,.22)!important;
+  backdrop-filter:blur(18px)!important;
+}
+.mobile-menu-button,.mobile-notification-button,.drawer-close{
+  color:#F5EEFF!important;
+  border-color:rgba(204,190,255,.25)!important;
+  background:linear-gradient(145deg,rgba(74,59,129,.7),rgba(37,22,70,.92))!important;
+}
+.drawer-close{border-radius:9999px!important}
+.drawer-backdrop{background:rgba(9,2,27,.66)!important;backdrop-filter:blur(6px)!important}
+.main{font-family:"Hanken Grotesk",system-ui,sans-serif}
+.main h1,.main h2,.main h3,.hero h1,.hero h2,.topbar h1{
+  font-family:"Bodoni Moda","Hanken Grotesk",Georgia,serif!important;
+  letter-spacing:-.25px;
+}
+.main p,.main label,.main button,.main input,.main select,.main textarea{font-family:"Hanken Grotesk",system-ui,sans-serif}
+.main button,.main input,.main select,.main textarea{font-size:15px}
+.stats,.income-amount,.amount,.balance,.payout-id,.verification-code{font-family:"Source Code Pro",monospace;font-variant-numeric:tabular-nums}
+.card,.panel,.stat-card,.tool-card,.opportunity-card,.income-card{
+  border-color:rgba(204,190,255,.15)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 12px 30px rgba(8,0,28,.14)!important;
+}
+@media(max-width:720px){
+  .sidebar{
+    border-radius:0 28px 28px 0!important;
+    padding:18px 14px!important;
+    background:radial-gradient(110% 30% at 80% 0,rgba(197,60,105,.2),transparent 70%),linear-gradient(180deg,#251646 0%,#19083A 72%,#130235 100%)!important;
+  }
+  .sidebar .nav-item{min-height:58px!important;padding:7px 12px!important}
+  .sidebar .nav-item .nav-label{font-size:17px!important}
+  .mobile-bottom-nav{display:none!important}
+  .main{padding-bottom:32px!important}
+  .topbar h1{font-size:26px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar,.sidebar .nav-item,.drawer-backdrop{transition:none!important}
+}
