@@ -485,3 +485,13 @@ body{background:radial-gradient(100% 48% at 50% -10%,rgba(197,60,105,.16),transp
   .mobile-bottom-nav-item .nav-label{font-size:11px!important}
   .main{padding-bottom:104px!important}
 }
+
+/* The exposed strip beside the right-to-left drawer remains a reliable tap target. */
+@media(max-width:720px){
+  .drawer-backdrop{
+    position:fixed!important;top:0!important;right:0!important;left:auto!important;bottom:0!important;
+    width:calc(100% - min(88vw,380px))!important;height:100dvh!important;
+    z-index:350!important;cursor:pointer!important
+  }
+  .sidebar.drawer-open{z-index:360!important}
+}
