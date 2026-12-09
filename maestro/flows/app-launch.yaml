@@ -13,7 +13,10 @@ appId: com.aicreativeearnings.app
 - extendedWaitUntil:
     visible: "مجوز اعلان فعال شد"
     timeout: 15000
-- openNotification
+- swipe:
+    start: 50%, 0%
+    end: 50%, 80%
+    duration: 500
 - extendedWaitUntil:
     visible: "اعلان‌های AI Creative فعال شد"
     timeout: 15000
