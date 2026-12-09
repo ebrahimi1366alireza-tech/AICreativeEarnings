@@ -250,9 +250,9 @@ export default function RegistrationActionCenter() {
           url: "https://www.freelancer.com/",
           kind: "manual",
           formFields: [
-            { label: "Professional headline", value: "AI Content Creator | Video Editor | Social Media Content Producer" },
-            { label: "Profile summary", value: "I am an AI-powered content creator specializing in producing engaging digital content for online platforms and social media. I work with AI tools to create short-form videos, promotional content, visual designs, product presentations, and social media materials. My focus is on creative storytelling, attractive visuals, efficient production, and delivering high-quality content tailored to each client's needs. I am committed to learning new tools, meeting deadlines, and delivering professional results." },
-            { label: "Skills", value: "AI Content Creation, AI Video Generation, Video Editing, Social Media Content, YouTube Shorts, Instagram Reels, Graphic Design, Image Generation, Content Writing" }
+            { label: "Professional headline", value: "Executive Chef | Persian & Afghan Cuisine | Recipe and Menu Development" },
+            { label: "Profile summary", value: "I am an Executive Chef and Persian cuisine specialist with more than 22 years of hands-on kitchen experience. My background includes Persian and Afghan dishes, traditional kebabs, fast food, and finger foods. I have worked in Istanbul and Tbilisi and am currently based in Armenia. I can support clients with recipe development, menu planning, clear dish descriptions, and practical culinary content based on real kitchen experience. I value accurate recipes, consistent preparation, food quality, and clear communication. For English-language written materials, I use translation and editing support to ensure the final text is clear and professional." },
+            { label: "Skills", value: "Persian Cuisine, Afghan Cuisine, Executive Chef, Recipe Development, Menu Development, Kebab Preparation, Fast Food, Finger Foods, Food Preparation, Culinary Content, Recipe Writing, Menu Descriptions" }
           ]
         })}>آماده‌سازی متن پروفایل Freelancer</button>
         <span>اعلان این مرحله پس از ثبت امن آن در مرکز تأیید انسانی، فقط از یک مسیر ارسال می‌شود.</span>
