@@ -51,11 +51,12 @@ export async function POST(request: NextRequest) {
   const handoff = rows[0];
   // Push delivery is best-effort: a missing Firebase secret must never block a valid handoff.
   if (handoff?.id) {
-    void fetch(`${SUPABASE_URL}/functions/v1/push-notification`, {
+    await fetch(`${SUPABASE_URL}/functions/v1/push-notification`, {
       method: "POST",
       headers: { apikey: SUPABASE_KEY!, Authorization: `Bearer ${session.token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ handoffId: handoff.id }),
-      cache: "no-store"
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000)
     }).catch(() => undefined);
   }
   return NextResponse.json({ handoff }, { status: 201 });
