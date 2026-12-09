@@ -12,10 +12,12 @@ if (!sha || branch !== "main") {
   throw new Error("CI release gate: refusing a production deployment without a main-branch commit SHA.");
 }
 
+// Keep production deployment independent from the long-running Android emulator.
+// The APK build remains a required check; Maestro continues running in GitHub Actions
+// and reports its own result, but must not hold the Vercel production build open.
 const requiredChecks = [
   "Test mapping, TypeScript, unit, API and browser E2E",
   "Build installable debug APK",
-  "Maestro Android UI smoke test",
   "triage-tests",
 ];
 
