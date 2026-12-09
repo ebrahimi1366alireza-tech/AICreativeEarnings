@@ -39,6 +39,7 @@ const tools = [
 
 type Opportunity = { id: string; title: string; platform: string; pay: string; status: string; stream?: string; country?: string; payout?: string; payoutProvider?: string; withdrawalRoute?: string; network?: string; minimum?: string; fee?: string; kyc?: string; proofUrl?: string; deposit?: string; countryCheck?: string; paymentAsset?: string; phoneVerification?: string; citizenshipAcceptance?: string; evidenceByField?: Record<string, string>; triageStatus?: "ineligible" | "review_required" | "ready_for_user_approval"; missingEvidence?: string[]; decision?: string; score?: number; writingType?: string; contentLanguage?: string; wordCount?: string; deadline?: string; seoRequired?: string; commercialRights?: string };
 type Delivery = { id: string; title: string; client: string; due: string; status: string };
+type InboxHandoff = { id: string; title: string; description?: string; platform?: string | null; status: string; created_at?: string };
 const UNVERIFIED_OPPORTUNITY_VALUES = new Set(["", "نامشخص", "هنوز بررسی نشده", "بررسی نشده", "نامعلوم", "نیازمند بررسی", "نامشخص · نیازمند بررسی", "روش پرداخت و مسیر برداشت هنوز تأیید نشده", "روش پرداخت و مسیر برداشت هنوز برای این حساب تأیید نشده"]);
 function isUnverifiedOpportunityValue(value: unknown): boolean {
   return value == null || (typeof value === "string" && UNVERIFIED_OPPORTUNITY_VALUES.has(value.trim()));
@@ -136,6 +137,20 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
+  const [inboxHandoffs, setInboxHandoffs] = useState<InboxHandoff[]>([]);
+  useEffect(() => {
+    if (!messagesOpen) return;
+    let active = true;
+    fetch("/api/verification-handoffs", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) return [];
+        const data = await response.json().catch(() => ({}));
+        return Array.isArray(data.handoffs) ? data.handoffs as InboxHandoff[] : [];
+      })
+      .then(rows => { if (active) setInboxHandoffs(rows); })
+      .catch(() => { if (active) setInboxHandoffs([]); });
+    return () => { active = false; };
+  }, [messagesOpen]);
   const [logoutBusy, setLogoutBusy] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
@@ -567,9 +582,10 @@ export default function Home() {
       {messagesOpen && <div className="messages-backdrop" onClick={() => setMessagesOpen(false)}>
         <section className="messages-panel" role="dialog" aria-modal="true" aria-labelledby="messages-title" onClick={event => event.stopPropagation()}>
           <div className="messages-panel-head">
-            <div><span className="eyebrow">SYSTEM INBOX</span><h2 id="messages-title">پیام‌های سیستمی</h2><p>۳ پیام راهنما و وضعیت پروژه</p></div>
+            <div><span className="eyebrow">SYSTEM INBOX</span><h2 id="messages-title">پیام‌های سیستمی</h2><p>{3 + inboxHandoffs.length} پیام راهنما و وضعیت پروژه</p></div>
             <button type="button" className="messages-close" aria-label="بستن پیام‌ها" onClick={() => setMessagesOpen(false)}>×</button>
           </div>
+          {inboxHandoffs.map(item => <article className="system-message live-handoff-message" key={item.id}><span className="system-message-icon">!</span><div><strong>{item.title}</strong><p>{item.description || "برای ادامه این فرایند، اقدام انسانی لازم است."}</p><small>{item.platform ? item.platform + " · " : ""}{item.status === "verified" ? "تأییدشده" : item.status === "user_marked_complete" ? "اعلام انجام توسط شما، منتظر بررسی سرویس" : item.status === "opened" ? "صفحه سرویس باز شده" : "منتظر اقدام شما"}</small><button type="button" className="messages-handoff-open" onClick={() => { setMessagesOpen(false); document.getElementById("human-verification-center")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>مشاهده مرحله تأیید</button></div></article>)}
           <article className="system-message"><span className="system-message-icon">⌕</span><div><strong>بررسی فرصت‌های درآمدی</strong><p>فرصت‌های ثبت‌شده تا زمان بررسی رسمی کشور، احراز هویت، روش پرداخت و هزینه‌ها در وضعیت «نیازمند بررسی» باقی می‌مانند.</p><small>پیام ایمنی پروژه</small></div></article>
           <article className="system-message"><span className="system-message-icon">✦</span><div><strong>وضعیت دستیارهای هوشمند</strong><p>پیشنهادهای دستیارها برای بازبینی آماده می‌شوند؛ ثبت پیشنهاد به معنی ارسال درخواست، پذیرش سفارش یا کسب درآمد نیست.</p><small>پیام گردش‌کار</small></div></article>
           <article className="system-message"><span className="system-message-icon">◇</span><div><strong>امنیت پرداخت و کیف پول</strong><p>اپلیکیشن بدون تأیید شما تراکنش، برداشت، خرید اشتراک یا پرداخت هزینه انجام نمی‌دهد. عبارت بازیابی و کلید خصوصی را وارد نکنید.</p><small>پیام امنیتی</small></div></article>
