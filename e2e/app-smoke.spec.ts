@@ -116,6 +116,70 @@ test("notifications navigation opens the human verification center", async ({ pa
 });
 
 
+test("human verification handoffs trigger one browser notification and acknowledge delivery", async ({ page }) => {
+  const handoffId = "123e4567-e89b-42d3-a456-426614174000";
+  const notifications: string[] = [];
+  const patches: Array<{ status: string }> = [];
+  await page.addInitScript(() => {
+    const records: string[] = [];
+    class MockNotification {
+      static permission = "granted";
+      static async requestPermission() { return "granted"; }
+      constructor(title: string, options?: NotificationOptions) {
+        records.push(title + "|" + (options?.body || ""));
+      }
+    }
+    Object.defineProperty(window, "Notification", { configurable: true, value: MockNotification });
+    Object.defineProperty(window, "__testNotifications", { configurable: true, value: records });
+  });
+  await page.route("**/api/verification-handoffs**", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ handoffs: [{
+        id: handoffId, action_type: "phone_verification", title: "تأیید شماره تلفن آزمایشی",
+        description: "برای ادامه کار شماره تلفن را تأیید کن.", provider_url: "https://example.com/verify",
+        status: "pending_user", platform: "Test Platform", created_at: new Date().toISOString()
+      }] }) });
+      return;
+    }
+    if (route.request().method() === "PATCH") {
+      const body = route.request().postDataJSON() as { status: string };
+      patches.push(body);
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ handoff: { id: handoffId, status: body.status }, verified: false }) });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/");
+  const center = page.locator("#human-verification-center");
+  await expect(center.getByText("تأیید شماره تلفن آزمایشی")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __testNotifications?: string[] }).__testNotifications?.length || 0)).toBe(1);
+  await expect.poll(() => patches.some(item => item.status === "notified")).toBe(true);
+  expect(await page.evaluate(() => (window as Window & { __testNotifications?: string[] }).__testNotifications)).toHaveLength(1);
+  expect(patches.filter(item => item.status === "notified")).toHaveLength(1);
+});
+
+test("user can enable and test browser notifications from the human verification center", async ({ page, context }) => {
+  await context.grantPermissions(["notifications"]);
+  await page.addInitScript(() => {
+    const records: string[] = [];
+    class MockNotification {
+      static permission = "granted";
+      static async requestPermission() { return "granted"; }
+      constructor(title: string, options?: NotificationOptions) {
+        records.push(title + "|" + (options?.body || ""));
+      }
+    }
+    Object.defineProperty(window, "Notification", { configurable: true, value: MockNotification });
+    Object.defineProperty(window, "__testNotifications", { configurable: true, value: records });
+  });
+  await page.goto("/");
+  const center = page.locator("#human-verification-center");
+  await center.getByRole("button", { name: "فعال‌سازی و آزمایش اعلان" }).click();
+  await expect(center.getByText("مجوز اعلان مرورگر فعال شد و اعلان آزمایشی ارسال شد.")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __testNotifications?: string[] }).__testNotifications?.length || 0)).toBe(1);
+});
+
 test("all primary workspaces open from navigation", async ({ page }) => {
   await page.goto("/");
   const cases = [
