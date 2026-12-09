@@ -7,6 +7,10 @@ appId: com.aicreativeearnings.app
     timeout: 60000
 # Keep the Android smoke test focused on the notification path to reduce emulator interaction.
 - tapOn: "بازکردن منوی اصلی"
+- scrollUntilVisible:
+    element: "اعلان‌ها و تأییدها"
+    direction: DOWN
+    timeout: 15000
 - tapOn: "اعلان‌ها و تأییدها"
 - assertVisible: "تأییدهای موردنیاز از شما"
 - tapOn: "فعال‌سازی و آزمایش اعلان"
