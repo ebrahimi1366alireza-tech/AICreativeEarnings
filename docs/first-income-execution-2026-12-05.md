@@ -145,3 +145,49 @@ Official sources checked 2026-12-06:
 - https://darebay.com/en/help/darebay-withdrawals
 - https://darebay.com/en/help/prizes-and-payouts
 - https://darebay.com/legal/terms
+
+
+## Live first-income recheck — 2026-12-09
+
+This recheck uses current public listing pages. It does not establish the owner's account eligibility or authorize account creation, identity submission, wallet connection, or social publishing.
+
+### Current task-level findings
+
+1. **DareBay — Ready-made videos for an English-language offer on Facebook Reels**
+   - Live listing: https://darebay.com/en/tasks/narezki-pod-angloyazychnyy-offer
+   - Public task page shows a funded task budget of USD 50,000, USD 2 per 1,000 validated views, first-view earning, and a per-video cap of USD 500. It uses organizer-provided video materials; the creator connects a Facebook Reels account, posts the clip with the task caption and link in the first comment, and submits through DareBay.
+   - DareBay's public task catalogue currently shows this as the only live task; the other eight listed tasks are finished or closed. The listing is for an English-language offer, not food content, and the user would need to decide whether to publish it from a connected Facebook account. Do not assume the existing chef page is suitable.
+   - DareBay says joining is free and has no country list, but excludes people on sanctions lists. Withdrawals are USDT on TON, minimum 10 USDT, with 10% deducted from the withdrawal request and manual review. No guaranteed approval or processing time is published.
+   - Status: `review_required`; best currently visible task-level lead for a no-deposit video workflow, but not yet owner-approved or verified for Iranian identity/sanctions screening. Before any start: owner approval to create/use an account, connect the Facebook account and publish this English-language offer; confirm exact payout wallet/network and account eligibility. No paid promotion, wallet funding, or deposit.
+
+2. **Superteam Earn — Corium X thread/article bounty**
+   - https://superteam.fun/earn/listing/write-the-best-x-thread-or-article-about-corium
+   - Current public page shows 350 USDC total prizes (200/100/50), Global, submissions open, deadline 2026-12-14. It requires a free Corium account, an original X thread/article and quote-repost. Crucially, the sponsor explicitly says AI-generated entries will be disqualified. It is competitive, requires a public X account, and is not an appropriate AI-produced submission.
+   - Status: `not_selected` for this workflow; do not use AI to write or submit the entry.
+
+3. **Superteam Earn — Anna AI Messenger X bounty**
+   - https://superteam.fun/earn/listing/create-an-engaging-x-thread-introducing-anna-ai-messenger-1
+   - Current page shows 250 USDC total prizes (150/75/25), Global, deadline 2026-12-28, and 1,092 submissions. It requires following three X accounts, a public English thread of at least three posts and an original visual. The brief says avoid generic or AI-generated threads.
+   - Status: `not_selected`; high competition and explicit originality constraint make it a poor first-income bet.
+
+4. **Superteam Earn — Raenest Global Bounty**
+   - https://superteam.fun/earn/listing/the-raenest-global-bounty-writing-video-and-animation/
+   - Current page shows a 13,000 USDC prize pool, but participation requires a Raenest account, product-use evidence, a referral code, and publishing across multiple public social platforms. The brief rewards qualifying referrals and first transactions; account acceptance and practical eligibility for this profile are not established.
+   - Status: `not_selected` under the no-upfront-cost rule until it is proven that qualifying product use requires no deposit, and the account/KYC/payout route is verified.
+
+### Execution priority
+
+- First investigate DareBay's account and sanctions-screening eligibility without submitting personal information; if eligible, present the exact account-connection and Facebook-publication step for the owner's approval.
+- In parallel, obtain written confirmation from Microworker.app that an Iranian passport with an Armenian residential address can pass worker cash-out review, and whether an Armenian tax number is required. Keep it `review_required` until support confirms.
+- Keep Superteam Earn's Iran regional feed connected for discovery, but do not treat regional visibility as citizenship/KYC/payout approval.
+- Never report prize pools, view estimates, pending platform balances, or unapproved work as earned income. First-income completion still means one accepted task and one confirmed wallet receipt.
+
+Official pages checked 2026-12-09:
+- https://darebay.com/en/tasks?auth=signup
+- https://darebay.com/en/tasks/narezki-pod-angloyazychnyy-offer
+- https://darebay.com/en/help/darebay-supported-countries
+- https://darebay.com/en/help/darebay-withdrawals
+- https://superteam.fun/earn/opportunities/iran-bounties
+- https://superteam.fun/earn/listing/write-the-best-x-thread-or-article-about-corium
+- https://superteam.fun/earn/listing/create-an-engaging-x-thread-introducing-anna-ai-messenger-1
+- https://superteam.fun/earn/listing/the-raenest-global-bounty-writing-video-and-animation/
