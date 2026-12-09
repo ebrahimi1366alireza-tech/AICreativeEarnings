@@ -305,3 +305,11 @@ Important limitations:
 - Android workflow already runs on pushes to `main` and pull requests targeting `main`; the quality workflow runs on pushes to `main` and pull requests. A change to the mapped notification component therefore triggers the two relevant suites automatically.
 - This mapping validates that the test files exist; it does not invent tests for new behavior. Add the actual test assertion/flow at the time a new notification capability is implemented.
 - Latest CI on commit `01fd504541e21364bdcaae388fe312cbca73fa72`: quality workflow `48163763963` SUCCESS (mapping, unit/API checks, TypeScript, production build, Playwright); opportunity triage `48163763850` SUCCESS; APK build job in Android workflow `48163764124` SUCCESS. Maestro job `147824284610` was still running at the time of this update; do not claim Android notification smoke test success until its conclusion is checked.
+
+
+## Maestro retry diagnosis and fix (2026-12-09)
+- Re-ran the cancelled Maestro job from Android workflow run `48164370961`. APK build remained successful.
+- The retry reached the Android emulator, installed and launched `com.aicreativeearnings.app`, and passed the initial home-title assertion.
+- The actual failure was a stale UI interaction sequence: the flow scrolled down to `مراحل اجرای سفارش` before tapping the mobile-header menu button. The header had moved outside the viewport, so Maestro could not find its accessibility label `بازکردن منوی اصلی`. This was a test-flow ordering issue, not an APK build or emulator startup failure.
+- Updated `maestro/flows/app-launch.yaml` in commit `5363fe91ce80e05c220dee664243b00f92b4ac4f`: drawer navigation now starts while the mobile header is visible. The earlier workflow-content visibility assertion was removed from this Maestro path; web UI coverage still checks the home view. The notification assertion remains in the Android flow.
+- The new push should trigger Android APK build and Maestro UI smoke test. Do not mark Android UI coverage successful until the new run completes successfully.
