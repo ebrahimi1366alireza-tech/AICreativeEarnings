@@ -8,8 +8,8 @@ appId: com.aicreativeearnings.app
 # Keep the Android smoke test focused on the notification path to reduce emulator interaction.
 - tapOn: "بازکردن منوی اصلی"
 - swipe:
-    start: 50%, 82%
-    end: 50%, 28%
+    start: 72%, 68%
+    end: 72%, 22%
     duration: 600
 - extendedWaitUntil:
     visible: "اعلان‌ها و تأییدها"
