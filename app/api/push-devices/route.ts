@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/push_devices?on_conflict=token`, {
     method: "POST",
     headers: {
-      apikey: SUPABASE_KEY,
+      apikey: SUPABASE_KEY!,
       Authorization: `Bearer ${session.token}`,
       "Content-Type": "application/json",
       Prefer: "resolution=merge-duplicates,return=minimal"
@@ -58,7 +58,7 @@ export async function DELETE(request: NextRequest) {
   const query = new URLSearchParams({ user_id: `eq.${session.user.id}`, token: `eq.${token}` });
   const response = await fetch(`${SUPABASE_URL}/rest/v1/push_devices?${query}`, {
     method: "DELETE",
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.token}` },
+    headers: { apikey: SUPABASE_KEY!, Authorization: `Bearer ${session.token}` },
     cache: "no-store"
   });
   if (!response.ok) return NextResponse.json({ error: "لغو ثبت دستگاه انجام نشد." }, { status: 502 });
