@@ -22,6 +22,7 @@ export default function HumanVerificationCenter() {
   if(Capacitor.isNativePlatform()){
    PushNotifications.addListener("registration",async token=>{
     const platform=Capacitor.getPlatform();
+    if(platform!=="android"){setNotice("ثبت اعلان راه دور فعلاً برای نسخه اندروید فعال شده است.");return;}
     try{
      const response=await fetch("/api/push-devices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token.value,platform})});
      if(response.ok)setNotice("توکن اعلان راه دور این دستگاه در حساب ثبت شد.");
@@ -77,8 +78,12 @@ export default function HumanVerificationCenter() {
    if(Capacitor.isNativePlatform()){
     let permission=await LocalNotifications.checkPermissions();
     if(permission.display!=="granted")permission=await LocalNotifications.requestPermissions();
+    let pushPermission=await PushNotifications.checkPermissions();
+    if(pushPermission.receive!=="granted")pushPermission=await PushNotifications.requestPermissions();
     if(permission.display==="granted"){
-     try{if(Capacitor.getPlatform()==="android")await PushNotifications.createChannel({id:"verification-handoffs",name:"تأییدهای موردنیاز",description:"درخواست‌های ورود، KYC و تأیید انسانی",importance:5,sound:"default"});await PushNotifications.register();}catch{setNotice("مجوز اعلان محلی فعال است، اما اتصال Firebase برای اعلان راه دور هنوز آماده نیست.");}
+     if(pushPermission.receive==="granted"){
+      try{await PushNotifications.createChannel({id:"verification-handoffs",name:"تأییدهای موردنیاز",description:"درخواست‌های ورود، KYC و تأیید انسانی",importance:5,sound:"default"});await PushNotifications.register();}catch{setNotice("مجوز اعلان محلی فعال است، اما اتصال Firebase برای اعلان راه دور هنوز آماده نیست.");}
+     }else setNotice("اعلان محلی مجاز است، اما مجوز اعلان راه دور داده نشد.");
      await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی است؛ مراحل تأیید انسانی بعدی می‌توانند به گوشی اطلاع بدهند.",schedule:{at:new Date(Date.now()+3000)}}]});
      setNotice("مجوز اعلان گوشی فعال شد؛ ثبت توکن اعلان راه دور آغاز شد و اعلان آزمایشی محلی نیز زمان‌بندی شد.");
     }else setNotice("مجوز اعلان گوشی داده نشد؛ کارها همچنان داخل اپ نمایش داده می‌شوند.");
