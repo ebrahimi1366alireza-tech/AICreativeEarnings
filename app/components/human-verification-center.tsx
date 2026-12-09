@@ -4,6 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { PushNotifications } from "@capacitor/push-notifications";
 
 type Handoff = { id:string; action_type:string; title:string; description:string; provider_url:string; status:string; platform?:string|null; created_at:string };
 const labels: Record<string,string> = {
@@ -18,7 +19,27 @@ export default function HumanVerificationCenter() {
  const refresh=useCallback(async()=>{try{const r=await fetch("/api/verification-handoffs",{cache:"no-store"});if(r.status===401){setNotice("برای دیدن کارهای منتظر، وارد حساب شو.");return;}const d=await r.json();if(!r.ok)throw new Error(d.error);const rows=(d.handoffs||[]) as Handoff[];setItems(rows);setNotice(rows.length?"کارهای نیازمند اقدام انسانی ذخیره شده‌اند.":"فعلاً کار تأیید انسانی در انتظارت نیست.");for(const item of rows){if(item.status==="pending_user"){const key="creativeops-handoff-notified-"+item.id;if(!localStorage.getItem(key)){void notify(item,true).then((sent)=>{if(sent)localStorage.setItem(key,"sent");});}}}}catch{setNotice("اتصال به فهرست کارهای تأیید انسانی برقرار نشد؛ بعداً دوباره تلاش می‌کنیم.");}},[]);
  useEffect(()=>{void refresh(); const timer=window.setInterval(()=>void refresh(),20000); let listener: {remove:()=>Promise<void>}|undefined;
   let appUrlListener: {remove:()=>Promise<void>}|undefined;
+  const pushListeners: {remove:()=>Promise<void>}[]=[];
   if(Capacitor.isNativePlatform()){
+   PushNotifications.addListener("registration",async token=>{
+    const platform=Capacitor.getPlatform();
+    if(platform!=="android"){setNotice("ثبت اعلان راه دور فعلاً برای نسخه اندروید فعال شده است.");return;}
+    try{
+     const response=await fetch("/api/push-devices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token.value,platform})});
+     if(response.ok)setNotice("توکن اعلان راه دور این دستگاه در حساب ثبت شد.");
+     else setNotice("گوشی توکن اعلان را گرفت، اما ثبت امن آن در حساب انجام نشد.");
+    }catch{setNotice("ثبت توکن اعلان با سرور انجام نشد؛ اعلان‌های داخل برنامه همچنان فعال‌اند.");}
+   }).then(x=>pushListeners.push(x)).catch(()=>{});
+   PushNotifications.addListener("registrationError",()=>setNotice("ثبت اعلان راه دور انجام نشد؛ پیکربندی Firebase هنوز کامل نیست یا اتصال گوشی در دسترس نیست.")).then(x=>pushListeners.push(x)).catch(()=>{});
+   PushNotifications.addListener("pushNotificationReceived",notification=>setNotice(notification.body||"اعلان جدید دریافت شد.")).then(x=>pushListeners.push(x)).catch(()=>{});
+   PushNotifications.addListener("pushNotificationActionPerformed",async event=>{
+    const data=event.notification.data||{};
+    const id=String(data.handoffId||"");
+    const providerUrl=String(data.providerUrl||"");
+    if(!id)return;
+    if(/^https:\/\//i.test(providerUrl)){try{await Browser.open({url:providerUrl,presentationStyle:"popover"});}catch{/* Keep the handoff available if browser launch fails. */}}
+    window.location.href="/?verification_handoff="+encodeURIComponent(id);
+   }).then(x=>pushListeners.push(x)).catch(()=>{});
    LocalNotifications.addListener("localNotificationActionPerformed",async event=>{const id=String(event.notification.extra?.handoffId||"");const providerUrl=String(event.notification.extra?.providerUrl||"");if(!id)return; if(/^https:\/\//i.test(providerUrl)){try{await Browser.open({url:providerUrl,presentationStyle:"popover"});}catch{/* Keep the in-app handoff available if browser launch fails. */}} window.location.href="/?verification_handoff="+encodeURIComponent(id);}).then(x=>listener=x).catch(()=>{});
    App.addListener("appUrlOpen",event=>{
     try{
@@ -30,7 +51,7 @@ export default function HumanVerificationCenter() {
    }).then(x=>appUrlListener=x).catch(()=>{});
   }
   const onVisible=()=>{if(document.visibilityState==="visible")void refresh();};document.addEventListener("visibilitychange",onVisible);
-  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);void listener?.remove();void appUrlListener?.remove();};
+  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);void listener?.remove();void appUrlListener?.remove();for(const item of pushListeners)void item.remove();};
  },[refresh]);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("verification_handoff");if(id){document.getElementById("handoff-"+id)?.scrollIntoView({behavior:"smooth",block:"center"});}},[items]);
  async function notify(item:Handoff, automatic=false):Promise<boolean>{
@@ -58,9 +79,13 @@ export default function HumanVerificationCenter() {
    if(Capacitor.isNativePlatform()){
     let permission=await LocalNotifications.checkPermissions();
     if(permission.display!=="granted")permission=await LocalNotifications.requestPermissions();
+    let pushPermission=await PushNotifications.checkPermissions();
+    if(pushPermission.receive!=="granted")pushPermission=await PushNotifications.requestPermissions();
     if(permission.display==="granted"){
+     if(pushPermission.receive==="granted"){
+      try{await PushNotifications.createChannel({id:"verification-handoffs",name:"تأییدهای موردنیاز",description:"درخواست‌های ورود، KYC و تأیید انسانی",importance:5,sound:"default"});await PushNotifications.register();setNotice("مجوز اعلان گوشی فعال شد؛ ثبت دستگاه برای اعلان راه دور آغاز شد.");}catch{setNotice("مجوز اعلان محلی فعال است، اما اتصال Firebase برای اعلان راه دور هنوز آماده نیست.");}
+     }else setNotice("اعلان محلی مجاز است، اما مجوز اعلان راه دور داده نشد.");
      await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی است؛ مراحل تأیید انسانی بعدی می‌توانند به گوشی اطلاع بدهند.",schedule:{at:new Date(Date.now()+3000)}}]});
-     setNotice("مجوز اعلان گوشی فعال شد و یک اعلان آزمایشی برای چند ثانیه دیگر زمان‌بندی شد.");
     }else setNotice("مجوز اعلان گوشی داده نشد؛ کارها همچنان داخل اپ نمایش داده می‌شوند.");
    }else if("Notification" in window){
     let permission=Notification.permission;
@@ -83,7 +108,7 @@ export default function HumanVerificationCenter() {
  }
  return <section className="panel handoff-panel" id="human-verification-center">
   <div className="panel-head"><div><span className="eyebrow">HUMAN VERIFICATION HANDOFF</span><h2>تأییدهای موردنیاز از شما</h2></div><div className="handoff-actions"><span className="counter">{items.filter(x=>!["verified","rejected","expired"].includes(x.status)).length} مورد</span><button type="button" className="secondary" onClick={()=>void enableNotifications()}>فعال‌سازی و آزمایش اعلان</button></div></div>
-  <p className="handoff-note">{notice} فهرست هنگام بازبودن اپ هر ۲۰ ثانیه تازه می‌شود. اعلان محلی اندروید پس از دریافت کار در اپ زمان‌بندی می‌شود؛ اعلان فوری از راه دور وقتی اپ کاملاً بسته است هنوز فعال نشده. اگر اعلان‌ها بسته باشند، کار همچنان در این فهرست می‌ماند.</p>
+  <p className="handoff-note">{notice} فهرست هنگام بازبودن اپ هر ۲۰ ثانیه تازه می‌شود. اعلان محلی روی گوشی مستقل از اینترنت کار می‌کند؛ اعلان راه دور FCM پس از ثبت دستگاه و تنظیم اعتبارنامه‌های Firebase برای اندروید ارسال می‌شود. اگر اعلان‌ها بسته باشند، کار همچنان در این فهرست می‌ماند.</p>
   {items.length===0?<div className="empty-state"><span>✓</span><strong>کار منتظری ثبت نشده</strong><p>به‌محض ثبت یک مرحله نیازمند هویت یا تأیید انسانی، اینجا نمایش داده می‌شود.</p></div>:
    <div className="handoff-list">{items.map(item=><article className="handoff-item" id={"handoff-"+item.id} key={item.id}>
     <div className="handoff-copy"><strong>{item.title}</strong><p>{labels[item.action_type]||"اقدام انسانی"}{item.platform?" · "+item.platform:""}</p><small>{statusLabels[item.status]||item.status}</small>{item.description?<p>{item.description}</p>:null}</div>

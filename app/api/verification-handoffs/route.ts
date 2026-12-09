@@ -47,5 +47,17 @@ export async function POST(request: NextRequest) {
   const response = await db(session.token, "human_verification_handoffs?select=id,action_type,title,description,provider_url,status,opportunity_id,platform,expires_at,created_at,updated_at",
     { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(payload) });
   if (!response.ok) return NextResponse.json({ error: "ثبت مرحله در انتظار انجام نشد." }, { status: 502 });
-  const rows = await response.json(); return NextResponse.json({ handoff: rows[0] }, { status: 201 });
+  const rows = await response.json();
+  const handoff = rows[0];
+  // Push delivery is best-effort: a missing Firebase secret must never block a valid handoff.
+  if (handoff?.id) {
+    await fetch(`${SUPABASE_URL}/functions/v1/push-notification`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY!, Authorization: `Bearer ${session.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ handoffId: handoff.id }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000)
+    }).catch(() => undefined);
+  }
+  return NextResponse.json({ handoff }, { status: 201 });
 }

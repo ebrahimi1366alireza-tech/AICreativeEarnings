@@ -3,6 +3,30 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes explicitly require both browser and Android notification coverage.",
   "rules": [
     {
+      "pattern": "^app/api/auth/logout/route\\.ts$",
+      "tests": [
+        "tests/push-notifications.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/push-devices/route\\.ts$",
+      "tests": [
+        "tests/push-notifications.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/push-notification/.*\\.ts$",
+      "tests": [
+        "tests/push-notifications.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/.*push_notification_devices\\.sql$",
+      "tests": [
+        "tests/push-notifications.test.mjs"
+      ]
+    },
+    {
       "pattern": "^app/components/human-verification-center\\.tsx$",
       "tests": [
         "e2e/app-smoke.spec.ts",
