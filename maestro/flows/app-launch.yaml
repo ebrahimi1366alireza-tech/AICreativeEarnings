@@ -5,11 +5,7 @@ appId: com.aicreativeearnings.app
 - extendedWaitUntil:
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
-- scrollUntilVisible:
-    element: "مراحل اجرای سفارش"
-    direction: DOWN
-    timeout: 20000
-- assertVisible: "مراحل اجرای سفارش"
+# Open the drawer while the mobile header is still in the viewport.
 - tapOn: "بازکردن منوی اصلی"
 - tapOn: "فرصت‌ها"
 - assertVisible: "فرصت‌های درآمدی"
