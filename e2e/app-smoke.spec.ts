@@ -282,7 +282,7 @@ test("mobile drawer and bottom navigation switch the selected workspace and clos
   await menuButton.click();
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole("button", { name: "فرصت‌ها" })).toHaveAttribute("aria-current", "page");
-  await menuButton.click();
+  await drawer.getByRole("button", { name: "بستن منو" }).click();
   await expect(drawer).toBeHidden();
 
   const bottomCases = [
