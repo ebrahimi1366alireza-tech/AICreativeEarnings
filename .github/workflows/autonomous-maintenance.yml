@@ -11,7 +11,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  actions: read
 
 concurrency:
   group: autonomous-maintenance-${{ github.event.workflow_run.id || github.ref }}
@@ -40,6 +41,8 @@ jobs:
         env:
           GEMINI_CLI_TRUST_WORKSPACE: 'true'
           GITHUB_TOKEN: ${{ github.token }}
+        id: maintenance
+        continue-on-error: true
         with:
           gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
           gemini_model: gemini-3.5-flash-lite
@@ -58,7 +61,7 @@ jobs:
                     "list_pull_requests", "search_pull_requests", "get_commit",
                     "get_file_contents", "list_commits", "search_code",
                     "list_workflow_runs", "get_workflow_run", "list_workflow_jobs", "get_job_logs",
-                    "create_branch", "create_or_update_file", "create_pull_request"
+                    "create_branch", "create_or_update_file", "create_pull_request", "create_issue", "add_issue_comment"
                   ],
                   "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}" }
                 }
@@ -113,3 +116,27 @@ jobs:
               background agents without evidence.
 
             This is proposal-and-PR automation, not autonomous production deployment.
+
+      - name: Publish an honest maintenance run summary
+        if: always()
+        env:
+          AGENT_OUTCOME: ${{ steps.maintenance.outcome }}
+          TRIGGER_EVENT: ${{ github.event_name }}
+          SOURCE_WORKFLOW: ${{ github.event.workflow_run.name }}
+          SOURCE_RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          {
+            echo "## Autonomous maintenance result"
+            echo
+            echo "- Agent step: **${AGENT_OUTCOME:-not-started}**"
+            echo "- Trigger: ${TRIGGER_EVENT}"
+            if [ -n "${SOURCE_WORKFLOW}" ]; then echo "- Source workflow: ${SOURCE_WORKFLOW}"; fi
+            if [ -n "${SOURCE_RUN_URL}" ]; then echo "- Source run: ${SOURCE_RUN_URL}"; fi
+            echo
+            if [ "${AGENT_OUTCOME}" = "success" ]; then
+              echo "Gemini CLI exited successfully. This does not prove that a fix was produced or tests passed; inspect any linked PR or issue."
+            else
+              echo "The maintenance agent did not complete successfully. No repair is claimed. Inspect this run's logs and retry only after diagnosing the cause."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${AGENT_OUTCOME}" != "success" ]; then exit 1; fi
