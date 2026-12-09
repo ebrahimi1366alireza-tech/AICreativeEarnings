@@ -79,6 +79,7 @@ jobs:
                     "issue_read", "add_issue_comment", "pull_request_read",
                     "list_pull_requests", "search_pull_requests", "get_commit",
                     "get_file_contents", "list_commits", "search_code",
+                    "list_workflow_runs", "get_workflow_run", "list_workflow_jobs", "get_job_logs",
                     "create_branch", "create_or_update_file", "create_pull_request"
                   ],
                   "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}" }
@@ -88,7 +89,15 @@ jobs:
             }
           prompt: |-
             You are the repository's autonomous maintenance and free-tool fallback engineer.
-            Read .maintenance/context.json, README.md, docs/ai-executive-agent.md,
+            Trigger context:
+            - Event: ${{ github.event_name }}
+            - Failed workflow: ${{ github.event.workflow_run.name }}
+            - Failed run URL: ${{ github.event.workflow_run.html_url }}
+            - Failed run ID: ${{ github.event.workflow_run.id }}
+            - Failed commit: ${{ github.event.workflow_run.head_sha }}
+            - Repository: ${{ github.repository }}
+
+            Read README.md, docs/ai-executive-agent.md,
             docs/OPTIONAL_FREE_TOOLKIT.md, docs/PROVIDER_QUOTA_FALLBACK.md,
             docs/reference-repositories/ai-tools-candidates.md, docs/tool-reviews/,
             and the relevant workflow/test files before acting.
