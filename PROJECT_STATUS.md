@@ -382,3 +382,10 @@ Important limitations:
 - Commit `8dc5642b24016e015792d8af51790b81fe0399d6` is on main and updates the mobile drawer Playwright close action to click `.drawer-backdrop`.
 - CI was triggered for that commit: quality run `48289936027` was pending when checked; opportunity triage run `48289936109` was in progress. Android run `48289935863` was cancelled during Android SDK setup before dependency install or APK build, so it produced no APK. Recheck these runs before claiming success.
 - The earlier failed quality run remains evidence that TypeScript and production build passed while the mobile drawer test failed specifically because the header trigger was covered by the open drawer. The corrected test itself has not yet been confirmed green.
+
+
+## Firebase secret correction and Android retry (2026-12-09)
+- User confirmed that the existing GitHub Actions secret `GOOGLE_SERVICES_JSON_BASE64` has now been updated with the Firebase Android configuration.
+- Re-ran the previously cancelled Android build job (job ID `148254426176`) from workflow run `48289935863`; GitHub accepted the retry and the workflow is queued. The earlier attempt had been cancelled during Android SDK setup, before the Firebase secret parsing step, so it did not validate the updated secret.
+- Latest observed state: Android workflow run `48289935863` is QUEUED after retry; opportunity triage run `48289936109` is SUCCESS; app quality run `48289936027` was CANCELLED. No new APK artifact or Firebase validation result is established yet.
+- Next: inspect the retried Android build's Firebase validation step, APK build/upload, and Maestro job separately. Do not claim Firebase/FCM remote push or physical-device notification delivery complete. Vercel server-side FCM credentials and sender remain separate work.
