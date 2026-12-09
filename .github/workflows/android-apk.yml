@@ -60,6 +60,34 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          if [ -z "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
+            echo "Missing GOOGLE_SERVICES_JSON_BASE64 repository secret"
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("android/app/google-services.json").read_text())
+          package_names = [c.get("client_info", {}).get("android_client_info", {}).get("package_name") for c in config.get("client", [])]
+          if "com.aicreativeearnings.app" not in package_names:
+              raise SystemExit("Firebase config does not match com.aicreativeearnings.app")
+          root_gradle = Path("android/build.gradle")
+          app_gradle = Path("android/app/build.gradle")
+          root_text, app_text = root_gradle.read_text(), app_gradle.read_text()
+          plugin = "com.google.gms.google-services"
+          if plugin not in root_text:
+              if "plugins {" not in root_text:
+                  raise SystemExit("Unexpected generated root Gradle format")
+              root_text = root_text.replace("plugins {", "plugins {\\n    id '" + plugin + "' version '4.4.4' apply false", 1)
+              root_gradle.write_text(root_text)
+          if plugin not in app_text:
+              if "plugins {" not in app_text:
+                  raise SystemExit("Unexpected generated app Gradle format")
+              app_text = app_text.replace("plugins {", "plugins {\\n    id '" + plugin + "'", 1)
+              app_gradle.write_text(app_text)
+          print("Firebase Android configuration validated and Google Services plugin applied.")
+          PY
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           manifest = "android/app/src/main/AndroidManifest.xml"
