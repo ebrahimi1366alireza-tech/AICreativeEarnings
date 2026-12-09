@@ -242,6 +242,32 @@ test("secondary drawer actions open the correct destinations", async ({ page }) 
   await expect(support).toHaveAttribute("target", "_blank");
 });
 
+
+test("system inbox displays live human-verification handoffs", async ({ page }) => {
+  await page.route("**/api/verification-handoffs", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ handoffs: [{
+        id: "123e4567-e89b-42d3-a456-426614174000",
+        title: "تأیید شماره تلفن زنده",
+        description: "شماره تلفن برای ادامه ثبت‌نام باید تأیید شود.",
+        platform: "Test Platform",
+        status: "pending_user",
+        created_at: new Date().toISOString()
+      }] })
+    });
+  });
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "پیام‌ها" }).click();
+  const inbox = page.getByRole("dialog", { name: "پیام‌های سیستمی" });
+  await expect(inbox.getByText("تأیید شماره تلفن زنده")).toBeVisible();
+  await expect(inbox.getByText("Test Platform · منتظر اقدام شما")).toBeVisible();
+  await expect(inbox.getByText("۴ پیام راهنما و وضعیت پروژه")).toBeVisible();
+  await inbox.getByRole("button", { name: "مشاهده مرحله تأیید" }).click();
+  await expect(inbox).toBeHidden();
+});
+
 test("account workspace disclosures expose their intended sections", async ({ page }) => {
   await page.goto("/");
   await page.locator("button.nav-item").filter({ hasText: "درآمد و کیف پول" }).click();
@@ -282,7 +308,7 @@ test("mobile drawer and bottom navigation switch the selected workspace and clos
   await menuButton.click();
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole("button", { name: "فرصت‌ها" })).toHaveAttribute("aria-current", "page");
-  await menuButton.click();
+  await drawer.getByRole("button", { name: "بستن منو" }).click();
   await expect(drawer).toBeHidden();
 
   const bottomCases = [
@@ -366,4 +392,60 @@ test("mobile 3D navigation icons report WebGL rendering versus text fallback", a
   expect(diagnostics).toHaveLength(5);
   expect(diagnostics.every(icon => icon.canvasCreated || icon.fallbackShown)).toBe(true);
   expect(diagnostics.every(icon => !icon.canvasCreated || !icon.fallbackShown)).toBe(true);
+});
+
+
+test("verification handoffs refresh immediately when the device reconnects", async ({ page, context }) => {
+  let getCount = 0;
+  await page.route("**/api/verification-handoffs**", async route => {
+    if (route.request().method() === "GET") {
+      getCount += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ handoffs: [] })
+      });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({}) });
+  });
+
+  await page.goto("/");
+  await expect.poll(() => getCount).toBeGreaterThan(0);
+  const beforeOffline = getCount;
+  await context.setOffline(true);
+  await context.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect.poll(() => getCount).toBeGreaterThan(beforeOffline);
+});
+
+
+test("new pending verification task automatically opens in the app", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as any).__handoffScrollCount = 0;
+    Element.prototype.scrollIntoView = function () {
+      (window as any).__handoffScrollCount += 1;
+    };
+  });
+  await page.route("**/api/verification-handoffs**", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ handoffs: [{
+        id: "123e4567-e89b-42d3-a456-426614174001",
+        action_type: "phone_verification",
+        title: "تأیید شماره تلفن",
+        description: "برای ادامه ثبت‌نام باید شماره تلفن را تأیید کنی.",
+        provider_url: "https://example.com/verify",
+        platform: "Test Platform",
+        status: "pending_user",
+        created_at: new Date().toISOString()
+      }] })
+    });
+  });
+  await page.goto("/");
+  const task = page.locator("#handoff-123e4567-e89b-42d3-a456-426614174001");
+  await expect(task).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as any).__handoffScrollCount)).toBeGreaterThan(0);
+  await expect(task).toHaveAttribute("tabindex", "-1");
 });

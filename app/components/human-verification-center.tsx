@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
@@ -15,11 +15,14 @@ const labels: Record<string,string> = {
 const statusLabels: Record<string,string> = {pending_user:"منتظر اقدام شما",notified:"اعلان ارسال شد",opened:"صفحه سرویس باز شد",user_marked_complete:"شما انجام کار را اعلام کرده‌اید",verified:"تأییدشده توسط سرویس",rejected:"ردشده",expired:"منقضی",needs_review:"نیازمند بررسی"};
 export default function HumanVerificationCenter() {
  const [items,setItems]=useState<Handoff[]>([]), [notice,setNotice]=useState("در حال بررسی کارهای منتظر...");
- const refresh=useCallback(async()=>{try{const r=await fetch("/api/verification-handoffs",{cache:"no-store"});if(r.status===401){setNotice("برای دیدن کارهای منتظر، وارد حساب شو.");return;}const d=await r.json();if(!r.ok)throw new Error(d.error);const rows=(d.handoffs||[]) as Handoff[];setItems(rows);setNotice(rows.length?"کارهای نیازمند اقدام انسانی ذخیره شده‌اند.":"فعلاً کار تأیید انسانی در انتظارت نیست.");for(const item of rows){if(item.status==="pending_user"){const key="creativeops-handoff-notified-"+item.id;if(!localStorage.getItem(key)){void notify(item,true).then((sent)=>{if(sent)localStorage.setItem(key,"sent");});}}}}catch{setNotice("اتصال به فهرست کارهای تأیید انسانی برقرار نشد؛ بعداً دوباره تلاش می‌کنیم.");}},[]);
+ const autoOpenedHandoffs = useRef(new Set<string>());
+ const refresh=useCallback(async()=>{try{const r=await fetch("/api/verification-handoffs",{cache:"no-store"});if(r.status===401){setNotice("برای دیدن کارهای منتظر، وارد حساب شو.");return;}const d=await r.json();if(!r.ok)throw new Error(d.error);const rows=(d.handoffs||[]) as Handoff[];setItems(rows);setNotice(rows.length?"کارهای نیازمند اقدام انسانی ذخیره شده‌اند.":"فعلاً کار تأیید انسانی در انتظارت نیست.");const nextAction=rows.find(item=>item.status==="pending_user"&&!autoOpenedHandoffs.current.has(item.id));if(nextAction&&document.visibilityState==="visible"){autoOpenedHandoffs.current.add(nextAction.id);window.setTimeout(()=>{const target=document.getElementById("handoff-"+nextAction.id);target?.scrollIntoView({behavior:"smooth",block:"center"});target?.focus({preventScroll:true});},80);}for(const item of rows){if(item.status==="pending_user"){const key="creativeops-handoff-notified-"+item.id;if(!localStorage.getItem(key)){void notify(item,true).then((sent)=>{if(sent)localStorage.setItem(key,"sent");});}}}}catch{setNotice("اتصال به فهرست کارهای تأیید انسانی برقرار نشد؛ بعداً دوباره تلاش می‌کنیم.");}},[]);
  useEffect(()=>{void refresh(); const timer=window.setInterval(()=>void refresh(),20000); let listener: {remove:()=>Promise<void>}|undefined;
   let appUrlListener: {remove:()=>Promise<void>}|undefined;
+  let appStateListener: {remove:()=>Promise<void>}|undefined;
   if(Capacitor.isNativePlatform()){
    LocalNotifications.addListener("localNotificationActionPerformed",async event=>{const id=String(event.notification.extra?.handoffId||"");const providerUrl=String(event.notification.extra?.providerUrl||"");if(!id)return; if(/^https:\/\//i.test(providerUrl)){try{await Browser.open({url:providerUrl,presentationStyle:"popover"});}catch{/* Keep the in-app handoff available if browser launch fails. */}} window.location.href="/?verification_handoff="+encodeURIComponent(id);}).then(x=>listener=x).catch(()=>{});
+   App.addListener("appStateChange",state=>{if(state.isActive)void refresh();}).then(x=>appStateListener=x).catch(()=>{});
    App.addListener("appUrlOpen",event=>{
     try{
      const url=new URL(event.url);
@@ -29,8 +32,11 @@ export default function HumanVerificationCenter() {
     }catch{/* Ignore malformed or unrelated app URLs. */}
    }).then(x=>appUrlListener=x).catch(()=>{});
   }
-  const onVisible=()=>{if(document.visibilityState==="visible")void refresh();};document.addEventListener("visibilitychange",onVisible);
-  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);void listener?.remove();void appUrlListener?.remove();};
+  const onVisible=()=>{if(document.visibilityState==="visible")void refresh();};
+  const onOnline=()=>void refresh();
+  document.addEventListener("visibilitychange",onVisible);
+  window.addEventListener("online",onOnline);
+  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);window.removeEventListener("online",onOnline);void listener?.remove();void appUrlListener?.remove();void appStateListener?.remove();};
  },[refresh]);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("verification_handoff");if(id){document.getElementById("handoff-"+id)?.scrollIntoView({behavior:"smooth",block:"center"});}},[items]);
  async function notify(item:Handoff, automatic=false):Promise<boolean>{
@@ -83,9 +89,9 @@ export default function HumanVerificationCenter() {
  }
  return <section className="panel handoff-panel" id="human-verification-center">
   <div className="panel-head"><div><span className="eyebrow">HUMAN VERIFICATION HANDOFF</span><h2>تأییدهای موردنیاز از شما</h2></div><div className="handoff-actions"><span className="counter">{items.filter(x=>!["verified","rejected","expired"].includes(x.status)).length} مورد</span><button type="button" className="secondary" onClick={()=>void enableNotifications()}>فعال‌سازی و آزمایش اعلان</button></div></div>
-  <p className="handoff-note">{notice} فهرست هنگام بازبودن اپ هر ۲۰ ثانیه تازه می‌شود. اعلان محلی اندروید پس از دریافت کار در اپ زمان‌بندی می‌شود؛ اعلان فوری از راه دور وقتی اپ کاملاً بسته است هنوز فعال نشده. اگر اعلان‌ها بسته باشند، کار همچنان در این فهرست می‌ماند.</p>
+  <p className="handoff-note">{notice} فهرست هنگام بازبودن اپ هر ۲۰ ثانیه و بلافاصله پس از وصل‌شدن اینترنت یا بازگشت اپ تازه می‌شود. کارهایی که هنگام آفلاین‌بودن ایجاد شده‌اند پس از اتصال دوباره دریافت می‌شوند. اعلان محلی اندروید پس از دریافت کار در اپ زمان‌بندی می‌شود؛ اعلان فوری از راه دور وقتی اپ کاملاً بسته است هنوز فعال نشده. اگر اعلان‌ها بسته باشند، کار همچنان در این فهرست می‌ماند.</p>
   {items.length===0?<div className="empty-state"><span>✓</span><strong>کار منتظری ثبت نشده</strong><p>به‌محض ثبت یک مرحله نیازمند هویت یا تأیید انسانی، اینجا نمایش داده می‌شود.</p></div>:
-   <div className="handoff-list">{items.map(item=><article className="handoff-item" id={"handoff-"+item.id} key={item.id}>
+   <div className="handoff-list">{items.map(item=><article className="handoff-item" id={"handoff-"+item.id} key={item.id} tabIndex={-1}>
     <div className="handoff-copy"><strong>{item.title}</strong><p>{labels[item.action_type]||"اقدام انسانی"}{item.platform?" · "+item.platform:""}</p><small>{statusLabels[item.status]||item.status}</small>{item.description?<p>{item.description}</p>:null}</div>
     <div className="handoff-actions"><button type="button" onClick={()=>void openProvider(item)}>بازکردن در Chrome</button><button type="button" className="secondary" onClick={()=>void notify(item)}>یادآوری با اعلان</button>{["pending_user","notified","opened","needs_review"].includes(item.status)?<button type="button" className="secondary" onClick={()=>void markComplete(item)}>کار را انجام دادم</button>:null}</div>
    </article>)}</div>}

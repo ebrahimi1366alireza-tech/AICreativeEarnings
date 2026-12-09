@@ -90,9 +90,38 @@ jobs:
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
           PY
 
+      - name: Configure resilient Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/maven-central-fallback.gradle" <<'GRADLE'
+          settingsEvaluated { settings ->
+              def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              settings.pluginManagement.repositories.clear()
+              settings.pluginManagement.repositories.maven {
+                  name = 'GoogleMavenCentralMirror'
+                  url = mirrorUrl
+              }
+              settings.pluginManagement.repositories.google()
+              settings.pluginManagement.repositories.gradlePluginPortal()
+              settings.dependencyResolutionManagement.repositories.clear()
+              settings.dependencyResolutionManagement.repositories.maven {
+                  name = 'GoogleMavenCentralMirror'
+                  url = mirrorUrl
+              }
+              settings.dependencyResolutionManagement.repositories.google()
+              settings.dependencyResolutionManagement.repositories.mavenCentral()
+          }
+          GRADLE
+
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon assembleDebug; then exit 0; fi
+            echo "Gradle build attempt $attempt failed; retrying dependency resolution."
+            sleep $((attempt * 15))
+          done
+          exit 1
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4

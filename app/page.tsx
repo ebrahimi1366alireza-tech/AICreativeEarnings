@@ -39,6 +39,7 @@ const tools = [
 
 type Opportunity = { id: string; title: string; platform: string; pay: string; status: string; stream?: string; country?: string; payout?: string; payoutProvider?: string; withdrawalRoute?: string; network?: string; minimum?: string; fee?: string; kyc?: string; proofUrl?: string; deposit?: string; countryCheck?: string; paymentAsset?: string; phoneVerification?: string; citizenshipAcceptance?: string; evidenceByField?: Record<string, string>; triageStatus?: "ineligible" | "review_required" | "ready_for_user_approval"; missingEvidence?: string[]; decision?: string; score?: number; writingType?: string; contentLanguage?: string; wordCount?: string; deadline?: string; seoRequired?: string; commercialRights?: string };
 type Delivery = { id: string; title: string; client: string; due: string; status: string };
+type InboxHandoff = { id: string; title: string; description?: string; platform?: string | null; status: string; created_at?: string };
 const UNVERIFIED_OPPORTUNITY_VALUES = new Set(["", "نامشخص", "هنوز بررسی نشده", "بررسی نشده", "نامعلوم", "نیازمند بررسی", "نامشخص · نیازمند بررسی", "روش پرداخت و مسیر برداشت هنوز تأیید نشده", "روش پرداخت و مسیر برداشت هنوز برای این حساب تأیید نشده"]);
 function isUnverifiedOpportunityValue(value: unknown): boolean {
   return value == null || (typeof value === "string" && UNVERIFIED_OPPORTUNITY_VALUES.has(value.trim()));
@@ -136,6 +137,21 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<"home" | "opportunities" | "production" | "assistants" | "account">("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
+  const [inboxHandoffs, setInboxHandoffs] = useState<InboxHandoff[]>([]);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/verification-handoffs", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) return [];
+        const data = await response.json().catch(() => ({}));
+        return Array.isArray(data.handoffs)
+          ? (data.handoffs as InboxHandoff[]).filter(item => !["verified", "rejected", "expired"].includes(item.status))
+          : [];
+      })
+      .then(rows => { if (active) setInboxHandoffs(rows); })
+      .catch(() => { if (active) setInboxHandoffs([]); });
+    return () => { active = false; };
+  }, [messagesOpen]);
   const [logoutBusy, setLogoutBusy] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
@@ -567,9 +583,10 @@ export default function Home() {
       {messagesOpen && <div className="messages-backdrop" onClick={() => setMessagesOpen(false)}>
         <section className="messages-panel" role="dialog" aria-modal="true" aria-labelledby="messages-title" onClick={event => event.stopPropagation()}>
           <div className="messages-panel-head">
-            <div><span className="eyebrow">SYSTEM INBOX</span><h2 id="messages-title">پیام‌های سیستمی</h2><p>۳ پیام راهنما و وضعیت پروژه</p></div>
+            <div><span className="eyebrow">SYSTEM INBOX</span><h2 id="messages-title">پیام‌های سیستمی</h2><p>{new Intl.NumberFormat("fa-IR").format(3 + inboxHandoffs.length)} پیام راهنما و وضعیت پروژه</p></div>
             <button type="button" className="messages-close" aria-label="بستن پیام‌ها" onClick={() => setMessagesOpen(false)}>×</button>
           </div>
+          {inboxHandoffs.map(item => <article className="system-message live-handoff-message" key={item.id}><span className="system-message-icon">!</span><div><strong>{item.title}</strong><p>{item.description || "برای ادامه این فرایند، اقدام انسانی لازم است."}</p><small>{item.platform ? item.platform + " · " : ""}{item.status === "verified" ? "تأییدشده" : item.status === "user_marked_complete" ? "اعلام انجام توسط شما، منتظر بررسی سرویس" : item.status === "opened" ? "صفحه سرویس باز شده" : "منتظر اقدام شما"}</small><button type="button" className="messages-handoff-open" onClick={() => { setMessagesOpen(false); document.getElementById("human-verification-center")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>مشاهده مرحله تأیید</button></div></article>)}
           <article className="system-message"><span className="system-message-icon">⌕</span><div><strong>بررسی فرصت‌های درآمدی</strong><p>فرصت‌های ثبت‌شده تا زمان بررسی رسمی کشور، احراز هویت، روش پرداخت و هزینه‌ها در وضعیت «نیازمند بررسی» باقی می‌مانند.</p><small>پیام ایمنی پروژه</small></div></article>
           <article className="system-message"><span className="system-message-icon">✦</span><div><strong>وضعیت دستیارهای هوشمند</strong><p>پیشنهادهای دستیارها برای بازبینی آماده می‌شوند؛ ثبت پیشنهاد به معنی ارسال درخواست، پذیرش سفارش یا کسب درآمد نیست.</p><small>پیام گردش‌کار</small></div></article>
           <article className="system-message"><span className="system-message-icon">◇</span><div><strong>امنیت پرداخت و کیف پول</strong><p>اپلیکیشن بدون تأیید شما تراکنش، برداشت، خرید اشتراک یا پرداخت هزینه انجام نمی‌دهد. عبارت بازیابی و کلید خصوصی را وارد نکنید.</p><small>پیام امنیتی</small></div></article>
@@ -599,7 +616,7 @@ export default function Home() {
 
         <div className="drawer-divider" />
         <div className="side-label">حساب و پشتیبانی</div>
-        <button type="button" className="nav-item nav-item-secondary" aria-haspopup="dialog" aria-expanded={messagesOpen} onClick={() => { setMessagesOpen(true); setMenuOpen(false); }}><Menu3DIcon name="messages"/><span className="nav-label">پیام‌ها</span><span className="nav-badge">3</span></button>
+        <button type="button" className="nav-item nav-item-secondary" aria-haspopup="dialog" aria-expanded={messagesOpen} onClick={() => { setMessagesOpen(true); setMenuOpen(false); }}><Menu3DIcon name="messages"/><span className="nav-label">پیام‌ها</span><span className="nav-badge">{new Intl.NumberFormat("fa-IR").format(3 + inboxHandoffs.length)}</span></button>
         <button type="button" className="nav-item nav-item-secondary" onClick={() => { setMenuOpen(false); document.getElementById("human-verification-center")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><Menu3DIcon name="notifications"/><span className="nav-label">اعلان‌ها و تأییدها</span><span className="nav-chevron">‹</span></button>
         <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="account"/><span className="nav-label">پروفایل و حساب</span><span className="nav-chevron">‹</span></button>
         <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="settings"/><span className="nav-label">تنظیمات و امنیت</span><span className="nav-chevron">‹</span></button>
@@ -767,7 +784,7 @@ export default function Home() {
           {deliveries.length === 0 ? <div className="empty-state"><span>✧</span><strong>هنوز سفارش تولیدی ثبت نشده</strong><p>سفارش پذیرفته‌شده را دستی ثبت و تا تحویل پیگیری کن؛ اطلاعات پس از ورود و فعال‌بودن همگام‌سازی در فضای ابری نیز نگهداری می‌شود.</p></div> : <div className="saved-opportunities">{deliveries.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.title}</strong><p>{item.client}{item.due ? " · مهلت: "+item.due : ""}</p></div><select aria-label="وضعیت تحویل" value={item.status} onChange={e => setDeliveries(rows => rows.map(row => row.id === item.id ? {...row,status:e.target.value} : row))}><option>در حال آماده‌سازی</option><option>در انتظار بازبینی</option><option>آماده تحویل</option><option>تحویل شد</option><option>لغو شد</option></select><button type="button" className="remove-opportunity" onClick={() => setDeliveries(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف سفارش">×</button></article>)}</div>}
         </div></section>
         <section className="panel income-log" hidden={activeTab !== "account"}><div className="panel-head"><div><span className="eyebrow">PAYMENT TRACKER</span><h2>ثبت درآمد و پرداخت‌ها</h2></div><span className="free-tag">ثبت دستی و شفاف</span></div><p className="hub-intro">طلب یا مبلغی را که از انجام کار کسب کرده‌ای، حتی بدون اتصال کیف پول، در این دفتر با وضعیت «در انتظار دریافت» ثبت کن. فقط پس از رسیدن واقعی وجه، گزینه دریافت‌شده را علامت بزن. اتصال کیف پول فقط برای دریافت یا برداشت وجه است و شرط ثبت درآمد نیست. اطلاعات ابتدا در همین دستگاه ذخیره و پس از ورود طبق وضعیت همگام‌سازی حساب به فضای ابری منتقل می‌شود.</p>
-          <form className="income-form" onSubmit={addIncome}><input name="incomeSource" required placeholder="منبع درآمد / سفارش" aria-label="منبع درآمد"/><input name="amount" type="number" min="0.01" step="0.01" required placeholder="مبلغ" aria-label="مبلغ"/><input name="currency" required maxLength={20} pattern="[A-Za-z0-9._-]{2,20}" placeholder="نماد ارز یا توکن، مثلاً USD، EUR یا USDT" aria-label="نماد ارز یا توکن"/><label className="received-check"><input name="received" type="checkbox"/> واقعاً دریافت شده</label><button type="submit">+ ثبت درآمد</button></form>
+          <form className="income-form" onSubmit={addIncome}><input name="incomeSource" required placeholder="منبع درآمد / سفارش" aria-label="منبع درآمد"/><input name="amount" type="number" min="0.01" step="0.01" required placeholder="مبلغ" aria-label="مبلغ"/><input name="currency" required maxLength={20} pattern="[A-Za-z0-9._\\-]{2,20}" placeholder="نماد ارز یا توکن، مثلاً USD، EUR یا USDT" aria-label="نماد ارز یا توکن"/><label className="received-check"><input name="received" type="checkbox"/> واقعاً دریافت شده</label><button type="submit">+ ثبت درآمد</button></form>
           {income.length === 0 ? <div className="empty-state"><span>¤</span><strong>هنوز پرداختی ثبت نشده</strong><p>درآمد واقعی را پس از دریافت ثبت کن.</p></div> : <div className="saved-opportunities">{income.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.source}</strong><p>{item.date} · {item.amount.toFixed(2)} {item.currency}</p></div><label className="received-check"><input type="checkbox" checked={item.received} onChange={e => setIncome(rows => rows.map(row => row.id === item.id ? {...row,received:e.target.checked} : row))}/>{item.received ? "دریافت شده" : "در انتظار دریافت"}</label><button type="button" className="remove-opportunity" onClick={() => setIncome(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف درآمد">×</button></article>)}</div>}
         </section>
 
