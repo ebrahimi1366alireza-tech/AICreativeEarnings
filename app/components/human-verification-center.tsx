@@ -78,7 +78,7 @@ export default function HumanVerificationCenter() {
     let permission=await LocalNotifications.checkPermissions();
     if(permission.display!=="granted")permission=await LocalNotifications.requestPermissions();
     if(permission.display==="granted"){
-     try{await PushNotifications.register();}catch{setNotice("مجوز اعلان محلی فعال است، اما اتصال Firebase برای اعلان راه دور هنوز آماده نیست.");}
+     try{if(Capacitor.getPlatform()==="android")await PushNotifications.createChannel({id:"verification-handoffs",name:"تأییدهای موردنیاز",description:"درخواست‌های ورود، KYC و تأیید انسانی",importance:5,sound:"default"});await PushNotifications.register();}catch{setNotice("مجوز اعلان محلی فعال است، اما اتصال Firebase برای اعلان راه دور هنوز آماده نیست.");}
      await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی است؛ مراحل تأیید انسانی بعدی می‌توانند به گوشی اطلاع بدهند.",schedule:{at:new Date(Date.now()+3000)}}]});
      setNotice("مجوز اعلان گوشی فعال شد؛ ثبت توکن اعلان راه دور آغاز شد و اعلان آزمایشی محلی نیز زمان‌بندی شد.");
     }else setNotice("مجوز اعلان گوشی داده نشد؛ کارها همچنان داخل اپ نمایش داده می‌شوند.");
