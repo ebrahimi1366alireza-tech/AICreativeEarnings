@@ -313,3 +313,44 @@ Important limitations:
 - The actual failure was a stale UI interaction sequence: the flow scrolled down to `مراحل اجرای سفارش` before tapping the mobile-header menu button. The header had moved outside the viewport, so Maestro could not find its accessibility label `بازکردن منوی اصلی`. This was a test-flow ordering issue, not an APK build or emulator startup failure.
 - Updated `maestro/flows/app-launch.yaml` in commit `5363fe91ce80e05c220dee664243b00f92b4ac4f`: drawer navigation now starts while the mobile header is visible. The earlier workflow-content visibility assertion was removed from this Maestro path; web UI coverage still checks the home view. The notification assertion remains in the Android flow.
 - The new push should trigger Android APK build and Maestro UI smoke test. Do not mark Android UI coverage successful until the new run completes successfully.
+
+
+## Daily continuation audit (2026-12-09 09:09 Asia/Yerevan)
+
+### Repository and CI evidence
+- Read the default-branch `PROJECT_STATUS.md` first; starting blob SHA was `680e0f2952dbf9b4a5b5cb46daf3a041e7681332`.
+- Latest main commit observed: `62bcb930f46ab3a8cb0dce5a8fed6c6535509ecf` — "Remove unused runner context step from maintenance workflow" (2026-12-09 02:07:16 UTC). Immediately preceding commits add the autonomous maintenance workflow and notification/3D UI changes. The 3D canvas pointer-event fix is `772404a`; the Maestro navigation-order fix remains `5363fe9`.
+- Opportunity triage push run `48220792313` on the latest main commit: SUCCESS.
+- Android APK workflow run `48213626346` on the latest main commit: CANCELLED. Therefore no APK build result for this exact latest commit is established by this run.
+- The latest quality success explicitly recorded in this file is still run `48162627332` on `2bd8d762...`; this audit did not establish a newer quality result for `62bcb930...`.
+- Multiple autonomous-maintenance runs were observed on the same head SHA. Some completed SUCCESS, several SKIPPED, and two FAILURE results appeared in the run history. The workflow is triggered by completion of App quality and Android workflows and runs only for failures (or schedule/manual); inspect run `48221825357` and `48221810831` before treating this automation as stable. Do not equate its success with app tests, deployment, or APK production.
+- Current workflow configuration confirms autonomous maintenance is proposal/PR-only, with contents read permission and issue/PR write permissions. It is not authorized to push main or deploy.
+- The Android Maestro flow now opens the drawer before scrolling and includes a local notification assertion, but a passing Maestro result on the latest code was not established in this audit.
+
+### Status by workstream
+- [DONE] Latest-main opportunity triage workflow passed: run `48220792313`.
+- [IN_PROGRESS] Android APK build for latest main: most recent matching run `48213626346` was cancelled; a successful artifact on an earlier commit is not a substitute.
+- [NOT_VERIFIED] Maestro emulator navigation and OS local-notification assertion after the `5363fe9` flow fix.
+- [NOT_VERIFIED] Physical Android phone install, permission prompt, notification delivery/tap, provider handoff and return/resume.
+- [BLOCKED] Automatic browser-agent detection of CAPTCHA/OTP/KYC gates and exact-job pause/resume remains unimplemented; local notifications do not solve missing server-side gate detection or remote push.
+- [IN_PROGRESS] Social OAuth provider credentials, developer app registration, callback registration, scopes/review and real account-consent tests remain outstanding. Do not connect accounts or initiate OAuth without explicit user instruction.
+- [NOT_VERIFIED] Live Supabase worker queue, Vercel production deployment and real earnings/payout state were not inspected in this run.
+
+### Social API research delta
+- TikTok official Content Sharing Guidelines were updated 2026-11-30. Current rules state unaudited Direct Post clients are limited to up to five users in a 24-hour window and SELF_ONLY visibility; public visibility requires audit. Typical creator posting cap is around 15 posts per creator per 24 hours and may vary. The same guidelines reject tools intended only for internal groups/private use or merely uploading accounts managed by the app operator. This creates a material approval risk for a small private multi-user utility; do not promise public automated publishing. Prefer TikTok Upload-to-Draft as the lower-risk first option, subject to `video.upload` approval and user completing final publish inside TikTok. Sources: https://developers.tiktok.com/docs/en/content-sharing-guidelines and https://developers.tiktok.com/docs/en/content-posting-api-get-started
+- Direct Post requires creator-info query, explicit user consent, approved `video.publish`, supported media handling, and an audited client for public posts. Upload URLs are time-limited; posting status can be polled or received by webhook. Sources: https://developers.tiktok.com/docs/en/content-posting-api-reference-direct-post and https://developers.tiktok.com/docs/en/content-posting-api-reference-get-video-status
+- Instagram Login supports professional Business/Creator accounts without requiring a Facebook Page in that API variant; consumer/personal Instagram accounts are not supported for publishing. Instagram-only permissions include `instagram_business_basic` and `instagram_business_content_publishing`. The Facebook Login variant instead requires a linked Page and corresponding Page/Instagram permissions. Source: https://developers.facebook.com/docs/instagram/platform/instagram-api/
+- [IN_PROGRESS] Recommended sequence remains read-only account/insights first, then Instagram/Facebook publishing, YouTube upload, and TikTok draft upload; public TikTok Direct Post last after audit eligibility is clarified. Keep provider-specific scopes and tokens server-side and obtain explicit consent per account/action.
+
+### Opportunity and payout screening
+- [NOT_VERIFIED] No new earning platform or browser game was promoted to eligible/ready in this run. No independent on-chain transaction evidence was collected. Do not count internal points, platform wallet balances, PayPal-only rewards, or promotional payment counters as realized income.
+- Preserve five independent geography/KYC fields for every candidate: nationality, place of use/residence, IP country, passport issuing country, and accepted identity-document country. Armenia residence proof and local bank requirements must be evaluated separately; Iranian passport acceptance is not inferred from a generic foreign-passport rule.
+- [IN_PROGRESS] Next screening must obtain current public Withdraw terms and user payout evidence (including negative reports and TXID verification) before admitting any crypto game or microtask platform. Mobile-browser/no-install is a hard requirement for game candidates.
+- PayPal remains excluded until user explicitly confirms readiness; no deposits, stake, unlock fees, account creation, wallet signing, claims or bypasses.
+
+### Next actions (continue from here; do not redesign prior work)
+1. Inspect latest Android workflow run after the Maestro flow fix; separate APK build and Maestro job conclusions. Retry only if a safe rerun is available and useful.
+2. Inspect the two failed autonomous-maintenance runs and determine whether they are transient/tool failures or prompt/workflow defects. Do not broaden its write permissions.
+3. Recheck quality workflow for latest main SHA and inspect Vercel deployment separately if an authorized read source is available.
+4. Continue targeted official-source social API readiness and payout evidence research; no OAuth or account actions.
+5. Update only this file with evidence-backed deltas on the next continuation.
