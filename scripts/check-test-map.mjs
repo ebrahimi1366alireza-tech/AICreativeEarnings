@@ -23,6 +23,12 @@ const ignored = manifest.ignored.map((pattern) => new RegExp(pattern));
 const failures = [];
 
 for (const file of changed) {
+  // Removed files do not introduce implementation that needs test coverage.
+  try {
+    execFileSync("git", ["cat-file", "-e", head + ":" + file], { stdio: "ignore" });
+  } catch {
+    continue;
+  }
   if (ignored.some((pattern) => pattern.test(file))) continue;
   const rule = rules.find((candidate) => candidate.regex.test(file));
   if (!rule) {
