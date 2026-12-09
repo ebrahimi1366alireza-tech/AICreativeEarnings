@@ -364,3 +364,15 @@ Important limitations:
 - [DONE] Design tokens integrated into the existing mobile drawer CSS.
 - [IN_PROGRESS] GitHub Actions quality checks and Android APK workflow for the new commit have not yet appeared at the time of this update. Re-check before claiming validation.
 - [NOT_VERIFIED] Visual review on a physical Android phone and final APK installation remain pending. The earlier Android workflow run `48213626346` was cancelled; the earlier quality run for the previous Firebase work failed. These do not validate this menu commit.
+
+
+## CreativeOps Studio E2E and APK CI diagnosis (2026-12-09 15:16 Asia/Yerevan)
+- Investigated the canceled workflow attempts for design commit `3a36ced515af895358e234e33f5c6c11bdcc82f0`. Those attempts later resumed; do not treat the initial canceled job snapshot as final.
+- The subsequent workflow runs associated with status/documentation commit `0522a6ea56f5fc7db2dafe1da82cd5f671d9a754` exposed two independent issues:
+  - App quality run `48285836734`: test mapping, unit/API tests, TypeScript, and production build all passed; Playwright had 17 passing tests and one failure in the mobile drawer test. The test attempted to click the header menu button while the open drawer/backdrop intercepted pointer events.
+  - Android run `48285837249`: Capacitor Android project generation and sync succeeded, but Firebase config validation failed because the GitHub Actions secret `GOOGLE_SERVICES_JSON_BASE64` was neither valid Base64 (including URL-safe Base64) nor raw JSON. No APK was built in this run. The secret value was not exposed in logs or chat.
+- Fixed the Playwright test to close the open drawer via its visible `.drawer-backdrop` instead of clicking the covered header trigger. Commit: `8dc5642b24016e015792d8af51790b81fe0399d6`.
+- [DONE] Root cause identified and test interaction corrected in code.
+- [IN_PROGRESS] CI for `8dc5642` must be rechecked; no run was returned immediately after the push.
+- [BLOCKED] APK workflow requires a valid complete Firebase Android config in the GitHub Actions secret `GOOGLE_SERVICES_JSON_BASE64`. The current configured secret fails JSON/Base64 parsing. Replace it with the complete `google-services.json` encoded as standard Base64 (single line), or the complete raw JSON; never commit the file or paste credentials into chat.
+- [NOT_VERIFIED] New APK artifact, Android Maestro test, physical-device menu appearance, notification behavior, and production deployment remain unverified.
