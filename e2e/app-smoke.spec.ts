@@ -213,7 +213,13 @@ test("mobile drawer and bottom navigation switch the selected workspace and clos
   await drawer.getByRole("button", { name: "فرصت‌ها" }).click();
   await expect(drawer).toBeHidden();
   await expect(page.locator("#opportunities")).toBeVisible();
-  await expect(drawer.locator("button.nav-item").filter({ hasText: "فرصت‌ها" })).toHaveAttribute("aria-current", "page");
+
+  // The drawer is hidden after navigation, so reopen it before checking its selected item.
+  await menuButton.click();
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "فرصت‌ها" })).toHaveAttribute("aria-current", "page");
+  await menuButton.click();
+  await expect(drawer).toBeHidden();
 
   const bottomCases = [
     { label: "کارها", heading: "میز تولید و پیگیری تحویل", visible: "#production" },
