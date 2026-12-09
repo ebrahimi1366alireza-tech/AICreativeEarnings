@@ -4,6 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { PushNotifications } from "@capacitor/push-notifications";
 
 type Handoff = { id:string; action_type:string; title:string; description:string; provider_url:string; status:string; platform?:string|null; created_at:string };
 const labels: Record<string,string> = {
@@ -59,8 +60,24 @@ export default function HumanVerificationCenter() {
     let permission=await LocalNotifications.checkPermissions();
     if(permission.display!=="granted")permission=await LocalNotifications.requestPermissions();
     if(permission.display==="granted"){
-     await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی است؛ مراحل تأیید انسانی بعدی می‌توانند به گوشی اطلاع بدهند.",schedule:{at:new Date(Date.now()+3000)}}]});
-     setNotice("مجوز اعلان گوشی فعال شد و یک اعلان آزمایشی برای چند ثانیه دیگر زمان‌بندی شد.");
+     await PushNotifications.requestPermissions().then(async pushPermission=>{
+      if(pushPermission.receive==="granted"){
+       await PushNotifications.addListener("registration",async token=>{
+        const response=await fetch("/api/push-tokens",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token.value,platform:Capacitor.getPlatform()==="ios"?"ios":"android"})});
+        if(!response.ok)setNotice("مجوز Push فعال شد، اما ثبت دستگاه در سرور ناموفق بود.");
+        else setNotice("دستگاه برای دریافت Push ثبت شد؛ ارسال از سرور پس از تکمیل کلید امن Firebase فعال می‌شود.");
+       });
+       await PushNotifications.addListener("registrationError",()=>setNotice("ثبت دستگاه در Firebase Push ناموفق بود؛ اعلان محلی همچنان قابل استفاده است."));
+       await PushNotifications.addListener("pushNotificationReceived",notification=>setNotice("اعلان جدید: "+(notification.title||notification.body||"AI Creative")));
+       await PushNotifications.addListener("pushNotificationActionPerformed",event=>{
+        const handoffId=String(event.notification.data?.handoffId||"");
+        if(/^[0-9a-f-]{36}$/i.test(handoffId))window.location.href="/?verification_handoff="+encodeURIComponent(handoffId);
+       });
+       await PushNotifications.register();
+      }else setNotice("مجوز Push داده نشد؛ اعلان محلی همچنان قابل استفاده است.");
+     });
+     await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی محلی است؛ Push از راه دور پس از تکمیل اعتبارنامه سرور فعال می‌شود.",schedule:{at:new Date(Date.now()+3000)}}]});
+     setNotice("مجوز اعلان فعال شد؛ ثبت دستگاه برای Push آغاز شد و اعلان آزمایشی محلی زمان‌بندی شد.");
     }else setNotice("مجوز اعلان گوشی داده نشد؛ کارها همچنان داخل اپ نمایش داده می‌شوند.");
    }else if("Notification" in window){
     let permission=Notification.permission;
