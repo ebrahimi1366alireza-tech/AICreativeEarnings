@@ -194,3 +194,40 @@ test("account workspace disclosures expose their intended sections", async ({ pa
   await expect(incomeHub).toHaveAttribute("open", "");
   await expect(incomeHub.getByRole("heading", { name: "مرکز درآمد چندگانه · AI Income Hub" })).toBeVisible();
 });
+
+test("mobile drawer and bottom navigation switch the selected workspace and close the drawer", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const drawer = page.getByRole("complementary", { name: "منوی اصلی برنامه" });
+  const menuButton = page.getByRole("button", { name: "بازکردن منوی اصلی" });
+  const bottomNav = page.getByRole("navigation", { name: "ناوبری اصلی موبایل" });
+
+  await expect(menuButton).toBeVisible();
+  await expect(bottomNav).toBeVisible();
+
+  await menuButton.click();
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "فرصت‌ها" })).toBeVisible();
+  await drawer.getByRole("button", { name: "فرصت‌ها" }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator("#opportunities")).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "فرصت‌ها" })).toHaveAttribute("aria-current", "page");
+
+  const bottomCases = [
+    { label: "کارها", heading: "میز تولید و پیگیری تحویل", visible: "#production" },
+    { label: "دستیارها", heading: "حسابرسی درآمد و تطبیق پرداخت", visible: null },
+    { label: "درآمد", heading: "ثبت درآمد و پرداخت‌ها", visible: ".income-log" },
+    { label: "خانه", heading: "نمای کلی عملکرد", visible: null }
+  ];
+
+  for (const item of bottomCases) {
+    await bottomNav.getByRole("button", { name: item.label }).click();
+    await expect(bottomNav.getByRole("button", { name: item.label })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { name: item.heading }).first()).toBeVisible();
+    if (item.visible) await expect(page.locator(item.visible)).toBeVisible();
+  }
+
+  await expect(page.locator("#opportunities")).toBeHidden();
+  await expect(page.locator("#production")).toBeHidden();
+});
