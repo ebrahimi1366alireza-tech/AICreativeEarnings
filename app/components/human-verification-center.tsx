@@ -108,7 +108,7 @@ export default function HumanVerificationCenter() {
  }
  return <section className="panel handoff-panel" id="human-verification-center">
   <div className="panel-head"><div><span className="eyebrow">HUMAN VERIFICATION HANDOFF</span><h2>تأییدهای موردنیاز از شما</h2></div><div className="handoff-actions"><span className="counter">{items.filter(x=>!["verified","rejected","expired"].includes(x.status)).length} مورد</span><button type="button" className="secondary" onClick={()=>void enableNotifications()}>فعال‌سازی و آزمایش اعلان</button></div></div>
-  <p className="handoff-note">{notice} فهرست هنگام بازبودن اپ هر ۲۰ ثانیه تازه می‌شود. اعلان محلی اندروید پس از دریافت کار در اپ زمان‌بندی می‌شود؛ اعلان فوری از راه دور وقتی اپ کاملاً بسته است هنوز فعال نشده. اگر اعلان‌ها بسته باشند، کار همچنان در این فهرست می‌ماند.</p>
+  <p className="handoff-note">{notice} فهرست هنگام بازبودن اپ هر ۲۰ ثانیه تازه می‌شود. اعلان محلی روی گوشی مستقل از اینترنت کار می‌کند؛ اعلان راه دور FCM پس از ثبت دستگاه و تنظیم اعتبارنامه‌های Firebase برای اندروید ارسال می‌شود. اگر اعلان‌ها بسته باشند، کار همچنان در این فهرست می‌ماند.</p>
   {items.length===0?<div className="empty-state"><span>✓</span><strong>کار منتظری ثبت نشده</strong><p>به‌محض ثبت یک مرحله نیازمند هویت یا تأیید انسانی، اینجا نمایش داده می‌شود.</p></div>:
    <div className="handoff-list">{items.map(item=><article className="handoff-item" id={"handoff-"+item.id} key={item.id}>
     <div className="handoff-copy"><strong>{item.title}</strong><p>{labels[item.action_type]||"اقدام انسانی"}{item.platform?" · "+item.platform:""}</p><small>{statusLabels[item.status]||item.status}</small>{item.description?<p>{item.description}</p>:null}</div>
