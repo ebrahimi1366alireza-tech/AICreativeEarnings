@@ -35,28 +35,6 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
-      - name: Prepare bounded maintenance context
-        shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          FAILED_WORKFLOW: ${{ github.event.workflow_run.name }}
-          FAILED_RUN_URL: ${{ github.event.workflow_run.html_url }}
-          FAILED_RUN_ID: ${{ github.event.workflow_run.id }}
-          FAILED_SHA: ${{ github.event.workflow_run.head_sha }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          mkdir -p .maintenance
-          jq -n \
-            --arg event "$EVENT_NAME" \
-            --arg workflow "$FAILED_WORKFLOW" \
-            --arg run_url "$FAILED_RUN_URL" \
-            --arg run_id "$FAILED_RUN_ID" \
-            --arg failed_sha "$FAILED_SHA" \
-            --arg repository "$REPOSITORY" \
-            '{event_name:$event, failed_workflow:$workflow, failed_run_url:$run_url, failed_run_id:$run_id, failed_sha:$failed_sha, repository:$repository}' \
-            > .maintenance/context.json
-
       - name: Run bounded maintenance agent
         uses: google-github-actions/run-gemini-cli@c8bfcfc10cf7ec12752cbb35395598f2f2eb920a # pinned upstream security-reviewed commit
         env:
