@@ -99,7 +99,7 @@ jobs:
             echo "::notice::Firebase Android config is not set; this APK will retain local notifications only."
             exit 0
           fi
-          printf '%s' "${FIREBASE_GOOGLE_SERVICES_JSON_BASE64}" | base64 --decode > android/app/google-services.json
+          printf '%s' "${FIREBASE_GOOGLE_SERVICES_JSON}" > android/app/google-services.json
           python3 - <<'PY'
           import json
           from pathlib import Path
