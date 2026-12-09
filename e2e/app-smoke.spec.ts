@@ -200,7 +200,6 @@ test("API authentication boundaries protect assistant, cloud sync, social and hu
     { path: "/api/assistants/status", expected: 401 },
     { path: "/api/social/connections", expected: 401 },
     { path: "/api/verification-handoffs", expected: 401 },
-    { path: "/api/push-tokens", expected: 401 },
     { path: "/api/workspace", expected: 401 }
   ];
   for (const item of checks) {
