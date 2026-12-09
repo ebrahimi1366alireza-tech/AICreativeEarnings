@@ -112,6 +112,21 @@ test("retries one transient 503 and succeeds without exposing the error body", a
   assert.deepEqual(result, { ok: true, content: "Recovered", model: "test" });
 });
 
+test("retries one provider timeout and succeeds on the second attempt", async () => {
+  let calls = 0;
+  const client = createAssistantModelClient({
+    enabled: true, apiKey: "server-secret", model: "test", baseUrl: "https://api.example/v1",
+    maxRetries: 1, retryDelayMs: 0
+  }, async () => {
+    calls += 1;
+    if (calls === 1) throw Object.assign(new Error("request timed out"), { name: "AbortError" });
+    return new Response(JSON.stringify({ choices: [{ message: { content: "Recovered after timeout" } }] }), { status: 200 });
+  });
+  const result = await client.complete({ system: "system", user: "user" });
+  assert.equal(calls, 2);
+  assert.deepEqual(result, { ok: true, content: "Recovered after timeout", model: "test" });
+});
+
 test("caps repeated transient 503 failures at one retry and returns a safe status", async () => {
   let calls = 0;
   const client = createAssistantModelClient({
