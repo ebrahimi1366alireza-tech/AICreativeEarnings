@@ -139,13 +139,14 @@ export default function Home() {
   const [messagesOpen, setMessagesOpen] = useState(false);
   const [inboxHandoffs, setInboxHandoffs] = useState<InboxHandoff[]>([]);
   useEffect(() => {
-    if (!messagesOpen) return;
     let active = true;
     fetch("/api/verification-handoffs", { cache: "no-store" })
       .then(async response => {
         if (!response.ok) return [];
         const data = await response.json().catch(() => ({}));
-        return Array.isArray(data.handoffs) ? data.handoffs as InboxHandoff[] : [];
+        return Array.isArray(data.handoffs)
+          ? (data.handoffs as InboxHandoff[]).filter(item => !["verified", "rejected", "expired"].includes(item.status))
+          : [];
       })
       .then(rows => { if (active) setInboxHandoffs(rows); })
       .catch(() => { if (active) setInboxHandoffs([]); });
@@ -615,7 +616,7 @@ export default function Home() {
 
         <div className="drawer-divider" />
         <div className="side-label">حساب و پشتیبانی</div>
-        <button type="button" className="nav-item nav-item-secondary" aria-haspopup="dialog" aria-expanded={messagesOpen} onClick={() => { setMessagesOpen(true); setMenuOpen(false); }}><Menu3DIcon name="messages"/><span className="nav-label">پیام‌ها</span><span className="nav-badge">3</span></button>
+        <button type="button" className="nav-item nav-item-secondary" aria-haspopup="dialog" aria-expanded={messagesOpen} onClick={() => { setMessagesOpen(true); setMenuOpen(false); }}><Menu3DIcon name="messages"/><span className="nav-label">پیام‌ها</span><span className="nav-badge">{new Intl.NumberFormat("fa-IR").format(3 + inboxHandoffs.length)}</span></button>
         <button type="button" className="nav-item nav-item-secondary" onClick={() => { setMenuOpen(false); document.getElementById("human-verification-center")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><Menu3DIcon name="notifications"/><span className="nav-label">اعلان‌ها و تأییدها</span><span className="nav-chevron">‹</span></button>
         <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="account"/><span className="nav-label">پروفایل و حساب</span><span className="nav-chevron">‹</span></button>
         <button type="button" className="nav-item nav-item-secondary" onClick={() => { setActiveTab("account"); setMenuOpen(false); }}><Menu3DIcon name="settings"/><span className="nav-label">تنظیمات و امنیت</span><span className="nav-chevron">‹</span></button>
