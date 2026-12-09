@@ -23,7 +23,7 @@
 - راهنمای عمومی Upwork استفاده را برای افراد حاضر/مستقر در ایران ممنوع می‌کند؛ ارمنستان در همان فهرست عمومی نیست. اما اسناد حقوقی کلی‌تر محدودیت شهروند/مقیم مناطق تحریم‌شده و SDN را ذکر می‌کنند. بنابراین وضعیت شهروند ایرانی مقیم ارمنستان را نمی‌توان از متن عمومی قطعی اعلام کرد.
 - احراز هویت می‌تواند پاسپورت را بپذیرد، اما نشانی پروفایل باید با مدارک نشانی مطابقت کند؛ پاسپورت الزاماً نشانی ندارد.
 - Connects برای بیشتر پیشنهادها لازم است و هر Connect برابر 0.15 دلار است؛ برخی حساب‌های تازه برای ارسال proposal ممکن است به خرید Connects یا Plus نیاز داشته باشند. کارمزد فریلنسر 0 تا 15 درصد هر قرارداد است.
-وضعیت: `review_required_written_sanctions_confirmation`; تا پاسخ کتبی پشتیبانی، حساب نساز/پیشنهاد پولی نفرست/Connects نخر.
+وضعیت: `review_required_location_Armenia_KYC_payout_test`. ممنوعیت جغرافیایی مربوط به حضور در ایران است و نباید خودکار به پاسپورت ایرانی تعمیم داده شود. حضور فعلی در ارمنستان به‌تنهایی دلیل رد نیست؛ پذیرش پاسپورت، اثبات نشانی بدون کارت اقامت و برداشت باید جداگانه تأیید شوند. تا روشن شدن هزینه Connects، فقط دعوت‌ها/فرصت‌های بدون هزینه اولیه بررسی شوند.
 منابع: https://support.upwork.com/hc/en-us/articles/211067778-Who-s-eligible-to-join-and-use-Upwork ، https://support.upwork.com/hc/en-us/articles/211062898-About-Connects-costs-uses-balances-and-expiration ، https://support.upwork.com/hc/en-us/articles/211062538-Learn-about-the-Freelancer-Service-Fee ، https://support.upwork.com/hc/en-us/articles/211067788-How-to-verify-your-identity-with-a-government-ID-and-proof-of-address
 
 ## Fiverr
@@ -31,7 +31,7 @@
 - سهم Fiverr از فروشنده 20% است.
 - برداشت: PayPal، Payoneer یا انتقال بانکی از Payoneer؛ حداقل‌ها به‌ترتیب 1، 10 و 20 دلار؛ روش‌ها به کشور وابسته‌اند. رمزارز رسمی ندارد.
 - شرایط رسمی استفاده را به عدم شمول تحریم/محدودیت اقتصادی مشروط می‌کند؛ وضعیت پاسپورت ایرانی با اقامت ارمنستان از متن عمومی روشن نیست. احراز هویت و تطبیق مکان ممکن است لازم باشد.
-وضعیت: `review_required_written_sanctions_confirmation`; تا پاسخ کتبی Fiverr درباره تابعیت و محل اقامت و برداشت، ثبت‌نام/ساخت Gig انجام نشود.
+وضعیت: `review_required_location_Armenia_KYC_payout_test`. محدودیت جغرافیایی ایران را نباید خودکار به پاسپورت ایرانی تعمیم داد؛ حضور فعلی در ارمنستان به‌تنهایی دلیل رد نیست. پذیرش پاسپورت، اثبات نشانی بدون کارت اقامت، شماره تلفن و برداشت از ارمنستان باید جداگانه تست شوند. هیچ اطلاعات مکانی غیرواقعی ثبت نشود.
 منابع: https://www.fiverr.com/legal-portal/legal-terms/terms-of-service ، https://help.fiverr.com/hc/en-us/articles/360010530058-Withdrawing-your-earnings-managing-payout-methods
 
 ## تصمیم مشترک
