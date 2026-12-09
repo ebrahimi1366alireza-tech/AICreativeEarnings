@@ -278,7 +278,11 @@ test("mobile 3D navigation icons report WebGL rendering versus text fallback", a
       index,
       iconName: node.className,
       canvasCreated: Boolean(canvas),
-      fallbackShown: Boolean(fallback),
+      fallbackShown: Boolean(fallback && (() => {
+        const style = getComputedStyle(fallback);
+        const rect = fallback.getBoundingClientRect();
+        return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0;
+      })()),
       fallbackGlyph: fallback?.textContent ?? null,
       webgl,
       renderer
@@ -297,4 +301,5 @@ test("mobile 3D navigation icons report WebGL rendering versus text fallback", a
 
   expect(diagnostics).toHaveLength(5);
   expect(diagnostics.every(icon => icon.canvasCreated || icon.fallbackShown)).toBe(true);
+  expect(diagnostics.every(icon => !icon.canvasCreated || !icon.fallbackShown)).toBe(true);
 });
