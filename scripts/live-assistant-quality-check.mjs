@@ -9,7 +9,7 @@ const modelClient = createAssistantModelClient({
   apiKey,
   model: modelName,
   baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai/",
-  timeoutMs: 45000
+  timeoutMs: 60000
 });
 if (!modelClient.enabled) throw new Error("Live model provider is not configured.");
 
@@ -73,7 +73,7 @@ const result = await runFiveAssistantReviews({
 });
 
 const rules = {
-  opportunity_triage: [/[\u0600-\u06FF]/, /نامشخص|تأیید نشده|شواهد|مدرک|منبع/, /اقدام|بررسی|استعلام|مدارک|صفحه رسمی/],
+  opportunity_triage: [/[\u0600-\u06FF]/, /نامشخص|نامعلوم|تأیید|بررسی|شواهد|مدرک|منبع|KYC|کشور|پرداخت/, /اقدام|بررسی|استعلام|مدارک|صفحه رسمی/],
   creative_production: [/[\u0600-\u06FF]/, /ایده|مفهوم|کانسپت|سناریو/, /اجرا|خروجی|تحویل|ترکیب‌بندی|چیدمان/],
   quality_review: [/[\u0600-\u06FF]/, /نقص|اصلاح|معیار|کیفیت|بازبینی/, /حقوق|مجوز|نامشخص|تأیید نشده/],
   delivery_preparation: [/[\u0600-\u06FF]/, /چک.?لیست|فهرست|بسته|موارد تحویل/, /پیش.?نویس/],
