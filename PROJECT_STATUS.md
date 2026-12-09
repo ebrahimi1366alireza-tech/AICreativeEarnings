@@ -376,3 +376,9 @@ Important limitations:
 - [IN_PROGRESS] CI for `8dc5642` must be rechecked; no run was returned immediately after the push.
 - [BLOCKED] APK workflow requires a valid complete Firebase Android config in the GitHub Actions secret `GOOGLE_SERVICES_JSON_BASE64`. The current configured secret fails JSON/Base64 parsing. Replace it with the complete `google-services.json` encoded as standard Base64 (single line), or the complete raw JSON; never commit the file or paste credentials into chat.
 - [NOT_VERIFIED] New APK artifact, Android Maestro test, physical-device menu appearance, notification behavior, and production deployment remain unverified.
+
+
+### Follow-up after mobile drawer test fix (2026-12-09 15:18 Asia/Yerevan)
+- Commit `8dc5642b24016e015792d8af51790b81fe0399d6` is on main and updates the mobile drawer Playwright close action to click `.drawer-backdrop`.
+- CI was triggered for that commit: quality run `48289936027` was pending when checked; opportunity triage run `48289936109` was in progress. Android run `48289935863` was cancelled during Android SDK setup before dependency install or APK build, so it produced no APK. Recheck these runs before claiming success.
+- The earlier failed quality run remains evidence that TypeScript and production build passed while the mobile drawer test failed specifically because the header trigger was covered by the open drawer. The corrected test itself has not yet been confirmed green.
