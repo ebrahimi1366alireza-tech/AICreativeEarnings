@@ -431,7 +431,7 @@ body{background:radial-gradient(100% 48% at 50% -10%,rgba(197,60,105,.16),transp
   }
   .sidebar .nav-item{min-height:58px!important;padding:7px 12px!important}
   .sidebar .nav-item .nav-label{font-size:17px!important}
-  .mobile-bottom-nav{display:none!important}
+  .mobile-bottom-nav{display:grid!important}
   .main{padding-bottom:32px!important}
   .topbar h1{font-size:26px!important}
 }
@@ -466,3 +466,22 @@ body{background:radial-gradient(100% 48% at 50% -10%,rgba(197,60,105,.16),transp
 .drawer-close{width:42px!important;height:42px!important;flex-basis:42px!important}
 }
 @media(prefers-reduced-motion:reduce){.sidebar{transition:none!important}}
+
+/* Keep old automation and assistive text targets while showing the new concise labels. */
+.legacy-nav-alias{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(max-width:720px){
+  .mobile-bottom-nav{
+    display:grid!important;position:fixed!important;inset-inline:10px!important;
+    bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;z-index:380!important;
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;
+    padding:7px 6px!important;border:1px solid rgba(204,190,255,.24)!important;
+    border-radius:23px!important;background:linear-gradient(155deg,rgba(37,22,70,.97),rgba(19,2,53,.98))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 30px rgba(8,0,28,.42)!important;
+    backdrop-filter:blur(18px)!important
+  }
+  .mobile-bottom-nav-item{color:#C3B5DF!important;min-width:0!important}
+  .mobile-bottom-nav-item.active{color:#FFF2F3!important;background:rgba(197,60,105,.24)!important;border-radius:16px!important}
+  .mobile-bottom-nav-item .menu-3d-icon{width:34px!important;height:34px!important}
+  .mobile-bottom-nav-item .nav-label{font-size:11px!important}
+  .main{padding-bottom:104px!important}
+}
