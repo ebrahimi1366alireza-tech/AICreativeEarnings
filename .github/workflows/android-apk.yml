@@ -87,7 +87,7 @@ jobs:
                   pass
           if config is None:
               try:
-                  config = json.loads(raw.lstrip("\\ufeff"))
+                  config = json.loads(raw.lstrip("\ufeff"))
                   decoded = raw.encode("utf-8")
               except Exception as exc:
                   raise SystemExit("GOOGLE_SERVICES_JSON_BASE64 is neither valid Base64-encoded google-services.json nor raw JSON.") from exc
@@ -108,33 +108,33 @@ jobs:
 
           # Capacitor 8 templates may use either the plugins DSL or legacy buildscript/apply-plugin syntax.
           if plugin_id not in root_text:
-              if re.search(r"(?m)^\\s*plugins\\s*\\{", root_text):
+              if re.search(r"(?m)^\s*plugins\s*\{", root_text):
                   root_text = re.sub(
-                      r"(?m)^(\\s*plugins\\s*\\{)",
-                      r"\\1\\n    id '" + plugin_id + "' version '4.4.4' apply false",
+                      r"(?m)^(\s*plugins\s*\{)",
+                      r"\1\n    id '" + plugin_id + "' version '4.4.4' apply false",
                       root_text, count=1
                   )
-              elif re.search(r"(?m)^\\s*buildscript\\s*\\{", root_text):
-                  match = re.search(r"(?ms)(^\\s*buildscript\\s*\\{.*?^\\s*dependencies\\s*\\{)", root_text)
+              elif re.search(r"(?m)^\s*buildscript\s*\{", root_text):
+                  match = re.search(r"(?ms)(^\s*buildscript\s*\{.*?^\s*dependencies\s*\{)", root_text)
                   if not match:
                       raise SystemExit("Could not locate buildscript dependencies in generated root Gradle file")
                   pos = match.end()
-                  root_text = root_text[:pos] + "\\n        classpath 'com.google.gms:google-services:4.4.4'" + root_text[pos:]
+                  root_text = root_text[:pos] + "\n        classpath 'com.google.gms:google-services:4.4.4'" + root_text[pos:]
               else:
                   raise SystemExit("Unsupported generated root Gradle format; no safe plugins/buildscript block found")
               root_gradle.write_text(root_text)
 
           if plugin_id not in app_text:
-              if re.search(r"(?m)^\\s*plugins\\s*\\{", app_text):
+              if re.search(r"(?m)^\s*plugins\s*\{", app_text):
                   app_text = re.sub(
-                      r"(?m)^(\\s*plugins\\s*\\{)",
-                      r"\\1\\n    id '" + plugin_id + "'",
+                      r"(?m)^(\s*plugins\s*\{)",
+                      r"\1\n    id '" + plugin_id + "'",
                       app_text, count=1
                   )
-              elif re.search(r"(?m)^\\s*apply plugin:", app_text):
+              elif re.search(r"(?m)^\s*apply plugin:", app_text):
                   app_text = re.sub(
-                      r"(?m)^(\\s*apply plugin:.*)$",
-                      r"\\1\\napply plugin: '" + plugin_id + "'",
+                      r"(?m)^(\s*apply plugin:.*)$",
+                      r"\1\napply plugin: '" + plugin_id + "'",
                       app_text, count=1
                   )
               else:
