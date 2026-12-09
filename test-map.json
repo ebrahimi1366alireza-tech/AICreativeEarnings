@@ -3,19 +3,19 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes explicitly require both browser and Android notification coverage.",
   "rules": [
     {
-      "pattern": "^app/api/push-devices/route\\\\.ts$",
+      "pattern": "^app/api/push-devices/route\\.ts$",
       "tests": [
         "tests/push-notifications.test.mjs"
       ]
     },
     {
-      "pattern": "^supabase/functions/push-notification/.*\\\\.ts$",
+      "pattern": "^supabase/functions/push-notification/.*\\.ts$",
       "tests": [
         "tests/push-notifications.test.mjs"
       ]
     },
     {
-      "pattern": "^supabase/migrations/.*push_notification_devices\\\\.sql$",
+      "pattern": "^supabase/migrations/.*push_notification_devices\\.sql$",
       "tests": [
         "tests/push-notifications.test.mjs"
       ]
