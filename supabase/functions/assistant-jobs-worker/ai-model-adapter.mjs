@@ -109,7 +109,7 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
           }
           return { ok: true, content: content.trim(), model };
         } catch (error) {
-          if (attempt < maxRetries && error?.name !== "AbortError") {
+          if (attempt < maxRetries) {
             await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
             continue;
           }
