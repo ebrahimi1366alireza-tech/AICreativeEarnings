@@ -285,6 +285,7 @@ test("mobile 3D navigation icons report WebGL rendering versus text fallback", a
     };
   }));
 
+  console.log("MOBILE_3D_ICON_DIAGNOSTICS=" + JSON.stringify({ icons: diagnostics, browserDiagnostics }));
   await testInfo.attach("mobile-3d-icon-diagnostics.json", {
     body: Buffer.from(JSON.stringify({ viewport: { width: 390, height: 844 }, icons: diagnostics, browserDiagnostics }, null, 2)),
     contentType: "application/json"
