@@ -5,20 +5,26 @@ export const runtime = "nodejs";
 const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-export async function POST(request: NextRequest) {
+async function authenticate(request: NextRequest) {
   const accessToken = request.cookies.get("creativeops_supabase_access")?.value;
   const user = await getSupabaseUser(accessToken);
-  if (!user || !accessToken) return NextResponse.json({ error: "ابتدا وارد حساب کاربری شو." }, { status: 401 });
-  if (!BASE || !KEY) return NextResponse.json({ error: "تنظیمات پایگاه داده کامل نیست." }, { status: 503 });
+  if (!user || !accessToken) return { error: NextResponse.json({ error: "ابتدا وارد حساب کاربری شو." }, { status: 401 }) };
+  if (!BASE || !KEY) return { error: NextResponse.json({ error: "تنظیمات پایگاه داده کامل نیست." }, { status: 503 }) };
+  return { user, accessToken };
+}
+
+export async function POST(request: NextRequest) {
+  const session = await authenticate(request);
+  if ("error" in session) return session.error;
   const body = await request.json().catch(() => null);
-  if (!body || typeof body.token !== "string" || body.token.length < 20 || body.token.length > 4096 ||
-      !["android", "ios", "web"].includes(body.platform)) {
+  if (!body || typeof body.token !== "string" || body.token.length < 40 || body.token.length > 4096 ||
+      !["android", "ios"].includes(body.platform)) {
     return NextResponse.json({ error: "توکن اعلان معتبر نیست." }, { status: 400 });
   }
-  const response = await fetch(`${BASE}/rest/v1/device_push_tokens?on_conflict=token`, {
+  const response = await fetch(`${BASE}/rest/v1/push_devices?on_conflict=token`, {
     method: "POST",
-    headers: { apikey: KEY, Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({ owner_id: user.id, token: body.token, platform: body.platform, updated_at: new Date().toISOString() }),
+    headers: { apikey: KEY!, Authorization: `Bearer ${session.accessToken}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ user_id: session.user.id, token: body.token, platform: body.platform, enabled: true, last_seen_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
     cache: "no-store"
   });
   if (!response.ok) return NextResponse.json({ error: "ثبت دستگاه برای اعلان انجام نشد." }, { status: 502 });
@@ -26,15 +32,15 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const accessToken = request.cookies.get("creativeops_supabase_access")?.value;
-  const user = await getSupabaseUser(accessToken);
-  if (!user || !accessToken) return NextResponse.json({ error: "ابتدا وارد حساب کاربری شو." }, { status: 401 });
-  if (!BASE || !KEY) return NextResponse.json({ error: "تنظیمات پایگاه داده کامل نیست." }, { status: 503 });
+  const session = await authenticate(request);
+  if ("error" in session) return session.error;
   const body = await request.json().catch(() => null);
-  if (!body || typeof body.token !== "string" || body.token.length > 4096) return NextResponse.json({ error: "توکن معتبر نیست." }, { status: 400 });
-  const response = await fetch(`${BASE}/rest/v1/device_push_tokens?token=eq.${encodeURIComponent(body.token)}`, {
+  if (!body || typeof body.token !== "string" || body.token.length < 40 || body.token.length > 4096) {
+    return NextResponse.json({ error: "توکن معتبر نیست." }, { status: 400 });
+  }
+  const response = await fetch(`${BASE}/rest/v1/push_devices?token=eq.${encodeURIComponent(body.token)}&user_id=eq.${encodeURIComponent(session.user.id)}`, {
     method: "DELETE",
-    headers: { apikey: KEY, Authorization: `Bearer ${accessToken}` },
+    headers: { apikey: KEY!, Authorization: `Bearer ${session.accessToken}` },
     cache: "no-store"
   });
   if (!response.ok) return NextResponse.json({ error: "حذف دستگاه انجام نشد." }, { status: 502 });
