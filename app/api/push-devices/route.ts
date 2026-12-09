@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const token = typeof body?.token === "string" ? body.token.trim() : "";
   const platform = body?.platform;
-  if (token.length < 40 || token.length > 4096 || !["android", "ios"].includes(platform)) {
+  if (token.length < 40 || token.length > 4096 || platform !== "android") {
     return NextResponse.json({ error: "توکن اعلان یا نوع دستگاه معتبر نیست." }, { status: 400 });
   }
 
