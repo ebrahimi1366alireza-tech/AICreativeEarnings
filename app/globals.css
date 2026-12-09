@@ -844,7 +844,8 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
   border:1px solid rgba(189,238,255,.28);
   box-shadow:0 8px 18px rgba(3,10,38,.28),inset 0 1px 0 rgba(255,255,255,.24);
 }
-.menu-3d-icon canvas{display:block;width:58px;height:58px}
+.menu-3d-icon canvas{display:block;width:58px;height:58px;pointer-events:none}
+.menu-3d-icon .menu-3d-fallback{pointer-events:none}
 .sidebar .nav-item.active .menu-3d-icon{
   border-color:rgba(205,250,255,.72);
   box-shadow:0 0 22px rgba(40,224,255,.3),0 7px 18px rgba(4,8,35,.32),inset 0 1px 0 rgba(255,255,255,.3);
