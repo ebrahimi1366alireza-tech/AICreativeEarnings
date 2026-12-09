@@ -232,3 +232,62 @@ test("mobile drawer and bottom navigation switch the selected workspace and clos
   await expect(page.locator("#opportunities")).toBeHidden();
   await expect(page.locator("#production")).toBeHidden();
 });
+
+
+test("mobile 3D navigation icons report WebGL rendering versus text fallback", async ({ page }, testInfo) => {
+  const browserDiagnostics: string[] = [];
+  page.on("pageerror", error => browserDiagnostics.push(`pageerror: ${error.message}`));
+  page.on("console", message => {
+    if (message.type() === "error" && /webgl|three|shader|context|gpu/i.test(message.text())) {
+      browserDiagnostics.push(`console: ${message.text()}`);
+    }
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const bottomNav = page.locator(".mobile-bottom-nav");
+  await expect(bottomNav).toBeVisible();
+  const icons = bottomNav.locator(".mobile-bottom-nav-item .menu-3d-icon");
+  await expect(icons).toHaveCount(5);
+
+  await expect.poll(async () => icons.evaluateAll(nodes =>
+    nodes.filter(node => node.querySelector("canvas") || node.querySelector(".menu-3d-fallback")).length
+  ), { message: "Each mobile navigation icon should finish rendering or expose its fallback", timeout: 12000 }).toBe(5);
+
+  const diagnostics = await icons.evaluateAll(nodes => nodes.map((node, index) => {
+    const canvas = node.querySelector("canvas") as HTMLCanvasElement | null;
+    const fallback = node.querySelector(".menu-3d-fallback");
+    let webgl: "available" | "unavailable" | "not-created" = "not-created";
+    let renderer: string | null = null;
+    if (canvas) {
+      try {
+        const gl = canvas.getContext("webgl2");
+        webgl = gl ? "available" : "unavailable";
+        renderer = gl?.getParameter(gl.RENDERER) ?? null;
+      } catch {
+        webgl = "unavailable";
+      }
+    }
+    return {
+      index,
+      iconName: node.className,
+      canvasCreated: Boolean(canvas),
+      fallbackShown: Boolean(fallback),
+      fallbackGlyph: fallback?.textContent ?? null,
+      webgl,
+      renderer
+    };
+  }));
+
+  await testInfo.attach("mobile-3d-icon-diagnostics.json", {
+    body: Buffer.from(JSON.stringify({ viewport: { width: 390, height: 844 }, icons: diagnostics, browserDiagnostics }, null, 2)),
+    contentType: "application/json"
+  });
+  await testInfo.attach("mobile-3d-icon-navigation.png", {
+    body: await page.screenshot({ fullPage: false }),
+    contentType: "image/png"
+  });
+
+  expect(diagnostics).toHaveLength(5);
+  expect(diagnostics.every(icon => icon.canvasCreated || icon.fallbackShown)).toBe(true);
+});
