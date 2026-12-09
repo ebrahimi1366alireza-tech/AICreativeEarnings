@@ -94,7 +94,8 @@ Deno.serve(async (req: Request) => {
   const deviceQuery = new URLSearchParams({
     select: "id,token",
     user_id: `eq.${user.id}`,
-    enabled: "eq.true"
+    enabled: "eq.true",
+    platform: "eq.android"
   });
   const deviceResponse = await fetch(`${supabaseUrl}/rest/v1/push_devices?${deviceQuery}`, { headers, cache: "no-store" });
   if (!deviceResponse.ok) return reply(502, { error: "Could not read registered devices." });
