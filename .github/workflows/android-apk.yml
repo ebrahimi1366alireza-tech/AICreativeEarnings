@@ -69,18 +69,19 @@ jobs:
           import base64
           import json
           import os
+          import re
           from pathlib import Path
+
           raw = os.environ["GOOGLE_SERVICES_JSON_BASE64"].strip()
           compact = "".join(raw.split())
-          decoded = None
           config = None
-          # Accept standard Base64, URL-safe Base64, or raw JSON.
+          decoded = None
           for candidate in (compact, compact + "=" * ((4 - len(compact) % 4) % 4)):
               try:
                   payload = base64.b64decode(candidate, altchars=b"-_", validate=True)
                   parsed = json.loads(payload.decode("utf-8-sig"))
                   if isinstance(parsed, dict) and "client" in parsed:
-                      decoded, config = payload, parsed
+                      config, decoded = parsed, payload
                       break
               except Exception:
                   pass
@@ -89,26 +90,58 @@ jobs:
                   config = json.loads(raw.lstrip("\\ufeff"))
                   decoded = raw.encode("utf-8")
               except Exception as exc:
-                  raise SystemExit("GOOGLE_SERVICES_JSON_BASE64 is neither valid Base64-encoded google-services.json nor raw JSON. Recreate the GitHub Actions secret from the complete file.") from exc
-          Path("android/app/google-services.json").write_bytes(decoded)
-          package_names = [c.get("client_info", {}).get("android_client_info", {}).get("package_name") for c in config.get("client", [])]
+                  raise SystemExit("GOOGLE_SERVICES_JSON_BASE64 is neither valid Base64-encoded google-services.json nor raw JSON.") from exc
+
+          package_names = [
+              item.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for item in config.get("client", [])
+          ]
           if "com.aicreativeearnings.app" not in package_names:
               raise SystemExit("Firebase config does not match com.aicreativeearnings.app")
+          Path("android/app/google-services.json").write_bytes(decoded)
+
+          plugin_id = "com.google.gms.google-services"
           root_gradle = Path("android/build.gradle")
           app_gradle = Path("android/app/build.gradle")
-          root_text, app_text = root_gradle.read_text(), app_gradle.read_text()
-          plugin = "com.google.gms.google-services"
-          if plugin not in root_text:
-              if "plugins {" not in root_text:
-                  raise SystemExit("Unexpected generated root Gradle format")
-              root_text = root_text.replace("plugins {", "plugins {\n    id '" + plugin + "' version '4.4.4' apply false", 1)
+          root_text = root_gradle.read_text()
+          app_text = app_gradle.read_text()
+
+          # Capacitor 8 templates may use either the plugins DSL or legacy buildscript/apply-plugin syntax.
+          if plugin_id not in root_text:
+              if re.search(r"(?m)^\\s*plugins\\s*\\{", root_text):
+                  root_text = re.sub(
+                      r"(?m)^(\\s*plugins\\s*\\{)",
+                      r"\\1\\n    id '" + plugin_id + "' version '4.4.4' apply false",
+                      root_text, count=1
+                  )
+              elif re.search(r"(?m)^\\s*buildscript\\s*\\{", root_text):
+                  match = re.search(r"(?ms)(^\\s*buildscript\\s*\\{.*?^\\s*dependencies\\s*\\{)", root_text)
+                  if not match:
+                      raise SystemExit("Could not locate buildscript dependencies in generated root Gradle file")
+                  pos = match.end()
+                  root_text = root_text[:pos] + "\\n        classpath 'com.google.gms:google-services:4.4.4'" + root_text[pos:]
+              else:
+                  raise SystemExit("Unsupported generated root Gradle format; no safe plugins/buildscript block found")
               root_gradle.write_text(root_text)
-          if plugin not in app_text:
-              if "plugins {" not in app_text:
-                  raise SystemExit("Unexpected generated app Gradle format")
-              app_text = app_text.replace("plugins {", "plugins {\n    id '" + plugin + "'", 1)
+
+          if plugin_id not in app_text:
+              if re.search(r"(?m)^\\s*plugins\\s*\\{", app_text):
+                  app_text = re.sub(
+                      r"(?m)^(\\s*plugins\\s*\\{)",
+                      r"\\1\\n    id '" + plugin_id + "'",
+                      app_text, count=1
+                  )
+              elif re.search(r"(?m)^\\s*apply plugin:", app_text):
+                  app_text = re.sub(
+                      r"(?m)^(\\s*apply plugin:.*)$",
+                      r"\\1\\napply plugin: '" + plugin_id + "'",
+                      app_text, count=1
+                  )
+              else:
+                  raise SystemExit("Unsupported generated app Gradle format; no safe plugin declaration found")
               app_gradle.write_text(app_text)
-          print("Firebase Android configuration validated and Google Services plugin applied.")
+
+          print("Firebase Android configuration validated; Google Services Gradle plugin configured.")
           PY
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
