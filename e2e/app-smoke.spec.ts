@@ -242,6 +242,32 @@ test("secondary drawer actions open the correct destinations", async ({ page }) 
   await expect(support).toHaveAttribute("target", "_blank");
 });
 
+
+test("system inbox displays live human-verification handoffs", async ({ page }) => {
+  await page.route("**/api/verification-handoffs", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ handoffs: [{
+        id: "123e4567-e89b-42d3-a456-426614174000",
+        title: "تأیید شماره تلفن زنده",
+        description: "شماره تلفن برای ادامه ثبت‌نام باید تأیید شود.",
+        platform: "Test Platform",
+        status: "pending_user",
+        created_at: new Date().toISOString()
+      }] })
+    });
+  });
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "پیام‌ها" }).click();
+  const inbox = page.getByRole("dialog", { name: "پیام‌های سیستمی" });
+  await expect(inbox.getByText("تأیید شماره تلفن زنده")).toBeVisible();
+  await expect(inbox.getByText("Test Platform · منتظر اقدام شما")).toBeVisible();
+  await expect(inbox.getByText("۴ پیام راهنما و وضعیت پروژه")).toBeVisible();
+  await inbox.getByRole("button", { name: "مشاهده مرحله تأیید" }).click();
+  await expect(inbox).toBeHidden();
+});
+
 test("account workspace disclosures expose their intended sections", async ({ page }) => {
   await page.goto("/");
   await page.locator("button.nav-item").filter({ hasText: "درآمد و کیف پول" }).click();
