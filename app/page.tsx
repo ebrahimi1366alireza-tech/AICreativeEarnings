@@ -582,7 +582,7 @@ export default function Home() {
       {messagesOpen && <div className="messages-backdrop" onClick={() => setMessagesOpen(false)}>
         <section className="messages-panel" role="dialog" aria-modal="true" aria-labelledby="messages-title" onClick={event => event.stopPropagation()}>
           <div className="messages-panel-head">
-            <div><span className="eyebrow">SYSTEM INBOX</span><h2 id="messages-title">پیام‌های سیستمی</h2><p>{3 + inboxHandoffs.length} پیام راهنما و وضعیت پروژه</p></div>
+            <div><span className="eyebrow">SYSTEM INBOX</span><h2 id="messages-title">پیام‌های سیستمی</h2><p>{new Intl.NumberFormat("fa-IR").format(3 + inboxHandoffs.length)} پیام راهنما و وضعیت پروژه</p></div>
             <button type="button" className="messages-close" aria-label="بستن پیام‌ها" onClick={() => setMessagesOpen(false)}>×</button>
           </div>
           {inboxHandoffs.map(item => <article className="system-message live-handoff-message" key={item.id}><span className="system-message-icon">!</span><div><strong>{item.title}</strong><p>{item.description || "برای ادامه این فرایند، اقدام انسانی لازم است."}</p><small>{item.platform ? item.platform + " · " : ""}{item.status === "verified" ? "تأییدشده" : item.status === "user_marked_complete" ? "اعلام انجام توسط شما، منتظر بررسی سرویس" : item.status === "opened" ? "صفحه سرویس باز شده" : "منتظر اقدام شما"}</small><button type="button" className="messages-handoff-open" onClick={() => { setMessagesOpen(false); document.getElementById("human-verification-center")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>مشاهده مرحله تأیید</button></div></article>)}
