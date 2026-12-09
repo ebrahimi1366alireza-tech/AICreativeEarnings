@@ -65,11 +65,19 @@ jobs:
             echo "Missing GOOGLE_SERVICES_JSON_BASE64 repository secret"
             exit 1
           fi
-          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
           python3 - <<'PY'
+          import base64
           import json
+          import os
           from pathlib import Path
-          config = json.loads(Path("android/app/google-services.json").read_text())
+          raw = os.environ["GOOGLE_SERVICES_JSON_BASE64"].strip()
+          try:
+              decoded = base64.b64decode("".join(raw.split()), validate=True)
+              config = json.loads(decoded)
+          except Exception:
+              config = json.loads(raw)
+              decoded = raw.encode("utf-8")
+          Path("android/app/google-services.json").write_bytes(decoded)
           package_names = [c.get("client_info", {}).get("android_client_info", {}).get("package_name") for c in config.get("client", [])]
           if "com.aicreativeearnings.app" not in package_names:
               raise SystemExit("Firebase config does not match com.aicreativeearnings.app")
