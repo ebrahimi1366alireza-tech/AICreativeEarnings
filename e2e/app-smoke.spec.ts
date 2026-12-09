@@ -418,3 +418,34 @@ test("verification handoffs refresh immediately when the device reconnects", asy
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect.poll(() => getCount).toBeGreaterThan(beforeOffline);
 });
+
+
+test("new pending verification task automatically opens in the app", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as any).__handoffScrollCount = 0;
+    Element.prototype.scrollIntoView = function () {
+      (window as any).__handoffScrollCount += 1;
+    };
+  });
+  await page.route("**/api/verification-handoffs**", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ handoffs: [{
+        id: "123e4567-e89b-42d3-a456-426614174001",
+        action_type: "phone_verification",
+        title: "تأیید شماره تلفن",
+        description: "برای ادامه ثبت‌نام باید شماره تلفن را تأیید کنی.",
+        provider_url: "https://example.com/verify",
+        platform: "Test Platform",
+        status: "pending_user",
+        created_at: new Date().toISOString()
+      }] })
+    });
+  });
+  await page.goto("/");
+  const task = page.locator("#handoff-123e4567-e89b-42d3-a456-426614174001");
+  await expect(task).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as any).__handoffScrollCount)).toBeGreaterThan(0);
+  await expect(task).toHaveAttribute("tabindex", "-1");
+});
