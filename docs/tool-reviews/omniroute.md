@@ -96,7 +96,9 @@ Before any installation or connection:
 
 ## Current status
 
-**Research recorded / not installed / not connected / not tested against this repository's five assistants / not approved for production.**
+**Repository deployment recipe added / runtime not started / not connected / not tested against this repository's five assistants / not approved for production.**
+
+A pinned Docker Compose definition is now available at `docker-compose.omniroute.yml`; setup instructions are in `docs/OMNIROUTE_LOCAL_GATEWAY.md`. This is not a running installation: a persistent Docker host and provider setup are still required.
 
 The current production Gemini route remains unchanged. This document records a candidate for a later controlled test, not a completed integration.
 
