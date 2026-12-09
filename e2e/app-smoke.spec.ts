@@ -255,7 +255,6 @@ test("account workspace disclosures expose their intended sections", async ({ pa
   await expect(tools).toHaveAttribute("open", "");
 
   const incomeHub = page.locator("#income-hub");
-  await incomeHub.locator("summary").click();
   await expect(incomeHub).toHaveAttribute("open", "");
   await expect(incomeHub.getByRole("heading", { name: "مرکز درآمد چندگانه · AI Income Hub" })).toBeVisible();
 });
