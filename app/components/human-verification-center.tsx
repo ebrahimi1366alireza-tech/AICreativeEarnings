@@ -19,6 +19,7 @@ export default function HumanVerificationCenter() {
  const refresh=useCallback(async()=>{try{const r=await fetch("/api/verification-handoffs",{cache:"no-store"});if(r.status===401){setNotice("برای دیدن کارهای منتظر، وارد حساب شو.");return;}const d=await r.json();if(!r.ok)throw new Error(d.error);const rows=(d.handoffs||[]) as Handoff[];setItems(rows);setNotice(rows.length?"کارهای نیازمند اقدام انسانی ذخیره شده‌اند.":"فعلاً کار تأیید انسانی در انتظارت نیست.");for(const item of rows){if(item.status==="pending_user"){const key="creativeops-handoff-notified-"+item.id;if(!localStorage.getItem(key)){void notify(item,true).then((sent)=>{if(sent)localStorage.setItem(key,"sent");});}}}}catch{setNotice("اتصال به فهرست کارهای تأیید انسانی برقرار نشد؛ بعداً دوباره تلاش می‌کنیم.");}},[]);
  useEffect(()=>{void refresh(); const timer=window.setInterval(()=>void refresh(),20000); let listener: {remove:()=>Promise<void>}|undefined;
   let appUrlListener: {remove:()=>Promise<void>}|undefined;
+  const pushListeners: {remove:()=>Promise<void>}[]=[];
   if(Capacitor.isNativePlatform()){
    PushNotifications.addListener("registration",async token=>{
     const platform=Capacitor.getPlatform();
@@ -28,9 +29,9 @@ export default function HumanVerificationCenter() {
      if(response.ok)setNotice("توکن اعلان راه دور این دستگاه در حساب ثبت شد.");
      else setNotice("گوشی توکن اعلان را گرفت، اما ثبت امن آن در حساب انجام نشد.");
     }catch{setNotice("ثبت توکن اعلان با سرور انجام نشد؛ اعلان‌های داخل برنامه همچنان فعال‌اند.");}
-   }).catch(()=>{});
-   PushNotifications.addListener("registrationError",()=>setNotice("ثبت اعلان راه دور انجام نشد؛ پیکربندی Firebase هنوز کامل نیست یا اتصال گوشی در دسترس نیست.")).catch(()=>{});
-   PushNotifications.addListener("pushNotificationReceived",notification=>setNotice(notification.body||"اعلان جدید دریافت شد.")).catch(()=>{});
+   }).then(x=>pushListeners.push(x)).catch(()=>{});
+   PushNotifications.addListener("registrationError",()=>setNotice("ثبت اعلان راه دور انجام نشد؛ پیکربندی Firebase هنوز کامل نیست یا اتصال گوشی در دسترس نیست.")).then(x=>pushListeners.push(x)).catch(()=>{});
+   PushNotifications.addListener("pushNotificationReceived",notification=>setNotice(notification.body||"اعلان جدید دریافت شد.")).then(x=>pushListeners.push(x)).catch(()=>{});
    PushNotifications.addListener("pushNotificationActionPerformed",async event=>{
     const data=event.notification.data||{};
     const id=String(data.handoffId||"");
@@ -38,7 +39,7 @@ export default function HumanVerificationCenter() {
     if(!id)return;
     if(/^https:\/\//i.test(providerUrl)){try{await Browser.open({url:providerUrl,presentationStyle:"popover"});}catch{/* Keep the handoff available if browser launch fails. */}}
     window.location.href="/?verification_handoff="+encodeURIComponent(id);
-   }).catch(()=>{});
+   }).then(x=>pushListeners.push(x)).catch(()=>{});
    LocalNotifications.addListener("localNotificationActionPerformed",async event=>{const id=String(event.notification.extra?.handoffId||"");const providerUrl=String(event.notification.extra?.providerUrl||"");if(!id)return; if(/^https:\/\//i.test(providerUrl)){try{await Browser.open({url:providerUrl,presentationStyle:"popover"});}catch{/* Keep the in-app handoff available if browser launch fails. */}} window.location.href="/?verification_handoff="+encodeURIComponent(id);}).then(x=>listener=x).catch(()=>{});
    App.addListener("appUrlOpen",event=>{
     try{
@@ -50,7 +51,7 @@ export default function HumanVerificationCenter() {
    }).then(x=>appUrlListener=x).catch(()=>{});
   }
   const onVisible=()=>{if(document.visibilityState==="visible")void refresh();};document.addEventListener("visibilitychange",onVisible);
-  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);void listener?.remove();void appUrlListener?.remove();};
+  return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);void listener?.remove();void appUrlListener?.remove();for(const item of pushListeners)void item.remove();};
  },[refresh]);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("verification_handoff");if(id){document.getElementById("handoff-"+id)?.scrollIntoView({behavior:"smooth",block:"center"});}},[items]);
  async function notify(item:Handoff, automatic=false):Promise<boolean>{
