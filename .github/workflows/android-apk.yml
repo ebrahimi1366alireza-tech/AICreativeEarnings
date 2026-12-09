@@ -96,14 +96,20 @@ jobs:
           cat > "$HOME/.gradle/init.d/maven-central-fallback.gradle" <<'GRADLE'
           settingsEvaluated { settings ->
               def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              settings.pluginManagement.repositories.clear()
               settings.pluginManagement.repositories.maven {
                   name = 'GoogleMavenCentralMirror'
                   url = mirrorUrl
               }
+              settings.pluginManagement.repositories.google()
+              settings.pluginManagement.repositories.gradlePluginPortal()
+              settings.dependencyResolutionManagement.repositories.clear()
               settings.dependencyResolutionManagement.repositories.maven {
                   name = 'GoogleMavenCentralMirror'
                   url = mirrorUrl
               }
+              settings.dependencyResolutionManagement.repositories.google()
+              settings.dependencyResolutionManagement.repositories.mavenCentral()
           }
           GRADLE
 
