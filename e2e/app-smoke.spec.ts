@@ -166,11 +166,12 @@ test("secondary drawer actions open the correct destinations", async ({ page }) 
   await expect(inbox).toBeHidden();
 
   await page.locator("button.nav-item").filter({ hasText: "پروفایل و حساب" }).click();
-  await expect(page.locator("#accounts")).toBeVisible();
-  await expect(page.locator("#accounts summary")).toContainText("حساب کاربری و همگام‌سازی ابری");
+  const accountDisclosure = page.locator("details.compact-section#accounts");
+  await expect(accountDisclosure).toBeVisible();
+  await expect(accountDisclosure.locator("summary")).toContainText("حساب کاربری و همگام‌سازی ابری");
 
   await page.locator("button.nav-item").filter({ hasText: "تنظیمات و امنیت" }).click();
-  await expect(page.locator("#accounts")).toBeVisible();
+  await expect(accountDisclosure).toBeVisible();
 
   const support = page.locator("a.nav-item").filter({ hasText: "راهنما و پشتیبانی" });
   await expect(support).toHaveAttribute("href", /github.com\/ebrahimi1366alireza-tech\/AICreativeEarnings\/issues/);
@@ -181,7 +182,7 @@ test("account workspace disclosures expose their intended sections", async ({ pa
   await page.goto("/");
   await page.locator("button.nav-item").filter({ hasText: "درآمد و کیف پول" }).click();
 
-  const accounts = page.locator("#accounts");
+  const accounts = page.locator("details.compact-section#accounts");
   await accounts.locator("summary").click();
   await expect(accounts).toHaveAttribute("open", "");
 
@@ -212,7 +213,7 @@ test("mobile drawer and bottom navigation switch the selected workspace and clos
   await drawer.getByRole("button", { name: "فرصت‌ها" }).click();
   await expect(drawer).toBeHidden();
   await expect(page.locator("#opportunities")).toBeVisible();
-  await expect(drawer.getByRole("button", { name: "فرصت‌ها" })).toHaveAttribute("aria-current", "page");
+  await expect(drawer.locator("button.nav-item").filter({ hasText: "فرصت‌ها" })).toHaveAttribute("aria-current", "page");
 
   const bottomCases = [
     { label: "کارها", heading: "میز تولید و پیگیری تحویل", visible: "#production" },
