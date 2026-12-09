@@ -57,3 +57,19 @@ test("logout unregisters only the current device token and clears its HttpOnly c
   assert.match(logoutRoute, /token: `eq\.\$\{pushToken\}`/);
   assert.match(logoutRoute, /method: "DELETE"/);
 });
+
+test("native push registration is opt-in, handles taps, and removes listeners", () => {
+  assert.match(component, /PushNotifications\.addListener\("registration"/);
+  assert.match(component, /PushNotifications\.addListener\("registrationError"/);
+  assert.match(component, /PushNotifications\.addListener\("pushNotificationReceived"/);
+  assert.match(component, /PushNotifications\.addListener\("pushNotificationActionPerformed"/);
+  assert.match(component, /PushNotifications\.createChannel\(/);
+  assert.match(component, /PushNotifications\.register\(\)/);
+  assert.match(component, /for\(const item of pushListeners\)void item\.remove\(\)/);
+});
+
+test("background handoff refresh never asks Android or browser for notification permission", () => {
+  const notify = component.slice(component.indexOf("async function notify"), component.indexOf("async function enableNotifications"));
+  assert.match(notify, /permission\.display!==\"granted\" && !automatic/);
+  assert.match(notify, /permission===\"default\" && !automatic/);
+});
