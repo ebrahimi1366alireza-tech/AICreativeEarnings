@@ -282,7 +282,8 @@ test("mobile drawer and bottom navigation switch the selected workspace and clos
   await menuButton.click();
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole("button", { name: "فرصت‌ها" })).toHaveAttribute("aria-current", "page");
-  await menuButton.click();
+  // The open drawer covers the header trigger; close it through the backdrop.
+  await page.locator(".drawer-backdrop").click();
   await expect(drawer).toBeHidden();
 
   const bottomCases = [
