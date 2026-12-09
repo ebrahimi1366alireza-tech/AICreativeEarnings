@@ -9,6 +9,7 @@ const handoffRoute = read("../app/api/verification-handoffs/route.ts");
 const edge = read("../supabase/functions/push-notification/index.ts");
 const component = read("../app/components/human-verification-center.tsx");
 const workflow = read("../.github/workflows/android-apk.yml");
+const logoutRoute = read("../app/api/auth/logout/route.ts");
 
 test("push device storage is owner-scoped and protected by RLS", () => {
   assert.match(migration, /token text not null unique/);
@@ -46,4 +47,13 @@ test("Android build accepts a private Firebase config only through a GitHub Acti
   assert.match(workflow, /com\.aicreativeearnings\.app/);
   assert.match(workflow, /google-services\.json/);
   assert.equal(existsSync(new URL("../android/app/google-services.json", import.meta.url)), false);
+});
+
+test("logout unregisters only the current device token and clears its HttpOnly cookie", () => {
+  assert.match(deviceRoute, /creativeops_push_token/);
+  assert.match(deviceRoute, /httpOnly: true/);
+  assert.match(logoutRoute, /creativeops_push_token/);
+  assert.match(logoutRoute, /user_id: `eq\.\$\{user\.id\}`/);
+  assert.match(logoutRoute, /token: `eq\.\$\{pushToken\}`/);
+  assert.match(logoutRoute, /method: "DELETE"/);
 });
