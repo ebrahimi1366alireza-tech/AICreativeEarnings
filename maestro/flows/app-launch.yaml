@@ -11,7 +11,7 @@ appId: com.aicreativeearnings.app
 - assertVisible: "تأییدهای موردنیاز از شما"
 - tapOn: "فعال‌سازی و آزمایش اعلان"
 - extendedWaitUntil:
-    visible: "اعلان‌های AI Creative فعال شد"
+    visible: "مجوز اعلان فعال شد"
     timeout: 15000
 - openNotification
 - extendedWaitUntil:
