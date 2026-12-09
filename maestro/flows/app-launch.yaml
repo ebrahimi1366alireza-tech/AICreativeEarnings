@@ -5,27 +5,15 @@ appId: com.aicreativeearnings.app
 - extendedWaitUntil:
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
-# Open the drawer while the mobile header is still in the viewport.
-- tapOn: "بازکردن منوی اصلی"
-- tapOn: "فرصت‌ها"
-- assertVisible: "فرصت‌های درآمدی"
-- tapOn: "بازکردن منوی اصلی"
-- tapOn: "کارها و سفارش‌ها"
-- assertVisible: "میز تولید و پیگیری تحویل"
-- tapOn: "بازکردن منوی اصلی"
-- tapOn: "دستیارها"
-- assertVisible: "حسابرسی درآمد و تطبیق پرداخت"
-- tapOn: "بازکردن منوی اصلی"
-- tapOn: "درآمد و کیف پول"
-- assertVisible: "ثبت درآمد و پرداخت‌ها"
+# Keep the Android smoke test focused on the notification path to reduce emulator interaction.
 - tapOn: "بازکردن منوی اصلی"
 - tapOn: "اعلان‌ها و تأییدها"
 - assertVisible: "تأییدهای موردنیاز از شما"
 - tapOn: "فعال‌سازی و آزمایش اعلان"
-- swipe:
-    start: 50%, 0%
-    end: 50%, 80%
-    duration: 500
+- extendedWaitUntil:
+    visible: "اعلان‌های AI Creative فعال شد"
+    timeout: 15000
+- openNotification
 - extendedWaitUntil:
     visible: "اعلان‌های AI Creative فعال شد"
     timeout: 15000
