@@ -41,13 +41,13 @@ export default function HumanVerificationCenter() {
     // Background refresh must never trigger an OS permission prompt. Only an explicit
     // user tap on "یادآوری با اعلان" may request notification permission.
     if(permission.display!=="granted" && !automatic)permission=await LocalNotifications.requestPermissions();
-    if(permission.display==="granted"){let notificationId=0;for(const char of item.id.replace(/-/g,""))notificationId=(notificationId*31+char.charCodeAt(0))>>>0;await LocalNotifications.schedule({notifications:[{id:notificationId||1,title:body.title,body:body.body,extra:{handoffId:item.id,providerUrl:item.provider_url},schedule:{at:new Date(Date.now()+1000)}}]});if(automatic)await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"notified"})});return true;}
+    if(permission.display==="granted"){let notificationId=0;for(const char of item.id.replace(/-/g,""))notificationId=(notificationId*31+char.charCodeAt(0))&0x7fffffff;await LocalNotifications.schedule({notifications:[{id:notificationId||1,title:body.title,body:body.body,extra:{handoffId:item.id,providerUrl:item.provider_url},schedule:{at:new Date(Date.now()+1000)}}]});if(automatic){const update=await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"notified"})});if(!update.ok)setNotice("اعلان زمان‌بندی شد، اما ثبت وضعیت آن در سرور انجام نشد؛ کار در فهرست باقی می‌ماند.");}return true;}
     else setNotice(automatic ? "برای این کار اعلان خودکار ارسال نشد؛ می‌توانی با دکمه یادآوری، مجوز اعلان را فعال کنی." : "اجازه اعلان گوشی داده نشده؛ کار در فهرست داخل اپ باقی می‌ماند.");
    }else if("Notification" in window){
     let permission=Notification.permission;
     // Do not request browser permission during a background refresh.
     if(permission==="default" && !automatic)permission=await Notification.requestPermission();
-    if(permission==="granted"){new Notification(body.title,{body:body.body,tag:item.id});if(automatic)await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"notified"})});return true;}
+    if(permission==="granted"){new Notification(body.title,{body:body.body,tag:item.id});if(automatic){const update=await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"notified"})});if(!update.ok)setNotice("اعلان ارسال شد، اما ثبت وضعیت آن در سرور انجام نشد؛ کار در فهرست باقی می‌ماند.");}return true;}
     else setNotice(automatic ? "برای این کار اعلان خودکار ارسال نشد؛ با دکمه یادآوری می‌توانی مجوز را فعال کنی." : "اعلان مرورگر مجاز نیست؛ کار در فهرست داخل اپ باقی می‌ماند.");
    }
   }catch{setNotice("ارسال اعلان ممکن نشد؛ کار همچنان در فهرست داخل اپ ذخیره است.");}
@@ -83,7 +83,7 @@ export default function HumanVerificationCenter() {
  }
  return <section className="panel handoff-panel" id="human-verification-center">
   <div className="panel-head"><div><span className="eyebrow">HUMAN VERIFICATION HANDOFF</span><h2>تأییدهای موردنیاز از شما</h2></div><div className="handoff-actions"><span className="counter">{items.filter(x=>!["verified","rejected","expired"].includes(x.status)).length} مورد</span><button type="button" className="secondary" onClick={()=>void enableNotifications()}>فعال‌سازی و آزمایش اعلان</button></div></div>
-  <p className="handoff-note">{notice} اگر سایت به‌طور خودکار به اپ برنگردد، اعلان گوشی تو را به همین بخش می‌آورد. اگر اعلان‌ها بسته باشند، کار اینجا باقی می‌ماند.</p>
+  <p className="handoff-note">{notice} فهرست هنگام بازبودن اپ هر ۲۰ ثانیه تازه می‌شود. اعلان محلی اندروید پس از دریافت کار در اپ زمان‌بندی می‌شود؛ اعلان فوری از راه دور وقتی اپ کاملاً بسته است هنوز فعال نشده. اگر اعلان‌ها بسته باشند، کار همچنان در این فهرست می‌ماند.</p>
   {items.length===0?<div className="empty-state"><span>✓</span><strong>کار منتظری ثبت نشده</strong><p>به‌محض ثبت یک مرحله نیازمند هویت یا تأیید انسانی، اینجا نمایش داده می‌شود.</p></div>:
    <div className="handoff-list">{items.map(item=><article className="handoff-item" id={"handoff-"+item.id} key={item.id}>
     <div className="handoff-copy"><strong>{item.title}</strong><p>{labels[item.action_type]||"اقدام انسانی"}{item.platform?" · "+item.platform:""}</p><small>{statusLabels[item.status]||item.status}</small>{item.description?<p>{item.description}</p>:null}</div>
