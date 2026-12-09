@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const handoffRoute = read("../app/api/verification-handoffs/route.ts");
+const tokenRoute = read("../app/api/push-tokens/route.ts");
+const pushFunction = read("../supabase/functions/push-notification/index.ts");
+
+test("new human handoffs trigger authenticated best-effort FCM dispatch", () => {
+  assert.match(handoffRoute, /\/functions\/v1\/push-notification/);
+  assert.match(handoffRoute, /Authorization:\s*`Bearer \$\{session\.token\}`/);
+  assert.match(handoffRoute, /JSON\.stringify\(\{ handoffId: handoff\.id \}\)/);
+  assert.match(handoffRoute, /Remote push failure|Remote push was not sent/);
+  assert.match(handoffRoute, /catch\s*\{[\s\S]*Remote push request failed/);
+});
+
+test("FCM sender scopes handoffs and device tokens to the authenticated owner", () => {
+  assert.match(pushFunction, /auth\/v1\/user/);
+  assert.match(pushFunction, /owner_id:\s*`eq\.\$\{user\.id\}`/);
+  assert.match(pushFunction, /handoff\.status !== "pending_user"/);
+  assert.match(pushFunction, /user_id:\s*`eq\.\$\{user\.id\}`/);
+  assert.match(pushFunction, /enabled:\s*"eq\.true"/);
+  assert.match(pushFunction, /platform:\s*"eq\.android"/);
+});
+
+test("FCM private key is read only from the server-side Supabase secret", () => {
+  assert.match(pushFunction, /Deno\.env\.get\("FCM_SERVICE_ACCOUNT_JSON"\)/);
+  assert.doesNotMatch(tokenRoute, /FCM_SERVICE_ACCOUNT_JSON|private_key/);
+  assert.match(pushFunction, /getFcmAccessToken\(serviceAccount\)/);
+});
+
+test("push token registration validates input and uses the signed-in user identity", () => {
+  assert.match(tokenRoute, /getSupabaseUser\(accessToken\)/);
+  assert.match(tokenRoute, /body\.token\.length < 40/);
+  assert.match(tokenRoute, /on_conflict=token/);
+  assert.match(tokenRoute, /user_id:\s*session\.user\.id/);
+});
