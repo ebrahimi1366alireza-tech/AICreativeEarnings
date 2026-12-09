@@ -1,3 +1,4 @@
+// Trigger the live five-assistant quality workflow whenever this check changes.
 import { runFiveAssistantReviews } from "../supabase/functions/assistant-jobs-worker/five-assistant-model-reviews.mjs";
 import { createAssistantModelClient } from "../supabase/functions/assistant-jobs-worker/ai-model-adapter.mjs";
 
