@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^app/components/push-notification-setup\\.tsx$",
+      "tests": [
+        "tests/verification-push.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/page\\.tsx$",
+      "tests": [
+        "tests/verification-push.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/assistant-jobs-worker/five-assistant-model-reviews\\.mjs$",
       "tests": [
         "tests/five-assistant-model-reviews.test.mjs"
