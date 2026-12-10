@@ -123,7 +123,8 @@ export default function CreativeProducer() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok !== true || !data.order?.id) throw new Error(data.error || "ساخت سفارش انجام نشد.");
-      setDraftOrderId(data.order.id);\n      setRecentOrders(current => [data.order, ...current.filter(order => order.id !== data.order.id)]);
+      setDraftOrderId(data.order.id);
+      setRecentOrders(current => [data.order, ...current.filter(order => order.id !== data.order.id)]);
     } catch (error) {
       setOrderError(error instanceof Error ? error.message : "ساخت سفارش انجام نشد.");
     } finally {
