@@ -10,7 +10,8 @@ const config: CapacitorConfig = {
   server: {
     url: appServerUrl,
     cleartext: false,
-    allowNavigation: [appServerHost]
+    allowNavigation: [appServerHost],
+    errorPath: "offline.html"
   }
 };
 
