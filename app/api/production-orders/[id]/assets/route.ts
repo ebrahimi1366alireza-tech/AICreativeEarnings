@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
-import { validateUploadedAsset } from "@/lib/asset-upload-policy.mjs";
+import { MAX_ASSET_BYTES, validateUploadedAsset } from "@/lib/asset-upload-policy.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,6 +46,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "فایل دریافت نشد." }, { status: 400 });
+  if (file.size < 1 || file.size > MAX_ASSET_BYTES) {
+    return NextResponse.json({ error: "حجم هر فایل باید بین ۱ بایت و ۲۵ مگابایت باشد." }, { status: 413 });
+  }
   const assetType = String(form.get("assetType") || "final");
   const bytes = Buffer.from(await file.arrayBuffer());
   const checked = validateUploadedAsset({ name: file.name, type: file.type, size: file.size, bytes, assetType });
