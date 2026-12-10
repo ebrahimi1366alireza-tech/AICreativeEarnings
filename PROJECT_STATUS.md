@@ -441,3 +441,5 @@ Important limitations:
 - Iranian-passport acceptance and exact recipient-country payout methods/KYC for Talentir.
 - Meta OAuth connection, which requires the user's Meta developer app credentials.
 - Remote FCM delivery, which still needs the Firebase service-account credential; `google-services.json` is only the Android client configuration.
+
+- Follow-up to the 2026-12-10 Android run: Maestro repeatedly lost its device-server connection while querying the WebView hierarchy. The native CI job has been changed to a direct ADB install/launch smoke test with screenshot, process, permission and logcat evidence. Playwright continues to cover the mobile UI. Native Android notification-shade delivery is not yet independently verified; the app now schedules the local test notification before attempting remote FCM registration.

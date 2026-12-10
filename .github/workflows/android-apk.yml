@@ -187,7 +187,7 @@ jobs:
           include-hidden-files: true
 
   android-ui-smoke:
-    name: Maestro Android UI smoke test
+    name: Android emulator install/launch smoke test
     needs: build-apk
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -246,12 +246,10 @@ jobs:
             ~/.android/adb*
           key: android-avd-pixel2-api34-${{ runner.os }}-v1
 
-      - name: Run app on Android emulator with Maestro
+      - name: Run app on Android emulator (ADB smoke)
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
-          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
-          MAESTRO_CLI_NO_ANALYTICS: "1"
         with:
           api-level: 34
           target: google_apis
@@ -266,14 +264,14 @@ jobs:
           emulator-options: -no-window -gpu swiftshader -noaudio -no-boot-anim -no-snapshot -camera-back none
           disable-animations: true
           script: |
-            bash maestro/run-smoke.sh
+            bash scripts/android-emulator-smoke.sh
 
       - name: Upload Android emulator evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-maestro-evidence
-          path: maestro-results/
+          name: android-emulator-smoke-evidence
+          path: android-smoke-results/
           if-no-files-found: ignore
           retention-days: 14
           include-hidden-files: true

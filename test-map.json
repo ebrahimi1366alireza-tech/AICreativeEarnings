@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes explicitly require both browser and Android notification coverage.",
+  "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
       "pattern": "^supabase/functions/push-notification/index\\.ts$",
@@ -25,7 +25,7 @@
       "pattern": "^app/components/human-verification-center\\.tsx$",
       "tests": [
         "e2e/app-smoke.spec.ts",
-        "maestro/flows/app-launch.yaml"
+        "scripts/android-emulator-smoke.sh"
       ]
     },
     {
@@ -80,6 +80,12 @@
       "pattern": "^supabase/migrations/.*social_analytics_rls_explicit_deny_and_initplan\\.sql$",
       "tests": [
         "tests/social-oauth-rls.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/android-emulator-smoke\\\\.sh$",
+      "tests": [
+        "e2e/app-smoke.spec.ts"
       ]
     }
   ],
