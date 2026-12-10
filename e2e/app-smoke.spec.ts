@@ -125,7 +125,7 @@ test("culinary profile defaults are prefilled only for the configured owner acco
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ connected: true, profile: { email: "owner@example.test" } }) });
   });
   await page.route("**/api/profile", async route => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ profile: {}, ownerProfileEnabled: true }) });
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ profile: {}, ownerProfileEnabled: true, ownerProfileDefaults: { fullName: "Alireza Nazari Pirkoei", phone: "", location: "ارمنستان", profession: "سرآشپز اجرایی", experienceYears: "22", languages: "فارسی", bio: "۲۲ سال سابقه" }, ownerEnglishHeadline: "Executive Chef | Persian & Afghan Cuisine Specialist", ownerEnglishSummary: "Executive Chef with 22+ years of professional kitchen experience." }) });
   });
   await page.goto("/");
   await page.locator("button.nav-item").filter({ hasText: "حساب‌ها و اتصال‌ها" }).click();
