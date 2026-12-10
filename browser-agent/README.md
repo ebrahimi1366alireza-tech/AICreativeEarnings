@@ -26,13 +26,12 @@ The repository's GitHub Actions runner installs Browser Use 1.0.9 and its own lo
 
 This proves that a temporary headless browser works inside GitHub Actions. It does **not** provide a persistent interactive browser for the owner's phone, a 24/7 browser, or an interactive game session. Each CI runner is temporary.
 
-## Interactive cloud desktop
-
-A separate XFCE + Chrome + VNC + noVNC launcher is available in `scripts/start-cloud-desktop.sh`. It is intended for a supported GitHub Codespaces or Google Cloud Shell Linux environment. Port 6080 must remain private. The repository has a smoke-test workflow, but no successful live owner session or phone connection has yet been verified.
-
-The desktop is temporary and its browser profile is ephemeral. Do not use it for passport/KYC, banking, wallet secrets, or other sensitive data.
-
 ## Supervised Freelancer profile fill
+
+The profile helper can fill only non-sensitive fields with explicit semantic labels after the owner signs in and opens Freelancer's Edit Profile page. It supports:
+- Professional headline
+- Profile summary / About Me
+- Skills, but only when the page exposes a clearly labelled **Search skills** or **Add skill** input
 
 On Android, open Google Cloud Shell in Chrome and sign in to your Google account. In its terminal:
 
@@ -51,9 +50,13 @@ npm run browser:freelancer-profile -- --dry-run
 npm run browser:freelancer-profile
 ```
 
-The helper attaches to the desktop's Chrome over a loopback-only DevTools endpoint. Sign in and navigate to the Freelancer Edit Profile page yourself. It detects only clearly labelled headline and summary fields, displays its matches, and requires typing `FILL` before changing those two fields. It does not fill skills because Freelancer's skill picker is a custom control and its exact behavior has not been verified. It never saves or submits the form; review and save manually. It does not handle passwords, OTP, CAPTCHA, KYC, identity documents, payments, contracts, or wallet actions.
+The helper attaches to the desktop's Chrome over a loopback-only DevTools endpoint. Sign in and navigate to the Freelancer Edit Profile page yourself. It detects only clearly labelled headline, summary, and skill-search fields, displays its matches, and requires typing `FILL` before changing those fields. It does not save or submit the form; review and save manually. If the skills widget is not clearly labelled, it leaves skills untouched. It does not handle passwords, OTP, CAPTCHA, KYC, identity documents, payments, contracts, or wallet actions.
 
 The cloud desktop's browser profile is temporary. Use this only for non-sensitive profile copy. The DevTools endpoint is bound to localhost and must never be forwarded publicly.
+
+## Account registration boundary
+
+There is no verified, universal one-click registration connector for the reviewed earning platforms. The app can prepare profile text and route owner-required verification to the phone, but each provider may have different fields, country eligibility, anti-bot rules, and legal terms. Do not create accounts, accept terms, apply to jobs, or claim rewards based on a generic form guess. The owner must complete login, OTP/CAPTCHA/KYC, and legal acceptance on the official provider page. Add a platform-specific adapter only after its real registration form and terms have been inspected.
 
 ## Game readiness
 
