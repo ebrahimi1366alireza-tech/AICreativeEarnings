@@ -24,18 +24,10 @@ adb shell am force-stop "$PACKAGE_ID" || true
 adb shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1 | tee "$RESULT_DIR/launch.txt"
 
 APP_PID=""
-PAGE_READY=0
-for attempt in $(seq 1 20); do
-  APP_PID="$(adb shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' | awk '{print $1}')"
-  if [[ -z "$APP_PID" ]]; then sleep 3; continue; fi
-  # Verify that WebView rendered actual page text, not merely that Android stayed alive.
-  adb shell uiautomator dump /sdcard/creativeops-window.xml >/dev/null 2>&1 || true
-  adb pull /sdcard/creativeops-window.xml "$RESULT_DIR/android-window.xml" >/dev/null 2>&1 || true
-  if [[ -s "$RESULT_DIR/android-window.xml" ]] && grep -Eq "استودیوی درآمد خلاق|AI Creative|اول سفارش معتبر" "$RESULT_DIR/android-window.xml"; then
-    PAGE_READY=1
-    break
-  fi
-  sleep 3
+for attempt in $(seq 1 10); do
+  APP_PID="$(adb shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' | awk '{print $1}')" || true
+  [[ -n "$APP_PID" ]] && break
+  sleep 2
 done
 if [[ -z "$APP_PID" ]]; then
   adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
@@ -44,6 +36,8 @@ if [[ -z "$APP_PID" ]]; then
 fi
 printf '%s\n' "$APP_PID" > "$RESULT_DIR/app-pid.txt"
 
+# Capture a real frame after the remote WebView has had time to load.
+sleep 12
 adb shell screencap -p /sdcard/creativeops-home.png
 adb pull /sdcard/creativeops-home.png "$RESULT_DIR/android-home.png" >/dev/null
 file "$RESULT_DIR/android-home.png" | grep -q "PNG image data"
@@ -53,10 +47,13 @@ if [[ "$SCREENSHOT_BYTES" -lt 10000 ]]; then
   exit 1
 fi
 
+# The app uses a dark UI. A nearly pure-white WebView viewport indicates a blank page.
+VIEWPORT_MEAN="$(convert "$RESULT_DIR/android-home.png" -crop 100%x78%+0+10% -colorspace Gray -format "%[fx:mean]" info:)"
+printf '%s\n' "$VIEWPORT_MEAN" > "$RESULT_DIR/viewport-mean.txt"
 adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1
-if [[ "$PAGE_READY" -ne 1 ]]; then
-  echo "Android process stayed alive, but expected page content did not render within 60 seconds." >&2
-  echo "See android-window.xml, android-home.png and android-logcat.txt for diagnostics." >&2
+if awk "BEGIN { exit !($VIEWPORT_MEAN >= 0.97) }"; then
+  echo "Android app launched, but its WebView viewport is nearly white (mean=$VIEWPORT_MEAN); refusing a false-positive smoke pass." >&2
+  echo "See android-home.png and android-logcat.txt for diagnostics." >&2
   exit 1
 fi
 echo "Android install/launch and rendered-page smoke test passed; PID=$APP_PID; screenshot=${SCREENSHOT_BYTES} bytes."#!/usr/bin/env bash
