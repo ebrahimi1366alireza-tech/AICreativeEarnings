@@ -136,6 +136,30 @@ const ROLLERCOIN_REVIEW_OPPORTUNITY: Opportunity = {
   decision: "گزارش‌های کاربران از برداشت وجود دارد، اما TXID مستقل در بررسی فعلی تأیید نشده است. ایران در محدودیت کشورِ استفاده آمده، نه رد صریح پاسپورت ایرانی. هیچ VPN یا دورزدن محدودیت انجام نشود. بررسی کامل: docs/platform-reviews/rollercoin.md."
 };
 
+const CAPSGAME_REVIEW_OPPORTUNITY: Opportunity = {
+  id: "capsgame-creator-bounty-2026",
+  title: "بررسی بازی CapsGame و ساخت ویدئوی کوتاه",
+  platform: "Superteam Earn · CapsGame",
+  pay: "مجموع 500 USDC برای 5 برنده: 200، 125، 75، 50 و 50 USDC؛ جایزه تضمینی نیست",
+  status: "نیازمند بررسی",
+  stream: "ویدئوی UGC / نقد بازی / گیم‌پلی",
+  country: "جایزه در Superteam Earn به‌صورت Global درج شده است. شرایط بازی CapsGame استفاده افراد مشمول تحریم و افراد حاضر/مقیم در قلمروهای مشمول تحریم جامع را منع می‌کند؛ حضور فعلی در ارمنستان و تابعیت ایرانی باید جداگانه با قوانین قابل‌اعمال و فهرست‌های تحریم بررسی شود. پذیرش حساب تأیید نشده است.",
+  payout: "جایزه رقابت برای برندگان USDC است؛ شبکه پرداخت، KYC جایزه و حداقل برداشت در آگهی مشخص نشده. موجودی درون‌بازی جداست و طبق شرایط بازی به TON یا SOL مربوط می‌شود.",
+  payoutProvider: "جایزه از مسیر Superteam Earn و اسپانسر CapsGame؛ قرارداد و روش پرداخت نهایی باید پیش از تولید بررسی شود",
+  withdrawalRoute: "پس از انتخاب به‌عنوان برنده و تأیید اسپانسر؛ آدرس و شبکه مقصد هنوز مشخص نیست",
+  network: "شبکه جایزه USDC در آگهی مشخص نشده؛ موجودی و برداشت درون‌بازی CapsGame مربوط به TON یا SOL است و نباید با جایزه Superteam یکی فرض شود",
+  minimum: "حداقل برداشت مشخص نشده؛ مبلغ جایزه وابسته به رتبه 50 تا 200 USDC",
+  fee: "هزینه ورود یا سپرده در آگهی ذکر نشده؛ شرایط عمومی پلتفرم حق تعیین کارمزد خدمات را محفوظ می‌دارد",
+  kyc: "شرایط CapsGame حداقل سن 18 سال و رعایت تحریم‌ها را الزامی می‌کند؛ برای top-up و withdrawal ممکن است بررسی‌های قانونی/ضدتقلب اعمال شود. KYC دریافت جایزه Superteam در آگهی مشخص نشده",
+  proofUrl: "https://superteam.fun/earn/listing/publish-capsgame-review-for-solana-audience-video-or-x-thread/",
+  deposit: "آگهی می‌گوید خرید یا مینت NFT لازم نیست؛ هیچ خرید، سپرده، پرداخت برای ورود یا خرید آیتم درون‌بازی انجام نشود",
+  deadline: "14 دسامبر 2026؛ صفحه در 10 دسامبر حدود 3 روز و 19 ساعت زمان باقی‌مانده نشان می‌داد",
+  contentLanguage: "ویدئو با روایت یا زیرنویس انگلیسی؛ ویدئو 45 تا 120 ثانیه",
+  triageStatus: "review_required",
+  missingEvidence: ["تأیید انطباق با شرط 18+ و تحریم‌های CapsGame و Superteam Earn", "تأیید قانونی بودن استفاده با حضور در ارمنستان و تابعیت ایرانی؛ بدون VPN یا اطلاعات اقامت نادرست", "تأیید KYC و مدارک لازم برای دریافت جایزه", "تأیید شبکه و حداقل پرداخت USDC", "تأیید اینکه بازی از مرورگر بدون خرید، top-up یا اتصال کیف پول قابل اجراست", "ساخت حساب از مسیر Telegram، ثبت شناسه بازیکن و لینک دعوت شخصی", "بررسی امکان انتشار عمومی ویدئو در یکی از شبکه‌های پذیرفته‌شده"],
+  decision: "آگهی رسمی جهانی است و بازی در مرورگر قابل اجراست؛ حساب از مسیر Telegram ایجاد می‌شود و اتصال کیف پول در شرایط بازی اختیاری است. شرایط بازی حداقل سن 18 سال و رعایت تحریم‌ها را الزامی می‌کند. برای ورود به رقابت باید گیم‌پلی واقعی خود کاربر، تیم و حداقل یک نبرد نمایش داده شود؛ ویدئو باید 45 تا 120 ثانیه و دارای روایت یا زیرنویس انگلیسی باشد. پنج جایزه رقابتی‌اند و پرداخت تضمین نیست. خرید یا مینت NFT لازم نیست؛ هیچ top-up یا خرید درون‌بازی انجام نشود. از تعامل مصنوعی، تبلیغ پولی یا دورزدن محدودیت‌ها استفاده نشود."
+};
+
 const INITIAL_OPPORTUNITIES: Opportunity[] = [
   { id: "laborx-2026", title: "سفارش‌های فریلنسری نوشتن و طراحی با پرداخت رمزارزی", platform: "LaborX", pay: "مبلغ توافقی در قرارداد و سفارش", status: "نیازمند بررسی", stream: "نوشتن و مقاله / عکس و ویدئو", country: "پذیرش کشور محل اقامت و محدودیت‌های قانونی باید پیش از ثبت‌نام بررسی شود؛ ادعای جهانی بودن جای بررسی حساب را نمی‌گیرد", payout: "پرداخت رمزارزی از مسیر قرارداد و امانت‌داری پلتفرم؛ مقصد و شرایط برداشت داخل حساب تأیید شود", network: "Ethereum و BNB Chain؛ از جمله USDT و USDC", minimum: "در منبع رسمی بررسی‌شده مشخص نشده", fee: "۱۰٪ کارمزد فریلنسر برای هر سفارش؛ Premium برای نرخ پایه اجباری نیست", kyc: "در منبع رسمی بررسی‌شده مشخص نشده", proofUrl: "https://laborx.com/vacancies/crypto" },
   { id: "subnano-2026", title: "فروش مقاله و محتوای دیجیتال", platform: "Subnano", pay: "فروش تکی؛ درآمد فقط با خرید واقعی محتوا یا انعام", status: "نیازمند بررسی", stream: "نوشتن و مقاله / فایل و محتوای دیجیتال", country: "دسترسی و شرایط پذیرش کشور محل اقامت هنوز باید در زمان ساخت حساب بررسی شود", payout: "سهم سازنده پس از تأیید هر پرداخت به‌صورت خودکار ارسال می‌شود؛ موجودی برای برداشت تجمیع نمی‌شود", network: "Nano (XNO) یا USDC بومی روی Base", minimum: "حداقل موجودی/نوبت برداشت ندارد؛ فروش به‌ازای هر پرداخت", fee: "۷.۵٪ فروش Nano؛ ۱۵٪ فروش USDC", kyc: "ورود با ایمیل یا کیف پول؛ الزام KYC در FAQ مشخص نشده", proofUrl: "https://subnano.ai/faq" }
@@ -247,6 +271,20 @@ export default function Home() {
       setOpportunities(current => current.some(item =>
         item.id === ROLLERCOIN_REVIEW_OPPORTUNITY.id || item.platform.trim().toLowerCase() === "rollercoin"
       ) ? current : [ROLLERCOIN_REVIEW_OPPORTUNITY, ...current]);
+      localStorage.setItem(marker, "1");
+    } catch {
+      // Keep the workspace usable if local storage is unavailable.
+    }
+  }, [loaded, cloudSyncReady]);
+
+  useEffect(() => {
+    if (!loaded || !cloudSyncReady) return;
+    try {
+      const marker = "creativeops-capsgame-review-seeded-v1";
+      if (localStorage.getItem(marker) === "1") return;
+      setOpportunities(current => current.some(item =>
+        item.id === CAPSGAME_REVIEW_OPPORTUNITY.id || item.proofUrl === CAPSGAME_REVIEW_OPPORTUNITY.proofUrl
+      ) ? current : [CAPSGAME_REVIEW_OPPORTUNITY, ...current]);
       localStorage.setItem(marker, "1");
     } catch {
       // Keep the workspace usable if local storage is unavailable.
