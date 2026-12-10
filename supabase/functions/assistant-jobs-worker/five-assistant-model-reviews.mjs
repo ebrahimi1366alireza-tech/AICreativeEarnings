@@ -92,7 +92,7 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         technicalSpecifications: cleanFreeText(input.specifications),
         productionPlan: safeModelValue(production?.stages || []),
         productionPrompt: cleanFreeText(production?.productionPrompt?.prompt),
-        rightsStatus: clean(input.rights || "unknown"),
+        rightsStatus: cleanFreeText(input.rights || "unknown"),
         reviewBoundary: "No actual media file is available for inspection. Assess the plan only."
       };
     case "delivery_preparation":
