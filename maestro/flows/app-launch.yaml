@@ -5,21 +5,15 @@ appId: com.aicreativeearnings.app
 - extendedWaitUntil:
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
-# Keep the Android smoke test focused on the notification path to reduce emulator interaction.
-- tapOn: "بازکردن منوی اصلی"
-- swipe:
-    start: 72%, 68%
-    end: 72%, 22%
-    duration: 600
-- extendedWaitUntil:
-    visible: "اعلان‌ها و تأییدها"
-    timeout: 15000
-- tapOn: "اعلان‌ها و تأییدها"
+# The verification/notification center is rendered on the home screen, not a drawer item.
 - assertVisible: "تأییدهای موردنیاز از شما"
 - tapOn: "فعال‌سازی و آزمایش اعلان"
 - extendedWaitUntil:
     visible: "مجوز اعلان فعال شد"
     timeout: 15000
+# Allow the scheduled local notification to appear before opening Android's shade.
+- waitForAnimationToEnd:
+    timeout: 5000
 - swipe:
     start: 50%, 0%
     end: 50%, 80%
