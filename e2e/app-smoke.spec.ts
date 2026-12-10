@@ -124,11 +124,8 @@ test("culinary profile defaults are prefilled only for the configured owner acco
   await page.route("**/api/auth/status", async route => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ connected: true, profile: { email: "owner@example.test" } }) });
   });
-  await page.route("**/api/job-intelligence/status", async route => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: true }) });
-  });
   await page.route("**/api/profile", async route => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ profile: {} }) });
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ profile: {}, ownerProfileEnabled: true }) });
   });
   await page.goto("/");
   await page.locator("button.nav-item").filter({ hasText: "حساب‌ها و اتصال‌ها" }).click();
@@ -144,11 +141,8 @@ test("personal owner profile data is not exposed to other app accounts", async (
   await page.route("**/api/auth/status", async route => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ connected: true, profile: { email: "recipient@example.test" } }) });
   });
-  await page.route("**/api/job-intelligence/status", async route => {
-    await route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: false }) });
-  });
   await page.route("**/api/profile", async route => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ profile: {} }) });
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ profile: {}, ownerProfileEnabled: false }) });
   });
   await page.goto("/");
   await page.locator("button.nav-item").filter({ hasText: "حساب‌ها و اتصال‌ها" }).click();
