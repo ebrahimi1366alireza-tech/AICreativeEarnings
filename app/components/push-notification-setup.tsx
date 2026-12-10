@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Capacitor } from "@capacitor/core";
-import { PushNotifications, type PluginListenerHandle } from "@capacitor/push-notifications";
+import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
+import { PushNotifications } from "@capacitor/push-notifications";
 
 export default function PushNotificationSetup() {
   const [busy, setBusy] = useState(false);
