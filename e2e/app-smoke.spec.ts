@@ -326,6 +326,10 @@ test("secondary drawer actions open the correct destinations", async ({ page }) 
   const inbox = page.getByRole("dialog", { name: "پیام‌های سیستمی" });
   await expect(inbox).toBeVisible();
   await expect(inbox.getByText("بررسی فرصت‌های درآمدی")).toBeVisible();
+  const pushSetup = inbox.getByRole("region", { name: "تنظیم اعلان‌های راه‌دور" });
+  await expect(pushSetup.getByRole("button", { name: "فعال‌کردن اعلان‌های گوشی" })).toBeVisible();
+  await pushSetup.getByRole("button", { name: "فعال‌کردن اعلان‌های گوشی" }).click();
+  await expect(pushSetup.getByRole("alert")).toContainText("فقط داخل نسخه اندروید");
   await inbox.getByRole("button", { name: "متوجه شدم" }).click();
   await expect(inbox).toBeHidden();
 
