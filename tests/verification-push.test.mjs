@@ -37,19 +37,17 @@ test("push token registration validates input and uses the signed-in user identi
   assert.match(tokenRoute, /user_id:\s*session\.user\.id/);
 });
 
-test("Android client asks for explicit permission and registers only its own device token", () => {
-  const client = read("../app/components/push-notification-setup.tsx");
-  assert.match(client, /Capacitor\.isNativePlatform\(\)/);
-  assert.match(client, /Capacitor\.getPlatform\(\) !== "android"/);
-  assert.match(client, /PushNotifications\.requestPermissions\(\)/);
-  assert.match(client, /PushNotifications\.createChannel\(/);
-  assert.match(client, /id: "verification-handoffs"/);
-  assert.match(client, /PushNotifications\.register\(\)/);
-  assert.match(client, /fetch\("\/api\/push-tokens"/);
-  assert.match(client, /platform: "android"/);
-  assert.match(client, /credentials: "same-origin"/);
-  assert.match(client, /role="alert"/);
-  assert.match(client, /فعال‌کردن اعلان‌های گوشی/);
+test("human verification center owns one FCM registration and the matching Android channel", () => {
+  const center = read("../app/components/human-verification-center.tsx");
+  const page = read("../app/page.tsx");
+  assert.match(center, /PushNotifications\.createChannel\(/);
+  assert.match(center, /id:"verification-handoffs"/);
+  assert.match(center, /pushRegistrationStarted\.current/);
+  assert.match(center, /pushListeners\.current\.push/);
+  assert.match(center, /PushNotifications\.register\(\)/);
+  assert.match(center, /PushNotifications\.requestPermissions\(\)/);
+  assert.match(page, /<HumanVerificationCenter\s*\/>/);
+  assert.doesNotMatch(page, /PushNotificationSetup/);
 });
 
 test("signed Android release includes the same Firebase app configuration as debug builds", () => {
