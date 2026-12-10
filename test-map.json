@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^lib/asset-upload-policy\\\\.mjs$",
+      "tests": [
+        "tests/asset-upload-policy.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/push-notification/index\\.ts$",
       "tests": [
         "tests/verification-push.test.mjs"
