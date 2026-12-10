@@ -22,6 +22,7 @@ test("FCM sender scopes handoffs and device tokens to the authenticated owner", 
   assert.match(pushFunction, /user_id:\s*`eq\.\$\{user\.id\}`/);
   assert.match(pushFunction, /enabled:\s*"eq\.true"/);
   assert.match(pushFunction, /platform:\s*"eq\.android"/);
+  assert.match(pushFunction, /channel_id:\s*"verification-handoffs"/);
 });
 
 test("FCM private key is read only from the server-side Supabase secret", () => {
