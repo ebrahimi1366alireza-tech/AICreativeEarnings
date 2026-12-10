@@ -108,7 +108,7 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
     case "earnings_audit":
       return {
         platform: clean(input.platform),
-        claimedPaymentMethods: clean(input.payout),
+        claimedPaymentMethods: cleanFreeText(input.payout),
         declaredCurrency: clean(input.currency),
         paymentLedgerStatus: clean(earnings?.status),
         auditBoundary: "Exact amounts, account details, wallet addresses, transaction IDs, and payment evidence are withheld. No payment has been verified."
