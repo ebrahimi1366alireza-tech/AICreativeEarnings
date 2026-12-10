@@ -25,21 +25,29 @@ adb shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1 | tee "$
 
 APP_PID=""
 for attempt in $(seq 1 10); do
-  APP_PID="$(adb shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' | awk '{print $1}')" || true
+  APP_PID="$(timeout 8s adb shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' | awk '{print $1}')" || true
   [[ -n "$APP_PID" ]] && break
   sleep 2
 done
 if [[ -z "$APP_PID" ]]; then
-  adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
+  timeout 12s adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
   echo "Android app process did not remain alive after launch." >&2
   exit 1
 fi
 printf '%s\n' "$APP_PID" > "$RESULT_DIR/app-pid.txt"
 
-# Capture a real frame after the remote WebView has had time to load.
-sleep 12
-adb shell screencap -p /sdcard/creativeops-home.png
-adb pull /sdcard/creativeops-home.png "$RESULT_DIR/android-home.png" >/dev/null
+# Capture logs before screen capture so emulator disconnects still leave useful evidence.
+sleep 10
+timeout 12s adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
+timeout 15s adb shell screencap -p /sdcard/creativeops-home.png > "$RESULT_DIR/screenshot-command.txt" 2>&1 || {
+  timeout 10s adb devices -l > "$RESULT_DIR/adb-after-screenshot-failure.txt" 2>&1 || true
+  echo "Could not capture the Android screen; see screenshot-command.txt and android-logcat.txt." >&2
+  exit 1
+}
+timeout 15s adb pull /sdcard/creativeops-home.png "$RESULT_DIR/android-home.png" >> "$RESULT_DIR/screenshot-command.txt" 2>&1 || {
+  echo "Could not pull the Android screenshot." >&2
+  exit 1
+}
 file "$RESULT_DIR/android-home.png" | grep -q "PNG image data"
 SCREENSHOT_BYTES="$(stat -c%s "$RESULT_DIR/android-home.png")"
 if [[ "$SCREENSHOT_BYTES" -lt 10000 ]]; then
@@ -50,7 +58,6 @@ fi
 # The app uses a dark UI. A nearly pure-white WebView viewport indicates a blank page.
 VIEWPORT_MEAN="$(convert "$RESULT_DIR/android-home.png" -crop 100%x78%+0+10% -colorspace Gray -format "%[fx:mean]" info:)"
 printf '%s\n' "$VIEWPORT_MEAN" > "$RESULT_DIR/viewport-mean.txt"
-adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1
 if awk "BEGIN { exit !($VIEWPORT_MEAN >= 0.97) }"; then
   echo "Android app launched, but its WebView viewport is nearly white (mean=$VIEWPORT_MEAN); refusing a false-positive smoke pass." >&2
   echo "See android-home.png and android-logcat.txt for diagnostics." >&2
