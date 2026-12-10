@@ -4,6 +4,16 @@ function clean(value) {
   return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, MAX_FIELD);
 }
 
+function cleanFreeText(value) {
+  return clean(value)
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email omitted]")
+    .replace(/\+\d{1,3}[\s().-]?(?:\d[\s().-]?){7,}\d/g, "[phone omitted]")
+    .replace(/\b\d{10,16}\b/g, "[long number omitted]")
+    .replace(/\b0x[a-f0-9]{40}\b|\bbc1[a-z0-9]{25,}\b|\bT[a-zA-Z0-9]{33}\b/gi, "[wallet address omitted]")
+    .replace(/\b[A-Z]{1,3}\d{5,}\b/g, "[identifier omitted]")
+    .replace(/\b(?:passport|nationality|residence permit|KYC|bank account|IBAN|wallet|seed phrase|private key|date of birth|home address)\b[^.!?\n]*/gi, "[sensitive detail omitted]");
+}
+
 const countLines = (value) => String(value || "").split(/\r?\n/).map(item => item.trim()).filter(Boolean).length;
 
 const ROLES = [
@@ -51,20 +61,20 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
       return {
         contentType: clean(input.contentType),
         destinationPlatform: clean(input.platform),
-        productOrService: clean(input.product),
-        targetAudience: clean(input.audience),
-        customerBrief: clean(input.message),
-        technicalSpecifications: clean(input.specifications),
+        productOrService: cleanFreeText(input.product),
+        targetAudience: cleanFreeText(input.audience),
+        customerBrief: cleanFreeText(input.message),
+        technicalSpecifications: cleanFreeText(input.specifications),
         availableAssetCount: countLines(input.existingAssets),
         rightsStatus: clean(input.rights || "unknown"),
         budgetLimit: clean(input.budget || "0")
       };
     case "quality_review":
       return {
-        brief: clean(input.message),
-        technicalSpecifications: clean(input.specifications),
+        brief: cleanFreeText(input.message),
+        technicalSpecifications: cleanFreeText(input.specifications),
         productionPlan: production?.stages || [],
-        productionPrompt: clean(production?.productionPrompt?.prompt),
+        productionPrompt: cleanFreeText(production?.productionPrompt?.prompt),
         rightsStatus: clean(input.rights || "unknown"),
         reviewBoundary: "No actual media file is available for inspection. Assess the plan only."
       };
