@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^supabase/functions/assistant-jobs-worker/five-assistant-model-reviews\\.mjs$",
+      "tests": [
+        "tests/five-assistant-model-reviews.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/five-assistant-model-reviews\\.test\\.mjs$",
+      "tests": [
+        "tests/five-assistant-model-reviews.test.mjs"
+      ]
+    },
+    {
       "pattern": "^lib/asset-upload-policy\\\\.mjs$",
       "tests": [
         "tests/asset-upload-policy.test.mjs"
