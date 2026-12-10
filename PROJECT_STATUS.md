@@ -411,3 +411,33 @@ Important limitations:
 - GitHub Actions for the same main commit: App quality checks SUCCESS; Opportunity triage tests SUCCESS; Android debug APK build/upload SUCCESS. Artifact `ai-creative-earnings-android-debug`, ID `16347720788`, size 5,285,484 bytes, expires 2026-12-23. Maestro Android UI smoke test is still IN_PROGRESS; do not claim device/emulator smoke completion yet.
 - Vercel production deployment for the same commit is READY: `dpl_HvcApJ92mZDitCFLJhKd9PeP2EAg` at `https://ai-creative-earnings-364e5nf2m-alireza58.vercel.app`.
 - This audit does not close the core earning-execution gaps: current assistant pipeline still produces advisory/planning output rather than finished image/video/audio deliverables; no real provider generation adapter is active; browser-agent remains supervised/read-only; automatic human-gate detection and same-step pause/resume are not implemented; no verified provider account OAuth, customer submission, or received payout is established. External provider credentials, user approvals, and account-specific eligibility checks remain prerequisites. Do not label all income streams ready.
+
+
+## Continuation update — 2026-12-10
+
+### Android app and notifications
+- Mobile/touch/reduced-motion screens now use a CSS 3D icon fallback instead of creating a separate WebGL context for every small navigation icon. Desktop retains the Three.js icons. This is intended to prevent Android WebView GPU-context exhaustion while preserving the tactile visual treatment.
+- Native notification activation now schedules the local Android test notification first. Firebase/remote Push registration runs separately as best-effort work and can no longer block the local notification path.
+- Maestro CLI is pinned to 2.12.1 and the Android smoke runner captures live logcat. The 2026-12-10 run on commit 7da4 was still pending when this change was prepared; the next Android CI run must verify the mobile fallback and notification flow.
+- The APK build and app-quality/triage checks completed on commit 7da4; the production Vercel deployment for that commit is READY: https://ai-creative-earnings-9sjy25718-alireza58.vercel.app
+
+### Opportunity research
+- Eight Viral.app UGC listings have been enriched in `assistant_jobs` with official listing and payout evidence. All remain `review_required`; no application was submitted and no fee was paid.
+- The records distinguish advertised base pay from conditional view bonuses, note whether applications/tests are free or unpaid, and retain country/language restrictions as notes rather than deleting the listings.
+- Talentir documentation confirms country-dependent payout methods and USDC/EURC options, but does not confirm passport acceptance or actual payout availability for this recipient profile. Its Terms require recipients to act in a business/professional capacity (for example, a company or sole proprietor) and to check registration/tax obligations in their permanent-residence and work countries. This remains a material payout gate.
+- Per-job external model consent is respected: three pre-existing listings have prior per-job consent; the five newly researched listings remain local/deterministic only. No new external model processing was enabled.
+
+### Assistant discovery reliability
+- Deployed assistant-jobs-worker version 57 with a database-enforced dedupe key for scheduled discoveries. A unique partial index prevents concurrent workers from inserting the same scheduled listing twice; duplicate-key conflicts are treated as skips, not failures.
+- The duplicate guard was tested with a conflicting insert, which was correctly ignored. Historical assistant-job reruns were retained; only two exact duplicate queued rows created during the parallel test were removed.
+
+### Social OAuth and database security
+- Vercel OAuth state and token-encryption secrets are configured. Meta/Instagram developer App ID and App Secret are still absent, so no social account connection is active.
+- Applied an RLS hardening migration: the social-connection owner policy now uses a scalar `auth.uid()` lookup, and direct anon/authenticated access to `social_analytics_daily` is explicitly denied. Security/performance advisor no longer reports those two issues.
+- Remaining advisor findings are intentional owner-scoped SECURITY DEFINER RPCs, the existing `pg_net` extension schema warning, leaked-password protection being disabled, and unused indexes. No secrets are stored in the repository.
+
+### Still unverified
+- Real customer delivery and a received payout.
+- Iranian-passport acceptance and exact recipient-country payout methods/KYC for Talentir.
+- Meta OAuth connection, which requires the user's Meta developer app credentials.
+- Remote FCM delivery, which still needs the Firebase service-account credential; `google-services.json` is only the Android client configuration.

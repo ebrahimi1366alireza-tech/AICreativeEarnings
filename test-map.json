@@ -75,6 +75,12 @@
       "tests": [
         "tests/assistant-jobs-dedupe.test.mjs"
       ]
+    },
+    {
+      "pattern": "^supabase/migrations/.*social_analytics_rls_explicit_deny_and_initplan\\.sql$",
+      "tests": [
+        "tests/social-oauth-rls.test.mjs"
+      ]
     }
   ],
   "ignored": [
