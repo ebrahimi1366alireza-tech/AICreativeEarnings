@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^e2e/app-smoke\\.spec\\.ts$",
+      "tests": [
+        "tests/verification-push.test.mjs"
+      ]
+    },
+    {
       "pattern": "^app/components/push-notification-setup\\.tsx$",
       "tests": [
         "tests/verification-push.test.mjs"
