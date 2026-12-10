@@ -19,7 +19,11 @@
 
 Superteam Earn's general Terms of Use (effective 24 June 2026) require users not to be subject to applicable sanctions and not to use the service where doing so would violate applicable law. Its regional directory has pages for both Armenia and Iran, but neither page confirms that this specific user's Iranian passport and visitor status in Armenia are accepted. Keep nationality, physical location, residence and sanctions as separate checks.
 
-The bounty listing does not specify payment network, payout minimum, winner KYC, or whether any platform fee is charged for this bounty. The general Terms reserve the platform's right to charge service fees and describe payment arrangements as a matter between partner and service provider. Do not claim eligibility or a confirmed payout route until these points are verified.
+The bounty listing does not specify payment network, payout minimum, winner KYC, or whether any platform fee is charged for this bounty. The general Superteam Terms reserve the platform's right to charge service fees and describe payment arrangements as a matter between partner and service provider.
+
+CapsGame's own Terms (updated 17 November 2026) require users to be at least 18 and prohibit use by persons subject to applicable sanctions or by persons located in, ordinarily resident in, or organised under the laws of a comprehensively sanctioned country or territory. The account is created and accessed through Telegram; linking X and crypto wallets is optional. The game terms separately discuss in-game TON/SOL top-ups and withdrawals, but those are not the Superteam bounty prize. The privacy policy says connected public wallet addresses and provider information are stored; no wallet connection is needed for the bounty entry unless the game flow later proves otherwise. No top-up, purchase, NFT mint or wallet funding should be made for this review.
+
+Do not claim eligibility or a confirmed payout route until these points are verified.
 
 ## Required checks before production
 
@@ -36,3 +40,5 @@ The bounty listing does not specify payment network, payout minimum, winner KYC,
 - Armenia regional page: https://superteam.fun/earn/regions/armenia
 - Iran regional page: https://superteam.fun/earn/regions/iran
 - Official browser game: https://play.capsgame.tg/
+- CapsGame Terms of Use: https://capsgame.tg/terms-of-use/
+- CapsGame Privacy Policy: https://capsgame.tg/privacy-policy/
