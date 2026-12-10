@@ -39,7 +39,7 @@ adb shell screencap -p /sdcard/creativeops-home.png
 adb pull /sdcard/creativeops-home.png "$RESULT_DIR/android-home.png" >/dev/null
 file "$RESULT_DIR/android-home.png" | grep -q "PNG image data"
 
-adb shell cmd package check-permission android.permission.POST_NOTIFICATIONS "$PACKAGE_ID" 0 > "$RESULT_DIR/notification-permission.txt"
+adb shell pm check-permission android.permission.POST_NOTIFICATIONS "$PACKAGE_ID" > "$RESULT_DIR/notification-permission.txt"
 if ! grep -qi "granted" "$RESULT_DIR/notification-permission.txt"; then
   echo "POST_NOTIFICATIONS runtime permission is not granted in the emulator." >&2
   exit 1
