@@ -141,3 +141,12 @@ Official sources: https://worqen.com/about ; https://worqen.com/how-it-works ; h
 ## GIMI creator platform identity and sourcing review — 2026-12-11
 
 The active creator platform is GIMI.co, not the parked gimi.xyz domain. Its sourcing campaigns accept direct file uploads and do not require personal social posting; distribution campaigns do require personal posting and are excluded from the current workflow. Contributor joining and initial submissions are free; minimum payout is USD 10 and payout fee is 5%. USDC is available only where the payment partner offers it; Armenia access, Iranian-passport acceptance and possible tax-ID/identity requirements remain unresolved. Approved content transfers IP ownership to the brand. Do not submit to any campaign requiring a purchase/deposit; one public example required USD 1. No suitable funded sourcing campaign was confirmed in this check. Keep review_required. See docs/platform-reviews/gimi.md.
+
+
+## Loopuman worker onboarding recheck — 2026-12-11
+
+| Platform | Worker entry | Worker share / payout | Country and KYC | Decision |
+|---|---|---|---|---|
+| Loopuman | Official worker bot is https://t.me/Loopuman_Bot. WhatsApp is for requesters only. | 80% of approved task budget; 20% platform fee; min withdrawal USD 1 equivalent; zero withdrawal fee advertised; USDm/USDT/USDC on Celo; no bank account advertised as required. | Site says 100+ countries/worldwide, but Armenia access and Iranian-passport acceptance are unverified. Worker verification method is not specified publicly. Public task cards are examples; actual live tasks require authenticated worker/API access. Direct personal-wallet withdrawal not tested. | Review-required. No account, KYC, task claim, wallet connection or payout tested. See docs/platform-reviews/loopuman.md. |
+
+Official sources: https://loopuman.com/microtasks ; https://loopuman.com/browse-tasks ; https://loopuman.com/platform/whatsapp ; https://t.me/Loopuman_Bot ; https://api.loopuman.com/openapi.json
