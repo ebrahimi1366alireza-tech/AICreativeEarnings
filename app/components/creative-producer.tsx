@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { buildCreativeProductionPlan } from "../../lib/creative-producer.mjs";
 
 export default function CreativeProducer() {
@@ -24,7 +24,37 @@ export default function CreativeProducer() {
   const [assetType, setAssetType] = useState("final");
   const [assetUploadBusy, setAssetUploadBusy] = useState(false);
   const [assetUploadError, setAssetUploadError] = useState("");
-  const [uploadedAssets, setUploadedAssets] = useState<Array<{ id: string; file_name: string; mime_type: string; file_size_bytes: number; signedUrl: string | null; sha256: string }>>([]);
+  const [uploadedAssets, setUploadedAssets] = useState<Array<{ id: string; file_name: string; mime_type: string; file_size_bytes: number; signedUrl: string | null; sha256: string | null }>>([]);
+  const [recentOrders, setRecentOrders] = useState<Array<{ id: string; title: string; brief: string; content_type: string; status: string; created_at: string }>>([]);
+  const [ordersLoadError, setOrdersLoadError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/production-orders", { cache: "no-store" })
+      .then(async response => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "خواندن سفارش‌های قبلی انجام نشد.");
+        if (active) setRecentOrders(Array.isArray(data.orders) ? data.orders : []);
+      })
+      .catch(error => {
+        if (active && error instanceof Error && !error.message.includes("ابتدا وارد حساب شو")) setOrdersLoadError(error.message);
+      });
+    return () => { active = false; };
+  }, []);
+
+  async function resumeProductionOrder(orderId: string) {
+    setOrderError("");
+    setAssetUploadError("");
+    try {
+      const response = await fetch(`/api/production-orders/${orderId}/assets`, { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok !== true) throw new Error(data.error || "بازیابی فایل‌های سفارش انجام نشد.");
+      setDraftOrderId(orderId);
+      setUploadedAssets(Array.isArray(data.assets) ? data.assets : []);
+    } catch (error) {
+      setOrderError(error instanceof Error ? error.message : "بازیابی سفارش انجام نشد.");
+    }
+  }
 
   function createPlan(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,7 +123,7 @@ export default function CreativeProducer() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok !== true || !data.order?.id) throw new Error(data.error || "ساخت سفارش انجام نشد.");
-      setDraftOrderId(data.order.id);
+      setDraftOrderId(data.order.id);\n      setRecentOrders(current => [data.order, ...current.filter(order => order.id !== data.order.id)]);
     } catch (error) {
       setOrderError(error instanceof Error ? error.message : "ساخت سفارش انجام نشد.");
     } finally {
@@ -121,7 +151,7 @@ export default function CreativeProducer() {
         if (!response.ok || data.ok !== true || !data.asset?.id) {
           throw new Error(data.error || `بارگذاری فایل ${file.name} ناموفق بود.`);
         }
-        setUploadedAssets(current => [...current, data.asset]);
+        setUploadedAssets(current => [...current, { ...data.asset, sha256: data.asset.sha256 || null }]);
       }
     } catch (error) {
       setAssetUploadError(error instanceof Error ? error.message : "بارگذاری فایل انجام نشد.");
@@ -189,6 +219,12 @@ export default function CreativeProducer() {
         <button type="submit">ساخت برنامه تولید</button>
       </form>
       <div className="discovery-assessment" style={{ marginTop: 14 }}>
+        <strong>سفارش‌های ذخیره‌شده</strong>
+        {ordersLoadError && <p role="alert">{ordersLoadError}</p>}
+        {recentOrders.length > 0 ? <ul>{recentOrders.map(order => <li key={order.id}>
+          <span>{order.title} · {order.status} · {new Date(order.created_at).toLocaleDateString("fa-IR")}</span>
+          <button type="button" onClick={() => resumeProductionOrder(order.id)}>بازکردن سفارش و فایل‌ها</button>
+        </li>)}</ul> : <small>اگر وارد حساب شده باشی، سفارش‌های قبلی اینجا نمایش داده می‌شوند.</small>}
         <strong>ثبت سفارش و نگهداری فایل واقعی</strong>
         <p>پس از آماده‌شدن بریف، یک سفارش پیش‌نویس خصوصی بساز و فایل خروجی تولیدشده را در فضای امن همان سفارش بارگذاری کن. این بخش فایل را واقعاً ذخیره و نوع آن را از روی امضای باینری بررسی می‌کند؛ خودش فایل رسانه‌ای تولید نمی‌کند.</p>
         <button type="button" onClick={createProductionOrder} disabled={!plan?.ready || orderBusy || Boolean(draftOrderId)}>
@@ -206,7 +242,7 @@ export default function CreativeProducer() {
           {assetUploadBusy && <p>در حال بررسی و بارگذاری فایل‌ها...</p>}
           {assetUploadError && <p role="alert">{assetUploadError}</p>}
           {uploadedAssets.length > 0 && <ul>{uploadedAssets.map(asset => <li key={asset.id}>
-            {asset.file_name} · {asset.mime_type} · {(asset.file_size_bytes / 1024 / 1024).toFixed(2)} MB · SHA-256 ثبت شد
+            {asset.file_name} · {asset.mime_type} · {(asset.file_size_bytes / 1024 / 1024).toFixed(2)} MB · {asset.sha256 ? "SHA-256 ثبت شد" : "هش در دسترس نیست"}
             {asset.signedUrl && <> · <a href={asset.signedUrl} target="_blank" rel="noreferrer">بازکردن فایل خصوصی</a></>}
           </li>)}</ul>}
         </>}
