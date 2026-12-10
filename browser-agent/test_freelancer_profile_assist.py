@@ -15,11 +15,14 @@ class FreelancerProfileAssistTests(unittest.TestCase):
         self.assertFalse(module.is_freelancer_url("https://freelancer.com.example.org/"))
         self.assertFalse(module.is_freelancer_url("https://example.com/"))
 
-    def test_classifies_explicit_headline_and_summary_fields(self):
+    def test_classifies_explicit_headline_summary_and_skill_search_fields(self):
         self.assertEqual(module.classify_field({"label": "Professional Headline"}), "headline")
         self.assertEqual(module.classify_field({"placeholder": "About Me"}), "summary")
+        self.assertEqual(module.classify_field({"placeholder": "Search skills"}), "skills")
+        self.assertEqual(module.classify_field({"aria": "Add skill"}), "skills")
         self.assertIsNone(module.classify_field({"label": "Password"}))
         self.assertIsNone(module.classify_field({"label": "Skills"}))
+        self.assertIsNone(module.classify_field({"label": "Location"}))
 
 
 if __name__ == "__main__":
