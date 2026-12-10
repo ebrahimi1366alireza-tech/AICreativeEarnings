@@ -117,7 +117,7 @@ export default function CreativeProducer() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: product.trim(),
-          brief: [message.trim(), specifications.trim()].filter(Boolean).join("\\n\\n"),
+          brief: [message.trim(), specifications.trim()].filter(Boolean).join("\n\n"),
           contentType: contentType === "image" ? "image" : contentType === "video" ? "video" : "other"
         })
       });
