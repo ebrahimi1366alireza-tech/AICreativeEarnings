@@ -249,25 +249,48 @@ export async function PATCH(request: NextRequest) {
   try { body = JSON.parse(raw); } catch {
     return NextResponse.json({ error: "ساختار درخواست معتبر نیست." }, { status: 400 });
   }
+  const isValidRunId = (value: unknown): value is string =>
+    typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  const batchIds = Array.isArray(body?.runIds) ? [...new Set(body.runIds.filter(isValidRunId))] : [];
   const runId = typeof body?.runId === "string" ? body.runId : "";
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(runId) || body?.confirmExternalProcessing !== true) {
-    return NextResponse.json({ error: "شناسه کار یا تأیید رضایت معتبر نیست." }, { status: 400 });
+  const batchMode = body?.confirmExternalProcessingBatch === true && batchIds.length > 0 && batchIds.length <= 50;
+  const singleMode = isValidRunId(runId) && body?.confirmExternalProcessing === true;
+  if (!batchMode && !singleMode) {
+    return NextResponse.json({ error: "شناسه کار یا تأیید رضایت معتبر نیست. حداکثر ۵۰ کار را می‌توان در یک مرحله انتخاب کرد." }, { status: 400 });
   }
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return NextResponse.json({ error: "تنظیمات ذخیره‌سازی ابری کامل نیست." }, { status: 503 });
+  const ids = batchMode ? batchIds : [runId];
+  const authorizedIds: string[] = [];
+  const skippedIds: string[] = [];
   try {
-    const response = await fetch(`${base}/rest/v1/rpc/authorize_assistant_job_model_processing`, {
-      method: "POST",
-      headers: supabaseHeaders(accessToken, key),
-      body: JSON.stringify({ p_job_id: runId }),
-      cache: "no-store"
-    });
-    if (!response.ok) return NextResponse.json({ error: "ثبت رضایت برای این کار انجام نشد؛ ممکن است وضعیت آن تغییر کرده باشد یا مهاجرت پایگاه داده هنوز اجرا نشده باشد." }, { status: 409 });
-    const authorized = await response.json();
-    if (authorized !== true) return NextResponse.json({ error: "این کار برای فعال‌سازی رضایت واجد شرایط نیست یا قبلاً تغییر وضعیت داده است." }, { status: 409 });
-    return NextResponse.json({ ok: true, runId, queueStatus: "queued", message: "رضایت برای همین کار ثبت شد و همان کار به صف اجرا برگشت." }, { headers: { "Cache-Control": "no-store" } });
+    for (const id of ids) {
+      const response = await fetch(`${base}/rest/v1/rpc/authorize_assistant_job_model_processing`, {
+        method: "POST",
+        headers: supabaseHeaders(accessToken, key),
+        body: JSON.stringify({ p_job_id: id }),
+        cache: "no-store"
+      });
+      if (!response.ok) {
+        skippedIds.push(id);
+        continue;
+      }
+      const authorized = await response.json();
+      (authorized === true ? authorizedIds : skippedIds).push(id);
+    }
+    if (authorizedIds.length === 0) {
+      return NextResponse.json({ error: "هیچ‌کدام از کارهای انتخاب‌شده واجد شرایط نبودند یا وضعیتشان تغییر کرده است.", authorized: 0, skipped: skippedIds.length }, { status: 409 });
+    }
+    return NextResponse.json({
+      ok: true,
+      runId: batchMode ? undefined : runId,
+      authorized: authorizedIds.length,
+      skipped: skippedIds.length,
+      queueStatus: "queued",
+      message: batchMode ? "رضایت برای کارهای انتخاب‌شده ثبت شد و همان کارها به صف اجرا برگشتند." : "رضایت برای همین کار ثبت شد و همان کار به صف اجرا برگشت."
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch {
-    return NextResponse.json({ error: "ارتباط با صف ابری برقرار نشد." }, { status: 503 });
+    return NextResponse.json({ error: "ارتباط با صف ابری برقرار نشد.", authorized: authorizedIds.length, skipped: skippedIds.length }, { status: 503 });
   }
 }
