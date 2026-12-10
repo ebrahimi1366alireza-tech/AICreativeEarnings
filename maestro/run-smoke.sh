@@ -4,7 +4,9 @@ set -uo pipefail
 mkdir -p maestro-results
 adb devices -l > maestro-results/adb-before.txt 2>&1 || true
 
+export MAESTRO_VERSION=2.12.1
 curl --fail --location --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 120 https://get.maestro.mobile.dev | bash
+"$HOME/.maestro/bin/maestro" --version > maestro-results/maestro-version.txt
 install_status=$?
 if [ "$install_status" -ne 0 ]; then
   exit "$install_status"
@@ -26,8 +28,13 @@ if [ "$syntax_status" -ne 0 ]; then
 fi
 
 set +e
+adb logcat -c || true
+adb logcat -v time -b all > maestro-results/android-live-logcat.txt 2>&1 &
+LOGCAT_PID=$!
 timeout --signal=TERM --kill-after=30s 12m "$HOME/.maestro/bin/maestro" test --debug-output maestro-results/debug maestro/flows/app-launch.yaml 2>&1 | tee maestro-results/maestro.log
 test_status=${PIPESTATUS[0]}
+kill "$LOGCAT_PID" 2>/dev/null || true
+wait "$LOGCAT_PID" 2>/dev/null || true
 set -e
 
 # Emulator memory is intentionally capped by the workflow to reduce host pressure.
