@@ -52,6 +52,7 @@ jobs:
       - name: Prepare Capacitor web directory
         run: |
           mkdir -p www
+          cp public/offline.html www/offline.html
           printf '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>AI Creative Earnings</body></html>' > www/index.html
 
       - name: Generate Android project
