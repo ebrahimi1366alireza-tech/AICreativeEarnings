@@ -36,3 +36,16 @@ test("push token registration validates input and uses the signed-in user identi
   assert.match(tokenRoute, /on_conflict=token/);
   assert.match(tokenRoute, /user_id:\s*session\.user\.id/);
 });
+
+test("Android client asks for explicit permission and registers only its own device token", () => {
+  const client = read("../app/components/push-notification-setup.tsx");
+  assert.match(client, /Capacitor\.isNativePlatform\(\)/);
+  assert.match(client, /Capacitor\.getPlatform\(\) !== "android"/);
+  assert.match(client, /PushNotifications\.requestPermissions\(\)/);
+  assert.match(client, /PushNotifications\.register\(\)/);
+  assert.match(client, /fetch\("\/api\/push-tokens"/);
+  assert.match(client, /platform: "android"/);
+  assert.match(client, /credentials: "same-origin"/);
+  assert.match(client, /role="alert"/);
+  assert.match(client, /فعال‌کردن اعلان‌های گوشی/);
+});
