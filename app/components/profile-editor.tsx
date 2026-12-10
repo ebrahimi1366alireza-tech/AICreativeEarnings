@@ -13,6 +13,10 @@ type Profile = {
 };
 
 const emptyProfile: Profile = {
+  fullName: "", phone: "", location: "", profession: "",
+  experienceYears: "", languages: "", bio: ""
+};
+const ownerProfile: Profile = {
   fullName: "Alireza Nazari Pirkoei", phone: "", location: "ارمنستان", profession: "سرآشپز اجرایی · متخصص آشپزی ایرانی و افغانی",
   experienceYears: "22", languages: "فارسی (مادری)، انگلیسی (محدود)، ترکی (محدود)", bio: "بیش از ۲۲ سال تجربه در آشپزی حرفه‌ای؛ تخصص در غذاهای ایرانی و افغانی، انواع کباب، فست‌فود و فینگر فود. تجربه کاری در استانبول و تفلیس. آشنایی با توسعه دستور غذا، برنامه‌ریزی منو و نگارش توضیحات غذا."
 };
@@ -20,6 +24,7 @@ const emptyProfile: Profile = {
 export default function ProfileEditor() {
   const [profile, setProfile] = useState<Profile>(emptyProfile);
   const [connected, setConnected] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("پس از ورود، پروفایل کاری‌ات را تکمیل کن.");
 
@@ -36,10 +41,19 @@ export default function ProfileEditor() {
           return;
         }
         setConnected(true);
+        const ownerResponse = await fetch("/api/job-intelligence/status", { cache: "no-store" });
+        const ownerStatus = ownerResponse.ok ? await ownerResponse.json() : null;
+        const owner = ownerStatus?.enabled === true;
+        if (!active) return;
+        setIsOwner(owner);
+        const defaults = owner ? ownerProfile : emptyProfile;
         const response = await fetch("/api/profile", { cache: "no-store" });
         const data = response.ok ? await response.json() : null;
-        if (active && data?.profile) setProfile(Object.fromEntries(Object.entries({ ...emptyProfile, ...data.profile }).map(([key, value]) => [key, typeof value === "string" && value.trim() ? value : emptyProfile[key as keyof Profile]])) as Profile);
-        if (active) setNotice("پروفایل به حساب کاربری متصل است.");
+        if (active) {
+          const saved = data?.profile && typeof data.profile === "object" ? data.profile : {};
+          setProfile(Object.fromEntries(Object.entries({ ...defaults, ...saved }).map(([key, value]) => [key, typeof value === "string" && value.trim() ? value : defaults[key as keyof Profile]])) as Profile);
+          setNotice(owner ? "پروفایل شخصی شما به حساب متصل است." : "پروفایل این حساب آماده تکمیل است.");
+        }
       } catch {
         if (active) setNotice("وضعیت پروفایل بررسی نشد؛ اتصال را دوباره امتحان کن.");
       }
@@ -90,11 +104,11 @@ export default function ProfileEditor() {
     <section className="panel profile-editor" id="profile">
       <div className="panel-head"><div><span className="eyebrow">PERSONAL & WORK PROFILE</span><h2>تکمیل پروفایل</h2></div><span className="free-tag">ذخیره ابری</span></div>
       <p className="connection-intro">اطلاعات پایه و مهارت‌های کاری را ثبت کن تا برای تطبیق فرصت‌ها و آماده‌سازی درخواست‌ها استفاده شوند. شماره تلفن در این بخش فقط اطلاعات تماس است و به معنی تأیید شماره نیست.</p>
-      <div className="panel" style={{marginBottom:14}}>
+      {isOwner && <div className="panel" style={{marginBottom:14}}>
         <div className="panel-head"><div><strong>معرفی آماده برای پلتفرم‌های فریلنسری</strong><p className="connection-intro">{englishHeadline}</p></div><button type="button" onClick={copyEnglishProfile}>کپی معرفی انگلیسی</button></div>
         <p className="hub-intro">{englishSummary}</p>
-        <small className="opportunity-meta">این متن پیش‌نویس معرفی است؛ پیش از انتشار در هر سایت، اطلاعات و شرایط همان پلتفرم را بررسی کن.</small>
-      </div>
+        <small className="opportunity-meta">این متن پیش‌نویس معرفی شخصی شماست؛ پیش از انتشار در هر سایت، اطلاعات و شرایط همان پلتفرم را بررسی کن.</small>
+      </div>}
       <form className="profile-form" onSubmit={save}>
         <label>نام و نام خانوادگی<input value={profile.fullName} onChange={e => change("fullName", e.target.value)} maxLength={120} autoComplete="name" required /></label>
         <label>شماره تماس (اختیاری)<input type="tel" value={profile.phone} onChange={e => change("phone", e.target.value)} maxLength={40} autoComplete="tel" /></label>
