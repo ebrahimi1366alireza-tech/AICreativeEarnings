@@ -20,7 +20,6 @@ import KycPaymentIntelligence from "./components/kyc-payment-intelligence";
 import PlatformReviewCatalog from "./components/platform-review-catalog";
 import RegistrationActionCenter from "./components/registration-action-center";
 import HumanVerificationCenter from "./components/human-verification-center";
-import PushNotificationSetup from "./components/push-notification-setup";
 import { mapAssistantRunToOpportunity } from "../lib/assistant-opportunity-map.mjs";
 
 const workflow = [
@@ -650,7 +649,6 @@ export default function Home() {
           <article className="system-message"><span className="system-message-icon">⌕</span><div><strong>بررسی فرصت‌های درآمدی</strong><p>فرصت‌های ثبت‌شده تا زمان بررسی رسمی کشور، احراز هویت، روش پرداخت و هزینه‌ها در وضعیت «نیازمند بررسی» باقی می‌مانند.</p><small>پیام ایمنی پروژه</small></div></article>
           <article className="system-message"><span className="system-message-icon">✦</span><div><strong>وضعیت دستیارهای هوشمند</strong><p>پیشنهادهای دستیارها برای بازبینی آماده می‌شوند؛ ثبت پیشنهاد به معنی ارسال درخواست، پذیرش سفارش یا کسب درآمد نیست.</p><small>پیام گردش‌کار</small></div></article>
           <article className="system-message"><span className="system-message-icon">◇</span><div><strong>امنیت پرداخت و کیف پول</strong><p>اپلیکیشن بدون تأیید شما تراکنش، برداشت، خرید اشتراک یا پرداخت هزینه انجام نمی‌دهد. عبارت بازیابی و کلید خصوصی را وارد نکنید.</p><small>پیام امنیتی</small></div></article>
-          <PushNotificationSetup />
           <button type="button" className="messages-done" onClick={() => setMessagesOpen(false)}>متوجه شدم</button>
         </section>
       </div>}
