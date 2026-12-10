@@ -480,3 +480,34 @@ Important limitations:
 5. [NOT_VERIFIED] Recheck Vercel deployment, Supabase worker state, social OAuth provider credentials and latest workflow statuses separately when read access is available.
 
 Only this PROJECT_STATUS.md file was changed in this continuation. No code, configuration, secrets, workflow definitions or Supabase data were modified.
+
+
+## Continuation audit — 2026-12-10 14:15 Asia/Yerevan
+
+### Repository and latest-main verification
+- [DONE] Read the current `PROJECT_STATUS.md` from `main` before continuing. Latest observed `main` commit: `c87c3ca84a1a98c569d63206bd4f0770107d8f65` (2026-12-10 05:41:41 UTC), message: "Make Android install smoke resilient to emulator ADB drops".
+- [DONE] Reviewed the commit diff. The Android smoke script now treats a lost ADB screenshot/diagnostic connection separately from APK installation and live-process checks. Screenshot capture is best-effort; a missing screenshot no longer fails an otherwise successful install/launch check.
+- [DONE] App quality workflow run `48481485496` SUCCESS on this main commit: test mapping, shell/Codespaces checks, unit and assistant tests, TypeScript, production build, and Playwright browser E2E all completed.
+- [DONE] Opportunity triage workflow run `48481485502` SUCCESS on this main commit, including triage tests, type-check, and production build.
+- [DONE] Android workflow run `48481485403` SUCCESS on this main commit. Both jobs passed: debug APK build/upload and Android emulator install/launch smoke.
+- [DONE] Debug APK artifact `ai-creative-earnings-android-debug`, artifact ID `16370374749`, size 5,285,481 bytes, created 2026-12-10 and expires 2026-12-24. This is an installable debug APK, not a signed production release.
+- [DONE] Android emulator evidence artifact `android-emulator-smoke-evidence`, artifact ID `16370574777`, was downloaded and inspected. Evidence records successful streamed install, launcher event, live process PID `3559`, and emulator presence before ADB transport loss.
+- [NOT_VERIFIED] Emulator screenshot was empty/unavailable; later activity-state/logcat queries report emulator-5554 not found / waiting for device. Therefore CI confirms install and app process launch, but does NOT confirm rendered UI, menu appearance, navigation interaction, notification delivery, or behavior on the user's physical phone.
+- [DONE] Autonomous maintenance workflow run `48513647436` completed SUCCESS for its bounded inspect/propose job. This is not a deployment, APK, or app test result. Later workflow_run-triggered maintenance invocations were skipped; two earlier attempts failed. Do not interpret these as application failures.
+- [NOT_VERIFIED] Vercel deployment and live Supabase worker/queue state were not queried in this continuation.
+
+### Open work reconciliation
+- [DONE] The previous next action to recheck the cancelled Android workflow is resolved: the latest main commit has a separate successful APK workflow and successful install/launch smoke. The cancelled duplicate run `48481661502` does not negate the successful run `48481485403`.
+- [IN_PROGRESS] Physical-device verification is still required: install this latest debug APK, inspect the actual menu, test navigation/touch behavior, grant notification permission, and test local notification/tap-through. Do not call the emulator result a phone test.
+- [IN_PROGRESS] Core earning execution remains incomplete: no confirmed finished creative delivery or received payout. Viral.app/Talentir, CapsGame, and RollerCoin remain `review_required` until recipient-specific ID/geography/KYC and actual external-wallet withdrawal terms/evidence are established.
+- [NOT_VERIFIED] No TXID was independently checked; no candidate is `onchain_transaction_verified`.
+- [IN_PROGRESS] Social OAuth architecture remains prepared but no provider account is connected. Meta App ID/secret and provider review/scope prerequisites remain open. No OAuth, publishing, scheduling, or account mutation was performed.
+- [NOT_VERIFIED] No new Vercel production deployment, Supabase worker invocation/state, or physical-device result was established in this continuation.
+
+### Next actions
+1. [IN_PROGRESS] Use the latest debug APK artifact from run `48481485403` for the user's physical Android install and visual menu/notification test; keep emulator CI and physical-device evidence separate.
+2. [IN_PROGRESS] Continue verifying the existing earning candidates only against official terms and independent payout evidence; do not promote viral.app/Talentir, CapsGame, or RollerCoin to eligible without the unresolved passport, Armenian residence/IP, KYC, withdrawal network/minimum/fee, and payout proof checks.
+3. [NOT_VERIFIED] Check Vercel production deployment and Supabase worker/queue separately using available read-only access.
+4. [IN_PROGRESS] Continue social provider implementation planning from existing OAuth adapters; do not start OAuth or alter accounts until required developer credentials, scopes, and consent are available.
+
+Only this `PROJECT_STATUS.md` file was updated in this continuation. No code, workflow definitions, settings, secrets, Supabase data, social accounts, or user accounts were changed. No signup, claim, submission, payment, wallet signature, or transaction was performed.
