@@ -72,6 +72,7 @@
     }
   ],
   "ignored": [
+    "^maestro/.*\\\\.sh$",
     "^docs/",
     "^README",
     "^PROJECT_STATUS\\.md$",
