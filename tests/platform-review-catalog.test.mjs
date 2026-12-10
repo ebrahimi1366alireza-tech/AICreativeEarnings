@@ -30,3 +30,16 @@ test("GIMI points to the official creator platform and separates file sourcing f
   assert.match(gimi, /پذیرش پاسپورت ایرانی/);
   assert.doesNotMatch(gimi, /https:\/\/gimi\.xyz/);
 });
+
+const loopumanStart = catalog.indexOf('{ name: "Loopuman"');
+const loopumanEnd = catalog.indexOf('\n  { name: "SurveyTokens"', loopumanStart);
+const loopuman = catalog.slice(loopumanStart, loopumanEnd);
+
+test("Loopuman distinguishes worker Telegram onboarding from requester WhatsApp and does not invent live tasks", () => {
+  assert.ok(loopumanStart >= 0 && loopumanEnd > loopumanStart, "Loopuman catalog entry must exist");
+  assert.match(loopuman, /https:\/\/t\.me\/Loopuman_Bot/);
+  assert.match(loopuman, /WhatsApp فقط برای درخواست‌دهنده‌هاست/);
+  assert.match(loopuman, /task زنده در این بررسی تأیید نشد/);
+  assert.match(loopuman, /پذیرش پاسپورت ایرانی/);
+  assert.match(loopuman, /حداقل برداشت ۱ دلار/);
+});
