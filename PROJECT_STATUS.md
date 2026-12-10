@@ -541,3 +541,29 @@ Only this `PROJECT_STATUS.md` file was updated in this continuation. No code, wo
 5. [IN_PROGRESS] Continue RollerCoin only as a browser-game research candidate; no purchase/deposit, and no earning estimate treated as guaranteed.
 
 Only `PROJECT_STATUS.md` was updated in this research continuation. No application, account, OAuth, submission, wallet signature, payment, transaction, code, secrets, configuration, workflow definition, or Supabase data was changed.
+
+
+## Live deployment and Supabase read-only audit — 2026-12-10 14:35 Asia/Yerevan
+
+### Vercel deployment state
+- [DONE] Read deployment history for the linked `ai-creative-earnings` project and inspected build logs.
+- [BLOCKED] Production deployment for code commit `c87c3ca` (`dpl_B5d7VBhzxBy6EFGjwakBWacMYtrp`) is ERROR. Build logs show the Vercel CI release gate failed because the latest matching `Build installable debug APK` check-run was `cancelled`. This is a release-gate/check-run race, not evidence that the app failed to install: the separate APK workflow run `48481485403` for the same commit completed successfully, including emulator install/launch.
+- [IN_PROGRESS] The current status-document commit `5177f7c939ca3bc71c52b1cb065aebe74d9b222c` has a production deployment `dpl_9EPa6NJRpLHjccyYpBwn5sdNWdVZ` in `QUEUED` state. The immediately preceding status commit `f15e81690138bfa374447a7be4689c8a305413c8` has deployment `dpl_CXRtx1SPv6BAevFHJjVErjhy5LHc` in `BUILDING`. No build events were available yet for the queued deployment.
+- [DONE] Last confirmed READY production deployment in the retrieved history is `dpl_E6RhkyfBzaKFNRX2HXkXcq88HJxf` for commit `c411b27`. Until a newer deployment reaches READY, do not claim that the latest main commit is deployed.
+- [IN_PROGRESS] GitHub Actions for status commit `5177f7c` were still running at the time of this audit: App quality checks, Opportunity triage tests, and Build Android APK all showed `in_progress`. Recheck terminal states before treating them as passed.
+- Root cause candidate in `scripts/verify-required-checks.mjs` was confirmed by read-only inspection: for each required check name it sorts all matching check-runs by `started_at/created_at` and fails immediately if the newest one is non-success, even if another run for the same commit/check name succeeded. This can make a later cancelled duplicate Android check override a successful APK run and block Vercel. The script was NOT changed because only this status file is authorized for edits in this task.
+
+### Supabase project and queue snapshot
+- [DONE] Supabase project `hkbyijbvkymwnsgyoqmm` is `ACTIVE_HEALTHY` in `eu-central-1` (Postgres 17.12).
+- [DONE] Read-only counts: `assistant_jobs` = 381 total; 377 `review_required`, 4 `failed`; no other statuses returned by the grouped query. These are job records, not 377 approved or payable opportunities.
+- [DONE] `social_connections` row count = 0 and `push_devices` row count = 0. No social account is connected and no device has registered a remote-push token.
+- [IN_PROGRESS] Supabase security advisor currently reports leaked-password protection disabled (one warning), six authenticated-callable SECURITY DEFINER social OAuth RPCs, and `pg_net` installed in the public schema. Read-only function-definition inspection shows all six RPCs check `auth.uid()` and constrain rows to the authenticated owner; the token getter returns encrypted token JSON, not plaintext. These findings are not confirmed cross-user access vulnerabilities, but the exposed EXECUTE surface still deserves least-privilege review. Leaked-password protection remains an actionable security hardening item.
+- [NOT_VERIFIED] No remote FCM delivery, physical device-token registration, OAuth connection, or provider API call was tested. No Supabase data, schema, secret, or setting was modified.
+
+### Immediate next actions
+1. [IN_PROGRESS] Recheck GitHub runs for `5177f7c` and Vercel deployments after their asynchronous build completes.
+2. [BLOCKED] Fixing the release-gate duplicate-check selection would require a code change to `scripts/verify-required-checks.mjs`; not performed because this task authorizes edits to `PROJECT_STATUS.md` only.
+3. [IN_PROGRESS] Continue with physical APK installation/visual menu verification and notification tests on the user's Android phone.
+4. [IN_PROGRESS] Continue earning research; do not count `review_required` records as approved income or claim any payout without recipient-specific eligibility and independent evidence.
+
+Only `PROJECT_STATUS.md` was updated in this audit. All Vercel, GitHub workflow, and Supabase checks above were read-only. No code, configuration, secrets, workflow definitions, Supabase data, social accounts, wallet, or user account was changed.
