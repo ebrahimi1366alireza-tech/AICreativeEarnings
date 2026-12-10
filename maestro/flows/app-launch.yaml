@@ -3,7 +3,7 @@ appId: com.aicreativeearnings.app
 - launchApp:
     clearState: false
 - extendedWaitUntil:
-    visible: "استودیوی درآمد خلاق"
+    visible: "AI Creative"
     timeout: 60000
 # The verification/notification center is rendered on the home screen, not a drawer item.
 - scrollUntilVisible:
