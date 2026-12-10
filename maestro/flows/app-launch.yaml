@@ -6,6 +6,10 @@ appId: com.aicreativeearnings.app
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
 # The verification/notification center is rendered on the home screen, not a drawer item.
+- scrollUntilVisible:
+    element: "تأییدهای موردنیاز از شما"
+    direction: DOWN
+    timeout: 20000
 - assertVisible: "تأییدهای موردنیاز از شما"
 - tapOn: "فعال‌سازی و آزمایش اعلان"
 - extendedWaitUntil:
