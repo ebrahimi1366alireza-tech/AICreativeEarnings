@@ -66,7 +66,8 @@ test("redacts common personal contact, identity, and wallet patterns from free-t
   const calls = [];
   const privateText = "Contact owner@example.test or +374 91 123 456. Wallet 0x0123456789abcdef0123456789abcdef01234567. Passport number AB1234567.";
   await runFiveAssistantReviews({
-    input: { ...input, message: privateText, specifications: privateText },
+    input: { ...input, message: privateText, specifications: privateText, payout: "PayPal contact owner@example.test", deposit: "no bank account 123456789012" },
+    production: { stages: [{ title: "Prepare", description: privateText, clientName: "PRIVATE_CLIENT_NAME_SENTINEL", status: "planned" }] },
     modelClient: {
       enabled: true,
       async complete(request) {
