@@ -1146,3 +1146,15 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
 .profile-form>button:disabled{opacity:.45;cursor:not-allowed}
 .profile-editor .connection-actions,.profile-editor .connection-safety{font-size:12px;line-height:1.9}
 @media(max-width:720px){.profile-form{grid-template-columns:1fr}.profile-form .profile-bio{grid-column:auto}.profile-form input,.profile-form textarea{font-size:16px}}
+
+
+/* Explicit opt-in for Android remote push */
+.push-setup{display:grid;gap:12px;margin:14px 0;padding:14px;border:1px solid rgba(119,143,190,.34);border-radius:12px;background:rgba(15,25,45,.72)}
+.push-setup>div{display:grid;gap:6px}
+.push-setup strong{color:var(--text,#f2f5ff);font-size:13px}
+.push-setup p{margin:0;color:var(--muted,#aab8d0);font-size:12px;line-height:1.8}
+.push-setup small{display:block;padding:8px 10px;border-radius:8px;font-size:11px;line-height:1.8;overflow-wrap:anywhere}
+.push-setup [role="status"]{background:#17352f;color:#a8f0d3}
+.push-setup [role="alert"]{background:#3a202b;color:#ffc2cf}
+.push-setup button{min-height:42px;padding:10px 14px;border:1px solid #8b79e8;border-radius:9px;background:linear-gradient(135deg,#5d55b9,#754bb4);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.push-setup button:disabled{opacity:.5;cursor:wait}
