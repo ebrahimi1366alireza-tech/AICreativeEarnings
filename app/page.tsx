@@ -114,6 +114,28 @@ function readStoredJson<T>(key: string, fallback: T): T {
 
 const DEFAULT_WALLET_ADDRESS = "";
 const LEGACY_PLACEHOLDER_WALLET_ADDRESS = "0x9f53b26aec605212f239c33e1017c5d2d188eb4c";
+const ROLLERCOIN_REVIEW_OPPORTUNITY: Opportunity = {
+  id: "rollercoin-review-2026",
+  title: "بررسی بازی رایگان و امکان برداشت در RollerCoin",
+  platform: "RollerCoin",
+  pay: "پاداش متغیر بازی؛ درآمد یا برداشت تضمین‌شده نیست",
+  status: "نیازمند بررسی",
+  stream: "بازی مرورگری / پاداش رمزارزی",
+  country: "ایران در محدودیت استفاده/بازیکنان پلتفرم ذکر شده است؛ کاربر اکنون ارمنستان است اما قبلاً محدودیت IP گزارش کرده. کشور محل استفاده، IP و تابعیت باید جدا بررسی شوند.",
+  payout: "برداشت رمزارز به کیف پول خارجی فقط برای دارایی‌هایی که گزینه Withdraw فعال دارند",
+  payoutProvider: "کیف پول خارجی؛ دارایی و شبکه وابسته به گزینه فعال حساب",
+  withdrawalRoute: "Wallet → Withdraw؛ پیش از هر اقدام حداقل و شبکه باید در حساب بررسی شود",
+  network: "وابسته به دارایی انتخابی؛ حداقل رسمی BTC برابر 0.00085 BTC روی Bitcoin است",
+  minimum: "برای BTC: 0.00085 BTC؛ سایر دارایی‌ها و شبکه‌ها نیازمند بررسی داخل حساب",
+  fee: "کارمزد پلتفرم طبق FAQ صفر اعلام شده؛ کارمزد شبکه برقرار است",
+  kyc: "شرایط حق درخواست مدرک هویتی دارد؛ پذیرش پاسپورت ایرانی صراحتاً مشخص نشده",
+  proofUrl: "https://rollercoin.com/terms",
+  deposit: "فقط بازی رایگان؛ خرید ماینر، پاس، بوست، سپرده یا پرداخت برای آزادسازی برداشت ممنوع",
+  triageStatus: "review_required",
+  missingEvidence: ["تأیید دسترسی رسمی از IP ارمنستان", "پذیرش پاسپورت ایرانی", "نمایش گزینه Withdraw در حساب", "حداقل و کارمزد دارایی/شبکه انتخابی", "تأیید مستقل TXID برای گزارش‌های پرداخت"],
+  decision: "گزارش‌های کاربران از برداشت وجود دارد، اما TXID مستقل در بررسی فعلی تأیید نشده است. ایران در محدودیت کشورِ استفاده آمده، نه رد صریح پاسپورت ایرانی. هیچ VPN یا دورزدن محدودیت انجام نشود. بررسی کامل: docs/platform-reviews/rollercoin.md."
+};
+
 const INITIAL_OPPORTUNITIES: Opportunity[] = [
   { id: "laborx-2026", title: "سفارش‌های فریلنسری نوشتن و طراحی با پرداخت رمزارزی", platform: "LaborX", pay: "مبلغ توافقی در قرارداد و سفارش", status: "نیازمند بررسی", stream: "نوشتن و مقاله / عکس و ویدئو", country: "پذیرش کشور محل اقامت و محدودیت‌های قانونی باید پیش از ثبت‌نام بررسی شود؛ ادعای جهانی بودن جای بررسی حساب را نمی‌گیرد", payout: "پرداخت رمزارزی از مسیر قرارداد و امانت‌داری پلتفرم؛ مقصد و شرایط برداشت داخل حساب تأیید شود", network: "Ethereum و BNB Chain؛ از جمله USDT و USDC", minimum: "در منبع رسمی بررسی‌شده مشخص نشده", fee: "۱۰٪ کارمزد فریلنسر برای هر سفارش؛ Premium برای نرخ پایه اجباری نیست", kyc: "در منبع رسمی بررسی‌شده مشخص نشده", proofUrl: "https://laborx.com/vacancies/crypto" },
   { id: "subnano-2026", title: "فروش مقاله و محتوای دیجیتال", platform: "Subnano", pay: "فروش تکی؛ درآمد فقط با خرید واقعی محتوا یا انعام", status: "نیازمند بررسی", stream: "نوشتن و مقاله / فایل و محتوای دیجیتال", country: "دسترسی و شرایط پذیرش کشور محل اقامت هنوز باید در زمان ساخت حساب بررسی شود", payout: "سهم سازنده پس از تأیید هر پرداخت به‌صورت خودکار ارسال می‌شود؛ موجودی برای برداشت تجمیع نمی‌شود", network: "Nano (XNO) یا USDC بومی روی Base", minimum: "حداقل موجودی/نوبت برداشت ندارد؛ فروش به‌ازای هر پرداخت", fee: "۷.۵٪ فروش Nano؛ ۱۵٪ فروش USDC", kyc: "ورود با ایمیل یا کیف پول؛ الزام KYC در FAQ مشخص نشده", proofUrl: "https://subnano.ai/faq" }
@@ -217,6 +239,20 @@ export default function Home() {
     } catch { /* ignore invalid local data */ }
     setLoaded(true);
   }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      const marker = "creativeops-rollercoin-review-seeded-v1";
+      if (localStorage.getItem(marker) === "1") return;
+      setOpportunities(current => current.some(item =>
+        item.id === ROLLERCOIN_REVIEW_OPPORTUNITY.id || item.platform.trim().toLowerCase() === "rollercoin"
+      ) ? current : [ROLLERCOIN_REVIEW_OPPORTUNITY, ...current]);
+      localStorage.setItem(marker, "1");
+    } catch {
+      // Keep the workspace usable if local storage is unavailable.
+    }
+  }, [loaded]);
+
   useEffect(() => {
     if (!loaded || !isOwner || !cloudSyncReady) return;
     let active = true;
