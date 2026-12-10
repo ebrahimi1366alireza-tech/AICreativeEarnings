@@ -106,3 +106,29 @@ The current production Gemini route remains unchanged. This document records a c
 - Free-tier guide: https://github.com/cheaper-inference/OmniRoute/blob/main/docs/getting-started/FREE-TIERS-GUIDE.md
 - Free-tier reference and counting methodology: https://github.com/cheaper-inference/OmniRoute/blob/main/docs/reference/FREE_TIERS.md
 - Supply-chain gates: https://github.com/cheaper-inference/OmniRoute/blob/main/docs/security/SUPPLY_CHAIN.md
+
+## Fresh upstream spot-check — 2026-12-11
+
+A second read-only inspection was performed against the upstream repository on 2026-12-11. This updates the evidence snapshot; it is not an installation or compatibility test.
+
+- The upstream `package.json` currently reports version **3.8.56** and an engine range of **Node.js >=22.22.2 <23 or >=24.0.0 <27**. Do not assume the older Node 20 runtime is supported.
+- The project provides Docker Compose profiles (including a minimal base profile and optional web/CLI/sidecar profiles). This is a self-hosted service, not a hosted API endpoint supplied by the project.
+- The Compose configuration uses persistent local data volumes and a Redis service. Its default published Redis port is loopback-bound, which is safer than exposing unauthenticated Redis to the LAN; preserve that boundary if testing.
+- The upstream security policy describes a layered request authorization pipeline, dashboard password/JWT authentication, API-key authentication, and AES-256-GCM encryption for sensitive SQLite values.
+- **Important fail-closed requirement:** the same security policy says storage encryption falls back to plaintext passthrough when `STORAGE_ENCRYPTION_KEY` is not set. Any test deployment must generate and set a strong key before adding provider credentials. Verify the actual running configuration rather than trusting the presence of the setting in an example file.
+- The upstream README's free-tier headline mixes different catalog concepts and historical/ended offers. Its own methodology says the more conservative recurring figure is approximately **116M tokens/month across 30 documented pools**, with other uncapped, gated, signup-credit, and deposit-unlock categories kept separate. These are catalog estimates, not an account entitlement or guaranteed capacity. The README says its catalogue was audited on 2026-12-06; the linked reference document has older metadata, so provider-level details still need fresh official-source checks.
+- The upstream security policy lists 3.8.x as active and older lines as unsupported; re-check the release and support status at the time of any later deployment.
+
+### Updated architecture decision
+
+Do **not** install OmniRoute inside the Next.js/Vercel application or in the Android APK. The sensible future experiment is a separate, private, persistent host running OmniRoute, with the app's server-side adapter connecting to it over a private authenticated network. A Vercel deployment should not be treated as a substitute for the gateway's persistent host, local data directory, Redis service, or process lifecycle.
+
+Before even that isolated test, require:
+1. a private host and explicit approval for any hosting cost;
+2. `STORAGE_ENCRYPTION_KEY` configured and verified before credentials are entered;
+3. gateway authentication enabled, network access restricted, and no public unauthenticated listener;
+4. an explicit free-only provider allowlist, with paid, deposit/card-required, region/KYC-unclear, and terms-`avoid` routes disabled;
+5. synthetic prompts only, with request-body logging disabled where possible;
+6. proof that quota exhaustion never falls back to a paid or disallowed provider.
+
+**Decision remains unchanged:** documentation-only candidate; not installed, not connected, not tested against this app, and not approved for production. Preserve the existing Gemini route until an isolated, free-only comparison proves a measurable benefit.
