@@ -375,7 +375,7 @@ test("registration mode and profile editor are visible and protected until sign-
   await page.locator("button.nav-item").filter({ hasText: "پروفایل و حساب" }).click();
 
   const accounts = page.locator("details.compact-section#accounts");
-  await accounts.locator("summary").click();
+  await expect(accounts).toHaveAttribute("open", "");
 
   const access = accounts.locator("#accounts");
   await expect(access.getByText("ورود با ایمیل و رمز عبور")).toBeVisible();
