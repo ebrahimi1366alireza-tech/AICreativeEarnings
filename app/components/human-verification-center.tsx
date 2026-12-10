@@ -73,14 +73,7 @@ export default function HumanVerificationCenter() {
        else setNotice("دستگاه برای دریافت Push ثبت شد؛ ارسال از سرور پس از تکمیل کلید امن Firebase فعال می‌شود.");
       });
       pushListeners.current.push(registration);
-      const registrationError=await PushNotifications.addListener("registrationError",()=>setNotice("ثبت دستگاه در Firebase Push ناموفق بود؛ اعلان محلی همچنان قابل استفاده است."));
-      pushListeners.current.push(registrationError);
-      const received=await PushNotifications.addListener("pushNotificationReceived",notification=>setNotice("اعلان جدید: "+(notification.title||notification.body||"AI Creative")));
-      pushListeners.current.push(received);
-      const action=await PushNotifications.addListener("pushNotificationActionPerformed",event=>{
-       const handoffId=String(event.notification.data?.handoffId||"");
-       if(/^[0-9a-f-]{36}$/i.test(handoffId))window.location.href="/?verification_handoff="+encodeURIComponent(handoffId);
-      });
+      const registrationError=
       pushListeners.current.push(action);
       await PushNotifications.register();
      }else if(pushPermission.receive!=="granted")setNotice("مجوز Push داده نشد؛ اعلان محلی همچنان قابل استفاده است.");
