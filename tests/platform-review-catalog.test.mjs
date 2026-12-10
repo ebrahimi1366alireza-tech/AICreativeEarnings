@@ -16,3 +16,17 @@ test("Worqen is review-required and does not turn an Iran location restriction i
   assert.match(worqen, /کارگر ۰٪ کارمزد پلتفرم/);
   assert.doesNotMatch(worqen, /تابعیت ایرانی در شرایط رسمی ممنوع است|منع صریح اتباع ایران/);
 });
+
+const gimiStart = catalog.indexOf('{ name: "GIMI"');
+const gimiEnd = catalog.indexOf('\n  { name: "make.fun"', gimiStart);
+const gimi = catalog.slice(gimiStart, gimiEnd);
+
+test("GIMI points to the official creator platform and separates file sourcing from personal social posting", () => {
+  assert.ok(gimiStart >= 0 && gimiEnd > gimiStart, "GIMI catalog entry must exist");
+  assert.match(gimi, /https:\/\/www\.gimi\.co\/creators/);
+  assert.match(gimi, /Sourcing campaign/);
+  assert.match(gimi, /بدون انتشار در شبکه شخصی/);
+  assert.match(gimi, /حداقل برداشت ۱۰ دلار/);
+  assert.match(gimi, /پذیرش پاسپورت ایرانی/);
+  assert.doesNotMatch(gimi, /https:\/\/gimi\.xyz/);
+});
