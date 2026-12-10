@@ -25,29 +25,23 @@ adb shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1 | tee "$
 
 APP_PID=""
 for attempt in $(seq 1 20); do
-  APP_PID="$(timeout 8s adb shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' | awk '{print $1}')" || true
+  APP_PID="$(timeout 6s adb shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' | awk '{print $1}')" || true
   [[ -n "$APP_PID" ]] && break
   sleep 2
 done
 if [[ -z "$APP_PID" ]]; then
-  timeout 10s adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
   echo "Android app process did not remain alive after launch." >&2
   exit 1
 fi
 printf '%s\n' "$APP_PID" > "$RESULT_DIR/app-pid.txt"
 
-# ADB's dumpsys service can disconnect on otherwise healthy hosted emulators.
-# Record it as diagnostic evidence, but use a real screen capture as the UI gate.
-sleep 15
-timeout 12s adb shell dumpsys activity activities > "$RESULT_DIR/activity-state.txt" 2>&1 || {
-  echo "Activity-state query unavailable; continuing to the rendered-screen check." > "$RESULT_DIR/activity-state-warning.txt"
-}
-timeout 10s adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
-
+# Hosted emulators can drop ADB after roughly a minute. Capture the actual UI
+# immediately after launch, before running slower diagnostic shell commands.
+sleep 5
 SCREEN_CAPTURED=0
 for attempt in 1 2 3; do
   rm -f "$RESULT_DIR/android-home.png"
-  if timeout 15s adb exec-out screencap -p > "$RESULT_DIR/android-home.png" 2> "$RESULT_DIR/screenshot-command.txt"; then
+  if timeout 8s adb exec-out screencap -p > "$RESULT_DIR/android-home.png" 2> "$RESULT_DIR/screenshot-command.txt"; then
     if file "$RESULT_DIR/android-home.png" | grep -q "PNG image data"; then
       SCREEN_CAPTURED=1
       break
@@ -86,5 +80,11 @@ print(f"Android WebView viewport: mean={mean:.2f}/255, stddev={deviation:.2f}")
 if mean >= 245 or deviation < 1.5:
     raise SystemExit("The Android WebView screenshot appears blank or unrendered.")
 PY
+
+# Diagnostic commands are best-effort and never block the captured-screen gate.
+timeout 8s adb shell dumpsys activity activities > "$RESULT_DIR/activity-state.txt" 2>&1 || {
+  echo "Activity-state query unavailable after screen capture." > "$RESULT_DIR/activity-state-warning.txt"
+}
+timeout 8s adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
 
 echo "Android install/launch and rendered UI smoke test passed; PID=$APP_PID; screenshot=$SCREENSHOT_BYTES bytes."
