@@ -14,6 +14,23 @@ function cleanFreeText(value) {
     .replace(/\b(?:passport|nationality|residence permit|KYC|bank account|IBAN|wallet|seed phrase|private key|date of birth|home address)\b[^.!?\n]*/gi, "[sensitive detail omitted]");
 }
 
+const PRIVATE_FIELD = /(?:email|phone|mobile|passport|nationality|residence|kyc|identity|account|wallet|seed|private.?key|transaction|amount|balance|bank|iban|address|order.?id|client.?name)/i;
+
+function safeModelValue(value, depth = 0) {
+  if (depth > 4 || value === undefined) return undefined;
+  if (value === null || typeof value === "boolean" || typeof value === "number") return value;
+  if (typeof value === "string") return cleanFreeText(value);
+  if (Array.isArray(value)) return value.slice(0, 20).map(item => safeModelValue(item, depth + 1)).filter(item => item !== undefined);
+  if (typeof value === "object") {
+    return Object.fromEntries(Object.entries(value)
+      .filter(([key]) => !PRIVATE_FIELD.test(key))
+      .slice(0, 30)
+      .map(([key, item]) => [key, safeModelValue(item, depth + 1)])
+      .filter(([, item]) => item !== undefined));
+  }
+  return undefined;
+}
+
 const countLines = (value) => String(value || "").split(/\r?\n/).map(item => item.trim()).filter(Boolean).length;
 
 const ROLES = [
@@ -50,10 +67,10 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
       return {
         platform: clean(input.platform),
         publicOpportunityUrl: clean(input.sourceUrl),
-        payoutMethodsClaimed: clean(input.payout),
-        entryCostPolicy: clean(input.deposit),
-        minimumAndFees: [clean(input.minimum), clean(input.fee)].filter(Boolean),
-        paymentProviderClaimed: clean(input.payoutProvider),
+        payoutMethodsClaimed: cleanFreeText(input.payout),
+        entryCostPolicy: cleanFreeText(input.deposit),
+        minimumAndFees: [cleanFreeText(input.minimum), cleanFreeText(input.fee)].filter(Boolean),
+        paymentProviderClaimed: cleanFreeText(input.payoutProvider),
         evidenceLinksProvided: Object.keys(opportunity?.missingEvidence || {}).length === 0 ? "No evidence content has been independently fetched or checked." : "Evidence remains incomplete or unverified.",
         privacyNote: "Nationality, residence country, passport, identity documents, personal KYC details, account identifiers and payment credentials are intentionally excluded."
       };
@@ -66,14 +83,14 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         customerBrief: cleanFreeText(input.message),
         technicalSpecifications: cleanFreeText(input.specifications),
         availableAssetCount: countLines(input.existingAssets),
-        rightsStatus: clean(input.rights || "unknown"),
-        budgetLimit: clean(input.budget || "0")
+        rightsStatus: cleanFreeText(input.rights || "unknown"),
+        budgetLimit: cleanFreeText(input.budget || "0")
       };
     case "quality_review":
       return {
         brief: cleanFreeText(input.message),
         technicalSpecifications: cleanFreeText(input.specifications),
-        productionPlan: production?.stages || [],
+        productionPlan: safeModelValue(production?.stages || []),
         productionPrompt: cleanFreeText(production?.productionPrompt?.prompt),
         rightsStatus: clean(input.rights || "unknown"),
         reviewBoundary: "No actual media file is available for inspection. Assess the plan only."
