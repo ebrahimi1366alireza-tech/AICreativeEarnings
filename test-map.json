@@ -41,7 +41,7 @@
       ]
     },
     {
-      "pattern": "^supabase/functions/.*\\.(ts|tsx|js|jsx)$",
+      "pattern": "^supabase/functions/.*\\.(ts|tsx|js|jsx|mjs)$",
       "tests": [
         "tests/assistant-pipeline.test.mjs"
       ]
@@ -69,10 +69,16 @@
       "tests": [
         "tests/assistant-pipeline.test.mjs"
       ]
+    },
+    {
+      "pattern": "^supabase/migrations/.*assistant_jobs_scheduled_discovery_dedupe\\.sql$",
+      "tests": [
+        "tests/assistant-jobs-dedupe.test.mjs"
+      ]
     }
   ],
   "ignored": [
-    "^maestro/.*\\\\.sh$",
+    "^maestro/.*\\.sh$",
     "^docs/",
     "^README",
     "^PROJECT_STATUS\\.md$",
