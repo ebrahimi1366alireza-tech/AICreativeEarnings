@@ -38,6 +38,30 @@ test("manual opportunity creation, review status, and local persistence work", a
   await expect(restored.getByLabel("وضعیت بررسی فرصت")).toHaveValue("در حال بررسی");
 });
 
+test("platform catalog add button confirms and saves a lead to the opportunity radar", async ({ page }) => {
+  await page.route("**/api/job-intelligence/status", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ authenticated: true, enabled: true })
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "پنل مدیریت" }).click();
+  await page.locator("button.nav-item").filter({ hasText: "فرصت‌ها" }).click();
+
+  const catalog = page.locator("#platform-review-catalog");
+  await expect(catalog).toBeVisible();
+  const subnano = catalog.locator(".saved-opportunity").filter({ hasText: "Subnano" }).first();
+  await subnano.getByRole("button", { name: "اضافه کردن به فرصت‌ها" }).click();
+
+  await expect(catalog.getByRole("status")).toContainText("Subnano در فهرست فرصت‌ها ثبت شد.");
+  await expect(
+    page.locator("#opportunities .saved-opportunity").filter({ hasText: "بررسی فرصت‌های درآمدی در Subnano" })
+  ).toBeVisible();
+});
+
 test("production order creation, status changes, and local persistence work", async ({ page }) => {
   const title = "Playwright production order check";
   await page.goto("/");
