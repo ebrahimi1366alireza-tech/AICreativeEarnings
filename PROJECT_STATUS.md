@@ -402,3 +402,12 @@ Important limitations:
 - CI triggered for the focused notification flow commit: app quality run 48354845404 was pending; opportunity triage run 48354845274 and Android workflow run 48354845237 were in progress. Re-check terminal states before reporting completion.
 - Remote FCM is NOT VERIFIED. The active Edge Function (version 2) expects the Supabase secret FCM_SERVICE_ACCOUNT_JSON containing Firebase service-account JSON with project_id, client_email, and private_key. google-services.json is only Android client config and is not a substitute. Never paste the service-account private key into chat. A registered Android token and successful end-to-end FCM delivery test are also required.
 - Physical-device permission, registration, remote push, force-stopped delivery and tap-through behavior remain NOT_VERIFIED. The user must activate notifications in the rebuilt APK and grant Android notification permission.
+
+
+## Continuation audit — 2026-12-10 04:06 Asia/Yerevan
+
+- Synced the persistent Vercel coding sandbox to the current main commit `1a9a22ecc0d6747dc2e998822be072058be55aa0`; working tree is clean after removing only generated `next-env.d.ts` and `test-results/` files.
+- Local full Node test suite: **323 passed, 0 failed**.
+- GitHub Actions for the same main commit: App quality checks SUCCESS; Opportunity triage tests SUCCESS; Android debug APK build/upload SUCCESS. Artifact `ai-creative-earnings-android-debug`, ID `16347720788`, size 5,285,484 bytes, expires 2026-12-23. Maestro Android UI smoke test is still IN_PROGRESS; do not claim device/emulator smoke completion yet.
+- Vercel production deployment for the same commit is READY: `dpl_HvcApJ92mZDitCFLJhKd9PeP2EAg` at `https://ai-creative-earnings-364e5nf2m-alireza58.vercel.app`.
+- This audit does not close the core earning-execution gaps: current assistant pipeline still produces advisory/planning output rather than finished image/video/audio deliverables; no real provider generation adapter is active; browser-agent remains supervised/read-only; automatic human-gate detection and same-step pause/resume are not implemented; no verified provider account OAuth, customer submission, or received payout is established. External provider credentials, user approvals, and account-specific eligibility checks remain prerequisites. Do not label all income streams ready.
