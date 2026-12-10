@@ -83,7 +83,7 @@
       ]
     },
     {
-      "pattern": "^scripts/android-emulator-smoke\\\\.sh$",
+      "pattern": "^scripts/android-emulator-smoke\\.sh$",
       "tests": [
         "e2e/app-smoke.spec.ts"
       ]
