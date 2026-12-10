@@ -246,6 +246,12 @@ jobs:
             ~/.android/adb*
           key: android-avd-pixel2-api34-${{ runner.os }}-v2
 
+      - name: Verify production app responds before emulator launch
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 90 https://ai-creative-earnings.vercel.app/ -o /tmp/creativeops-production.html
+          grep -q 'استودیوی درآمد خلاق' /tmp/creativeops-production.html
+          echo "Production app returned the expected CreativeOps page."
+
       - name: Run app on Android emulator (ADB smoke)
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
@@ -258,8 +264,8 @@ jobs:
           force-avd-creation: true
           emulator-boot-timeout: 600
           cores: 4
-          ram-size: 2048M
-          heap-size: 256M
+          ram-size: 3072M
+          heap-size: 512M
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader -noaudio -no-boot-anim -no-snapshot -camera-back none
           disable-animations: true
