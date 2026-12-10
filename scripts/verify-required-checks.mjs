@@ -1,3 +1,5 @@
+import { selectEffectiveCheckRun } from "../lib/required-check-selection.mjs";
+
 const repository = "ebrahimi1366alireza-tech/AICreativeEarnings";
 const sha = process.env.VERCEL_GIT_COMMIT_SHA;
 const environment = process.env.VERCEL_ENV;
@@ -51,10 +53,8 @@ while (Date.now() < deadline) {
   const payload = await response.json();
   const checks = Array.isArray(payload.check_runs) ? payload.check_runs : [];
   const states = requiredChecks.map((name) => {
-    const matching = checks
-      .filter((check) => check.name === name)
-      .sort((a, b) => Date.parse(b.started_at || b.created_at) - Date.parse(a.started_at || a.created_at));
-    return { name, check: matching[0] };
+    const matching = checks.filter((check) => check.name === name);
+    return { name, check: selectEffectiveCheckRun(matching) };
   });
 
   const failed = states.find(({ check }) =>
