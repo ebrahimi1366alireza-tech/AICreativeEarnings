@@ -595,3 +595,38 @@ Only `PROJECT_STATUS.md` was updated in this audit. All Vercel, GitHub workflow,
 3. [IN_PROGRESS] Implement provider-specific onboarding only for platforms whose country/KYC/payout rules have been verified and whose registration form is inspected. Keep owner approval for account login, OTP/CAPTCHA/KYC, legal acceptance, wallet signatures, job applications and submissions.
 4. [IN_PROGRESS] Select a current, no-upfront-cost client task with a viable payment route; do not use Freelancer bids requiring a deposit or paid balance, and do not count review-only jobs as income.
 5. [NOT_VERIFIED] Physical Android device notification, browser handoff, visual menu, and remote push remain separate tests.
+
+## Continuation update (2026-12-11)
+
+### Code and CI
+- Latest application code commit remains `42a6613523cc458c0a4fbf5bff66ca207d035c09` (`42a6613`). It includes the opportunity add/deduplication fix, explicit batch consent for up to 50 visible assistant jobs, privacy filtering for external model payloads, and owner-only profile defaults.
+- Verified GitHub push workflows for that commit: Opportunity triage tests, App quality checks, and Android APK build all completed successfully. APK workflow run `48634512358` also completed its Android emulator install/launch smoke test.
+- The resulting artifact is a **debug APK**, not a signed production release. CI smoke testing is not a physical-device test.
+
+### Production deployment
+- The Vercel production alias still points to the previous successful deployment, not commit `42a6613`.
+- A deployment attempt for `42a6613` was rejected by Vercel with HTTP 402 `api-deployments-free-per-day` after the free daily deployment limit was reached. The rejection reported a retry window of approximately 24 hours.
+- Do not repeatedly retry deployment before the quota window resets. Do not use paid cloud compute or create a replacement Vercel project to evade the limit without explicit owner approval.
+- Until the updated backend is deployed, the new APK must not be described as a ready-to-use release: the new batch-consent API and owner-profile response are not present on the current production backend.
+
+### Assistant queue and real work
+- Last verified database snapshot: 403 assistant jobs total; 399 `review_required`, 4 failed, none queued/running. 275 jobs still had `consent_required` model-execution status. Five global assistant consents exist, but they do not replace per-job consent.
+- The new batch-consent control is implemented and covered by E2E tests, but the owner has not yet used it. No pending job was automatically approved.
+- The 399 review-required jobs are not confirmed paid opportunities. Last verified business tables had 0 opportunities, 0 production orders, 0 assets, and 0 earnings. No real customer delivery or payment is evidenced.
+- Real external-platform registration/profile completion, media generation, content-level QA, client delivery, and on-chain payment verification remain incomplete or require user/browser/provider access. Do not claim these tasks have been completed.
+
+### Notifications and device validation
+- Local notification flow remains distinct from remote push. The last verified database snapshot had 0 enabled push devices. Remote push and the complete physical Android handoff/return flow remain NOT_VERIFIED.
+- APK CI install/launch success does not prove installation or notification behavior on the user's phone.
+
+### OmniRoute research refresh
+- Updated `docs/tool-reviews/omniroute.md` with a 2026-12-11 upstream spot-check: upstream package version 3.8.56, Node engine requirements, Docker/Redis architecture, and the critical encryption-key requirement.
+- Decision remains documentation-only. Do not install or connect OmniRoute; it needs a separate private persistent host, encryption key, authenticated network boundary, and free-only provider allowlist. The existing Gemini production path remains unchanged.
+- Documentation commit: `827e09da2c05b8d23250eeac305e0360135e80ce`.
+
+### Next actions, in order
+1. Wait for Vercel's free deployment quota window to reset, then deploy the already-tested application commit and verify the production alias and health checks.
+2. Only after backend deployment, obtain the debug APK artifact for a supervised phone install test; separately plan a signed release build.
+3. Use the app's explicit batch-consent action for visible jobs only after reviewing the disclosure and selected jobs. Then verify actual model execution results rather than assuming success.
+4. Continue implementing real media-provider execution, content-level quality review, delivery, and payment verification without enabling paid providers or bypassing human checkpoints.
+5. Keep job-intelligence paused until the first usable APK and first real income milestone.
