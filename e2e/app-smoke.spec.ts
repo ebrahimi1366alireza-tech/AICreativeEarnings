@@ -120,6 +120,17 @@ test("production order creation, status changes, and local persistence work", as
   await expect(restored.getByLabel("وضعیت تحویل")).toHaveValue("آماده تحویل");
 });
 
+test("culinary profile defaults are prefilled and an English freelancer bio is available", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "حساب‌ها و اتصال‌ها" }).click();
+  const profile = page.locator("#profile");
+  await expect(profile).toBeVisible();
+  await expect(profile.getByLabel("نام و نام خانوادگی")).toHaveValue("Alireza Nazari Pirkoei");
+  await expect(profile.getByLabel("سابقه کار به سال")).toHaveValue("22");
+  await expect(profile.getByText("Executive Chef | Persian & Afghan Cuisine Specialist")).toBeVisible();
+  await expect(profile.getByRole("button", { name: "کپی معرفی انگلیسی" })).toBeVisible();
+});
+
 test("income entries remain pending until explicitly marked received", async ({ page }) => {
   const source = "Playwright income ledger check";
   await page.goto("/");
