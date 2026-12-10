@@ -30,6 +30,15 @@ export default function PushNotificationSetup() {
         throw new Error("ثبت اعلان راه‌دور فقط داخل نسخه اندروید نصب‌شده پشتیبانی می‌شود.");
       }
 
+      await PushNotifications.createChannel({
+        id: "verification-handoffs",
+        name: "تأییدهای موردنیاز",
+        description: "یادآوری اقدام‌های انسانی لازم برای ادامه کار",
+        importance: 5,
+        visibility: 1,
+        sound: "default"
+      });
+
       const permission = await PushNotifications.checkPermissions();
       const granted = permission.receive === "granted"
         ? permission
