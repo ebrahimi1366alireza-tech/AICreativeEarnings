@@ -140,6 +140,23 @@ test("culinary profile defaults are prefilled only for the configured owner acco
   await expect(profile.getByRole("button", { name: "کپی معرفی انگلیسی" })).toBeVisible();
 });
 
+test("personal owner profile data is not exposed to other app accounts", async ({ page }) => {
+  await page.route("**/api/auth/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ connected: true, profile: { email: "recipient@example.test" } }) });
+  });
+  await page.route("**/api/job-intelligence/status", async route => {
+    await route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: false }) });
+  });
+  await page.route("**/api/profile", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ profile: {} }) });
+  });
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "حساب‌ها و اتصال‌ها" }).click();
+  const profile = page.locator("#profile");
+  await expect(profile.getByLabel("نام و نام خانوادگی")).toHaveValue("");
+  await expect(profile.getByText("Executive Chef | Persian & Afghan Cuisine Specialist")).toHaveCount(0);
+});
+
 test("income entries remain pending until explicitly marked received", async ({ page }) => {
   const source = "Playwright income ledger check";
   await page.goto("/");
