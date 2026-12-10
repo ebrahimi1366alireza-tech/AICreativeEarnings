@@ -15,12 +15,6 @@
       ]
     },
     {
-      "pattern": "^app/components/push-notification-setup\\.tsx$",
-      "tests": [
-        "tests/verification-push.test.mjs"
-      ]
-    },
-    {
       "pattern": "^app/page\\.tsx$",
       "tests": [
         "tests/verification-push.test.mjs"
