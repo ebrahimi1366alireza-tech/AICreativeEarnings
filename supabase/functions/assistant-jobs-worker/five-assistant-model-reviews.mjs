@@ -98,8 +98,8 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
     case "delivery_preparation":
       return {
         deliverableType: clean(input.contentType),
-        brief: clean(input.message),
-        technicalSpecifications: clean(input.specifications),
+        brief: cleanFreeText(input.message),
+        technicalSpecifications: cleanFreeText(input.specifications),
         requiredAssetCount: countLines(input.requiredAssets || input.existingAssets),
         packageStatus: clean(delivery?.status),
         qualityGate: clean(quality?.status),
