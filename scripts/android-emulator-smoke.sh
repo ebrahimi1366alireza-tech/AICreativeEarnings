@@ -38,7 +38,7 @@ printf '%s\n' "$APP_PID" > "$RESULT_DIR/app-pid.txt"
 # Hosted emulators can drop ADB even after a successful install and launch.
 # Try to capture the rendered UI immediately, but don't turn an ADB transport
 # failure into a false app failure when the package process is already alive.
-sleep 5
+sleep 12
 SCREEN_CAPTURED=0
 for attempt in 1 2 3; do
   rm -f "$RESULT_DIR/android-home.png"
@@ -50,6 +50,10 @@ for attempt in 1 2 3; do
   fi
   sleep 3
 done
+
+# Preserve WebView diagnostics even when a blank viewport causes the gate to fail.
+timeout 8s adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
+timeout 8s adb shell dumpsys activity activities > "$RESULT_DIR/activity-state.txt" 2>&1 || true
 
 SCREENSHOT_BYTES=0
 SCREENSHOT_STATUS="unavailable"
