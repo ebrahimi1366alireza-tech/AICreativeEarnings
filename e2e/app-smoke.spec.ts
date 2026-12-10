@@ -369,3 +369,26 @@ test("mobile 3D navigation icons report WebGL rendering versus text fallback", a
   expect(diagnostics.every(icon => icon.canvasCreated || icon.fallbackShown)).toBe(true);
   expect(diagnostics.every(icon => !icon.canvasCreated || !icon.fallbackShown)).toBe(true);
 });
+
+test("registration mode and profile editor are visible and protected until sign-in", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "پروفایل و حساب" }).click();
+
+  const accounts = page.locator("details.compact-section#accounts");
+  await accounts.locator("summary").click();
+
+  const access = accounts.locator("#accounts");
+  await expect(access.getByText("ورود با ایمیل و رمز عبور")).toBeVisible();
+  await expect(access.getByRole("button", { name: "ساخت حساب جدید" })).toBeVisible();
+  await access.getByRole("button", { name: "ساخت حساب جدید" }).click();
+  await expect(access.getByRole("button", { name: "ساخت حساب" })).toBeVisible();
+  await expect(access.getByPlaceholder("رمز عبور (حداقل ۸ کاراکتر)")).toBeVisible();
+
+  const profile = accounts.locator("#profile");
+  await expect(profile.getByRole("heading", { name: "تکمیل پروفایل" })).toBeVisible();
+  await expect(profile.getByLabel("نام و نام خانوادگی")).toBeVisible();
+  await expect(profile.getByLabel("شماره تماس (اختیاری)")).toBeVisible();
+  await expect(profile.getByLabel("عنوان شغلی و تخصص")).toBeVisible();
+  await expect(profile.getByRole("button", { name: "ذخیره پروفایل" })).toBeDisabled();
+  await expect(profile.getByText(/ابتدا وارد حساب شو/)).toBeVisible();
+});
