@@ -25,18 +25,32 @@ export default function ProfileEditor() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/status", { cache: "no-store" })
-      .then(async response => response.ok ? response.json() : null)
-      .then(async status => {
-        if (!active || !status?.connected) { if (active) setNotice("برای تکمیل و ذخیره پروفایل ابتدا وارد حساب شو."); return; }
+    async function loadProfile() {
+      try {
+        const statusResponse = await fetch("/api/auth/status", { cache: "no-store" });
+        const status = statusResponse.ok ? await statusResponse.json() : null;
+        if (!active) return;
+        if (!status?.connected) {
+          setConnected(false);
+          setNotice("برای تکمیل و ذخیره پروفایل ابتدا وارد حساب شو.");
+          return;
+        }
         setConnected(true);
         const response = await fetch("/api/profile", { cache: "no-store" });
         const data = response.ok ? await response.json() : null;
         if (active && data?.profile) setProfile({ ...emptyProfile, ...data.profile });
         if (active) setNotice("پروفایل به حساب کاربری متصل است.");
-      })
-      .catch(() => { if (active) setNotice("وضعیت پروفایل بررسی نشد؛ اتصال را دوباره امتحان کن."); });
-    return () => { active = false; };
+      } catch {
+        if (active) setNotice("وضعیت پروفایل بررسی نشد؛ اتصال را دوباره امتحان کن.");
+      }
+    }
+    const onAuthChanged = () => { void loadProfile(); };
+    void loadProfile();
+    window.addEventListener("creativeops-auth-changed", onAuthChanged);
+    return () => {
+      active = false;
+      window.removeEventListener("creativeops-auth-changed", onAuthChanged);
+    };
   }, []);
 
   function change(field: keyof Profile, value: string) {
