@@ -49,3 +49,13 @@ test("Android client asks for explicit permission and registers only its own dev
   assert.match(client, /role="alert"/);
   assert.match(client, /فعال‌کردن اعلان‌های گوشی/);
 });
+
+test("signed Android release includes the same Firebase app configuration as debug builds", () => {
+  const firebaseSetup = read("../scripts/configure-android-firebase.py");
+  const releaseWorkflow = read("../.github/workflows/android-release.yml");
+  assert.match(firebaseSetup, /com\.aicreativeearnings\.app/);
+  assert.match(firebaseSetup, /google-services\.json/);
+  assert.match(firebaseSetup, /com\.google\.gms\.google-services/);
+  assert.match(releaseWorkflow, /Configure Firebase Cloud Messaging/);
+  assert.match(releaseWorkflow, /GOOGLE_SERVICES_JSON_BASE64/);
+});
