@@ -240,7 +240,7 @@ export default function Home() {
     setLoaded(true);
   }, []);
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || !cloudSyncReady) return;
     try {
       const marker = "creativeops-rollercoin-review-seeded-v1";
       if (localStorage.getItem(marker) === "1") return;
@@ -251,7 +251,7 @@ export default function Home() {
     } catch {
       // Keep the workspace usable if local storage is unavailable.
     }
-  }, [loaded]);
+  }, [loaded, cloudSyncReady]);
 
   useEffect(() => {
     if (!loaded || !isOwner || !cloudSyncReady) return;
