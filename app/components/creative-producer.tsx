@@ -18,6 +18,13 @@ export default function CreativeProducer() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiDraft, setAiDraft] = useState("");
   const [aiError, setAiError] = useState("");
+  const [draftOrderId, setDraftOrderId] = useState("");
+  const [orderBusy, setOrderBusy] = useState(false);
+  const [orderError, setOrderError] = useState("");
+  const [assetType, setAssetType] = useState("final");
+  const [assetUploadBusy, setAssetUploadBusy] = useState(false);
+  const [assetUploadError, setAssetUploadError] = useState("");
+  const [uploadedAssets, setUploadedAssets] = useState<Array<{ id: string; file_name: string; mime_type: string; file_size_bytes: number; signedUrl: string | null; sha256: string }>>([]);
 
   function createPlan(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -64,6 +71,63 @@ export default function CreativeProducer() {
       setAiError(error instanceof Error ? error.message : "ارتباط با دستیار برقرار نشد.");
     } finally {
       setAiBusy(false);
+    }
+  }
+
+  async function createProductionOrder() {
+    if (!plan?.ready || !product.trim() || !message.trim()) {
+      setOrderError("ابتدا بریف کامل و برنامه تولید را آماده کن.");
+      return;
+    }
+    setOrderBusy(true);
+    setOrderError("");
+    try {
+      const response = await fetch("/api/production-orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: product.trim(),
+          brief: [message.trim(), specifications.trim()].filter(Boolean).join("\\n\\n"),
+          contentType: contentType === "image" ? "image" : contentType === "video" ? "video" : "other"
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok !== true || !data.order?.id) throw new Error(data.error || "ساخت سفارش انجام نشد.");
+      setDraftOrderId(data.order.id);
+    } catch (error) {
+      setOrderError(error instanceof Error ? error.message : "ساخت سفارش انجام نشد.");
+    } finally {
+      setOrderBusy(false);
+    }
+  }
+
+  async function uploadDeliverables(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+    if (!draftOrderId) {
+      setAssetUploadError("ابتدا یک سفارش پیش‌نویس بساز.");
+      event.target.value = "";
+      return;
+    }
+    setAssetUploadBusy(true);
+    setAssetUploadError("");
+    try {
+      for (const file of files) {
+        const form = new FormData();
+        form.set("file", file);
+        form.set("assetType", assetType);
+        const response = await fetch(`/api/production-orders/${draftOrderId}/assets`, { method: "POST", body: form });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.ok !== true || !data.asset?.id) {
+          throw new Error(data.error || `بارگذاری فایل ${file.name} ناموفق بود.`);
+        }
+        setUploadedAssets(current => [...current, data.asset]);
+      }
+    } catch (error) {
+      setAssetUploadError(error instanceof Error ? error.message : "بارگذاری فایل انجام نشد.");
+    } finally {
+      setAssetUploadBusy(false);
+      event.target.value = "";
     }
   }
 
@@ -124,6 +188,30 @@ export default function CreativeProducer() {
         <input value={budget} onChange={e => setBudget(e.target.value)} placeholder="سقف بودجه ابزار، صفر یعنی بدون هزینه" aria-label="بودجه ابزار"/>
         <button type="submit">ساخت برنامه تولید</button>
       </form>
+      <div className="discovery-assessment" style={{ marginTop: 14 }}>
+        <strong>ثبت سفارش و نگهداری فایل واقعی</strong>
+        <p>پس از آماده‌شدن بریف، یک سفارش پیش‌نویس خصوصی بساز و فایل خروجی تولیدشده را در فضای امن همان سفارش بارگذاری کن. این بخش فایل را واقعاً ذخیره و نوع آن را از روی امضای باینری بررسی می‌کند؛ خودش فایل رسانه‌ای تولید نمی‌کند.</p>
+        <button type="button" onClick={createProductionOrder} disabled={!plan?.ready || orderBusy || Boolean(draftOrderId)}>
+          {orderBusy ? "در حال ساخت سفارش..." : draftOrderId ? "سفارش پیش‌نویس ساخته شد" : "ساخت سفارش برای فایل‌های خروجی"}
+        </button>
+        {orderError && <p role="alert">{orderError}</p>}
+        {draftOrderId && <p>شناسه سفارش: <code>{draftOrderId}</code></p>}
+        {draftOrderId && <>
+          <label htmlFor="creative-asset-type">نوع فایل</label>
+          <select id="creative-asset-type" value={assetType} onChange={e => setAssetType(e.target.value)}>
+            <option value="final">خروجی نهایی</option><option value="draft">پیش‌نویس</option><option value="reference">فایل مرجع</option><option value="thumbnail">تصویر بندانگشتی</option><option value="other">سایر</option>
+          </select>
+          <label htmlFor="creative-assets-upload">انتخاب فایل‌های عکس، ویدئو، صوت یا PDF (حداکثر ۲۵ مگابایت برای هر فایل)</label>
+          <input id="creative-assets-upload" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg,audio/flac,application/pdf" onChange={uploadDeliverables} disabled={assetUploadBusy} />
+          {assetUploadBusy && <p>در حال بررسی و بارگذاری فایل‌ها...</p>}
+          {assetUploadError && <p role="alert">{assetUploadError}</p>}
+          {uploadedAssets.length > 0 && <ul>{uploadedAssets.map(asset => <li key={asset.id}>
+            {asset.file_name} · {asset.mime_type} · {(asset.file_size_bytes / 1024 / 1024).toFixed(2)} MB · SHA-256 ثبت شد
+            {asset.signedUrl && <> · <a href={asset.signedUrl} target="_blank" rel="noreferrer">بازکردن فایل خصوصی</a></>}
+          </li>)}</ul>}
+        </>}
+        <small>فایل‌ها خصوصی‌اند. بارگذاری، امضای فایل و مشخصات آن ثبت می‌شود؛ تحلیل محتوای رسانه، تولید AI و تحویل به مشتری در این مرحله انجام نمی‌شود.</small>
+      </div>
       {plan && <div className="discovery-assessment" role="status">
         <strong>{plan.summary}</strong>
         <p>نوع خروجی: {typeNames[plan.contentType] || "نامشخص"} · بودجه: {plan.budget} · {plan.budgetApprovalRequired ? "هزینه نیازمند تأیید صریح کاربر است" : "برنامه با فرض بودجه صفر تنظیم شده است"}</p>
