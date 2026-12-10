@@ -30,6 +30,7 @@ timeout --signal=TERM --kill-after=30s 12m "$HOME/.maestro/bin/maestro" test --d
 test_status=${PIPESTATUS[0]}
 set -e
 
+# Emulator memory is intentionally capped by the workflow to reduce host pressure.
 # Emulator/ADB can disappear after a Maestro assertion. Every evidence command
 # is bounded so a disconnected device cannot hold the entire GitHub job open.
 timeout 15s adb start-server > maestro-results/adb-recovery.txt 2>&1 || true
