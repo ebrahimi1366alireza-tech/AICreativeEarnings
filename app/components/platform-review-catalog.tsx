@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { requestRegistrationAction } from "./registration-action-center";
 
 const platforms = [
@@ -78,6 +79,7 @@ type Props = {
 };
 
 export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Props) {
+  const [notice, setNotice] = useState("");
   function queueRegistrationHandoff(item: (typeof platforms)[number]) {
     const blocked = /رد برای شرایط فعلی|غیرقابل اقدام|محدودیت قطعی|دامنه .* پارک شده|گواهی TLS نامعتبر/i.test(item.fit);
     if (blocked) return;
@@ -110,11 +112,13 @@ export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Prop
       proofUrl: item.url,
       decision: item.note
     });
+    setNotice(`${item.name} در فهرست فرصت‌ها ثبت شد. وضعیت آن همچنان نیازمند بررسی است.`);
   }
   return (
     <section className="panel vetted-opportunities" id="platform-review-catalog">
       <div className="panel-head"><div><span className="eyebrow">PLATFORM COMPATIBILITY REVIEW</span><h2>فهرست سایت‌های بررسی‌شده برای شرایط حساب</h2></div><span className="free-tag">{platforms.length} پلتفرم · بررسی اولیه</span></div>
       <p className="hub-intro">این فهرست عمداً سایت‌هایی را هم نگه می‌دارد که شرایط احراز هویت، پذیرش پاسپورت ایرانی یا کشور محل اقامتشان هنوز روشن نیست. این موارد با برچسب مستقل «KYC نامشخص» نمایش داده می‌شوند و حذف خودکار نمی‌شوند. معیار بررسی: اقامت ارمنستان، تابعیت و پاسپورت ایرانی، KYC، روش واقعی پرداخت و برداشت (فیات یا رمزارز)، کارمزد و نبود سپرده یا اشتراک اجباری.</p>
+      {notice && <p role="status" aria-live="polite" className="hub-footnote">{notice}</p>}
       <div className="lead-grid">
         {platforms.map((item) => (
           <article className="saved-opportunity" key={item.name}>
@@ -122,7 +126,7 @@ export default function PlatformReviewCatalog({ existingPlatforms, onAdd }: Prop
             <div>
               <span className="status">{item.displayStatus ?? `KYC: ${item.kycStatus ?? "نامشخص · نیازمند تأیید"}`}</span>
               <button type="button" onClick={() => addPlatform(item)}>
-                {existingPlatforms.includes(item.name) ? "به‌روزرسانی اطلاعات در فرصت‌ها" : "اضافه کردن به فرصت‌ها"}
+                {existingPlatforms.some(name => name.trim().toLowerCase() === item.name.trim().toLowerCase()) ? "به‌روزرسانی اطلاعات در فرصت‌ها" : "اضافه کردن به فرصت‌ها"}
               </button>
               {!/رد برای شرایط فعلی|غیرقابل اقدام|محدودیت قطعی|دامنه .* پارک شده|گواهی TLS نامعتبر/i.test(item.fit) && (
                 <button type="button" className="text-action" onClick={() => queueRegistrationHandoff(item)}>
