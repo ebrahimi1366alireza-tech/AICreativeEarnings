@@ -127,3 +127,12 @@ Research-only status: no accounts were created, no applications submitted, no wa
 - A platform is labeled documented-eligible only when all required conditions are explicitly recorded, including direct crypto payout, no mandatory entry fee/deposit, supported country, accepted Iranian passport, no KYC, asset/network, minimum, fee and HTTPS evidence.
 - This release is a working manual evidence tracker and risk gate, **not** an automatic live KYC verifier. No platform is marked eligible by default. Automatic official-source refresh and cloud sync remain future work.
 - Safety: no false identity, altered documents, rented accounts, sanctions evasion or VPN-based country concealment.
+
+
+## Worqen identity and payout recheck — 2026-12-11
+
+| Platform | Entry and worker fee | Location / KYC | Payout and payment protection | Decision |
+|---|---|---|---|---|
+| Worqen | Basic account free; workers pay 0% platform fee; client pays 5% on top. No mandatory worker deposit is listed. | Persona verification is required before applying: passport/ID, live selfie/liveness, sanctions screening, and proof of address where required. Iran is on the restricted territory list; Armenia is not named. Iranian-passport acceptance while visiting Armenia is not established, and proof-of-address requirements remain unknown. | USDC/USDT/EURC/SOL on Solana; funded on-chain escrow before work; payout after milestone approval or the hourly review clock. Wallet must belong to the verified person. | Review-required. No account, KYC, wallet, application or transaction completed. Recheck only after written support clarification and a suitable funded buyer job. |
+
+Official sources: https://worqen.com/about ; https://worqen.com/how-it-works ; https://worqen.com/legal/identity-verification ; https://worqen.com/jobs
