@@ -13,8 +13,8 @@ type Profile = {
 };
 
 const emptyProfile: Profile = {
-  fullName: "", phone: "", location: "", profession: "",
-  experienceYears: "", languages: "", bio: ""
+  fullName: "", phone: "", location: "ارمنستان", profession: "سرآشپز اجرایی · متخصص آشپزی ایرانی",
+  experienceYears: "22", languages: "فارسی", bio: "تخصص در غذاهای ایرانی و افغانی، انواع کباب، فست‌فود و فینگر فود. سابقه کار در استانبول و تفلیس."
 };
 
 export default function ProfileEditor() {
