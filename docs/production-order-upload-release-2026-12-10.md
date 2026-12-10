@@ -1,55 +1,57 @@
-# Production order and Android release checkpoint — 2026-12-10
+# Production order and Android release checkpoint — 2026-12-10 (latest)
 
-## Verified deployment
+## Verified production deployment
 
-- Commit: `2f6a149f163e58ad95427a81abed7964ba5e19d7`
-- Vercel production deployment: `dpl_8evKmAienHkLdiqZcUq8CENiWnMB`
+- Latest deployed commit: `b2c00ba46d8a1abc46d856688941a8368ac324d1`
+- Vercel deployment: `dpl_AmJaM6ktNmWVm9aPNusSp3wrroq1`
 - Production alias: https://ai-creative-earnings.vercel.app
 - Deployment state: `READY`
-- Build output completed and deployment aliases were assigned successfully.
+- Live discovery endpoint smoke check: `GET /api/opportunities/discover` returned HTTP 200 with 100 listings.
+- The production domain is live; an unauthenticated HTTP smoke test does not establish the owner's browser session state.
 
 ## Android package
 
-- GitHub Actions run: [Build Android APK #528](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/actions/runs/48528099110)
-- Run conclusion: `success`
+- GitHub Actions run: https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/actions/runs/48533740126
+- APK workflow conclusion: `success`
 - APK artifact: `ai-creative-earnings-android-debug`
-- Artifact ID: `16396332742`
-- APK size inside archive: 5,834,257 bytes
-- Android emulator install/launch smoke job: `success`
-- Smoke evidence artifact: `android-emulator-smoke-evidence` (artifact ID `16397223518`)
+- Artifact ID: `16400247167`
+- Artifact size: approximately 5.29 MB
+- Emulator install/launch smoke job: `success`
 - GitHub artifact expiry: 2026-12-24
-- The emulator test verifies installation and launch in the CI emulator. It is not a physical-device test and does not prove every screen or authenticated workflow works on a user's phone.
+- The emulator test verifies install and launch in CI. It is not a physical-device test, a production-signed APK, or proof that every authenticated workflow works on the owner's phone.
 
-## Production-order API smoke check
+## Automated test status
 
-Unauthenticated request to `GET /api/production-orders` on the production alias returned HTTP `401` with the expected Persian sign-in-required message. This confirms the deployed read endpoint does not return private orders without a valid session.
+- App quality workflow: `success`
+- Playwright E2E: 19/19 passed.
+- Opportunity triage workflow: `success`
+- APK build and emulator smoke: `success`
 
-A GET request to `/api/production-orders/test/assets` returned `405 Method Not Allowed`, as expected because asset upload is a POST-only endpoint. This is not an authenticated upload test.
+## Production orders and asset persistence
 
-## Implemented workflow
-
-- Authenticated users can create private draft production orders.
-- Users can upload supported image, video, audio, and PDF files to the private Supabase Storage bucket `client-deliverables`.
+- Authenticated users can create private draft production orders through `POST /api/production-orders`.
+- `GET /api/production-orders` reads the latest 50 orders for the authenticated owner.
+- Authenticated users can upload supported image, video, audio, and PDF files to the private Supabase Storage bucket `client-deliverables`.
 - Upload validation checks file signature, MIME type, size (maximum 25 MB), filename, and asset type.
-- Asset metadata and SHA-256 hashes are stored against the order.
-- Storage policies restrict access to the owning user and their order.
-- Temporary signed URLs are generated for private asset access.
+- Asset metadata and SHA-256 hashes are stored against the order; storage policies scope access to the owner and their order.
+- `GET /api/production-orders/[id]/assets` verifies order ownership, reads persisted asset metadata, and creates temporary signed URLs.
+- The Creative Producer component loads recent orders on mount and re-fetches persisted assets when an order is resumed. The displayed list is client state hydrated from the database; it is not the source of truth.
+- Signed URLs expire after one hour and are refreshed when the user resumes the order.
 
 ## Not yet verified or implemented
 
 - No authenticated end-to-end order creation/upload has been performed using the owner's real browser session.
-- Uploaded asset listing is currently held in component state; persistent reload/resume listing still needs implementation.
 - The current producer can create a production plan and request an AI-generated text brief, but it does not yet generate final image/video/audio assets.
 - No commercial media-generation provider is connected to the Vercel backend. ChatGPT-connected plugin credentials are not automatically available to the deployed app.
-- The quality reviewer does not yet inspect the actual visual/audio/video content.
+- The quality reviewer does not yet inspect actual visual/audio/video content.
 - Delivery to a real client and payment receipt have not been demonstrated.
-- Push notifications while the app is closed are not verified; local notifications and foreground polling are separate capabilities.
-- A successful APK emulator smoke test does not replace testing on a physical Android device.
+- Remote push notifications while the app is closed are not verified; local notifications and foreground polling are separate capabilities.
+- The APK is a debug build and has not been tested on the owner's physical Android device.
 
-## Next acceptance gates
+## Current acceptance gates
 
 1. Complete an authenticated order creation and file upload using the owner's signed-in session.
-2. Implement server-backed order and asset listing so the user can resume after app reload.
-3. Connect a media-generation provider only after its API access, commercial rights, regional availability, and cost are confirmed; require explicit approval before any paid generation.
-4. Add real media inspection and a delivery flow with human approval.
-5. Complete a real client task and verify payment receipt before reporting first income.
+2. Connect a media-generation provider only after API access, commercial rights, regional availability, and cost are confirmed; require explicit approval before any paid generation.
+3. Add real media inspection and a delivery flow with human approval.
+4. Complete a real client task and verify payment receipt before reporting first income.
+5. Test the debug APK on a physical Android device, then prepare a separately signed release build without exposing signing secrets.
