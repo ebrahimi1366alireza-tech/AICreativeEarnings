@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Supervised Freelancer profile helper attached to the private cloud Chrome session.
 
-It only fills clearly labelled headline and summary fields. It never submits,
-saves, clicks account actions, handles credentials, or touches payment/KYC data.
+After the owner signs in, it fills only clearly labelled, non-sensitive profile
+fields (headline, summary, and a verified skills search control). It never saves,
+submits, handles credentials, or touches payment/KYC data.
 """
 from __future__ import annotations
 
@@ -10,7 +11,6 @@ import argparse
 import json
 import re
 import sys
-import time
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -22,6 +22,7 @@ CDP_URL = "http://127.0.0.1:9222"
 
 HEADLINE_TERMS = ("professional headline", "headline", "tagline", "professional title")
 SUMMARY_TERMS = ("profile summary", "summary", "about me", "overview", "description", "bio")
+SKILL_TERMS = ("search skills", "search for skills", "add skill", "add skills", "skill search")
 
 
 def is_freelancer_url(url: str) -> bool:
@@ -31,13 +32,15 @@ def is_freelancer_url(url: str) -> bool:
 
 
 def classify_field(meta: dict[str, str]) -> str | None:
-    """Return a field kind only for explicit, visible semantic labels."""
+    """Classify only visible fields with explicit, unambiguous semantic labels."""
     text = " ".join(str(meta.get(k, "")) for k in ("label", "aria", "placeholder", "name", "id"))
     text = re.sub(r"[_-]+", " ", text).lower()
     if any(term in text for term in HEADLINE_TERMS):
         return "headline"
     if any(term in text for term in SUMMARY_TERMS):
         return "summary"
+    if any(term in text for term in SKILL_TERMS):
+        return "skills"
     return None
 
 
@@ -73,7 +76,7 @@ def field_metadata(page):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Fill only the visible Freelancer profile headline and summary.")
+    parser = argparse.ArgumentParser(description="Fill safe, explicitly labelled Freelancer profile fields.")
     parser.add_argument("--dry-run", action="store_true", help="show matched fields without filling them")
     args = parser.parse_args()
 
@@ -90,7 +93,7 @@ def main() -> int:
         return 2
 
     print("Connected to the private Chrome session:", version.get("Browser", "Chrome"))
-    print("In the desktop, sign in yourself and open Freelancer's Edit Profile page.")
+    print("Sign in yourself and open Freelancer's Edit Profile page in the desktop.")
     input("When the profile edit form is visible, press Enter here... ")
 
     with sync_playwright() as p:
@@ -114,7 +117,7 @@ def main() -> int:
             if kind and kind not in matches:
                 matches[kind] = item["index"]
 
-        for kind in ("headline", "summary"):
+        for kind in ("headline", "summary", "skills"):
             if kind in matches:
                 item = metadata[matches[kind]]
                 print(f"Matched {kind}: {item['tag']} label={item['label']!r} placeholder={item['placeholder']!r}")
@@ -127,7 +130,7 @@ def main() -> int:
             print("No safe matching fields found. Nothing was changed.")
             return 1
 
-        print("\nThe helper will fill only the matched headline and summary fields.")
+        print("\nThe helper will fill only the matched headline, summary, and explicit skill-search fields.")
         print("It will NOT click Save, Submit, Apply, or any other button.")
         approval = input("Type FILL to proceed: ").strip()
         if approval != "FILL":
@@ -138,11 +141,22 @@ def main() -> int:
         for kind, value in (("headline", profile["headline"]), ("summary", profile["summary"])):
             if kind not in matches:
                 continue
-            locator = controls.nth(matches[kind])
-            locator.fill(value)
+            controls.nth(matches[kind]).fill(value)
             print(f"Filled {kind}. Review it in the browser.")
 
-        print("\nDone. Review the fields in Freelancer. Save the profile yourself only after checking every detail.")
+        if "skills" in matches:
+            skill_meta = metadata[matches["skills"]]
+            skill_control = controls.nth(matches["skills"])
+            # Only a clearly named search/add control is treated as a token picker.
+            if any(term in " ".join(str(skill_meta.get(k, "")) for k in ("label", "aria", "placeholder", "name", "id")).lower().replace("_", " ").replace("-", " ") for term in SKILL_TERMS):
+                for skill in profile.get("skills", []):
+                    skill_control.fill(str(skill))
+                    skill_control.press("Enter")
+                print(f"Added {len(profile.get('skills', []))} skills through the explicitly labelled skill control.")
+            else:
+                print("Skills field matched, but its widget type is ambiguous. It was left unchanged.")
+
+        print("\nDone. Review every field in Freelancer and save manually only after checking it.")
         return 0
 
 
