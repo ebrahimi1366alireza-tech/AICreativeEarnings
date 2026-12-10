@@ -16,15 +16,13 @@ const emptyProfile: Profile = {
   fullName: "", phone: "", location: "", profession: "",
   experienceYears: "", languages: "", bio: ""
 };
-const ownerProfile: Profile = {
-  fullName: "Alireza Nazari Pirkoei", phone: "", location: "ارمنستان", profession: "سرآشپز اجرایی · متخصص آشپزی ایرانی و افغانی",
-  experienceYears: "22", languages: "فارسی (مادری)، انگلیسی (محدود)، ترکی (محدود)", bio: "بیش از ۲۲ سال تجربه در آشپزی حرفه‌ای؛ تخصص در غذاهای ایرانی و افغانی، انواع کباب، فست‌فود و فینگر فود. تجربه کاری در استانبول و تفلیس. آشنایی با توسعه دستور غذا، برنامه‌ریزی منو و نگارش توضیحات غذا."
-};
 
 export default function ProfileEditor() {
   const [profile, setProfile] = useState<Profile>(emptyProfile);
   const [connected, setConnected] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
+  const [englishHeadline, setEnglishHeadline] = useState("");
+  const [englishSummary, setEnglishSummary] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("پس از ورود، پروفایل کاری‌ات را تکمیل کن.");
 
@@ -46,7 +44,9 @@ export default function ProfileEditor() {
         const owner = data?.ownerProfileEnabled === true;
         if (!active) return;
         setIsOwner(owner);
-        const defaults = owner ? ownerProfile : emptyProfile;
+        const defaults = owner && data?.ownerProfileDefaults ? data.ownerProfileDefaults as Profile : emptyProfile;
+        setEnglishHeadline(owner ? String(data?.ownerEnglishHeadline || "") : "");
+        setEnglishSummary(owner ? String(data?.ownerEnglishSummary || "") : "");
         if (active) {
           const saved = data?.profile && typeof data.profile === "object" ? data.profile : {};
           setProfile(Object.fromEntries(Object.entries({ ...defaults, ...saved }).map(([key, value]) => [key, typeof value === "string" && value.trim() ? value : defaults[key as keyof Profile]])) as Profile);
@@ -69,8 +69,6 @@ export default function ProfileEditor() {
     setProfile(current => ({ ...current, [field]: value }));
   }
 
-  const englishHeadline = "Executive Chef | Persian & Afghan Cuisine Specialist";
-  const englishSummary = "Executive Chef with 22+ years of professional kitchen experience. Specialist in Persian and Afghan cuisine, kebabs, fast food, and finger foods. Work experience in Istanbul and Tbilisi; currently based in Armenia. Skilled in recipe development, menu planning, and clear menu and dish descriptions.";
   async function copyEnglishProfile() {
     try {
       await navigator.clipboard.writeText(`${englishHeadline}\n\n${englishSummary}`);
