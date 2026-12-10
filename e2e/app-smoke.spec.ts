@@ -120,7 +120,16 @@ test("production order creation, status changes, and local persistence work", as
   await expect(restored.getByLabel("وضعیت تحویل")).toHaveValue("آماده تحویل");
 });
 
-test("culinary profile defaults are prefilled and an English freelancer bio is available", async ({ page }) => {
+test("culinary profile defaults are prefilled only for the configured owner account", async ({ page }) => {
+  await page.route("**/api/auth/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ connected: true, profile: { email: "owner@example.test" } }) });
+  });
+  await page.route("**/api/job-intelligence/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: true }) });
+  });
+  await page.route("**/api/profile", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ profile: {} }) });
+  });
   await page.goto("/");
   await page.locator("button.nav-item").filter({ hasText: "حساب‌ها و اتصال‌ها" }).click();
   const profile = page.locator("#profile");
