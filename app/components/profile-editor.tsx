@@ -38,7 +38,7 @@ export default function ProfileEditor() {
         setConnected(true);
         const response = await fetch("/api/profile", { cache: "no-store" });
         const data = response.ok ? await response.json() : null;
-        if (active && data?.profile) setProfile({ ...emptyProfile, ...data.profile });
+        if (active && data?.profile) setProfile(Object.fromEntries(Object.entries({ ...emptyProfile, ...data.profile }).map(([key, value]) => [key, typeof value === "string" && value.trim() ? value : emptyProfile[key as keyof Profile]])) as Profile);
         if (active) setNotice("پروفایل به حساب کاربری متصل است.");
       } catch {
         if (active) setNotice("وضعیت پروفایل بررسی نشد؛ اتصال را دوباره امتحان کن.");
