@@ -64,6 +64,9 @@ test("platform catalog add button confirms and saves a lead to the opportunity r
 
 test("assistant pipeline batch consent only authorizes the explicitly selected visible jobs", async ({ page }) => {
   let authorizedIds: string[] = [];
+  await page.route("**/api/job-intelligence/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: true }) });
+  });
   await page.route("**/api/assistants/consents", async route => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
       consents: ["opportunity_triage","creative_production","quality_review","delivery_preparation","earnings_audit"].map(assistant_id => ({ assistant_id, granted: true }))
@@ -91,7 +94,8 @@ test("assistant pipeline batch consent only authorizes the explicitly selected v
   });
 
   await page.goto("/");
-  await page.locator("button.nav-item").filter({ hasText: "دستیارها" }).click();
+  await page.getByRole("button", { name: "پنل مدیریت" }).click();
+  await page.locator("button.nav-item").filter({ hasText: "دستیارهای هوشمند" }).click();
   const panel = page.locator("#assistant-pipeline");
   await expect(panel).toBeVisible();
   const approve = panel.getByRole("button", { name: /اجازه پردازش خارجی برای 1 کار/ });
