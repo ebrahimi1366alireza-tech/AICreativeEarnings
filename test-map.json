@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^app/components/platform-review-catalog\\.tsx$",
+      "tests": [
+        "tests/platform-review-catalog.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/platform-review-catalog\\.test\\.mjs$",
+      "tests": [
+        "tests/platform-review-catalog.test.mjs"
+      ]
+    },
+    {
       "pattern": "^scripts/configure-android-firebase\\.py$",
       "tests": [
         "tests/verification-push.test.mjs"
