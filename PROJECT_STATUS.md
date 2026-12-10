@@ -443,3 +443,5 @@ Important limitations:
 - Remote FCM delivery, which still needs the Firebase service-account credential; `google-services.json` is only the Android client configuration.
 
 - Follow-up to the 2026-12-10 Android run: Maestro repeatedly lost its device-server connection while querying the WebView hierarchy. The native CI job has been changed to a direct ADB install/launch smoke test with screenshot, process, permission and logcat evidence. Playwright continues to cover the mobile UI. Native Android notification-shade delivery is not yet independently verified; the app now schedules the local test notification before attempting remote FCM registration.
+
+- Android emulator setup now uses a fresh AVD cache key and forces AVD recreation after stale cached emulator state delayed the first ADB smoke attempt.

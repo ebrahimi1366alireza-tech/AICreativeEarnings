@@ -244,7 +244,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: android-avd-pixel2-api34-${{ runner.os }}-v1
+          key: android-avd-pixel2-api34-${{ runner.os }}-v2
 
       - name: Run app on Android emulator (ADB smoke)
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
@@ -255,8 +255,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          force-avd-creation: false
-          emulator-boot-timeout: 1200
+          force-avd-creation: true
+          emulator-boot-timeout: 600
           cores: 4
           ram-size: 2048M
           heap-size: 256M
