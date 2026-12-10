@@ -53,12 +53,12 @@ test("platform catalog add button confirms and saves a lead to the opportunity r
 
   const catalog = page.locator("#platform-review-catalog");
   await expect(catalog).toBeVisible();
-  const subnano = catalog.locator(".saved-opportunity").filter({ hasText: "Subnano" }).first();
-  await subnano.getByRole("button", { name: "اضافه کردن به فرصت‌ها" }).click();
+  const loopuman = catalog.locator(".saved-opportunity").filter({ hasText: "Loopuman" }).first();
+  await loopuman.getByRole("button", { name: "اضافه کردن به فرصت‌ها" }).click();
 
-  await expect(catalog.getByRole("status")).toContainText("Subnano در فهرست فرصت‌ها ثبت شد.");
+  await expect(catalog.getByRole("status")).toContainText("Loopuman در فهرست فرصت‌ها ثبت شد.");
   await expect(
-    page.locator("#opportunities .saved-opportunity").filter({ hasText: "بررسی فرصت‌های درآمدی در Subnano" })
+    page.locator("#opportunities .saved-opportunity").filter({ hasText: "بررسی فرصت‌های درآمدی در Loopuman" })
   ).toBeVisible();
 });
 
