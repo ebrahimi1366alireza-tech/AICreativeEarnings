@@ -59,3 +59,7 @@ Evidence conclusion:
 - The user previously created an account using email; do not ask them to register again.
 - The user reported an IP access restriction. Treat that as an account/access issue, not proof of an Iranian-passport ban.
 - Do not ask for passwords, OTPs, seed phrases, private keys, or wallet signatures.
+
+## Application review-queue record — 2026-12-10
+
+RollerCoin is included in the app's opportunity review queue as `review_required`, with explicit unresolved checks for Armenia IP access, Iranian passport acceptance, account-level Withdraw availability, asset/network minimums and fees, and independently verified payout evidence. This is a research record only: it does not claim account eligibility, does not start gameplay, and does not authorize purchases, wallet connection, or account actions. The app seeds this review record once per local workspace and avoids duplicating an existing RollerCoin entry.
