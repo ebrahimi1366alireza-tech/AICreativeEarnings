@@ -630,3 +630,38 @@ Only `PROJECT_STATUS.md` was updated in this audit. All Vercel, GitHub workflow,
 3. Use the app's explicit batch-consent action for visible jobs only after reviewing the disclosure and selected jobs. Then verify actual model execution results rather than assuming success.
 4. Continue implementing real media-provider execution, content-level quality review, delivery, and payment verification without enabling paid providers or bypassing human checkpoints.
 5. Keep job-intelligence paused until the first usable APK and first real income milestone.
+
+## Social-platform API feasibility review (2026-12-11)
+
+Scope is **future client-authorized workflows only**. This is not approval to publish content to the owner's personal Instagram/Facebook accounts, to run social-media marketing for those accounts, or to connect any account now. No OAuth flow was started and no tokens were requested.
+
+- **Instagram:** Meta's Instagram Login API supports professional Business and Creator accounts. Meta's changelog for the Instagram Login API says a linked Facebook Page is no longer required for that flow and lists separate business permissions, including basic access and content publishing. The older Facebook Login path has a different permission model and requires a linked Page. Insights access is permission/feature-gated, and some capabilities may require Advanced Access/App Review. Prefer the newer Instagram Login path for an eligible client professional account, but verify current app review requirements and supported features before implementation.
+- **Facebook Pages:** Page publishing uses a Page access token and permissions including `pages_manage_posts`, `pages_read_engagement`, and `pages_show_list`; the authorizing person must have the relevant Page task such as `CREATE_CONTENT`. Insights and other features may require additional permissions/feature review. Do not build a user-profile publishing path from Page API assumptions.
+- **YouTube:** Data API requires a Google Cloud project and OAuth authorization for channel actions. Current Google documentation lists default quotas of 100 `search.list` calls/day, 100 `videos.insert` calls/day in its own bucket, and 10,000 units/day for other endpoints; quota rules are evolving, so read the live quota console. A video upload method is not equivalent to a free video-generation service.
+- **TikTok:** Content Posting API requires a registered developer app, the Content Posting API product, approval for `video.publish`, and user authorization. TikTok states that unaudited clients' posts are restricted to private visibility until the app passes audit. URL-based media transfer also requires a verified URL/domain. The integration must implement the creator-info and privacy-selection UX and explicit user consent before sending media.
+
+### Recommended order and boundary
+1. Keep this as a low-priority capability behind the APK/first-income milestones.
+2. If client delivery later needs platform publishing, start with Instagram professional-account and Facebook Page authorization as separate connectors, each with least-privilege scopes and per-client token isolation.
+3. Add YouTube upload only after OAuth verification, quota handling, upload-resume logic, and channel-owner approval are tested.
+4. Treat TikTok direct publishing as later-stage because of app review/audit and private-only behavior before audit; offer an official user-mediated export/share path until approved.
+5. All posting must be a separate, explicit final action by the authorized account owner. Drafting or generating an asset never implies permission to publish it. No personal account publishing or analytics collection is in scope unless the user explicitly reopens that requirement.
+
+### Official references checked
+- Meta Instagram Login API changelog: https://developers.facebook.com/docs/instagram/platform/instagram-api/changelog/
+- Meta Insights API overview and access levels: https://developers.facebook.com/docs/insights/overview/
+- Meta Page Feed publishing requirements: https://developers.facebook.com/docs/graph-api/reference/page/feed/
+- YouTube Data API overview and quotas: https://developers.google.com/youtube/data/getting-started
+- YouTube videos.insert: https://developers.google.com/youtube/v3/docs/videos/insert
+- TikTok Content Posting API prerequisites: https://developers.tiktok.com/docs/en/content-posting-api-get-started
+- TikTok Direct Post behavior and audit restriction: https://developers.tiktok.com/docs/en/content-posting-api-reference-direct-post
+
+### Current verification status
+- [DONE] Official documentation reviewed for the main authorization and publishing constraints above.
+- [NOT_VERIFIED] No Meta, Google, or TikTok developer app has been configured or submitted for review in this continuation.
+- [NOT_VERIFIED] No OAuth, token exchange, client-account connection, publishing, or analytics sync was performed.
+- [IN_PROGRESS] Keep social API implementation deferred until it directly supports a paid client deliverable and does not distract from first-income work.
+
+### Latest GitHub workflow snapshot
+- Documentation commit `f6753e2808baf8bca09eac6f67bc1921351e6589` triggered the repository push workflows.
+- At the latest check, Android APK run `48667904747`, opportunity triage run `48667904678`, and app quality run `48667904813` were still `in_progress`. These runs are separate from the already-successful code commit `42a6613` workflows. Recheck before recording a final outcome.
