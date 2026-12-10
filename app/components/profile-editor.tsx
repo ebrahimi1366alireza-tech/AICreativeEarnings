@@ -41,14 +41,12 @@ export default function ProfileEditor() {
           return;
         }
         setConnected(true);
-        const ownerResponse = await fetch("/api/job-intelligence/status", { cache: "no-store" });
-        const ownerStatus = ownerResponse.ok ? await ownerResponse.json() : null;
-        const owner = ownerStatus?.enabled === true;
+        const response = await fetch("/api/profile", { cache: "no-store" });
+        const data = response.ok ? await response.json() : null;
+        const owner = data?.ownerProfileEnabled === true;
         if (!active) return;
         setIsOwner(owner);
         const defaults = owner ? ownerProfile : emptyProfile;
-        const response = await fetch("/api/profile", { cache: "no-store" });
-        const data = response.ok ? await response.json() : null;
         if (active) {
           const saved = data?.profile && typeof data.profile === "object" ? data.profile : {};
           setProfile(Object.fromEntries(Object.entries({ ...defaults, ...saved }).map(([key, value]) => [key, typeof value === "string" && value.trim() ? value : defaults[key as keyof Profile]])) as Profile);
