@@ -42,7 +42,9 @@ test("Android client asks for explicit permission and registers only its own dev
   assert.match(client, /Capacitor\.isNativePlatform\(\)/);
   assert.match(client, /Capacitor\.getPlatform\(\) !== "android"/);
   assert.match(client, /PushNotifications\.requestPermissions\(\)/);
-  assert.match(client, /PushNotifications\.createChannel\(/);\n  assert.match(client, /id: "verification-handoffs"/);\n  assert.match(client, /PushNotifications\.register\(\)/);
+  assert.match(client, /PushNotifications\.createChannel\(/);
+  assert.match(client, /id: "verification-handoffs"/);
+  assert.match(client, /PushNotifications\.register\(\)/);
   assert.match(client, /fetch\("\/api\/push-tokens"/);
   assert.match(client, /platform: "android"/);
   assert.match(client, /credentials: "same-origin"/);
