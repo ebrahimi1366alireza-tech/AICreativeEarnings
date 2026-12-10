@@ -62,6 +62,45 @@ test("platform catalog add button confirms and saves a lead to the opportunity r
   ).toBeVisible();
 });
 
+test("assistant pipeline batch consent only authorizes the explicitly selected visible jobs", async ({ page }) => {
+  let authorizedIds: string[] = [];
+  await page.route("**/api/assistants/consents", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      consents: ["opportunity_triage","creative_production","quality_review","delivery_preparation","earnings_audit"].map(assistant_id => ({ assistant_id, granted: true }))
+    }) });
+  });
+  await page.route("**/api/assistants/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: true }) });
+  });
+  await page.route("**/api/assistants/run", async route => {
+    if (route.request().method() === "PATCH") {
+      const body = route.request().postDataJSON();
+      authorizedIds = Array.isArray(body.runIds) ? body.runIds : [];
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, authorized: authorizedIds.length, skipped: 0 }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ runs: [{
+      id: "c9a03d8e-3e2b-4c3f-8f30-22f5ab0e7c01",
+      title: "Batch consent fixture",
+      status: "review_required",
+      canEnableModelConsent: true,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      result: { ok: true, stages: [], modelExecution: { status: "consent_required" } }
+    }] }) });
+  });
+
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "دستیارها" }).click();
+  const panel = page.locator("#assistant-pipeline");
+  await expect(panel).toBeVisible();
+  const approve = panel.getByRole("button", { name: /اجازه پردازش خارجی برای 1 کار/ });
+  await expect(approve).toBeVisible();
+  await approve.click();
+  await expect.poll(() => authorizedIds.length).toBe(1);
+  expect(authorizedIds).toEqual(["c9a03d8e-3e2b-4c3f-8f30-22f5ab0e7c01"]);
+});
+
 test("production order creation, status changes, and local persistence work", async ({ page }) => {
   const title = "Playwright production order check";
   await page.goto("/");
