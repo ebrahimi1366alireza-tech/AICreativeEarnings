@@ -46,8 +46,26 @@ export async function GET(request: NextRequest) {
   const data = await response.json();
   const profile = cleanProfile(data?.user_metadata?.creativeops_profile) || cleanProfile({});
   const ownerEmail = process.env.WINDSOR_OWNER_EMAIL?.trim().toLowerCase();
-  const ownerProfileEnabled = Boolean(ownerEmail && user.email.toLowerCase() === ownerEmail);
-  return NextResponse.json({ profile, ownerProfileEnabled }, { headers: { "Cache-Control": "no-store" } });
+  const isOwner = Boolean(ownerEmail && auth.user.email.toLowerCase() === ownerEmail);
+  let ownerProfileDefaults: Profile | null = null;
+  let ownerEnglishHeadline = "";
+  let ownerEnglishSummary = "";
+  if (isOwner) {
+    try {
+      const defaults = JSON.parse(process.env.CREATIVEOPS_OWNER_PROFILE_DEFAULT_JSON || "{}");
+      ownerProfileDefaults = cleanProfile(defaults?.profile);
+      ownerEnglishHeadline = typeof defaults?.englishHeadline === "string" ? defaults.englishHeadline.slice(0, 200) : "";
+      ownerEnglishSummary = typeof defaults?.englishSummary === "string" ? defaults.englishSummary.slice(0, 2000) : "";
+    } catch {
+      ownerProfileDefaults = null;
+    }
+  }
+  const ownerProfileEnabled = Boolean(isOwner && ownerProfileDefaults && ownerEnglishHeadline && ownerEnglishSummary);
+  return NextResponse.json({
+    profile,
+    ownerProfileEnabled,
+    ...(ownerProfileEnabled ? { ownerProfileDefaults, ownerEnglishHeadline, ownerEnglishSummary } : {})
+  }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PUT(request: NextRequest) {
