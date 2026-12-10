@@ -45,7 +45,9 @@ export async function GET(request: NextRequest) {
   if (!response.ok) return NextResponse.json({ error: "خواندن پروفایل انجام نشد." }, { status: 502 });
   const data = await response.json();
   const profile = cleanProfile(data?.user_metadata?.creativeops_profile) || cleanProfile({});
-  return NextResponse.json({ profile }, { headers: { "Cache-Control": "no-store" } });
+  const ownerEmail = process.env.WINDSOR_OWNER_EMAIL?.trim().toLowerCase();
+  const ownerProfileEnabled = Boolean(ownerEmail && user.email.toLowerCase() === ownerEmail);
+  return NextResponse.json({ profile, ownerProfileEnabled }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PUT(request: NextRequest) {
