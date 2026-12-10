@@ -21,6 +21,58 @@ function encodedPath(path: string) {
   return path.split("/").map(segment => encodeURIComponent(segment)).join("/");
 }
 
+
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const token = request.cookies.get(ACCESS_COOKIE)?.value;
+  const user = await getSupabaseUser(token);
+  if (!user || !token) return NextResponse.json({ error: "ابتدا وارد حساب شو." }, { status: 401 });
+  const { base, key } = config();
+  if (!base || !key) return NextResponse.json({ error: "اتصال پایگاه داده تنظیم نشده است." }, { status: 503 });
+  const { id: orderId } = await context.params;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
+    return NextResponse.json({ error: "شناسه سفارش معتبر نیست." }, { status: 400 });
+  }
+  const orderResponse = await fetch(`${base}/rest/v1/production_orders?id=eq.${encodeURIComponent(orderId)}&owner_id=eq.${encodeURIComponent(user.id)}&select=id&limit=1`, {
+    headers: headers(key, token), cache: "no-store"
+  });
+  const orders = await orderResponse.json().catch(() => []);
+  if (!orderResponse.ok || !Array.isArray(orders) || !orders.length) {
+    return NextResponse.json({ error: "سفارش پیدا نشد یا متعلق به این حساب نیست." }, { status: 404 });
+  }
+  const assetsResponse = await fetch(`${base}/rest/v1/assets?order_id=eq.${encodeURIComponent(orderId)}&owner_id=eq.${encodeURIComponent(user.id)}&select=id,asset_type,file_name,mime_type,file_size_bytes,storage_path,metadata,created_at&order=created_at.desc&limit=100`, {
+    headers: headers(key, token), cache: "no-store"
+  });
+  const assets = await assetsResponse.json().catch(() => null);
+  if (!assetsResponse.ok || !Array.isArray(assets)) {
+    return NextResponse.json({ error: "خواندن فایل‌های سفارش انجام نشد." }, { status: 502 });
+  }
+  const withSignedUrls = await Promise.all(assets.map(async (asset: Record<string, any>) => {
+    const signedResponse = await fetch(`${base}/storage/v1/object/sign/${BUCKET}/${encodedPath(String(asset.storage_path || ""))}`, {
+      method: "POST",
+      headers: { ...headers(key, token), "Content-Type": "application/json" },
+      body: JSON.stringify({ expiresIn: 3600 }),
+      cache: "no-store"
+    });
+    const signed = await signedResponse.json().catch(() => ({}));
+    const signedUrl = signed?.signedURL
+      ? (String(signed.signedURL).startsWith("http") ? signed.signedURL : `${base}/storage/v1${signed.signedURL}`)
+      : null;
+    return {
+      id: asset.id,
+      asset_type: asset.asset_type,
+      file_name: asset.file_name,
+      mime_type: asset.mime_type,
+      file_size_bytes: asset.file_size_bytes,
+      created_at: asset.created_at,
+      sha256: asset.metadata?.sha256 || null,
+      signedUrl,
+      signatureChecked: asset.metadata?.signature_checked === true,
+      mediaInspectionPerformed: false
+    };
+  }));
+  return NextResponse.json({ ok: true, assets: withSignedUrls }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   if (request.headers.get("origin") && request.headers.get("origin") !== request.nextUrl.origin) {
     return NextResponse.json({ error: "مبدأ درخواست معتبر نیست." }, { status: 403 });
