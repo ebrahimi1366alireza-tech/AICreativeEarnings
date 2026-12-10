@@ -11,7 +11,7 @@ function cleanFreeText(value) {
     .replace(/\b\d{10,16}\b/g, "[long number omitted]")
     .replace(/\b0x[a-f0-9]{40}\b|\bbc1[a-z0-9]{25,}\b|\bT[a-zA-Z0-9]{33}\b/gi, "[wallet address omitted]")
     .replace(/\b[A-Z]{1,3}\d{5,}\b/g, "[identifier omitted]")
-    .replace(/\b(?:passport|nationality|residence permit|KYC|bank account|IBAN|wallet|seed phrase|private key|date of birth|home address)\b[^.!?\n]*/gi, "[sensitive detail omitted]");
+    .replace(/\b(?:passport|nationality|residence permit|KYC|bank account|IBAN|seed phrase|private key|date of birth|home address)\b[^.!?\n]*/gi, "[sensitive detail omitted]");
 }
 
 const PRIVATE_FIELD = /(?:email|phone|mobile|passport|nationality|residence|kyc|identity|account|wallet|seed|private.?key|transaction|amount|balance|bank|iban|address|order.?id|client.?name)/i;
