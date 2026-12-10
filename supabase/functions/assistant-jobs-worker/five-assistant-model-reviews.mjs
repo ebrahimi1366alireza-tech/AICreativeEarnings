@@ -219,7 +219,7 @@ export async function runFiveAssistantReviews({ input = {}, production, quality,
     status: successCount === ROLES.length ? "all_advisories_generated" : successCount ? "partially_generated" : "unavailable",
     providerConfigured: true,
     externalCalls,
-    privacy: "Sensitive identity, nationality, residence, passport, personal KYC details, account identifiers, exact financial amounts, wallet addresses, transaction IDs and payment evidence are excluded from model requests.",
+    privacy: "Structured identity, nationality, residence, passport, KYC, account, actual earnings and payment evidence fields are excluded. Common email, phone, ID-number and wallet-address patterns in free text are redacted on a best-effort basis; this cannot guarantee removal of every personal detail.",
     reviews
   };
 }
