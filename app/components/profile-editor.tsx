@@ -13,8 +13,8 @@ type Profile = {
 };
 
 const emptyProfile: Profile = {
-  fullName: "", phone: "", location: "ارمنستان", profession: "سرآشپز اجرایی · متخصص آشپزی ایرانی",
-  experienceYears: "22", languages: "فارسی", bio: "تخصص در غذاهای ایرانی و افغانی، انواع کباب، فست‌فود و فینگر فود. سابقه کار در استانبول و تفلیس."
+  fullName: "Alireza Nazari Pirkoei", phone: "", location: "ارمنستان", profession: "سرآشپز اجرایی · متخصص آشپزی ایرانی و افغانی",
+  experienceYears: "22", languages: "فارسی (مادری)، انگلیسی (محدود)، ترکی (محدود)", bio: "بیش از ۲۲ سال تجربه در آشپزی حرفه‌ای؛ تخصص در غذاهای ایرانی و افغانی، انواع کباب، فست‌فود و فینگر فود. تجربه کاری در استانبول و تفلیس. آشنایی با توسعه دستور غذا، برنامه‌ریزی منو و نگارش توضیحات غذا."
 };
 
 export default function ProfileEditor() {
@@ -57,6 +57,17 @@ export default function ProfileEditor() {
     setProfile(current => ({ ...current, [field]: value }));
   }
 
+  const englishHeadline = "Executive Chef | Persian & Afghan Cuisine Specialist";
+  const englishSummary = "Executive Chef with 22+ years of professional kitchen experience. Specialist in Persian and Afghan cuisine, kebabs, fast food, and finger foods. Work experience in Istanbul and Tbilisi; currently based in Armenia. Skilled in recipe development, menu planning, and clear menu and dish descriptions.";
+  async function copyEnglishProfile() {
+    try {
+      await navigator.clipboard.writeText(`${englishHeadline}\n\n${englishSummary}`);
+      setNotice("معرفی انگلیسی آماده کپی شد.");
+    } catch {
+      setNotice("کپی خودکار در این مرورگر در دسترس نیست؛ متن معرفی را انتخاب و کپی کن.");
+    }
+  }
+
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!connected) { setNotice("ابتدا وارد حساب شو."); return; }
@@ -79,6 +90,11 @@ export default function ProfileEditor() {
     <section className="panel profile-editor" id="profile">
       <div className="panel-head"><div><span className="eyebrow">PERSONAL & WORK PROFILE</span><h2>تکمیل پروفایل</h2></div><span className="free-tag">ذخیره ابری</span></div>
       <p className="connection-intro">اطلاعات پایه و مهارت‌های کاری را ثبت کن تا برای تطبیق فرصت‌ها و آماده‌سازی درخواست‌ها استفاده شوند. شماره تلفن در این بخش فقط اطلاعات تماس است و به معنی تأیید شماره نیست.</p>
+      <div className="panel" style={{marginBottom:14}}>
+        <div className="panel-head"><div><strong>معرفی آماده برای پلتفرم‌های فریلنسری</strong><p className="connection-intro">{englishHeadline}</p></div><button type="button" onClick={copyEnglishProfile}>کپی معرفی انگلیسی</button></div>
+        <p className="hub-intro">{englishSummary}</p>
+        <small className="opportunity-meta">این متن پیش‌نویس معرفی است؛ پیش از انتشار در هر سایت، اطلاعات و شرایط همان پلتفرم را بررسی کن.</small>
+      </div>
       <form className="profile-form" onSubmit={save}>
         <label>نام و نام خانوادگی<input value={profile.fullName} onChange={e => change("fullName", e.target.value)} maxLength={120} autoComplete="name" required /></label>
         <label>شماره تماس (اختیاری)<input type="tel" value={profile.phone} onChange={e => change("phone", e.target.value)} maxLength={40} autoComplete="tel" /></label>
