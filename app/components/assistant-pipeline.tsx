@@ -154,6 +154,35 @@ export default function AssistantPipeline() {
     }
   }
 
+  async function authorizeVisibleConsentRuns() {
+    if (consentLock.current) return;
+    const runIds = runHistory.filter(item => item.canEnableModelConsent === true).slice(0, 50).map(item => item.id);
+    if (runIds.length === 0) return;
+    consentLock.current = true;
+    setConsentBusyRun("batch");
+    setNotice(`در حال ثبت رضایت برای ${runIds.length} کار انتخاب‌شده...`);
+    try {
+      const response = await fetch("/api/assistants/run", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runIds, confirmExternalProcessingBatch: true })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.ok !== true) throw new Error(data?.error || "ثبت رضایت دسته‌ای انجام نشد.");
+      setNotice(`رضایت برای ${data.authorized} کار ثبت شد؛ ${data.skipped || 0} مورد به‌دلیل تغییر وضعیت یا عدم احراز شرایط رد شد. پردازش ممکن است از اعتبار API مصرف کند.`);
+      const historyResponse = await fetch("/api/assistants/run", { cache: "no-store" });
+      if (historyResponse.ok) {
+        const historyData = await historyResponse.json();
+        if (Array.isArray(historyData.runs)) setRunHistory(prioritizeConsentRuns(historyData.runs).slice(0, 50));
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "ثبت رضایت دسته‌ای انجام نشد.");
+    } finally {
+      consentLock.current = false;
+      setConsentBusyRun(null);
+    }
+  }
+
   async function authorizeExistingRun(runId: string) {
     if (consentLock.current) return;
     consentLock.current = true;
@@ -278,7 +307,7 @@ export default function AssistantPipeline() {
       {aiAdvice && <article className="saved-opportunity" style={{marginTop:12}}><strong>پیشنهاد مشورتی مدل</strong><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{aiAdvice}</pre><p className="opportunity-meta">این متن به‌تنهایی مجوز محتوا، کیفیت، تحویل یا پرداخت را تأیید نمی‌کند.</p></article>}
     </div>
     {notice && <p className="backup-notice" role="status">{notice}</p>}
-    {runHistory.length > 0 && <section className="saved-opportunities" aria-label="تاریخچه اجرای دستیارها"><strong>تاریخچه پردازش دستیارها</strong>{runHistory.map((item:any)=><article className="saved-opportunity" key={item.id}><div><strong>{item.title || item.result?.project?.title || "اجرای دستیار"}</strong><p>وضعیت: {item.status === "queued" ? "در صف" : item.status === "running" ? "در حال اجرا" : item.status === "review_required" ? "تحلیل دستیارها تکمیل شد · اقدام خارجی انجام نشده" : item.status === "failed" ? "ناموفق" : item.status}</p><small>{item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ""}</small><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:8,marginTop:12}}>{assistantTasks.map(task=>{const stage=item.result?.stages?.find((entry:any)=>entry.id===task.id);const taskStatus=stage?.status || (item.status==="queued" ? "در صف اجرا" : item.status==="running" ? "در حال اجرا" : item.status==="failed" ? "اجرا نشد" : "خروجی ثبت نشده");return <div key={task.id} style={{padding:10,border:"1px solid var(--line, #777)",borderRadius:10,minWidth:0}}><strong style={{display:"block"}}>{task.title}</strong><p style={{margin:"5px 0",fontSize:13}}>{task.description}</p><small>وضعیت: {taskStatus}</small>{stage && <details style={{marginTop:6}}><summary>خروجی این تسک</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(stage.output,null,2)}</pre></details>}</div>})}</div>{item.canEnableModelConsent === true && <div style={{marginTop:12,padding:12,border:"1px solid var(--line, #777)",borderRadius:12}}><p style={{fontSize:14,lineHeight:1.8,marginTop:0}}>این اجرای قدیمی هنوز رضایت ارسال بریف غیرحساس به مدل خارجی را ندارد. این درخواست ممکن است از اعتبار یا بودجه API مصرف کند؛ فقط در صورت پذیرش هزینه احتمالی همین اجرا تأیید کن. اطلاعات هویتی، تابعیت، اقامت، KYC، مبالغ دقیق و کیف پول ارسال نمی‌شوند. رضایت فقط با فشردن دکمه زیر ثبت می‌شود و فقط مربوط به همین اجراست.</p><button type="button" style={{width:"100%"}} disabled={consentBusyRun !== null} onClick={()=>authorizeExistingRun(item.id)}>{consentBusyRun === item.id ? "در حال ثبت رضایت همین کار..." : "تأیید ارسال و هزینه احتمالی همین تسک و اجرای مجدد"}</button></div>}</div></article>)}</section>}
+    {runHistory.length > 0 && <section className="saved-opportunities" aria-label="تاریخچه اجرای دستیارها"><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><strong>تاریخچه پردازش دستیارها</strong>{runHistory.some(item=>item.canEnableModelConsent===true) && <button type="button" disabled={consentBusyRun!==null} onClick={authorizeVisibleConsentRuns}>اجازه پردازش خارجی برای {Math.min(50,runHistory.filter(item=>item.canEnableModelConsent===true).length)} کارِ نمایش‌داده‌شده</button>}</div>{runHistory.map((item:any)=><article className="saved-opportunity" key={item.id}><div><strong>{item.title || item.result?.project?.title || "اجرای دستیار"}</strong><p>وضعیت: {item.status === "queued" ? "در صف" : item.status === "running" ? "در حال اجرا" : item.status === "review_required" ? "تحلیل دستیارها تکمیل شد · اقدام خارجی انجام نشده" : item.status === "failed" ? "ناموفق" : item.status}</p><small>{item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ""}</small><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:8,marginTop:12}}>{assistantTasks.map(task=>{const stage=item.result?.stages?.find((entry:any)=>entry.id===task.id);const taskStatus=stage?.status || (item.status==="queued" ? "در صف اجرا" : item.status==="running" ? "در حال اجرا" : item.status==="failed" ? "اجرا نشد" : "خروجی ثبت نشده");return <div key={task.id} style={{padding:10,border:"1px solid var(--line, #777)",borderRadius:10,minWidth:0}}><strong style={{display:"block"}}>{task.title}</strong><p style={{margin:"5px 0",fontSize:13}}>{task.description}</p><small>وضعیت: {taskStatus}</small>{stage && <details style={{marginTop:6}}><summary>خروجی این تسک</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(stage.output,null,2)}</pre></details>}</div>})}</div>{item.canEnableModelConsent === true && <div style={{marginTop:12,padding:12,border:"1px solid var(--line, #777)",borderRadius:12}}><p style={{fontSize:14,lineHeight:1.8,marginTop:0}}>این اجرای قدیمی هنوز رضایت ارسال بریف غیرحساس به مدل خارجی را ندارد. این درخواست ممکن است از اعتبار یا بودجه API مصرف کند؛ فقط در صورت پذیرش هزینه احتمالی همین اجرا تأیید کن. اطلاعات هویتی، تابعیت، اقامت، KYC، مبالغ دقیق و کیف پول ارسال نمی‌شوند. رضایت فقط با فشردن دکمه زیر ثبت می‌شود و فقط مربوط به همین اجراست.</p><button type="button" style={{width:"100%"}} disabled={consentBusyRun !== null} onClick={()=>authorizeExistingRun(item.id)}>{consentBusyRun === item.id ? "در حال ثبت رضایت همین کار..." : "تأیید ارسال و هزینه احتمالی همین تسک و اجرای مجدد"}</button></div>}</div></article>)}</section>}
     {result?.ok && <div className="discovery-assessment">
       <strong>{result.project?.title} · گزارش اجرای زنجیره</strong><p className="opportunity-meta">وضعیت مدل: {result.modelExecution?.status === "all_advisories_generated" ? "هر پنج تحلیل کمکی تولید شد" : result.modelExecution?.status === "disabled" ? "مدل خارجی هنوز پیکربندی نشده؛ اجرای قواعدمحور فعال است" : result.modelExecution?.status === "consent_required" ? "رضایت ارسال به مدل داده نشده؛ هیچ درخواست خارجی انجام نشد" : result.modelExecution?.status || "اطلاعات وضعیت مدل موجود نیست"}</p>
       <div className="saved-opportunities">{result.stages?.map(stage=><article className="saved-opportunity" key={stage.id}><div><strong>{labels[stage.id]} · {stage.assistant}</strong><p>وضعیت: {stage.status}</p><p className="opportunity-meta">{stage.handoff}</p><details><summary>مشاهده خروجی ساختاریافته</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(stage.output,null,2)}</pre></details><details><summary>تحلیل کمکی مدل · {stage.modelReview?.status === "advisory_generated" ? "دریافت شد" : stage.modelReview?.status === "model_disabled" ? "مدل هنوز فعال نشده" : stage.modelReview?.status || "در انتظار اجرا"}</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{stage.modelReview?.output || (stage.modelReview?.status === "model_disabled" ? "برای فعال‌شدن تحلیل مدل، کلید ارائه‌دهنده باید در Secrets امن Supabase ثبت شود." : stage.modelReview?.error || "خروجی مدل در این اجرا موجود نیست.")}</pre><p className="opportunity-meta">این تحلیل صرفاً مشورتی است و هیچ شرطی را تأیید یا هیچ اقدام خارجی را اجرا نمی‌کند.</p></details></div></article>)}</div>
