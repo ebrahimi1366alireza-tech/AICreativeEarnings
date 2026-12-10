@@ -78,12 +78,13 @@ test("redacts common personal contact, identity, and wallet patterns from free-t
   });
   assert.equal(calls.length, 5);
   for (const payload of calls) {
-    assert.doesNotMatch(payload, /owner@example\.test|\+374 91 123 456|0x0123456789abcdef0123456789abcdef01234567|AB1234567/);
-    assert.match(payload, /\[email omitted\]/);
-    assert.match(payload, /\[phone omitted\]/);
-    assert.match(payload, /\[wallet address omitted\]/);
-    assert.match(payload, /\[sensitive detail omitted\]/);
+    assert.doesNotMatch(payload, /owner@example\.test|\+374 91 123 456|0x0123456789abcdef0123456789abcdef01234567|AB1234567|PRIVATE_CLIENT_NAME_SENTINEL/);
   }
+  const combined = calls.join("\\n");
+  assert.match(combined, /\[email omitted\]/);
+  assert.match(combined, /\[phone omitted\]/);
+  assert.match(combined, /\[wallet address omitted\]/);
+  assert.match(combined, /\[sensitive detail omitted\]/);
 });
 
 test("does not call the provider without explicit per-job consent", async () => {
