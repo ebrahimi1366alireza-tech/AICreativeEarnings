@@ -61,6 +61,30 @@ test("all five assistant roles receive separate privacy-filtered model calls", a
   assert.equal(result.reviews.every(review => review.verified === false), true);
 });
 
+
+test("redacts common personal contact, identity, and wallet patterns from free-text briefs", async () => {
+  const calls = [];
+  const privateText = "Contact owner@example.test or +374 91 123 456. Wallet 0x0123456789abcdef0123456789abcdef01234567. Passport number AB1234567.";
+  await runFiveAssistantReviews({
+    input: { ...input, message: privateText, specifications: privateText },
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        calls.push(request.user);
+        return { ok: true, content: "تحلیل" };
+      }
+    }
+  });
+  assert.equal(calls.length, 5);
+  for (const payload of calls) {
+    assert.doesNotMatch(payload, /owner@example\.test|\+374 91 123 456|0x0123456789abcdef0123456789abcdef01234567|AB1234567/);
+    assert.match(payload, /\[email omitted\]/);
+    assert.match(payload, /\[phone omitted\]/);
+    assert.match(payload, /\[wallet address omitted\]/);
+    assert.match(payload, /\[sensitive detail omitted\]/);
+  }
+});
+
 test("does not call the provider without explicit per-job consent", async () => {
   let calls = 0;
   const result = await runFiveAssistantReviews({
