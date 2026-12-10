@@ -196,6 +196,7 @@ export function buildDiscoveredOpportunityJob(item, id) {
   const payload = {
     id,
     taskType: "opportunity",
+    discoverySource: "scheduled",
     title,
     sourceUrl,
     platform: source,

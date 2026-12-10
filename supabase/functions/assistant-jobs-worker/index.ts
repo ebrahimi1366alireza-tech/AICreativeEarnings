@@ -128,7 +128,12 @@ async function enqueueNewOpportunities() {
       status: "queued"
     });
     if (insertError) {
-      warnings.push("A discovered listing could not be added to the queue.");
+      // Concurrent worker invocations can select the same feed item. The database
+      // unique index on owner_id + discovery_key makes scheduled inserts race-safe.
+      // Treat a duplicate as an already-enqueued listing, not a worker failure.
+      if (insertError.code !== "23505") {
+        warnings.push("A discovered listing could not be added to the queue.");
+      }
       continue;
     }
     queued++;
