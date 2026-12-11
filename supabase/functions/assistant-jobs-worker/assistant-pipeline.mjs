@@ -7,6 +7,7 @@ import { auditEarning } from "./earnings-auditor.mjs";
 import { runFiveAssistantReviews } from "./five-assistant-model-reviews.mjs";
 import { runProjectOpsAssistant } from "./project-ops-assistant.mjs";
 import { assessPlatformReview } from "./platform-review-quality.mjs";
+import { evaluateAutomationPolicy } from "./automation-policy.mjs";
 
 const splitLines = (value) => String(value || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
 
@@ -52,6 +53,14 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient) {
   earnings.previewOnly = true;
   earnings.paymentClaimAcceptedAsVerified = false;
 
+  const automationPolicy = evaluateAutomationPolicy({
+    eligibilityStatus: opportunity.status,
+    evidenceVerification: opportunity.evidenceVerification,
+    missingEvidence: opportunity.missingEvidence,
+    mandatoryUpfrontCost: input.deposit === "سپرده یا خرید اجباری دارد" ? true : input.deposit === "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری" ? false : null,
+    costEvidenceVerified: opportunity.evidenceVerification === "verified"
+  });
+
   // The five model advisers run only when this specific job has explicit external-processing consent.
   // Their output is advisory only and cannot override deterministic eligibility, rights, QC or payment gates.
   const modelReviews = await runFiveAssistantReviews({
@@ -68,6 +77,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient) {
 
   return {
     ok: true, taskType: input.taskType,
+    automationPolicy,
     project: {
       id: String(input.id || ""), title, createdAt: new Date().toISOString(),
       currentStage: "opportunity_triage", status: opportunity.status,
