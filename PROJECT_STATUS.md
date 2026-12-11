@@ -706,3 +706,30 @@ Scope is **future client-authorized workflows only**. This is not approval to pu
 2. [IN_PROGRESS] Keep platform records split across nationality, residence, IP/location, sanctions, KYC, phone verification, and payout eligibility; unknown remains `review_required`, never silently approved.
 3. [NOT_VERIFIED] Physical APK install/menu/notification test and signed production APK remain separate from CI success.
 4. [NOT_VERIFIED] No external platform account registration/profile completion, client delivery, media-provider generation, or real earnings have been evidenced.
+
+
+## Continuation verification — 2026-12-11 (final CI/APK and platform eligibility pass)
+
+### Latest CI, deployment and APK artifact
+- [DONE] Commit `67ab1cfcb68fa987f1d4fc251a66a13a61ac8668` passed all three GitHub Actions workflows: Android APK run `48695508721`, App quality run `48695508648`, and Opportunity triage run `48695508725`.
+- [DONE] Android run `48695508721` completed both `Build installable debug APK` and `Android emulator install/launch smoke test` successfully.
+- [DONE] APK artifact `ai-creative-earnings-android-debug`, artifact ID `16478212907`, was downloaded and inspected. ZIP contains `app-debug.apk` (5,834,257 bytes); APK package structure is valid. Artifact expires 2026-12-25. This remains a debug APK, not a signed production release.
+- [DONE] Vercel production deployment `dpl_hr7ejsejZDMyQHnnm9A4Us1fJSMp` for commit `67ab1cf` reached `READY` and assigned the primary alias `https://ai-creative-earnings.vercel.app`.
+- [NOT_VERIFIED] No physical-phone installation, user login/session, visual navigation/menu inspection, or handset notification delivery/tap test has been performed. Emulator smoke success is not a physical-device test.
+
+### Fresh official eligibility checks
+- **Worqen — EXCLUDED for this user (nationality restriction).** Current official Terms §3 expressly exclude anyone who is located in, ordinarily resident in, or a national of comprehensively sanctioned territories including Iran. Its FAQ separately says visitors connecting from Iran cannot use the service. KYC is required before applying, receiving invitations, or receiving payments; it may require government ID, selfie and proof of address. Although payouts support USDC/USDT/EURC/SOL on Solana and workers pay no platform fee, the explicit Iranian-nationality exclusion overrides the attractive payout terms. Do not register or use VPN/location workarounds. Official sources: https://worqen.com/legal/terms ; https://worqen.com/legal/identity-verification ; https://worqen.com/
+- **LaborX — REVIEW_REQUIRED / worth retaining as a candidate.** Official LaborX FAQ advertises crypto freelance payments including USDC/USDT and says Premium is not required to apply; standard freelancer commission is 10%. Its terms prohibit access where a person is barred under applicable law in the country of residence or use, and prohibit automated use. A public LaborX freelancer profile identifies its owner as working from Iran and mentions sanctions-related banking barriers, which is evidence that Iranian users have used the platform but is not a current legal eligibility guarantee or proof of successful payout. Keep nationality, Armenia visitor status, KYC, wallet network, fees and withdrawal independently unverified. No signup or automation. Sources: https://laborx.com/ ; https://laborx.com/static/docs/terms-of-use.pdf ; https://laborx.com/freelancers/users/id186145
+- **CryptoTask — REVIEW_REQUIRED.** Official Terms describe a business-oriented freelancer marketplace with escrow and payments, but this pass did not establish a definitive Iran/Armenia country eligibility rule or the user's supported payout rail. Do not promote to eligible until the current legal/KYC/payment rules and no-upfront-cost path are verified. Source: https://www.cryptotask.org/en/terms
+- **Alignerr — NOT_MATCHED_TO_CURRENT_PROFILE / country-specific.** Official job listings show some projects are restricted to named countries and languages; one reviewed listing explicitly limits applications to six specified countries. The public FAQ includes questions about visa/work authorization and eligibility, but no reliable rule establishing acceptance of Iranian passport holders physically in Armenia was found. Do not generalize a country-specific listing into global eligibility. Sources: https://www.alignerr.com/en/faqs ; https://www.alignerr.com/jobs/9fa2f28a-b141-40a8-9ca3-91b8a07964b2
+
+### Live Supabase read-only snapshot
+- [VERIFIED] Current counts: `assistant_jobs` has 399 `review_required` and 4 `failed`; `opportunities` = 0, `production_orders` = 0, `assets` = 0, `earnings` = 0, enabled `push_devices` = 0.
+- These 399 review-required assistant jobs are not verified paid opportunities. No assistant task was approved or run during this read-only check; no actual production, client delivery, payout, or revenue is evidenced.
+- [NOT_VERIFIED] The physical phone remains untested and remote push notifications remain unconfigured because no enabled push device is registered.
+
+### Remaining critical work
+1. [IN_PROGRESS] Install the debug APK on the user's actual Android phone and verify login, drawer/menu, navigation, touch targets and notification permission/receipt.
+2. [BLOCKED] A signed production APK requires a protected release-signing setup; do not create or expose signing credentials without secure owner setup.
+3. [IN_PROGRESS] Replace unverified feeds with genuinely actionable, no-deposit paid client tasks and confirm Iranian nationality + Armenian visitor-use eligibility and direct-wallet payout before surfacing as eligible.
+4. [NOT_VERIFIED] Real assistant execution, external registration/profile completion, asset generation, client delivery and received earnings remain unproven.
