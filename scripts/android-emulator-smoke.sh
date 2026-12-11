@@ -28,21 +28,12 @@ adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >
 adb shell svc wifi enable >/dev/null 2>&1 || true
 adb shell svc data enable >/dev/null 2>&1 || true
 
-NETWORK_READY=0
-for attempt in $(seq 1 30); do
-  if timeout 8s adb shell ping -c 1 -W 4 "$HOST" > "$RESULT_DIR/network-check.txt" 2>&1; then
-    NETWORK_READY=1
-    break
-  fi
-  sleep 2
-done
+# ICMP echo requests can be blocked by hosted emulator networking even when HTTPS works.
+# Do not use ping as a pass/fail gate. The actual remote WebView render below is the
+# end-to-end connectivity check; keep diagnostics as evidence when it fails.
 timeout 8s adb shell dumpsys connectivity > "$RESULT_DIR/connectivity.txt" 2>&1 || true
 timeout 8s adb shell ip route > "$RESULT_DIR/ip-route.txt" 2>&1 || true
 timeout 8s adb shell getprop | grep -i dns > "$RESULT_DIR/dns-properties.txt" 2>&1 || true
-if [[ "$NETWORK_READY" -ne 1 ]]; then
-  echo "Android emulator could not reach $HOST; refusing to treat a blank remote WebView as a successful app launch." >&2
-  exit 1
-fi
 
 adb shell am force-stop "$PACKAGE_ID" || true
 adb shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1 | tee "$RESULT_DIR/launch.txt"
@@ -77,7 +68,7 @@ timeout 8s adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 
 timeout 8s adb shell dumpsys activity activities > "$RESULT_DIR/activity-state.txt" 2>&1 || true
 
 if [[ "$SCREEN_CAPTURED" -ne 1 ]]; then
-  echo "Android screenshot unavailable after a successful network check and app launch." >&2
+  echo "Android screenshot unavailable after app launch; remote WebView connectivity/rendering was not established." >&2
   exit 1
 fi
 
@@ -113,4 +104,4 @@ if grep -Eqi 'Uncaught (TypeError|ReferenceError)|FATAL EXCEPTION' "$RESULT_DIR/
   exit 1
 fi
 
-echo "Android install, network, launch, and rendered-UI smoke test passed; PID=$APP_PID; screenshot_bytes=$SCREENSHOT_BYTES."
+echo "Android install, launch, and rendered remote WebView UI smoke test passed; PID=$APP_PID; screenshot_bytes=$SCREENSHOT_BYTES."
