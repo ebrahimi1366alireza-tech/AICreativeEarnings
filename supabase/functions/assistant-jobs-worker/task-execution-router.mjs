@@ -57,7 +57,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
 
   const draftCapableTypes = new Set(["text", "translation", "research", "survey", "document", "coding"]);
   const draftCapable = draftCapableTypes.has(capability.id);
-  const externalConsent = input.allowExternalProcessing === true;
+  const externalConsent = input.allowExternalProcessing === true;\n  providerStatus = modelClient?.status || "not_connected";
   let generatedDraft = null;
   let providerStatus = "not_connected";
   let providerInvocationCount = 0;
@@ -70,7 +70,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
   else if (draftCapable && (!modelClient || modelClient.status !== "ready")) executionStatus = "provider_unavailable";
   else if (draftCapable && modelClient?.status === "ready") {
     providerStatus = "ready";
-    const taskBrief = String(inputValues.brief || inputValues.sourceText || inputValues.question || inputValues.surveySpecification || inputValues.requirements || inputValues.sourceAssetOrBrief || "").trim().slice(0, 7000);
+    const taskBrief = sanitizeTaskBrief(inputValues.brief || inputValues.sourceText || inputValues.question || inputValues.surveySpecification || inputValues.requirements || inputValues.sourceAssetOrBrief || "");
     const language = String(input.targetLanguage || "زبان درخواست‌دهنده").trim().slice(0, 100);
     const taskInstructions = {
       text: "متن نهایی مورد درخواست را تولید کن.",
