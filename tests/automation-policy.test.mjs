@@ -58,3 +58,13 @@ test("live opportunity pipeline exposes internal automation separately from elig
   assert.equal(result.automationPolicy.externalActionsAllowed, false);
   assert.ok(result.automationPolicy.riskLabels.includes("احراز هویت نامشخص"));
 });
+
+
+test("Persian mandatory subscription and signup costs are hard-blocked even when phrased as text", () => {
+  const result = evaluateAutomationPolicy({
+    eligibilityStatus: "review_required", mandatoryUpfrontCost: "هزینه ثبت‌نام یا اشتراک اجباری دارد"
+  });
+  assert.equal(result.decision, "blocked");
+  assert.equal(result.internalTasksAllowed, false);
+  assert.equal(result.mandatoryUpfrontCost, true);
+});
