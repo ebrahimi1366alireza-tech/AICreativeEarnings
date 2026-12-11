@@ -7,6 +7,7 @@ import { auditEarning } from "./earnings-auditor.mjs";
 import { runFiveAssistantReviews } from "./five-assistant-model-reviews.mjs";
 import { runProjectOpsAssistant } from "./project-ops-assistant.mjs";
 import { assessPlatformReview } from "./platform-review-quality.mjs";
+import { routeTaskExecution } from "./task-execution-router.mjs";
 
 const splitLines = (value) => String(value || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
 
@@ -132,6 +133,9 @@ export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
   if (!title) return { ok: false, error: "عنوان پروژه الزامی است." };
   if (input.taskType === "project_ops") return runProjectOpsAssistant(input);
   if (input.taskType === "platform_review") return await platformReviewOnlyResult(input);
+  if (input.taskType === "task_execution" || input.taskType === "creative_task" || input.taskType === "general_task") {
+    return routeTaskExecution(input);
+  }
 
   const evidenceByField = parseOpportunityEvidence(input.evidenceText || "");
   const opportunity = assessOpportunity({
