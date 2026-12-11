@@ -127,7 +127,7 @@ test("retries one provider timeout and succeeds on the second attempt", async ()
   assert.deepEqual(result, { ok: true, content: "Recovered after timeout", model: "test" });
 });
 
-test("caps repeated transient 503 failures at one retry and returns a safe status", async () => {
+test("caps repeated transient 503 failures at two retries and returns a safe status", async () => {
   let calls = 0;
   const client = createAssistantModelClient({
     enabled: true, apiKey: "server-secret", model: "test", baseUrl: "https://api.example/v1",
