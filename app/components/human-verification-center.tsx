@@ -29,11 +29,11 @@ export default function HumanVerificationCenter() {
    }
    const registration=await PushNotifications.addListener("registration",async token=>{
     const response=await fetch("/api/push-tokens",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token.value,platform:Capacitor.getPlatform()==="ios"?"ios":"android"})});
-    if(!response.ok)setNotice("مجوز Push فعال شد، اما ثبت دستگاه در سرور ناموفق بود.");
+    if(!response.ok){pushRegistrationStarted.current=false;setNotice("مجوز Push فعال شد، اما ثبت دستگاه در سرور ناموفق بود؛ دوباره تلاش کن.");}
     else setNotice("دستگاه برای دریافت Push ثبت شد؛ ارسال از راه دور آماده استفاده است.");
    });
    pushListeners.current.push(registration);
-   const registrationError=await PushNotifications.addListener("registrationError",()=>setNotice("ثبت دستگاه در Firebase Push ناموفق بود؛ اعلان محلی همچنان قابل استفاده است."));
+   const registrationError=await PushNotifications.addListener("registrationError",()=>{pushRegistrationStarted.current=false;setNotice("ثبت دستگاه در Firebase Push ناموفق بود؛ اعلان محلی همچنان قابل استفاده است. می‌توانی دوباره تلاش کنی.");});
    pushListeners.current.push(registrationError);
    const received=await PushNotifications.addListener("pushNotificationReceived",notification=>setNotice("اعلان جدید: "+(notification.title||notification.body||"AI Creative")));
    pushListeners.current.push(received);
