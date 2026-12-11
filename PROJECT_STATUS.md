@@ -802,3 +802,30 @@ Scope is **future client-authorized workflows only**. This is not approval to pu
 - Enabled `push_devices`: 0.
 - The new queue entries are candidates awaiting review, not accepted jobs, completed work, or confirmed revenue.
 - No external account registration, bid, client message, wallet connection, deposit, payment, or personal social-channel post was made.
+
+## Follow-up verification — 2026-12-11
+
+### Android artifact: install succeeded, UI rendering NOT verified
+- Latest workflow run for commit `2750e24e9fd56f256950b1f5bf14cf54c8381937`: app quality, opportunity triage, and Android APK workflows all completed successfully.
+- Vercel deployment `dpl_2YypSiNpfhVisvvhw61Yk6AKLWzH` is `READY` and aliased to `ai-creative-earnings.vercel.app`.
+- Latest debug APK artifact ID `16481490563`, extracted APK size 5,834,257 bytes; SHA-256 `2820b30884504a364de0e378e70a1821c8063ddc810ba4b761e0361ddeaacdea`.
+- Emulator evidence confirms streamed install succeeded, package process remained alive, and Capacitor loaded `https://ai-creative-earnings.vercel.app`.
+- **Correction to earlier smoke-test wording:** the captured WebView viewport was completely white (mean 255, standard deviation 0). The emulator reported no active network connection. The workflow intentionally treats this as diagnostic evidence and passes the install/process check; it does NOT prove the app's hosted UI rendered inside Android. Do not describe this as a successful UI test. Browser E2E and production HTTP checks passed separately. Physical-phone rendering remains untested.
+- The current Android APK is still a debug build, not a signed production release.
+
+### Browser-game readiness
+- No-install game browser remains **not ready for end-to-end use**. The repository's Browser Use audit is a temporary headless CI browser, not a persistent interactive Android/cloud gaming session.
+- Subterra remains in the database as `review_required`: free browser access, no installation or mandatory deposit, but manual play only. Its terms prohibit bots, scripts, macros, auto-clickers and automated browsers. Iranian-passport/Armenia-visitor eligibility and KYC are unconfirmed; small rewards are not reliable income.
+- FieldHunters remains `review_required`: browser game with BTC rewards, but KYC is required and its public FAQ/Terms disagree on the payout rail (ordinary BTC address versus Lightning wording). Country/passport acceptance is unknown.
+- RollerCoin remains unsuitable for the commercial AI task pipeline: official terms say personal use and prohibit automated software; official Iran sanctions/IP restrictions create unresolved eligibility. No VPN or workaround.
+- No game was opened in a live interactive browser, no account was created, no wallet was connected, and no gameplay or reward claim was automated.
+
+### New AI-video contract candidate
+- [DONE] Added AIDO's Remote Video Editor & AI Creative Producer role to the review queue: official listing advertises USD 50–150 per finished video, requires a strong short-form portfolio and a one-page CV, and may require an unpaid 15–20 second practical challenge. If AIDO uses the challenge, it says it pays its normal rate.
+- [REVIEW_REQUIRED] AIDO says worldwide except sanctioned countries and will confirm legal contracting in the country where the contractor works. User's current Armenia visitor status and Iranian passport must be disclosed accurately; contract eligibility and payment rail are not stated/confirmed. A third-party listing showed a Dec 7 closing date while the official role page remained indexed, so active application status is also unconfirmed. No application or message was sent.
+- [NOT_MATCHED] Pulsar and other creator programs requiring posts from the creator's own social accounts were not added as recommended work: they conflict with the user's instruction not to publish on personal social channels and often require the creator to pay AI generation costs.
+
+### Updated database snapshot
+- `assistant_jobs`: 406 `review_required`, 4 `failed`; no queued or running jobs.
+- `opportunities`, `production_orders`, `assets`, `earnings`: 0; enabled `push_devices`: 0.
+- Review-required jobs are leads/candidates, not approved paid tasks, completed production, delivery, or revenue.
