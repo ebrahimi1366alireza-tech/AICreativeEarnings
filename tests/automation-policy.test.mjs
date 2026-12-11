@@ -41,3 +41,20 @@ test("confirmed ineligibility or mandatory upfront cost blocks all internal task
     assert.equal(result.externalActionsAllowed, false);
   }
 });
+
+
+test("live opportunity pipeline exposes internal automation separately from eligibility approval", async () => {
+  const { runAssistantPipeline } = await import("../supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs");
+  const result = await runAssistantPipeline({
+    id: "automation-policy-fixture", taskType: "opportunity", title: "Creative task",
+    sourceUrl: "https://market.example/task", countryCheck: "unknown",
+    citizenshipAcceptance: "unknown", phoneVerification: "unknown", payout: "unknown",
+    deposit: "unknown", kyc: "unknown", minimum: "unknown", fee: "unknown"
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.automationPolicy.decision, "review_required");
+  assert.equal(result.automationPolicy.autoApproved, false);
+  assert.equal(result.automationPolicy.internalTasksAllowed, true);
+  assert.equal(result.automationPolicy.externalActionsAllowed, false);
+  assert.ok(result.automationPolicy.riskLabels.includes("احراز هویت نامشخص"));
+});
