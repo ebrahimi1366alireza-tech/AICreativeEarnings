@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runAssistantPipeline } from "../supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs";
+
+test("assistant pipeline dispatches general tasks to the dedicated task router", async () => {
+  const result = await runAssistantPipeline({
+    taskType: "task_execution",
+    title: "Write a short introduction",
+    contentType: "text",
+    message: "Write a short introduction for a travel guide.",
+    rights: "owned",
+    allowExternalProcessing: false
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.taskType, "task_execution");
+  assert.equal(result.capability.id, "text");
+  assert.equal(result.project.status, "consent_required");
+  assert.equal(result.execution.performed, false);
+});
+
+test("worker pauses opportunity discovery unless the explicit discovery action is requested", () => {
+  const source = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  assert.match(source, /requestBody\?\.action === "discover_and_process"/);
+  assert.match(source, /Opportunity discovery is paused; existing task jobs only/);
+});
+
+test("task execution API accepts a per-job consent flag and task-specific fields", () => {
+  const source = readFileSync("app/api/assistants/run/route.ts", "utf8");
+  assert.match(source, /targetLanguage: 100/);
+  assert.match(source, /brief: 4000/);
+  assert.match(source, /typeof input\.allowExternalProcessing === "boolean"/);
+});
+
+test("task execution UI exposes general task types and explicit external-processing consent", () => {
+  const source = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
+  assert.match(source, /value="task_execution"/);
+  assert.match(source, /رضایت می‌دهم فقط بریف همین تسک/);
+  assert.match(source, /allowExternalProcessing: aiConsent/);
+});
