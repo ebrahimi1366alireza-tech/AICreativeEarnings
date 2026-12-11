@@ -1,7 +1,19 @@
 const DEFAULT_TIMEOUT_MS = 20_000;
 const DEFAULT_MAX_RETRIES = 2;
 const DEFAULT_RETRY_DELAY_MS = 1_500;
-const RETRYABLE_PROVIDER_STATUSES = new Set([502, 503, 504]);
+const RETRYABLE_PROVIDER_STATUSES = new Set([429, 502, 503, 504]);
+const MAX_RETRY_AFTER_MS = 30_000;
+
+function getRetryDelayMs(response, attempt, retryDelayMs) {
+  const retryAfter = response.headers?.get?.("retry-after");
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    const retryAt = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter) - Date.now();
+    if (Number.isFinite(retryAt) && retryAt >= 0) return Math.min(MAX_RETRY_AFTER_MS, retryAt);
+  }
+  const baseDelay = response.status === 429 ? Math.max(retryDelayMs, 10_000) : retryDelayMs;
+  return Math.min(MAX_RETRY_AFTER_MS, baseDelay * (attempt + 1));
+}
 
 function normalizeEndpoint(baseUrl) {
   let raw = String(baseUrl || "").trim();
