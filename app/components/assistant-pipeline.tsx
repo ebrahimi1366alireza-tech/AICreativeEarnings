@@ -260,6 +260,7 @@ export default function AssistantPipeline() {
     } finally {
       submitLock.current = false;
       setSubmitting(false);
+      setAiConsent(false);
     }
   }
   return <section className="panel" id="assistant-pipeline">
