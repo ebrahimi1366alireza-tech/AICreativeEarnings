@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateAutomationPolicy } from "../lib/automation-policy.mjs";
+import { evaluateAutomationPolicy } from "../supabase/functions/assistant-jobs-worker/automation-policy.mjs";
 
 test("unknown country, KYC, payout, or evidence never auto-approves an opportunity", () => {
   const result = evaluateAutomationPolicy({
@@ -16,7 +16,7 @@ test("unknown country, KYC, payout, or evidence never auto-approves an opportuni
   assert.equal(result.externalActionsAllowed, false);
 });
 
-test("fully verified zero-cost eligibility permits internal preparation only", () => {
+test("verified zero-cost eligibility permits internal preparation only", () => {
   const result = evaluateAutomationPolicy({
     eligibilityStatus: "eligible", evidenceVerification: "verified",
     missingEvidence: [], mandatoryUpfrontCost: false, costEvidenceVerified: true
