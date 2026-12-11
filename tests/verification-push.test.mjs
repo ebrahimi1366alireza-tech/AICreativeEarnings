@@ -6,6 +6,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const handoffRoute = read("../app/api/verification-handoffs/route.ts");
 const tokenRoute = read("../app/api/push-tokens/route.ts");
 const pushFunction = read("../supabase/functions/push-notification/index.ts");
+const logoutRoute = read("../app/api/auth/logout/route.ts");
 
 test("new human handoffs trigger authenticated best-effort FCM dispatch", () => {
   assert.match(handoffRoute, /\/functions\/v1\/push-notification/);
@@ -36,6 +37,19 @@ test("push token registration validates input and uses the signed-in user identi
   assert.match(tokenRoute, /body\.token\.length < 40/);
   assert.match(tokenRoute, /on_conflict=token/);
   assert.match(tokenRoute, /user_id:\s*session\.user\.id/);
+  assert.match(tokenRoute, /creativeops_push_token/);
+  assert.match(tokenRoute, /httpOnly: true/);
+});
+
+
+test("logout unregisters only the signed-in user's current push token", () => {
+  assert.match(logoutRoute, /getSupabaseUser\(accessToken\)/);
+  assert.match(logoutRoute, /creativeops_push_token/);
+  assert.match(logoutRoute, /user_id: `eq\.\$\{user\.id\}`/);
+  assert.match(logoutRoute, /token: `eq\.\$\{pushToken\}`/);
+  assert.match(logoutRoute, /method: "DELETE"/);
+  assert.match(logoutRoute, /catch\(\(\) => undefined\)/);
+  assert.match(logoutRoute, /maxAge: 0/);
 });
 
 test("human verification center owns one FCM registration and the matching Android channel", () => {
@@ -46,6 +60,11 @@ test("human verification center owns one FCM registration and the matching Andro
   assert.match(center, /pushRegistrationStarted\.current/);
   assert.match(center, /pushListeners\.current\.push/);
   assert.match(center, /PushNotifications\.register\(\)/);
+  assert.match(center, /registerPushIfPermitted=useCallback/);
+  assert.match(center, /void registerPushIfPermitted\(\)/);
+  assert.match(center, /permission\.receive!=="granted"\)return/);
+  assert.match(center, /registrationError[\s\S]*pushRegistrationStarted\.current=false/);
+  assert.match(center, /اتصال برای ثبت دستگاه Push برقرار نشد/);
   assert.match(center, /PushNotifications\.requestPermissions\(\)/);
   assert.match(page, /<HumanVerificationCenter\s*\/>/);
   assert.doesNotMatch(page, /PushNotificationSetup/);

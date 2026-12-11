@@ -28,7 +28,15 @@ export async function POST(request: NextRequest) {
     cache: "no-store"
   });
   if (!response.ok) return NextResponse.json({ error: "ثبت دستگاه برای اعلان انجام نشد." }, { status: 502 });
-  return NextResponse.json({ registered: true });
+  const result = NextResponse.json({ registered: true });
+  result.cookies.set("creativeops_push_token", body.token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365
+  });
+  return result;
 }
 
 export async function DELETE(request: NextRequest) {

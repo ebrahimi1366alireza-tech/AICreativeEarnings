@@ -18,10 +18,46 @@ export default function HumanVerificationCenter() {
  const [items,setItems]=useState<Handoff[]>([]), [notice,setNotice]=useState("در حال بررسی کارهای منتظر...");
  const pushListeners=useRef<PluginListenerHandle[]>([]);
  const pushRegistrationStarted=useRef(false);
+ const registerPushIfPermitted=useCallback(async()=>{
+  if(!Capacitor.isNativePlatform()||pushRegistrationStarted.current)return;
+  try{
+   const permission=await PushNotifications.checkPermissions();
+   if(permission.receive!=="granted")return;
+   pushRegistrationStarted.current=true;
+   if(Capacitor.getPlatform()==="android"){
+    await PushNotifications.createChannel({id:"verification-handoffs",name:"تأییدهای موردنیاز",description:"یادآوری اقدام‌های انسانی لازم برای ادامه کار",importance:5,visibility:1,sound:"default"});
+   }
+   const registration=await PushNotifications.addListener("registration",async token=>{
+    try{
+     const response=await fetch("/api/push-tokens",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token.value,platform:Capacitor.getPlatform()==="ios"?"ios":"android"})});
+     if(!response.ok){pushRegistrationStarted.current=false;setNotice("مجوز Push فعال شد، اما ثبت دستگاه در سرور ناموفق بود؛ دوباره تلاش کن.");}
+     else setNotice("دستگاه برای دریافت Push ثبت شد؛ ارسال از راه دور آماده استفاده است.");
+    }catch{
+     pushRegistrationStarted.current=false;
+     setNotice("اتصال برای ثبت دستگاه Push برقرار نشد؛ دوباره تلاش کن.");
+    }
+   });
+   pushListeners.current.push(registration);
+   const registrationError=await PushNotifications.addListener("registrationError",()=>{pushRegistrationStarted.current=false;setNotice("ثبت دستگاه در Firebase Push ناموفق بود؛ اعلان محلی همچنان قابل استفاده است. می‌توانی دوباره تلاش کنی.");});
+   pushListeners.current.push(registrationError);
+   const received=await PushNotifications.addListener("pushNotificationReceived",notification=>setNotice("اعلان جدید: "+(notification.title||notification.body||"AI Creative")));
+   pushListeners.current.push(received);
+   const action=await PushNotifications.addListener("pushNotificationActionPerformed",event=>{
+    const handoffId=String(event.notification.data?.handoffId||"");
+    if(/^[0-9a-f-]{36}$/i.test(handoffId))window.location.href="/?verification_handoff="+encodeURIComponent(handoffId);
+   });
+   pushListeners.current.push(action);
+   await PushNotifications.register();
+  }catch{
+   pushRegistrationStarted.current=false;
+   setNotice("ثبت خودکار دستگاه برای Push انجام نشد؛ می‌توانی از دکمه فعال‌سازی اعلان دوباره تلاش کنی.");
+  }
+ },[]);
  const refresh=useCallback(async()=>{try{const r=await fetch("/api/verification-handoffs",{cache:"no-store"});if(r.status===401){setNotice("برای دیدن کارهای منتظر، وارد حساب شو.");return;}const d=await r.json();if(!r.ok)throw new Error(d.error);const rows=(d.handoffs||[]) as Handoff[];setItems(rows);setNotice(rows.length?"کارهای نیازمند اقدام انسانی ذخیره شده‌اند.":"فعلاً کار تأیید انسانی در انتظارت نیست.");for(const item of rows){if(item.status==="pending_user"){const key="creativeops-handoff-notified-"+item.id;if(!localStorage.getItem(key)){void notify(item,true).then((sent)=>{if(sent)localStorage.setItem(key,"sent");});}}}}catch{setNotice("اتصال به فهرست کارهای تأیید انسانی برقرار نشد؛ بعداً دوباره تلاش می‌کنیم.");}},[]);
  useEffect(()=>{void refresh(); const timer=window.setInterval(()=>void refresh(),20000); let listener: {remove:()=>Promise<void>}|undefined;
   let appUrlListener: {remove:()=>Promise<void>}|undefined;
   if(Capacitor.isNativePlatform()){
+   void registerPushIfPermitted();
    LocalNotifications.addListener("localNotificationActionPerformed",async event=>{const id=String(event.notification.extra?.handoffId||"");const providerUrl=String(event.notification.extra?.providerUrl||"");if(!id)return; if(/^https:\/\//i.test(providerUrl)){try{await Browser.open({url:providerUrl,presentationStyle:"popover"});}catch{/* Keep the in-app handoff available if browser launch fails. */}} window.location.href="/?verification_handoff="+encodeURIComponent(id);}).then(x=>listener=x).catch(()=>{});
    App.addListener("appUrlOpen",event=>{
     try{
@@ -34,7 +70,7 @@ export default function HumanVerificationCenter() {
   }
   const onVisible=()=>{if(document.visibilityState==="visible")void refresh();};document.addEventListener("visibilitychange",onVisible);
   return()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);void listener?.remove();void appUrlListener?.remove();for(const handle of pushListeners.current)void handle.remove();pushListeners.current=[];pushRegistrationStarted.current=false;};
- },[refresh]);
+ },[refresh,registerPushIfPermitted]);
  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("verification_handoff");if(id){document.getElementById("handoff-"+id)?.scrollIntoView({behavior:"smooth",block:"center"});}},[items]);
  async function notify(item:Handoff, automatic=false):Promise<boolean>{
   const body={title:"اقدام شما برای ادامه کار لازم است",body:item.title, id:item.id};
@@ -65,27 +101,10 @@ export default function HumanVerificationCenter() {
      if(Capacitor.getPlatform()==="android"){
       await PushNotifications.createChannel({id:"verification-handoffs",name:"تأییدهای موردنیاز",description:"یادآوری اقدام‌های انسانی لازم برای ادامه کار",importance:5,visibility:1,sound:"default"});
      }
-     const existingPushPermission=await PushNotifications.checkPermissions();
-     const pushPermission=existingPushPermission.receive==="granted"?existingPushPermission:await PushNotifications.requestPermissions();
-     if(pushPermission.receive==="granted"&&!pushRegistrationStarted.current){
-      pushRegistrationStarted.current=true;
-      const registration=await PushNotifications.addListener("registration",async token=>{
-       const response=await fetch("/api/push-tokens",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token.value,platform:Capacitor.getPlatform()==="ios"?"ios":"android"})});
-       if(!response.ok)setNotice("مجوز Push فعال شد، اما ثبت دستگاه در سرور ناموفق بود.");
-       else setNotice("دستگاه برای دریافت Push ثبت شد؛ ارسال از سرور پس از تکمیل کلید امن Firebase فعال می‌شود.");
-      });
-      pushListeners.current.push(registration);
-      const registrationError=await PushNotifications.addListener("registrationError",()=>setNotice("ثبت دستگاه در Firebase Push ناموفق بود؛ اعلان محلی همچنان قابل استفاده است."));
-      pushListeners.current.push(registrationError);
-      const received=await PushNotifications.addListener("pushNotificationReceived",notification=>setNotice("اعلان جدید: "+(notification.title||notification.body||"AI Creative")));
-      pushListeners.current.push(received);
-      const action=await PushNotifications.addListener("pushNotificationActionPerformed",event=>{
-       const handoffId=String(event.notification.data?.handoffId||"");
-       if(/^[0-9a-f-]{36}$/i.test(handoffId))window.location.href="/?verification_handoff="+encodeURIComponent(handoffId);
-      });
-      pushListeners.current.push(action);
-      await PushNotifications.register();
-     }else if(pushPermission.receive!=="granted")setNotice("مجوز Push داده نشد؛ اعلان محلی همچنان قابل استفاده است.");
+     const pushPermission=await PushNotifications.checkPermissions();
+     const finalPushPermission=pushPermission.receive==="granted"?pushPermission:await PushNotifications.requestPermissions();
+     if(finalPushPermission.receive==="granted")await registerPushIfPermitted();
+     else setNotice("مجوز Push داده نشد؛ اعلان محلی همچنان قابل استفاده است.");
      await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی محلی است؛ Push از راه دور پس از تکمیل اعتبارنامه سرور فعال می‌شود.",schedule:{at:new Date(Date.now()+3000)}}]});
      setNotice("مجوز اعلان فعال شد؛ ثبت دستگاه برای Push آغاز شد و اعلان آزمایشی محلی زمان‌بندی شد.");
     }else setNotice("مجوز اعلان گوشی داده نشد؛ کارها همچنان داخل اپ نمایش داده می‌شوند.");
