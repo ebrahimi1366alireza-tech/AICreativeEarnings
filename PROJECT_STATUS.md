@@ -38,7 +38,7 @@ This is a project-specific continuity rule. It does not imply that every unrelat
 - Supabase project: hkbyijbvkymwnsgyoqmm.
 - Android app ID: com.aicreativeearnings.app.
 - Codespaces free monthly quota had been exhausted; Supabase free-tier resource limits had also blocked some work. Gmail/Google account connection does not itself provide Codespaces or cloud compute quota.
-- Gemini 3.1 Flash Lite configured in the worker; prior provider API 503 observed. Do not report LLM processing as healthy based only on config or HTTP worker invocation.
+- Gemini 3.1 Flash Lite remains configured in the production worker; provider API 429/503 observed. The isolated live CI quality test passed all five roles with Gemini 3.5 Flash Lite. Google's official pricing page lists a Free Tier for Gemini 3.5 Flash Lite as well as a paid tier; the connected key's actual billing tier/limits are not confirmed. No billing setting or production secret was changed. Source: https://ai.google.dev/gemini-api/docs/pricing. Do not report production LLM processing as healthy based only on CI or HTTP worker invocation.
 - Latest known worker version 54; scheduled hourly worker invocations were HTTP-successful, but that alone does not prove assistant jobs were processed.
 - Last known queue snapshot: 10 queued, 295 review_required. review_required is not approved income opportunity.
 - Five assistant roles previously defined: Opportunity Triage, Creative Producer, Quality Reviewer, Delivery Assistant, Earnings Auditor.
