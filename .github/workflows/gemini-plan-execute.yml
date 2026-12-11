@@ -165,6 +165,23 @@ jobs:
             printf '%s\n' "$status"
           fi
 
+      - name: Enforce safe editable paths
+        if: steps.changes.outputs.has_changes == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r line; do
+            file="${line:3}"
+            case "$file" in
+              app/*|lib/*|tests/*|e2e/*|scripts/*|supabase/functions/*|docs/*|public/*|maestro/*)
+                ;;
+              *)
+                echo "::error::Gemini changed a path outside the approved editable areas: $file"
+                exit 1
+                ;;
+            esac
+          done < <(git status --porcelain --untracked-files=all | grep -vE '^\\?\\? \.gemini/|^\\?\\? gemini-artifacts/' || true)
+
       - name: Install dependencies
         if: steps.changes.outputs.has_changes == 'true'
         run: npm ci --no-audit --no-fund
