@@ -46,7 +46,7 @@ test("external identity and financial actions are explicitly held for the human"
 });
 
 test("unknown rights require review before any provider can run", async () => {
-  const result = await routeTaskExecution({ taskType: "task_execution", title: "Image", contentType: "image", brief: "A poster" });
+  const result = await routeTaskExecution({ taskType: "task_execution", title: "Image", contentType: "image", brief: "A poster", existingAssets: "client-logo.png" });
   assert.equal(result.project.status, "awaiting_rights_review");
   assert.equal(result.rights.reviewRequired, true);
   assert.equal(result.execution.performed, false);
