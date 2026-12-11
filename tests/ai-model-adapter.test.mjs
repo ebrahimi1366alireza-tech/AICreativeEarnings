@@ -120,7 +120,7 @@ test("retries one transient 503 and succeeds without exposing the error body", a
     maxRetries: 1, retryDelayMs: 0
   }, async () => {
     calls += 1;
-    if (calls === 1) return new Response("private provider detail", { status: 503 });
+    if (calls === 1) return new Response("private provider detail", { status: 503, headers: { "retry-after": "0" } });
     return new Response(JSON.stringify({ choices: [{ message: { content: "Recovered" } }] }), { status: 200 });
   });
   const result = await client.complete({ system: "system", user: "user" });
@@ -150,7 +150,7 @@ test("caps repeated transient 503 failures at two retries and returns a safe sta
     maxRetries: 3, retryDelayMs: 0
   }, async () => {
     calls += 1;
-    return new Response("private provider detail", { status: 503 });
+    return new Response("private provider detail", { status: 503, headers: { "retry-after": "0" } });
   });
   const result = await client.complete({ system: "system", user: "user" });
   assert.equal(calls, 3);
