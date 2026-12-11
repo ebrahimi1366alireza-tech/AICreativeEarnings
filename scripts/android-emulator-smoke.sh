@@ -57,12 +57,23 @@ sleep 35
 SCREEN_CAPTURED=0
 for attempt in 1 2 3; do
   rm -f "$RESULT_DIR/android-home.png"
-  if timeout 8s adb exec-out screencap -p > "$RESULT_DIR/android-home.png" 2> "$RESULT_DIR/screenshot-command.txt"; then
+  # Some hosted emulator/ADB combinations fail to stream binary PNG data
+  # through exec-out. Capture to the device filesystem, then pull the file.
+  if timeout 12s adb shell screencap -p /sdcard/creativeops-smoke.png > "$RESULT_DIR/screenshot-shell.txt" 2>&1 &&
+     timeout 12s adb pull /sdcard/creativeops-smoke.png "$RESULT_DIR/android-home.png" >> "$RESULT_DIR/screenshot-shell.txt" 2>&1; then
     if file "$RESULT_DIR/android-home.png" | grep -q "PNG image data"; then
       SCREEN_CAPTURED=1
       break
     fi
   fi
+  # Keep the original streaming method as a fallback and diagnostic.
+  if timeout 12s adb exec-out screencap -p > "$RESULT_DIR/android-home.png" 2> "$RESULT_DIR/screenshot-command.txt"; then
+    if file "$RESULT_DIR/android-home.png" | grep -q "PNG image data"; then
+      SCREEN_CAPTURED=1
+      break
+    fi
+  fi
+  timeout 6s adb devices -l > "$RESULT_DIR/adb-devices-after-screenshot.txt" 2>&1 || true
   sleep 3
 done
 
