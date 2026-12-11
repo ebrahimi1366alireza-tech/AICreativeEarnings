@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { routeTaskExecution } from "../supabase/functions/assistant-jobs-worker/task-execution-router.mjs";
 
-test("general task routes to its own capability instead of opportunity triage", () => {
-  const result = routeTaskExecution({ taskType: "task_execution", title: "Translate product page", contentType: "translation", sourceText: "Hello", targetLanguage: "Persian", rights: "owned" });
+test("general task routes to its own capability instead of opportunity triage", async () => {
+  const result = await routeTaskExecution({ taskType: "task_execution", title: "Translate product page", contentType: "translation", sourceText: "Hello", targetLanguage: "Persian", rights: "owned" });
   assert.equal(result.ok, true);
   assert.equal(result.taskType, "task_execution");
   assert.equal(result.capability.id, "translation");
@@ -13,48 +13,96 @@ test("general task routes to its own capability instead of opportunity triage", 
   assert.equal(result.execution.performed, false);
 });
 
-test("missing task inputs are reported without starting execution", () => {
-  const result = routeTaskExecution({ taskType: "task_execution", title: "Translate page", contentType: "translation" });
+test("missing task inputs are reported without starting execution", async () => {
+  const result = await routeTaskExecution({ taskType: "task_execution", title: "Translate page", contentType: "translation" });
   assert.equal(result.project.status, "needs_input");
   assert.deepEqual(result.missingInputs, ["sourceText", "targetLanguage"]);
   assert.equal(result.execution.providerInvocationCount, 0);
 });
 
-test("nonzero spend is held until explicit budget approval", () => {
-  const result = routeTaskExecution({ taskType: "task_execution", title: "Video", contentType: "video", brief: "A short clip", rights: "owned", budget: "3 USD" });
+test("nonzero spend is held until explicit budget approval", async () => {
+  const result = await routeTaskExecution({ taskType: "task_execution", title: "Video", contentType: "video", brief: "A short clip", rights: "owned", budget: "3 USD" });
   assert.equal(result.project.status, "awaiting_budget_approval");
   assert.equal(result.budget.approvalRequired, true);
 });
 
-test("prohibited rights block a task before execution", () => {
-  const result = routeTaskExecution({ taskType: "task_execution", title: "Image", contentType: "image", brief: "A poster", rights: "prohibited" });
+test("prohibited rights block a task before execution", async () => {
+  const result = await routeTaskExecution({ taskType: "task_execution", title: "Image", contentType: "image", brief: "A poster", rights: "prohibited" });
   assert.equal(result.project.status, "blocked_rights");
   assert.equal(result.execution.performed, false);
 });
 
-test("unknown task kinds fail closed", () => {
-  const result = routeTaskExecution({ taskType: "task_execution", title: "Unknown", contentType: "magic" });
+test("unknown task kinds fail closed", async () => {
+  const result = await routeTaskExecution({ taskType: "task_execution", title: "Unknown", contentType: "magic" });
   assert.equal(result.ok, false);
   assert.equal(result.status, "unsupported_task_type");
 });
 
-test("external identity and financial actions are explicitly held for the human", () => {
-  const result = routeTaskExecution({ taskType: "task_execution", title: "Create account", contentType: "browser_task", taskInstructions: "Fill public profile", externalActions: ["identity_verification", "payment"] });
+test("external identity and financial actions are explicitly held for the human", async () => {
+  const result = await routeTaskExecution({ taskType: "task_execution", title: "Create account", contentType: "browser_task", taskInstructions: "Fill public profile", externalActions: ["identity_verification", "payment"] });
   assert.equal(result.humanApproval.required, true);
   assert.deepEqual(result.humanApproval.actions, ["identity_verification", "payment"]);
   assert.equal(result.execution.performed, false);
 });
 
-test("unknown rights require review before any provider can run", () => {
-  const result = routeTaskExecution({ taskType: "task_execution", title: "Image", contentType: "image", brief: "A poster" });
+test("unknown rights require review before any provider can run", async () => {
+  const result = await routeTaskExecution({ taskType: "task_execution", title: "Image", contentType: "image", brief: "A poster" });
   assert.equal(result.project.status, "awaiting_rights_review");
   assert.equal(result.rights.reviewRequired, true);
   assert.equal(result.execution.performed, false);
 });
 
-test("client-supplied creative assets require rights evidence review", () => {
-  const result = routeTaskExecution({ taskType: "task_execution", title: "Edit client video", contentType: "video", brief: "Edit supplied footage", rights: "client_supplied" });
+test("client-supplied creative assets require rights evidence review", async () => {
+  const result = await routeTaskExecution({ taskType: "task_execution", title: "Edit client video", contentType: "video", brief: "Edit supplied footage", rights: "client_supplied" });
   assert.equal(result.project.status, "awaiting_rights_review");
   assert.equal(result.rights.reviewRequired, true);
   assert.equal(result.execution.performed, false);
+});
+
+test("text draft is generated only with per-job consent and a ready provider", async () => {
+  let calls = 0;
+  const modelClient = {
+    status: "ready",
+    async complete(args) {
+      calls += 1;
+      assert.match(args.user, /Translate/);
+      return { ok: true, content: "سلام دنیا", model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Translate greeting", contentType: "translation",
+    sourceText: "Hello world", targetLanguage: "Persian", allowExternalProcessing: true, rights: "owned"
+  }, { modelClient });
+  assert.equal(calls, 1);
+  assert.equal(result.execution.performed, true);
+  assert.equal(result.execution.outputKind, "text_draft");
+  assert.equal(result.capability.canExecute, false);
+  assert.equal(result.capability.canGenerateTextDraft, true);
+  assert.equal(result.stages[1].output.content, "سلام دنیا");
+  assert.equal(result.stages[2].output.humanReviewRequired, true);
+  assert.equal(result.stages[3].output.fileCreated, false);
+});
+
+test("text draft does not call provider without per-job consent", async () => {
+  let calls = 0;
+  const modelClient = { status: "ready", async complete() { calls += 1; return { ok: true, content: "unexpected" }; } };
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Write article", contentType: "text", brief: "Write a short intro"
+  }, { modelClient });
+  assert.equal(calls, 0);
+  assert.equal(result.project.status, "consent_required");
+  assert.equal(result.modelExecution.externalCalls, 0);
+});
+
+test("media task never pretends a text model generated an image", async () => {
+  let calls = 0;
+  const modelClient = { status: "ready", async complete() { calls += 1; return { ok: true, content: "fake image" }; } };
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Create poster", contentType: "image",
+    brief: "A poster", rights: "owned", allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(calls, 0);
+  assert.equal(result.capability.canExecute, false);
+  assert.equal(result.execution.outputKind, "none");
+  assert.equal(result.project.status, "waiting_for_executor");
 });
