@@ -4,6 +4,7 @@ set -euo pipefail
 RESULT_DIR="android-smoke-results"
 APK_PATH="${APK_PATH:-artifacts/app-debug.apk}"
 PACKAGE_ID="com.aicreativeearnings.app"
+HOST="ai-creative-earnings.vercel.app"
 mkdir -p "$RESULT_DIR"
 
 if [[ ! -f "$APK_PATH" ]]; then
@@ -17,6 +18,29 @@ adb install -r "$APK_PATH" | tee "$RESULT_DIR/install.txt"
 
 if ! adb shell pm grant "$PACKAGE_ID" android.permission.POST_NOTIFICATIONS > "$RESULT_DIR/notification-permission.txt" 2>&1; then
   echo "Could not grant POST_NOTIFICATIONS to the Android app." >&2
+  exit 1
+fi
+
+# The hosted Android image can boot with its virtual network disconnected.
+# Re-enable the emulator network before testing a remotely hosted Capacitor app.
+adb shell settings put global airplane_mode_on 0 || true
+adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1 || true
+adb shell svc wifi enable >/dev/null 2>&1 || true
+adb shell svc data enable >/dev/null 2>&1 || true
+
+NETWORK_READY=0
+for attempt in $(seq 1 30); do
+  if timeout 8s adb shell ping -c 1 -W 4 "$HOST" > "$RESULT_DIR/network-check.txt" 2>&1; then
+    NETWORK_READY=1
+    break
+  fi
+  sleep 2
+done
+timeout 8s adb shell dumpsys connectivity > "$RESULT_DIR/connectivity.txt" 2>&1 || true
+timeout 8s adb shell ip route > "$RESULT_DIR/ip-route.txt" 2>&1 || true
+timeout 8s adb shell getprop | grep -i dns > "$RESULT_DIR/dns-properties.txt" 2>&1 || true
+if [[ "$NETWORK_READY" -ne 1 ]]; then
+  echo "Android emulator could not reach $HOST; refusing to treat a blank remote WebView as a successful app launch." >&2
   exit 1
 fi
 
@@ -35,10 +59,8 @@ if [[ -z "$APP_PID" ]]; then
 fi
 printf '%s\n' "$APP_PID" > "$RESULT_DIR/app-pid.txt"
 
-# Hosted emulators can drop ADB even after a successful install and launch.
-# Try to capture the rendered UI immediately, but don't turn an ADB transport
-# failure into a false app failure when the package process is already alive.
-sleep 12
+# Allow the hosted page, Next.js chunks, and client hydration to finish.
+sleep 25
 SCREEN_CAPTURED=0
 for attempt in 1 2 3; do
   rm -f "$RESULT_DIR/android-home.png"
@@ -51,22 +73,23 @@ for attempt in 1 2 3; do
   sleep 3
 done
 
-# Preserve WebView diagnostics even when a blank viewport causes the gate to fail.
 timeout 8s adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
 timeout 8s adb shell dumpsys activity activities > "$RESULT_DIR/activity-state.txt" 2>&1 || true
 
-SCREENSHOT_BYTES=0
-SCREENSHOT_STATUS="unavailable"
-if [[ "$SCREEN_CAPTURED" -eq 1 ]]; then
-  SCREENSHOT_BYTES="$(stat -c%s "$RESULT_DIR/android-home.png")"
-  if [[ "$SCREENSHOT_BYTES" -lt 10000 ]]; then
-    echo "Android app screenshot is unexpectedly small ($SCREENSHOT_BYTES bytes)." >&2
-    exit 1
-  fi
-  if ! python3 -c 'from PIL import Image, ImageStat' >/dev/null 2>&1; then
-    python3 -m pip install --quiet --user Pillow
-  fi
-  python3 - "$RESULT_DIR/android-home.png" "$RESULT_DIR/viewport-stats.txt" <<'PY'
+if [[ "$SCREEN_CAPTURED" -ne 1 ]]; then
+  echo "Android screenshot unavailable after a successful network check and app launch." >&2
+  exit 1
+fi
+
+SCREENSHOT_BYTES="$(stat -c%s "$RESULT_DIR/android-home.png")"
+if [[ "$SCREENSHOT_BYTES" -lt 10000 ]]; then
+  echo "Android app screenshot is unexpectedly small ($SCREENSHOT_BYTES bytes)." >&2
+  exit 1
+fi
+if ! python3 -c 'from PIL import Image, ImageStat' >/dev/null 2>&1; then
+  python3 -m pip install --quiet --user Pillow
+fi
+python3 - "$RESULT_DIR/android-home.png" "$RESULT_DIR/viewport-stats.txt" <<'PY'
 import sys
 from PIL import Image, ImageStat
 
@@ -81,23 +104,13 @@ with open(sys.argv[2], "w", encoding="utf-8") as evidence:
     evidence.write(f"mean={mean:.2f}\nstddev={deviation:.2f}\n")
 print(f"Android WebView viewport: mean={mean:.2f}/255, stddev={deviation:.2f}")
 if mean >= 245 or deviation < 1.5:
-    with open(sys.argv[2].replace("viewport-stats.txt", "screenshot-warning.txt"), "w", encoding="utf-8") as warning:
-        warning.write("Blank WebView viewport captured. Hosted emulator networking/rendering may be unavailable; install and live-process checks remain valid.\\n")
-    print("Blank WebView viewport recorded as diagnostic evidence; continuing with install/launch result.")
+    raise SystemExit("Android WebView viewport is blank; app UI did not render.")
 PY
-  if grep -q "Blank WebView viewport" "$RESULT_DIR/screenshot-warning.txt" 2>/dev/null; then
-    SCREENSHOT_STATUS="blank_or_unverified"
-  else
-    SCREENSHOT_STATUS="captured_and_checked"
-  fi
-else
-  echo "Screenshot unavailable because the hosted emulator ADB transport disconnected; install and live process checks passed." > "$RESULT_DIR/screenshot-warning.txt"
+
+if grep -Eqi 'Uncaught (TypeError|ReferenceError)|FATAL EXCEPTION' "$RESULT_DIR/android-logcat.txt"; then
+  echo "Android logcat contains a JavaScript or native fatal error." >&2
+  grep -Ei 'Uncaught (TypeError|ReferenceError)|FATAL EXCEPTION' "$RESULT_DIR/android-logcat.txt" | tail -30 >&2
+  exit 1
 fi
 
-# Diagnostics are best-effort; they never override the install/process result.
-timeout 8s adb shell dumpsys activity activities > "$RESULT_DIR/activity-state.txt" 2>&1 || {
-  echo "Activity-state query unavailable after launch." > "$RESULT_DIR/activity-state-warning.txt"
-}
-timeout 8s adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
-
-echo "Android install/launch smoke test passed; PID=$APP_PID; screenshot=$SCREENSHOT_STATUS; bytes=$SCREENSHOT_BYTES."
+echo "Android install, network, launch, and rendered-UI smoke test passed; PID=$APP_PID; screenshot_bytes=$SCREENSHOT_BYTES."
