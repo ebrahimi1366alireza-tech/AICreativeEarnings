@@ -51,3 +51,10 @@ test("unknown rights require review before any provider can run", () => {
   assert.equal(result.rights.reviewRequired, true);
   assert.equal(result.execution.performed, false);
 });
+
+test("client-supplied creative assets require rights evidence review", () => {
+  const result = routeTaskExecution({ taskType: "task_execution", title: "Edit client video", contentType: "video", brief: "Edit supplied footage", rights: "client_supplied" });
+  assert.equal(result.project.status, "awaiting_rights_review");
+  assert.equal(result.rights.reviewRequired, true);
+  assert.equal(result.execution.performed, false);
+});
