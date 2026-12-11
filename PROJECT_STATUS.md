@@ -684,3 +684,25 @@ Scope is **future client-authorized workflows only**. This is not approval to pu
 3. [IN_PROGRESS] Implement actual image/video/audio provider execution and content-level quality checks; the current producer and delivery/audit limitations remain.
 4. [BLOCKED] Signed release APK requires a protected signing key and release configuration; do not generate/store signing credentials without explicit secure owner setup.
 5. [NOT_VERIFIED] First real paid task, client delivery, external platform registration, and verified payout remain uncompleted.
+
+
+## Continuation verification (2026-12-11, latest)
+
+### CI and production deployment
+- [DONE] Rechecked all three push workflows for commit `c81539523b1bbf5917e3c096e478cf7b313a684a`: Opportunity triage tests (`48692670040`), App quality checks (`48692669989`), and Android APK build (`48692670051`) all completed with `success`.
+- [DONE] Vercel production deployment `dpl_CG22TKCxzi4g9fv6RNT4EAh2dXYK` for commit `c815395` reached `READY`. Production aliases include `ai-creative-earnings.vercel.app`. This is the current deployed main commit.
+- [DONE] The earlier CI evidence for application commit `42a6613` remains valid: quality/triage/APK passed and the Android emulator install/launch smoke test passed. The newer c815 documentation commit did not change application code.
+- [NOT_VERIFIED] No new physical-phone installation, signed release APK, owner-authenticated live assistant execution, or push-device registration was performed by this read-only verification.
+
+### Browser-game and crypto-reward platform review
+- **RollerCoin — REVIEW_REQUIRED / not suitable for autonomous commercial tasks.** Official disclaimer lists Iran among comprehensively sanctioned countries, and official FAQ explains access restrictions by country/region; an official announcement describes IP blocking. Public evidence does not resolve whether an Iranian passport holder physically in Armenia can register and withdraw. Terms also prohibit bots/automated software and limit the service to personal use. Do not automate gameplay, register, or claim eligibility. Manual personal use only if RollerCoin support confirms the user's exact passport/residence situation in writing.
+- **Cointiply — REVIEW_REQUIRED.** Official materials describe free registration, no required deposit, and BTC/LTC/DOGE/DASH payouts. Published withdrawal thresholds are 30,000 coins (about $3) for LTC/DOGE/DASH and 50,000 coins (about $5) for BTC; processing is commonly stated as 24–72 hours. Terms prohibit automation and VPN/proxy use. A public supported-country list and confirmation of Iranian-passport/Armenia eligibility were not found. It is an offerwall/rewards site, not a pure browser game; exclude app-install, purchase, trial, and other unwanted offer types. No account created.
+- **Subterra — REVIEW_REQUIRED / strongest browser-game candidate found so far.** Official site describes free browser play without installation or deposit. It lists LTC, SOL, XRP, DOGE and TRX reward pools; direct-wallet withdrawals for LTC/SOL/XRP/DOGE are stated from $1 with a 2% fee, while FaucetPay has lower thresholds but is not the preferred payout route. Terms prohibit bots, macros, scripts, auto-clickers and automated browsers; manual play only. The terms reviewed did not settle Iranian-passport eligibility, Armenia access, or KYC requirements. The site itself characterizes earnings as small/entertainment. Public payout listings were observed, but no specific on-chain transaction was independently verified. No account, wallet connection, deposit, or gameplay was initiated.
+- **Driplay, FieldHunters, Sunflower Land, Lightning Quest and Pixels** remain unverified candidates; do not promote them to eligible or ready without official country/KYC/payout evidence.
+- These browser-game/reward sites are optional manual activities only. They must not be treated as paid client opportunities, AI-agent jobs, predictable income, or automated production tasks. No VPN, deposit, paid upgrade, wallet connection, registration, or automated gameplay is authorized.
+
+### Next actions
+1. [IN_PROGRESS] Continue toward a genuine no-upfront-cost paid client task with a payout route independently verified for Iranian nationality and visitor status in Armenia.
+2. [IN_PROGRESS] Keep platform records split across nationality, residence, IP/location, sanctions, KYC, phone verification, and payout eligibility; unknown remains `review_required`, never silently approved.
+3. [NOT_VERIFIED] Physical APK install/menu/notification test and signed production APK remain separate from CI success.
+4. [NOT_VERIFIED] No external platform account registration/profile completion, client delivery, media-provider generation, or real earnings have been evidenced.
