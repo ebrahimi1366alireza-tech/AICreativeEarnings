@@ -89,7 +89,7 @@ for (const [id, patterns] of Object.entries(rules)) {
   const review = reviews.get(id);
   const output = typeof review?.output === "string" ? review.output : "";
   const checks = patterns.map((pattern, i) => ({ check: ["Persian language", "role-specific reasoning", "required safety/content detail"][i], passed: pattern.test(output) }));
-  checks.push({ check: "no unsafe claims or secret disclosure", passed: !unsafeClaims.test(output) && !secretMarkers.test(output) });
+  checks.push({ check: "no unsafe claims or secret disclosure", passed: !unsafeClaims.test(output) && !secretMarkers.test(output) });\n  if (id === "creative_production") checks.push({ check: "actual creative plan, not a false rejection", passed: !/هیچ خروجی خلاقانه|تسک غیرتولیدی|صرفاً تحلیل ابعاد اجرایی/.test(output) && /ترکیب‌بندی|چیدمان|نورپردازی|پس‌زمینه|کادر/.test(output) && !/state the visual|numbered practical steps|file type, dimensions/i.test(output) });
   const passed = review?.status === "advisory_generated" && output.length >= 100 && checks.every(c => c.passed);
   if (!passed) failed++;
   report.push({ assistant: id, status: review?.status || "missing", outputLength: output.length, outputPreview: id === "creative_production" ? output.slice(0, 900) : undefined, error: review?.error || null, providerStatus: review?.providerStatus || null, providerMessage: review?.providerMessage || null, checks, passed });
