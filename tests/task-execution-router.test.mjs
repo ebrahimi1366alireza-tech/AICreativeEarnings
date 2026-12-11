@@ -129,5 +129,5 @@ test("Persian phone and identity labels are removed before model processing", as
   assert.equal(result.execution.performed, true);
   assert.doesNotMatch(prompt, /۰۹۱۲۳۴۵۶۷۸۹|۱۲۳۴۵۶۷۸۹۰/);
   assert.doesNotMatch(prompt, /کد ملی:/);
-  assert.match(prompt, /اطلاعات حساس حذف شد/);
+  assert.match(prompt, /اطلاعات حساس حذف شد/);\n  assert.ok(result.limitations.some(item => item.includes("تضمین حذف همه اطلاعات حساس نیست")));
 });
