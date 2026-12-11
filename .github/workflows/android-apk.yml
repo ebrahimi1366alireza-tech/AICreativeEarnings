@@ -293,6 +293,33 @@ jobs:
           script: |
             bash scripts/android-emulator-smoke.sh
 
+      - name: Collect emulator host diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p android-smoke-results
+          if [ -f /tmp/android-host-monitor.pid ]; then
+            kill "$(cat /tmp/android-host-monitor.pid)" 2>/dev/null || true
+          fi
+          {
+            echo "===== final host state ====="
+            date -Is
+            ps -eo pid,ppid,stat,rss,vsz,etime,args | grep -E "[e]mulator|[q]emu|[a]db" || true
+            echo "===== memory ====="
+            free -h || true
+            cat /proc/meminfo | grep -E "MemAvailable|MemFree|SwapFree" || true
+            echo "===== kernel OOM / emulator messages ====="
+            sudo dmesg -T 2>&1 | grep -Ei "oom|out of memory|killed process|qemu|emulator" | tail -100 || true
+            echo "===== crash database ====="
+            ls -lh /tmp/android-runner/emu-crash-*.db 2>&1 || true
+          } > android-smoke-results/host-final-diagnostics.txt
+          if compgen -G "/tmp/android-runner/emu-crash-*.db" > /dev/null; then
+            cp /tmp/android-runner/emu-crash-*.db android-smoke-results/
+          fi
+          if [ -f /tmp/android-host-monitor.out ]; then
+            cp /tmp/android-host-monitor.out android-smoke-results/host-monitor-errors.txt
+          fi
+
       - name: Upload Android emulator evidence
         if: always()
         uses: actions/upload-artifact@v4
