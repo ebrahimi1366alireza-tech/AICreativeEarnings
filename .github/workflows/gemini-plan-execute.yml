@@ -90,7 +90,7 @@ jobs:
             }
             if (!plan.body?.includes("## 🤖 AI Assistant: Plan of Action") ||
                 !plan.body.includes("**Proposed Steps:**") ||
-                !/^- \\[ \\]/m.test(plan.body)) {
+                !/^- \[ \]/m.test(plan.body)) {
               core.setFailed("The referenced comment is not a recognized Gemini plan.");
               return;
             }
@@ -244,7 +244,7 @@ jobs:
               "- npm run test:map",
               "",
               "This is a draft pull request. It has not been merged or deployed."
-            ].join("\\n");
+            ].join("\n");
             const { data: pull } = await github.rest.pulls.create({
               owner, repo, title, head: process.env.BRANCH_NAME,
               base: context.payload.repository.default_branch,
