@@ -3,6 +3,61 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^lib/task-capability-registry\\\\.mjs$",
+      "tests": [
+        "tests/task-capability-registry.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/task-capability-registry\\\\.mjs$",
+      "tests": [
+        "tests/task-capability-registry.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/task-execution-router\\\\.mjs$",
+      "tests": [
+        "tests/task-execution-router.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/assistant-pipeline\\\\.mjs$",
+      "tests": [
+        "tests/task-execution-integration.test.mjs",
+        "tests/assistant-pipeline.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/index\\\\.ts$",
+      "tests": [
+        "tests/task-execution-integration.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/components/assistant-pipeline\\\\.tsx$",
+      "tests": [
+        "tests/task-execution-integration.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/assistants/run/route\\\\.ts$",
+      "tests": [
+        "tests/task-execution-integration.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/task-execution-router\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/task-execution-router.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/task-execution-integration\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/task-execution-integration.test.mjs"
+      ]
+    },
+    {
       "pattern": "^scripts/configure-android-firebase\\.py$",
       "tests": [
         "tests/verification-push.test.mjs"
