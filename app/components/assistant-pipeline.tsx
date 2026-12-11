@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 type PipelineResult = { ok: boolean; project?: { title: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
-const initial = { title: "", taskType: "opportunity", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
+const initial = { title: "", taskType: "opportunity", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", targetLanguage: "", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
 const assistantTasks = [
   { id: "opportunity_triage", title: "۱. بررسی و ارزیابی فرصت", description: "بررسی شرایط پلتفرم، کشور، احراز هویت، پرداخت و ریسک‌ها." },
@@ -222,7 +222,7 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, id, allowExternalProcessing: aiConsent })
+        body: JSON.stringify({ ...form, id, brief: form.message, allowExternalProcessing: form.taskType === "task_execution" ? false : aiConsent })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
@@ -262,9 +262,10 @@ export default function AssistantPipeline() {
     <p className="hub-intro">اطلاعات فرم هنگام تایپ به‌صورت خودکار در همین مرورگر ذخیره می‌شود؛ با رفتن به چت یا برگشتن به صفحه، پیش‌نویس باقی می‌ماند. پس از ثبت موفق درخواست، پیش‌نویس پاک می‌شود. یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج مرحله دستیار را اجرا می‌کند. پنج مرحله قواعدمحور همیشه فعال‌اند. پس از پیکربندی امن کلید مدل در Secrets سرور، هر دستیار یک تحلیل کمکی جداگانه دریافت می‌کند؛ این تحلیل‌ها جای بررسی مستند و تأیید انسانی را نمی‌گیرند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
     <form className="opportunity-form" onSubmit={run}>
       <strong>۱. نوع گردش‌کار</strong>
-      <select value={form.taskType} onChange={e=>update("taskType" as keyof typeof initial,e.target.value)} aria-label="نوع گردش‌کار"><option value="opportunity">فرصت درآمد و سفارش تولید</option><option value="project_ops">کار اجرایی توسعه و مدیریت پروژه</option></select>
+      <select value={form.taskType} onChange={e=>update("taskType" as keyof typeof initial,e.target.value)} aria-label="نوع گردش‌کار"><option value="opportunity">فرصت درآمد و سفارش تولید</option><option value="project_ops">کار اجرایی توسعه و مدیریت پروژه</option><option value="task_execution">اجرای عمومی تسک‌ها</option></select>
       <strong>{form.taskType === "project_ops" ? "۲. مشخصات کار اجرایی" : "۲. مشخصات پروژه و فرصت"}</strong>
       <input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="عنوان پروژه" aria-label="عنوان پروژه"/>
+      {form.taskType === "opportunity" && <>
       <input value={form.sourceUrl} onChange={e=>update("sourceUrl",e.target.value)} placeholder="لینک فرصت با HTTPS" aria-label="لینک فرصت"/>
       <input value={form.countryCheck} onChange={e=>update("countryCheck",e.target.value)} placeholder="پذیرش کشور محل اقامت" aria-label="پذیرش کشور"/>
       <input value={form.citizenshipAcceptance} onChange={e=>update("citizenshipAcceptance",e.target.value)} placeholder="پذیرش تابعیت" aria-label="پذیرش تابعیت"/>
@@ -278,12 +279,14 @@ export default function AssistantPipeline() {
       <input value={form.fee} onChange={e=>update("fee",e.target.value)} placeholder="کارمزد" aria-label="کارمزد"/>
       <input value={form.kyc} onChange={e=>update("kyc",e.target.value)} placeholder="شرایط KYC" aria-label="KYC"/>
       <textarea rows={3} value={form.evidenceText} onChange={e=>update("evidenceText",e.target.value)} placeholder={"مدارک رسمی، هر خط به شکل field=https://...\nمثال: country=https://example.com/country"} aria-label="مدارک رسمی"/>
+      </>}
       <strong>{form.taskType === "project_ops" ? "۳. محدودیت‌ها و اطلاعات تکمیلی (اختیاری)" : "۲. بریف تولید محتوا"}</strong>
-      <select value={form.contentType} onChange={e=>update("contentType",e.target.value)} aria-label="نوع محتوا"><option value="image">تصویر</option><option value="video">ویدئو</option><option value="audio">صوت</option><option value="text">متن</option></select>
-      <input value={form.platform} onChange={e=>update("platform",e.target.value)} placeholder="پلتفرم مقصد" aria-label="پلتفرم مقصد" required={form.taskType !== "project_ops"}/>
-      <input value={form.product} onChange={e=>update("product",e.target.value)} placeholder="محصول یا خدمت" aria-label="محصول" required={form.taskType !== "project_ops"}/>
-      <input value={form.audience} onChange={e=>update("audience",e.target.value)} placeholder="مخاطب هدف" aria-label="مخاطب" required={form.taskType !== "project_ops"}/>
-      <textarea required rows={3} value={form.message} onChange={e=>update("message",e.target.value)} placeholder={form.taskType === "project_ops" ? "هدف اجرایی: مثلاً راه‌اندازی عامل کدنویسی و اتصال آن به GitHub" : "شرح سفارش و پیام اصلی"} aria-label="شرح سفارش یا هدف اجرایی"/>
+      <select value={form.contentType} onChange={e=>update("contentType",e.target.value)} aria-label="نوع تسک">{form.taskType === "task_execution" ? <><option value="image">تولید تصویر</option><option value="video">تولید ویدئو</option><option value="audio">تولید موسیقی و صدا</option><option value="text">مقاله و متن</option><option value="translation">ترجمه</option><option value="transcription">تبدیل صوت و ویدئو به متن</option><option value="research">تحقیق</option><option value="survey">نظرسنجی</option><option value="data_labeling">برچسب‌گذاری داده</option><option value="document">ساخت و تبدیل سند</option><option value="design">طراحی گرافیک</option><option value="software_qa">تست وب‌سایت، اپ و بازی</option><option value="browser_task">کار مرورگری و فرم‌ها</option><option value="coding">برنامه‌نویسی</option></> : <><option value="image">تصویر</option><option value="video">ویدئو</option><option value="audio">صوت</option><option value="text">متن</option></>}</select>
+      <input value={form.platform} onChange={e=>update("platform",e.target.value)} placeholder={form.taskType === "task_execution" ? "نشانی یا پلتفرم هدف، برای تست و مرورگر" : "پلتفرم مقصد"} aria-label="پلتفرم مقصد" required={form.taskType === "opportunity"}/>
+      <input value={form.product} onChange={e=>update("product",e.target.value)} placeholder="محصول یا خدمت" aria-label="محصول" required={form.taskType === "opportunity"}/>
+      <input value={form.audience} onChange={e=>update("audience",e.target.value)} placeholder="مخاطب هدف" aria-label="مخاطب" required={form.taskType === "opportunity"}/>
+      <textarea required rows={3} value={form.message} onChange={e=>update("message",e.target.value)} placeholder={form.taskType === "project_ops" ? "هدف اجرایی: مثلاً راه‌اندازی عامل کدنویسی و اتصال آن به GitHub" : form.taskType === "task_execution" ? "شرح دقیق تسک، متن مبدأ، سؤال تحقیق، قوانین برچسب‌گذاری یا مراحل موردنیاز" : "شرح سفارش و پیام اصلی"} aria-label="شرح سفارش یا هدف اجرایی"/>
+      {form.taskType === "task_execution" && form.contentType === "translation" && <input value={form.targetLanguage} onChange={e=>update("targetLanguage",e.target.value)} placeholder="زبان مقصد ترجمه" aria-label="زبان مقصد"/>}
       <textarea rows={2} value={form.specifications} onChange={e=>update("specifications",e.target.value)} placeholder="ابعاد، فرمت، زبان و محدودیت‌ها" aria-label="مشخصات"/>
       <input value={form.existingAssets} onChange={e=>update("existingAssets",e.target.value)} placeholder="دارایی‌های موجود، هر مورد در یک خط" aria-label="دارایی‌های موجود"/>
       <select value={form.rights} onChange={e=>update("rights",e.target.value)} aria-label="حقوق محتوا"><option value="unknown">حقوق نامشخص</option><option value="owned">مالکیت خودم</option><option value="licensed">دارای مجوز</option><option value="client_supplied">ارائه‌شده توسط مشتری</option></select>
