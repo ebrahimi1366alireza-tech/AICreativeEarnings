@@ -65,7 +65,8 @@ test("text draft is generated only with per-job consent and a ready provider", a
     status: "ready",
     async complete(args) {
       calls += 1;
-      assert.match(args.user, /translation/);\n      assert.doesNotMatch(args.user, /private@example\\.com|\\+374 00 123456/);
+      assert.match(args.user, /translation/);
+      assert.doesNotMatch(args.user, /private@example\.com|\+374 00 123456/);
       return { ok: true, content: "سلام دنیا", model: "test-model" };
     }
   };
