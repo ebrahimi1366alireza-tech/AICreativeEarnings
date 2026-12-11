@@ -27,7 +27,12 @@ export function evaluateAutomationPolicy(input = {}) {
   const missingEvidence = Array.isArray(input.missingEvidence)
     ? [...new Set(input.missingEvidence.map(value => String(value).trim()).filter(Boolean))]
     : [];
-  const mandatoryUpfrontCost = input.mandatoryUpfrontCost;
+  const rawCost = input.mandatoryUpfrontCost;
+  const costText = typeof rawCost === "string" ? rawCost.trim().toLowerCase() : "";
+  const mandatoryUpfrontCost = typeof rawCost === "boolean" ? rawCost
+    : /(سپرده|ودیعه|خرید اجباری|هزینه ثبت.?نام|اشتراک اجباری|هزینه آزادسازی برداشت|mandatory deposit|upfront fee|paid subscription|withdrawal unlock fee).*(اجباری|لازم|required|mandatory)|(?:required|mandatory).*(deposit|subscription|upfront fee|withdrawal unlock)/i.test(costText) ? true
+    : /(بدون هزینه ثبت.?نام|بدون سپرده|بدون اشتراک اجباری|no mandatory deposit|no upfront fee|no paid subscription)/i.test(costText) ? false
+    : null;
   const hardBlocked = input.eligibilityStatus === "ineligible" || mandatoryUpfrontCost === true;
   const evidenceVerified = input.evidenceVerification === "verified" && input.costEvidenceVerified === true;
   const noMandatoryCost = mandatoryUpfrontCost === false;
