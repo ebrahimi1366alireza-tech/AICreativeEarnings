@@ -28,9 +28,14 @@ export default function HumanVerificationCenter() {
     await PushNotifications.createChannel({id:"verification-handoffs",name:"تأییدهای موردنیاز",description:"یادآوری اقدام‌های انسانی لازم برای ادامه کار",importance:5,visibility:1,sound:"default"});
    }
    const registration=await PushNotifications.addListener("registration",async token=>{
-    const response=await fetch("/api/push-tokens",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token.value,platform:Capacitor.getPlatform()==="ios"?"ios":"android"})});
-    if(!response.ok){pushRegistrationStarted.current=false;setNotice("مجوز Push فعال شد، اما ثبت دستگاه در سرور ناموفق بود؛ دوباره تلاش کن.");}
-    else setNotice("دستگاه برای دریافت Push ثبت شد؛ ارسال از راه دور آماده استفاده است.");
+    try{
+     const response=await fetch("/api/push-tokens",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token.value,platform:Capacitor.getPlatform()==="ios"?"ios":"android"})});
+     if(!response.ok){pushRegistrationStarted.current=false;setNotice("مجوز Push فعال شد، اما ثبت دستگاه در سرور ناموفق بود؛ دوباره تلاش کن.");}
+     else setNotice("دستگاه برای دریافت Push ثبت شد؛ ارسال از راه دور آماده استفاده است.");
+    }catch{
+     pushRegistrationStarted.current=false;
+     setNotice("اتصال برای ثبت دستگاه Push برقرار نشد؛ دوباره تلاش کن.");
+    }
    });
    pushListeners.current.push(registration);
    const registrationError=await PushNotifications.addListener("registrationError",()=>{pushRegistrationStarted.current=false;setNotice("ثبت دستگاه در Firebase Push ناموفق بود؛ اعلان محلی همچنان قابل استفاده است. می‌توانی دوباره تلاش کنی.");});
