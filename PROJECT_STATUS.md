@@ -829,3 +829,17 @@ Scope is **future client-authorized workflows only**. This is not approval to pu
 - `assistant_jobs`: 406 `review_required`, 4 `failed`; no queued or running jobs.
 - `opportunities`, `production_orders`, `assets`, `earnings`: 0; enabled `push_devices`: 0.
 - Review-required jobs are leads/candidates, not approved paid tasks, completed production, delivery, or revenue.
+
+
+## Continuation update — 2026-12-11 (latest verification)
+
+### Production and Android artifact
+- [DONE] Commit `c87838d73451795ac94dc61f37fae68a2024e941` passed App quality (`48701044706`) and Opportunity triage (`48701044723`) workflows.
+- [DONE] Vercel production deployment `dpl_6nk6FpJP5mNm6FTtakULRd6UXrzt` is `READY`; the primary alias `ai-creative-earnings.vercel.app` points to it. Live production HTTP check returned 200 and served the Persian RTL application shell and mobile drawer navigation.
+- [DONE] Android debug APK artifact `16481792586` was downloaded and verified as an Android package. Extracted APK size: 5,834,257 bytes. SHA-256: `f7c90ff7bdb6e0fd96f67f196e9edac786eaf2d5bae2af04405b2b080dcb247e`. Embedded Capacitor config confirms the APK loads `https://ai-creative-earnings.vercel.app`.
+- [NOT_VERIFIED] Emulator install succeeded and app process was created, but the ADB transport disconnected before screenshot/activity capture; screenshot file was zero bytes. This run does not prove WebView rendering or interactive UI. Physical-phone test remains pending. APK is debug-signed, not a production release.
+
+### Database and assistant execution
+- Latest read-only snapshot: `assistant_jobs` has 406 `review_required` and 4 `failed`; `opportunities`, `production_orders`, `assets`, and `earnings` each have 0 rows; enabled `push_devices` = 0.
+- Review-required assistant jobs remain unapproved candidates, not confirmed paid work. No per-job external-processing consent was changed, no registrations/bids/messages were submitted, and no revenue was recorded.
+- Supabase security advisor currently flags six authenticated-callable `SECURITY DEFINER` social OAuth RPCs and disabled leaked-password protection. Read-only inspection confirms each of the six functions checks `auth.uid()`; do not remove authenticated execution without reviewing the app's OAuth call paths. The advisor also reports `pg_net` in the public schema. No security configuration was changed.
