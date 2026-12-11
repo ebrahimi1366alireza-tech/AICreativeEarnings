@@ -107,3 +107,27 @@ test("media task never pretends a text model generated an image", async () => {
   assert.equal(result.execution.outputKind, "none");
   assert.equal(result.project.status, "waiting_for_executor");
 });
+
+test("Persian phone and identity labels are removed before model processing", async () => {
+  let prompt = "";
+  const modelClient = {
+    status: "ready",
+    async complete(args) {
+      prompt = args.user;
+      return { ok: true, content: "ترجمه آماده شد", model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Translate private note",
+    contentType: "translation",
+    sourceText: "متن برای ترجمه. شماره تماس: ۰۹۱۲۳۴۵۶۷۸۹. کد ملی: ۱۲۳۴۵۶۷۸۹۰.",
+    targetLanguage: "English",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(result.execution.performed, true);
+  assert.doesNotMatch(prompt, /۰۹۱۲۳۴۵۶۷۸۹|۱۲۳۴۵۶۷۸۹۰/);
+  assert.doesNotMatch(prompt, /کد ملی:/);
+  assert.match(prompt, /اطلاعات حساس حذف شد/);
+});
