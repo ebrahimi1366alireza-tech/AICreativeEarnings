@@ -119,6 +119,22 @@ export default function AssistantPipeline() {
   }, []);
 
   const update = (key: keyof typeof initial, value: string) => setForm((current) => ({ ...current, [key]: value }));
+  function downloadTaskDraft() {
+    const draft = result?.stages?.find(stage => stage.id === "creative_production")?.output as { content?: unknown } | undefined;
+    if (typeof draft?.content !== "string") return;
+    const blob = new Blob([draft.content], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    const safeName = (result?.project?.title || "task-draft").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "task-draft";
+    anchor.href = url;
+    anchor.download = safeName + ".md";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    setNotice("پیش‌نویس متنی با فرمت Markdown ذخیره شد؛ هنوز فایل DOCX/PDF یا تحویل نهایی نیست.");
+  }
+
   async function requestAiAdvice() {
     if (!aiConsent) {
       setNotice("برای ارسال بریف به سرویس خارجی، ابتدا رضایت صریح را فعال کن.");
@@ -320,6 +336,7 @@ export default function AssistantPipeline() {
     {result?.ok && <div className="discovery-assessment">
       <strong>{result.project?.title} · گزارش اجرای زنجیره</strong><p className="opportunity-meta">وضعیت مدل: {result.modelExecution?.status === "all_advisories_generated" ? "هر پنج تحلیل کمکی تولید شد" : result.modelExecution?.status === "disabled" ? "مدل خارجی هنوز پیکربندی نشده؛ اجرای قواعدمحور فعال است" : result.modelExecution?.status === "consent_required" ? "رضایت ارسال به مدل داده نشده؛ هیچ درخواست خارجی انجام نشد" : result.modelExecution?.status || "اطلاعات وضعیت مدل موجود نیست"}</p>
       <div className="saved-opportunities">{result.stages?.map(stage=><article className="saved-opportunity" key={stage.id}><div><strong>{result.taskType === "task_execution" && stage.id === "opportunity_triage" ? "دریافت و دسته‌بندی تسک" : labels[stage.id]} · {stage.assistant}</strong><p>وضعیت: {stage.status}</p><p className="opportunity-meta">{stage.handoff}</p><details><summary>مشاهده خروجی ساختاریافته</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(stage.output,null,2)}</pre></details><details><summary>تحلیل کمکی مدل · {stage.modelReview?.status === "advisory_generated" ? "دریافت شد" : stage.modelReview?.status === "model_disabled" ? "مدل هنوز فعال نشده" : stage.modelReview?.status || "در انتظار اجرا"}</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{stage.modelReview?.output || (stage.modelReview?.status === "model_disabled" ? "برای فعال‌شدن تحلیل مدل، کلید ارائه‌دهنده باید در Secrets امن Supabase ثبت شود." : stage.modelReview?.error || "خروجی مدل در این اجرا موجود نیست.")}</pre><p className="opportunity-meta">این تحلیل صرفاً مشورتی است و هیچ شرطی را تأیید یا هیچ اقدام خارجی را اجرا نمی‌کند.</p></details></div></article>)}</div>
+      {result.taskType === "task_execution" && typeof (result.stages?.find(stage => stage.id === "creative_production")?.output as any)?.content === "string" && <button type="button" onClick={downloadTaskDraft}>دانلود پیش‌نویس متنی (Markdown)</button>}
       <strong>محدودیت‌ها و کنترل انسانی</strong>
       <ul>{result.limitations?.map(item=><li key={item}>{item}</li>)}</ul>
       <button type="button" onClick={()=>{navigator.clipboard?.writeText(JSON.stringify(result,null,2));setNotice("گزارش JSON برای کپی آماده شد؛ در صورت پشتیبانی مرورگر کپی می‌شود.");}}>کپی گزارش کامل</button>
