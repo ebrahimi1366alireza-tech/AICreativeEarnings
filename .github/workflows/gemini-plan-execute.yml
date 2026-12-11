@@ -57,7 +57,7 @@ jobs:
         with:
           script: |
             const text = process.env.APPROVAL_TEXT || "";
-            const match = text.match(/^@gemini-cli\\s+\\/approve\\s+(\\d+|https:\\/\\/github\\.com\\/[^\\s]+\\/issues\\/\\d+#issuecomment-(\\d+))\\s*$/);
+            const match = text.match(/^@gemini-cli\s+\/approve\s+(\d+|https:\/\/github\.com\/[^\s]+\/issues\/\d+#issuecomment-(\d+))\s*$/);
             if (!match) {
               core.setFailed("Approval must reference one exact plan comment ID or URL.");
               return;
@@ -157,12 +157,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          status="$(git status --porcelain --untracked-files=all | grep -vE '^\\?\\? \.gemini/|^\\?\\? gemini-artifacts/' || true)"
+          status="$(git status --porcelain --untracked-files=all | grep -vE '^\?\? \.gemini/|^\?\? gemini-artifacts/' || true)"
           if [[ -z "$status" ]]; then
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
           else
             echo "has_changes=true" >> "$GITHUB_OUTPUT"
-            printf '%s\\n' "$status"
+            printf '%s\n' "$status"
           fi
 
       - name: Install dependencies
