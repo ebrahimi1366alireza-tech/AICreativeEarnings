@@ -80,7 +80,7 @@ if [[ "$SCREEN_CAPTURED" -ne 1 ]]; then
   # Keep native install/launch as a valid smoke result, but never claim that the
   # remote WebView rendered when Android has no validated network.
   if ! grep -Eq 'VALIDATED' "$RESULT_DIR/connectivity.txt" && \
-     grep -Eq 'mResumedActivity.*com\\.aicreativeearnings\\.app|topResumedActivity.*com\\.aicreativeearnings\\.app' "$RESULT_DIR/activity-state.txt"; then
+     grep -Eq 'mResumedActivity.*com\.aicreativeearnings\.app|topResumedActivity.*com\.aicreativeearnings\.app' "$RESULT_DIR/activity-state.txt"; then
     echo "WARNING: Android installed and launched the app, but the hosted emulator has no validated network; remote WebView rendering remains unverified."
     exit 0
   fi
