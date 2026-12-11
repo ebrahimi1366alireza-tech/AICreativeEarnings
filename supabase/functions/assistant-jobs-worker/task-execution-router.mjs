@@ -23,10 +23,11 @@ function sanitizeTaskBrief(value) {
   return String(value || "")
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email omitted]")
-    .replace(/\+?\d{1,3}[\s().-]?(?:\d[\s().-]?){7,}\d/g, "[phone omitted]")
-    .replace(/\b\d{10,16}\b/g, "[long number omitted]")
+    .replace(/(?:\+|00)?[0-9۰-۹٠-٩][0-9۰-۹٠-٩\s().-]{7,}[0-9۰-۹٠-٩]/g, "[phone omitted]")
+    .replace(/(?<![0-9۰-۹٠-٩])[0-9۰-۹٠-٩]{10,16}(?![0-9۰-۹٠-٩])/g, "[long number omitted]")
     .replace(/\b0x[a-f0-9]{40}\b|\bbc1[a-z0-9]{25,}\b|\bT[a-zA-Z0-9]{33}\b/gi, "[wallet address omitted]")
-    .replace(/\b(?:passport|nationality|residence permit|KYC|bank account|IBAN|seed phrase|private key|date of birth|home address)\b[^.!?\n]*/gi, "[sensitive detail omitted]")
+    .replace(/\b(?:passport|nationality|residence permit|KYC|bank account|IBAN|seed phrase|private key|date of birth|home address)\b\s*[:：]?\s*[^.!?\n]*/gi, "[sensitive detail omitted]")
+    .replace(/(?:گذرنامه|پاسپورت|کد\s*ملی|شماره\s*ملی|کارت\s*ملی|مجوز\s*اقامت|احراز\s*هویت|مدرک\s*شناسایی|حساب\s*بانکی|شماره\s*حساب|شماره\s*شبا|رمز\s*عبور|کلمه\s*عبور|کلید\s*خصوصی|عبارت\s*بازیابی|سید\s*فریز|تاریخ\s*تولد|آدرس\s*منزل|نشانی\s*منزل|شماره\s*تماس|شماره\s*تلفن|آدرس\s*کیف\s*پول|آدرس\s*والت)\s*[:：]\s*[^.!؟?\n]*/giu, "[اطلاعات حساس حذف شد]")
     .slice(0, 7000);
 }
 
@@ -151,7 +152,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
       outputKind: generatedDraft ? "text_draft" : "none"
     },
     eventLog: stages.map((stage) => ({ event: generatedDraft && stage.id === "creative_production" ? "task_draft_generated" : "task_stage_routed", stage: stage.id, status: stage.status })),
-    modelExecution: { status: generatedDraft ? "draft_generated" : executionStatus, consentGranted: externalConsent, providerStatus: modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? "only the task brief was sent to the configured model" : "no external model processing" },
+    modelExecution: { status: generatedDraft ? "draft_generated" : executionStatus, consentGranted: externalConsent, providerStatus: modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? "only task type, target language, task instructions, and the sanitized task brief were sent; no account, identity, or wallet fields are intentionally included" : "no external model processing" },
     limitations: [
       "این مسیر از ارزیابی فرصت درآمدی جداست و نوع تسک را به قابلیت متناظر هدایت می‌کند.",
       "تولید پیش‌نویس متنی فقط برای متن، ترجمه، تحقیق، طرح نظرسنجی، متن سند و پیش‌نویس کد با رضایت صریح و مدل متصل انجام می‌شود؛ فایل باینری یا اجرای واقعی کد/مرورگر ایجاد نمی‌شود.",
