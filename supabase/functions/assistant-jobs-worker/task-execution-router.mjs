@@ -30,7 +30,22 @@ export function routeTaskExecution(input = {}) {
   }
 
   const required = REQUIRED_INPUTS[capability.id] || ["brief"];
-  const missingInputs = required.filter((key) => !nonEmpty(input[key]));
+  const inputValues = {
+    brief: input.brief || input.message,
+    sourceText: input.sourceText || input.message,
+    targetLanguage: input.targetLanguage || input.specifications,
+    sourceAsset: input.sourceAsset || input.existingAssets,
+    question: input.question || input.message,
+    surveySpecification: input.surveySpecification || input.message,
+    datasetReference: input.datasetReference || input.existingAssets,
+    labelingRules: input.labelingRules || input.message,
+    sourceAssetOrBrief: input.sourceAssetOrBrief || input.sourceAsset || input.message,
+    target: input.target || input.platform || input.sourceUrl,
+    testCases: input.testCases || input.message,
+    taskInstructions: input.taskInstructions || input.message,
+    requirements: input.requirements || input.message
+  };
+  const missingInputs = required.filter((key) => !nonEmpty(inputValues[key]));
   const budget = String(input.budget ?? "0").trim();
   const zeroBudget = /^(0|0\.0+|free|رایگان|صفر)$/i.test(budget);
   const budgetApprovalRequired = !zeroBudget && input.budgetApproved !== true;
@@ -46,11 +61,11 @@ export function routeTaskExecution(input = {}) {
   else if (budgetApprovalRequired) status = "awaiting_budget_approval";
 
   const stages = [
-    { id: "task_intake", assistant: "Task Intake Assistant", status: missingInputs.length ? "needs_input" : "intake_validated", output: { capability: capability.id, missingInputs } },
-    { id: "task_execution", assistant: "Creative Producer", status: status === "waiting_for_executor" ? "blocked_provider_unavailable" : status, output: { executionPerformed: false, providerRequired: true, capability: capability.id } },
-    { id: "task_quality", assistant: "Quality Reviewer", status: "not_started_no_deliverable", output: { mediaInspectionPerformed: false } },
-    { id: "task_delivery", assistant: "Delivery Assistant", status: "not_started_no_deliverable", output: { uploadPerformed: false, sendPerformed: false } },
-    { id: "task_earnings", assistant: "Earnings Auditor", status: "not_started_no_deliverable", output: { paymentVerificationPerformed: false } }
+    { id: "opportunity_triage", assistant: "Task Intake Assistant", status: missingInputs.length ? "needs_input" : "intake_validated", output: { capability: capability.id, missingInputs } },
+    { id: "creative_production", assistant: "Creative Producer", status: status === "waiting_for_executor" ? "blocked_provider_unavailable" : status, output: { executionPerformed: false, providerRequired: true, capability: capability.id } },
+    { id: "quality_review", assistant: "Quality Reviewer", status: "not_started_no_deliverable", output: { mediaInspectionPerformed: false } },
+    { id: "delivery_preparation", assistant: "Delivery Assistant", status: "not_started_no_deliverable", output: { uploadPerformed: false, sendPerformed: false } },
+    { id: "earnings_audit", assistant: "Earnings Auditor", status: "not_started_no_deliverable", output: { paymentVerificationPerformed: false } }
   ];
 
   return {
