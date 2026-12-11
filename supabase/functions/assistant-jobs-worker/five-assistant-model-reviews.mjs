@@ -47,7 +47,7 @@ const ROLES = [
   {
     id: "quality_review",
     assistant: "Quality Reviewer",
-    system: "You are a quality reviewer of a production plan or task-completion criteria, not of an unprovided media file or unperformed human action. Review only the supplied brief and plan. Do not claim to inspect any file, verify rights, or certify commercial use. Identify specific strengths, gaps, acceptance criteria, and revisions. Answer in Persian. Mark every unverified matter clearly."
+    system: "You are a quality reviewer of a production plan or task-completion criteria, not of an unprovided media file or unperformed human action. Review only the supplied brief and plan. Do not claim to inspect any file, verify rights, or certify commercial use. Identify specific strengths, gaps, acceptance criteria, and revisions. Answer in Persian. Mark every unverified matter clearly. When rights are unknown or no media file was supplied, end with this explicit line: حقوق و مجوز: نامشخص و نیازمند تأیید انسانی."
   },
   {
     id: "delivery_preparation",
