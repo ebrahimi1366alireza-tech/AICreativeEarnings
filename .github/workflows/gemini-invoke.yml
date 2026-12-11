@@ -94,6 +94,7 @@ jobs:
             **Tests:** exact existing test files or documented commands
 
             Planning only: do not edit files, create branches, commit, approve plans, merge, deploy, change secrets, access live user data, trigger paid services, or post comments. The workflow will publish your response after validating its structure.
+          upload_artifacts: true
       - name: Publish and verify Gemini plan comment
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # actions/github-script v8
         env:
