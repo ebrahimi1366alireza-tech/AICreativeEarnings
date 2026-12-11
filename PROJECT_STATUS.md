@@ -1,3 +1,14 @@
+## Latest continuation update (2026-12-12, PR #238)
+
+- [IN_PROGRESS] General task execution foundation is in draft PR #238: https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/238 (branch `feat/task-execution-capability-registry`, latest commit `bd4ec3d0b896573c5484aa20a50660942132cb0c`). It adds a separate general-task route for 14 task families, per-job model consent, common sensitive-string filtering, budget/rights gates, human-only action gates, and Markdown download for generated text drafts.
+- [DONE] GitHub App quality workflow `48893653324` passed test mapping, unit/assistant tests, TypeScript, production build, and browser E2E on commit `bd4ec3d0b896573c5484aa20a50660942132cb0c`.
+- [DONE] Opportunity triage and opportunity-filter workflows `48893653375` and `48893653406` passed.
+- [DONE] Android debug APK build workflow `48893653320` completed the build and uploaded artifact `16579323591` (verify exact artifact listing before distributing). This is a debug APK, not a signed release.
+- [IN_PROGRESS] Android emulator smoke job `150367880182` installed and launched the APK successfully, but did not obtain a screenshot after launch. The captured log reports emulator/ADB instability and says remote WebView rendering was not established. Treat app rendering on emulator as NOT_VERIFIED; do not describe this as a successful device test. Evidence artifact: `16579323606`.
+- [DONE] Vercel production deployment `dpl_94sDh3dP5svmSvr8Wd2xbrJ94PvF` is READY on `main`, commit `f64a10b94d197f99c0f60659c460d1d6201a4b7f`. No preview deployment was found yet for PR #238. The PR branch has not been deployed.
+- [BLOCKED] Real image/video/audio generation, document-file content extraction, browser task execution, media byte-level QC, upload/send delivery, and payout verification still require actual execution adapters/providers. The task router does not claim these are done. Production Gemini 3.1 Flash Lite has previously shown 429/503 responses; no model secret or deployment was changed.
+- No merge, production deployment, paid provider call, external account action, new opportunity discovery, or financial/legal approval was performed in this continuation.
+
 # AI Creative Earnings — Project Status
 
 Last updated: 2026-12-11 (Asia/Yerevan)
