@@ -8,7 +8,7 @@ test("general task routes to its own capability instead of opportunity triage", 
   assert.equal(result.taskType, "task_execution");
   assert.equal(result.capability.id, "translation");
   assert.equal(result.stages[0].id, "task_intake");
-  assert.equal(result.stages[0].assistant, "Opportunity Triage");
+  assert.equal(result.stages[0].assistant, "Task Intake Assistant");
   assert.equal(result.project.status, "waiting_for_executor");
   assert.equal(result.execution.performed, false);
 });
