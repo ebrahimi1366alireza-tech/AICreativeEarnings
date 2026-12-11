@@ -1,6 +1,16 @@
 # AI Creative Earnings — Project Status
 
-Last updated: 2026-12-08 (Asia/Yerevan)
+Last updated: 2026-12-11 (Asia/Yerevan)
+
+## Latest continuation update (2026-12-11)
+
+- Latest code commit: `871fb969883230b5a7825896c807c35d1f816cb5`. It adds bounded retry handling for provider HTTP 429 with Retry-After support and longer bounded backoff for transient 502/503/504 responses; clarifies that an explicit creative brief still receives a production plan even when marketplace eligibility/payment/order confirmation is unverified; and strengthens the live quality check against false rejection of a requested creative plan.
+- Live five-assistant quality workflow `48767853862` completed successfully on `gemini-3.5-flash-lite`: all five roles generated Persian advisories and passed their role-specific/safety checks using synthetic privacy-safe data. This is a CI/model review, not proof that production jobs are running on this model.
+- The GitHub live-test workflow now tests `gemini-3.5-flash-lite`. The Supabase worker's configured model secret remains `gemini-3.1-flash-lite`; provider 429/503 errors were observed on that model. No Supabase secret change or Edge Function deployment has been made. Do not report production model health until the configured production route is separately verified.
+- App quality workflow `48767853885` completed successfully, including unit tests, TypeScript, production build, and browser E2E. Opportunity triage workflow `48767853865` completed successfully.
+- Android APK workflow `48767853844`: debug APK build completed successfully. Artifact `16513824545` (`ai-creative-earnings-android-debug`, 5,285,479 bytes; expires 2026-12-25) was downloaded and extracted to `/mnt/data/AI-Creative-Earnings-validated-debug.apk`; SHA-256 `fc57193d7bc3e4c909bfb7247785cb876f2fff904eeb313460a63cf4017bd619`. This is a DEBUG APK, not a signed release APK. Android emulator install/launch smoke test was still in progress at the time of this note; physical-device testing remains NOT_VERIFIED.
+- Discovery remains paused by owner request. No new opportunity sourcing, external registrations, applications, bids, client messages, payments, KYC, wallet connections, or personal social posting were performed. No production Vercel deployment or Supabase Edge Function deployment was made.
+- Remaining: complete the emulator smoke test; decide/authorize production Gemini model configuration and deployment; prepare a signed release APK; test on the user's physical Android phone; implement and verify actual creative asset generation/delivery and the first real paid order. A successful assistant planning test is not a completed asset or income.
 
 ## Operating rule for every continuation
 Before doing any work on this project in any conversation:
