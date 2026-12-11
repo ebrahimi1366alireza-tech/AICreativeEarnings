@@ -246,10 +246,11 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  // Execution-priority mode: scheduled invocations process the existing queue without discovering new opportunities.
-  const discoveryResult = requestBody?.action === "process_only"
-    ? { queued: 0, warning: "New opportunity discovery is paused by owner request." }
-    : await enqueueNewOpportunities();
+  // Owner priority mode: never discover or enqueue new opportunities during ordinary worker runs.
+  // Discovery requires a separate, explicit action so task-execution work cannot be displaced.
+  const discoveryResult = requestBody?.action === "discover_and_process"
+    ? await enqueueNewOpportunities()
+    : { queued: 0, warning: "Opportunity discovery is paused; existing task jobs only." };
   const { data: jobs, error: claimError } = await admin.rpc("claim_assistant_jobs", { p_limit: 1 });
   if (claimError) {
     return Response.json({
