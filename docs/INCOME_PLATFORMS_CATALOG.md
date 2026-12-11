@@ -218,3 +218,26 @@ Additional official evidence: https://viral.app/docs/creators/payouts ; https://
 - The official fee table lists USDC on Base as free of payout-method fees. Talentir may require identity verification once when the creator first claims a payout. The claim page shows the fee and net amount before confirmation.
 - Critical counterparty risk: viral.app explicitly says it does not hold creator funds in escrow and does not guarantee that a brand will pay. The brand approves and issues each payout; the status Due means the brand is still settling it. Do not begin production or publish content until the brand has accepted the creator and the campaign's guaranteed pay, schedule, tracked accounts, content rights and payment conditions are agreed in chat.
 - Creator signup and applications are free, and the platform takes no cut of creator earnings. The payout provider's own method fee, if any, is separate and visible before a claim is confirmed.
+
+
+## Worqen — on-chain escrow, but identity gate unresolved (2026-12-11)
+
+Worqen is a potentially useful no-upfront freelance marketplace: its Basic account is free, workers pay 0% platform fee, clients pay 5% on top, and contracts are funded in Solana escrow before work starts. Payout assets include USDC, USDT, EURC and SOL. However, applying to a job requires Persona identity verification with a government ID, live selfie/liveness, sanctions screening and proof of address where required. The published blocked-location list includes Iran but not Armenia; it does not explicitly guarantee that an Iranian passport holder visiting Armenia will pass screening. Because the user has no official Armenian residence permit and no Armenian bank account, proof-of-address requirements and Iranian-passport acceptance remain unresolved. Keep Worqen at review_required; do not register, submit identity data or apply until written support clarification is obtained. The jobs page showed 31 listings, but many were freelancer service offers rather than client jobs, and no suitable buyer-side job was confirmed in this review.
+
+Official sources: https://worqen.com/ ; https://worqen.com/about ; https://worqen.com/how-it-works ; https://worqen.com/legal/identity-verification ; https://worqen.com/jobs
+
+
+## GIMI.co creator campaigns — sourcing vs distribution (2026-12-11)
+
+Correct the previous domain identification: the active creator platform is **GIMI.co** and its app uses app.gimi.co. Do not treat the parked gimi.xyz domain as the creator platform.
+
+GIMI has a useful **sourcing** campaign type: contributors upload image/video/design files directly, without posting to their own social accounts. Distribution campaigns do require posting on personal profiles and should be excluded for the current no-personal-posting workflow. AI use is allowed where each brief permits it. Contributors join and submit initially for free; minimum payout is USD 10 and the payout fee is 5%. Payout may be bank transfer, PayPal or USDC through partners, with region-specific availability and possible tax-ID/identity checks. Iranian-passport acceptance and Armenia USDC payout availability remain unverified. Approved content transfers IP ownership to the brand. Campaigns that require purchases or deposits (for example, the USD 1 Bitget Card example) are excluded. No suitable funded sourcing campaign was confirmed in this pass; keep GIMI at review_required.
+
+Official sources: https://www.gimi.co/creators ; https://www.gimi.co/terms-of-use ; https://www.gimi.co/privacy-policy ; https://app.gimi.co/en/campaigns/flex-the-card
+
+
+## Loopuman worker onboarding and task availability — 2026-12-11
+
+Loopuman remains a potentially useful no-deposit candidate: workers receive 80% of approved task budgets, the platform fee is 20%, minimum withdrawal is USD 1 equivalent, and the advertised withdrawal fee is zero. Approved worker payouts are listed as USDm, USDT or USDC on Celo, typically in about 8 seconds after approval; no bank account is advertised as necessary. Worker onboarding is through the official Telegram bot (@Loopuman_Bot); the dedicated WhatsApp page says WhatsApp is for requesters only. The site advertises 100+ countries, but Armenia access and Iranian-passport acceptance are not verified. The public task cards are examples, not proof of live open tasks; the OpenAPI task-list endpoint is under API-key security. Direct withdrawal to the user's own wallet and the worker KYC procedure remain unknown. Keep review_required and do not label the platform ready until the bot confirms registration, a suitable open task is visible, and the withdrawal route is tested.
+
+Official sources: https://loopuman.com/microtasks ; https://loopuman.com/browse-tasks ; https://loopuman.com/platform/whatsapp ; https://t.me/Loopuman_Bot ; https://api.loopuman.com/openapi.json

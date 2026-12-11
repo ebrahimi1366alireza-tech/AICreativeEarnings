@@ -127,3 +127,26 @@ Research-only status: no accounts were created, no applications submitted, no wa
 - A platform is labeled documented-eligible only when all required conditions are explicitly recorded, including direct crypto payout, no mandatory entry fee/deposit, supported country, accepted Iranian passport, no KYC, asset/network, minimum, fee and HTTPS evidence.
 - This release is a working manual evidence tracker and risk gate, **not** an automatic live KYC verifier. No platform is marked eligible by default. Automatic official-source refresh and cloud sync remain future work.
 - Safety: no false identity, altered documents, rented accounts, sanctions evasion or VPN-based country concealment.
+
+
+## Worqen identity and payout recheck — 2026-12-11
+
+| Platform | Entry and worker fee | Location / KYC | Payout and payment protection | Decision |
+|---|---|---|---|---|
+| Worqen | Basic account free; workers pay 0% platform fee; client pays 5% on top. No mandatory worker deposit is listed. | Persona verification is required before applying: passport/ID, live selfie/liveness, sanctions screening, and proof of address where required. Iran is on the restricted territory list; Armenia is not named. Iranian-passport acceptance while visiting Armenia is not established, and proof-of-address requirements remain unknown. | USDC/USDT/EURC/SOL on Solana; funded on-chain escrow before work; payout after milestone approval or the hourly review clock. Wallet must belong to the verified person. | Review-required. No account, KYC, wallet, application or transaction completed. Recheck only after written support clarification and a suitable funded buyer job. |
+
+Official sources: https://worqen.com/about ; https://worqen.com/how-it-works ; https://worqen.com/legal/identity-verification ; https://worqen.com/jobs
+
+
+## GIMI creator platform identity and sourcing review — 2026-12-11
+
+The active creator platform is GIMI.co, not the parked gimi.xyz domain. Its sourcing campaigns accept direct file uploads and do not require personal social posting; distribution campaigns do require personal posting and are excluded from the current workflow. Contributor joining and initial submissions are free; minimum payout is USD 10 and payout fee is 5%. USDC is available only where the payment partner offers it; Armenia access, Iranian-passport acceptance and possible tax-ID/identity requirements remain unresolved. Approved content transfers IP ownership to the brand. Do not submit to any campaign requiring a purchase/deposit; one public example required USD 1. No suitable funded sourcing campaign was confirmed in this check. Keep review_required. See docs/platform-reviews/gimi.md.
+
+
+## Loopuman worker onboarding recheck — 2026-12-11
+
+| Platform | Worker entry | Worker share / payout | Country and KYC | Decision |
+|---|---|---|---|---|
+| Loopuman | Official worker bot is https://t.me/Loopuman_Bot. WhatsApp is for requesters only. | 80% of approved task budget; 20% platform fee; min withdrawal USD 1 equivalent; zero withdrawal fee advertised; USDm/USDT/USDC on Celo; no bank account advertised as required. | Site says 100+ countries/worldwide, but Armenia access and Iranian-passport acceptance are unverified. Worker verification method is not specified publicly. Public task cards are examples; actual live tasks require authenticated worker/API access. Direct personal-wallet withdrawal not tested. | Review-required. No account, KYC, task claim, wallet connection or payout tested. See docs/platform-reviews/loopuman.md. |
+
+Official sources: https://loopuman.com/microtasks ; https://loopuman.com/browse-tasks ; https://loopuman.com/platform/whatsapp ; https://t.me/Loopuman_Bot ; https://api.loopuman.com/openapi.json
