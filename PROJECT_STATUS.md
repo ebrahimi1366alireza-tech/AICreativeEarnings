@@ -665,3 +665,22 @@ Scope is **future client-authorized workflows only**. This is not approval to pu
 ### Latest GitHub workflow snapshot
 - Documentation commit `f6753e2808baf8bca09eac6f67bc1921351e6589` triggered the repository push workflows.
 - At the latest check, Android APK run `48667904747`, opportunity triage run `48667904678`, and app quality run `48667904813` were still `in_progress`. These runs are separate from the already-successful code commit `42a6613` workflows. Recheck before recording a final outcome.
+
+## Verified production deployment and CI recheck (2026-12-11 05:45 Asia/Yerevan)
+
+- [DONE] The latest production deployment for main is READY: deployment `dpl_Dma1DeFC6xMAtzBjU7PgYu7NYoXc`, commit `731dd9abe4a4097c7fe6fabd42ba7fd3694efcfb`. It includes application code commit `42a6613` plus subsequent documentation-only commits.
+- [DONE] Vercel confirms the production aliases `ai-creative-earnings.vercel.app`, `ai-creative-earnings-alireza58.vercel.app`, and `ai-creative-earnings-git-main-alireza58.vercel.app` are assigned to this READY deployment.
+- [DONE] Public production homepage returned HTTP 200 and served the updated mobile drawer UI.
+- [DONE] Unauthenticated `/api/profile` and `/api/assistants/run` requests returned the expected HTTP 401 authentication responses, confirming those routes exist and enforce authentication. `/api/health` is not a defined route (404); do not use it as a health endpoint.
+- [DONE] The push workflows triggered by documentation commit `731dd9a` all completed successfully: Opportunity triage tests (`48668007972`), App quality checks (`48668007902`), and Android APK build (`48668008008`).
+- [DONE] APK workflow included a separate Android emulator install/launch smoke test. Its job and all steps completed successfully, including checking that production responded before emulator launch. This is emulator evidence only, not a test on the owner's physical phone.
+- [DONE] A fresh debug APK artifact exists: `ai-creative-earnings-android-debug`, artifact ID `16464828994`, 5,285,485 bytes, expires `2026-12-24T23:02:53Z`. It is still a **debug** build, not a signed production release.
+- [NOT_VERIFIED] No authenticated owner session was used for a live assistant queue or batch-consent execution test in this continuation. The HTTP 401 results confirm authentication gates, not successful signed-in application behavior.
+- [NOT_VERIFIED] No physical Android handset installation, notification permission test, push registration, or remote push delivery has been performed.
+
+### Updated next actions
+1. [IN_PROGRESS] Supervised install of the debug APK on the owner's Android phone; verify login, navigation, profile, assistant panel, and notification permissions. Do not call this a production release.
+2. [IN_PROGRESS] After owner login, inspect pending jobs and their privacy disclosures; only the owner can explicitly approve the visible batch for external model processing.
+3. [IN_PROGRESS] Implement actual image/video/audio provider execution and content-level quality checks; the current producer and delivery/audit limitations remain.
+4. [BLOCKED] Signed release APK requires a protected signing key and release configuration; do not generate/store signing credentials without explicit secure owner setup.
+5. [NOT_VERIFIED] First real paid task, client delivery, external platform registration, and verified payout remain uncompleted.
