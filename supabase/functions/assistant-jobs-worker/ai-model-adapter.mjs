@@ -1,5 +1,5 @@
 const DEFAULT_TIMEOUT_MS = 20_000;
-const DEFAULT_MAX_RETRIES = 1;
+const DEFAULT_MAX_RETRIES = 2;
 const DEFAULT_RETRY_DELAY_MS = 1_500;
 const RETRYABLE_PROVIDER_STATUSES = new Set([502, 503, 504]);
 
@@ -36,11 +36,11 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
   const timeoutMs = Math.min(60_000, Math.max(1_000, Number(config.timeoutMs) || DEFAULT_TIMEOUT_MS));
   const configuredRetries = Number(config.maxRetries ?? DEFAULT_MAX_RETRIES);
   const maxRetries = Number.isFinite(configuredRetries)
-    ? Math.min(1, Math.max(0, Math.floor(configuredRetries)))
+    ? Math.min(2, Math.max(0, Math.floor(configuredRetries)))
     : DEFAULT_MAX_RETRIES;
   const configuredRetryDelay = Number(config.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS);
   const retryDelayMs = Number.isFinite(configuredRetryDelay)
-    ? Math.min(1_500, Math.max(0, configuredRetryDelay))
+    ? Math.min(3_000, Math.max(0, configuredRetryDelay))
     : DEFAULT_RETRY_DELAY_MS;
   const gatewayProviderOnly = Array.isArray(config.gatewayProviderOnly)
     ? [...new Set(config.gatewayProviderOnly.map((item) => String(item).trim()).filter((item) => /^[a-z0-9-]+$/.test(item)))]
