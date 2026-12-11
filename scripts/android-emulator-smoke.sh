@@ -27,6 +27,13 @@ adb shell settings put global airplane_mode_on 0 || true
 adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1 || true
 adb shell svc wifi enable >/dev/null 2>&1 || true
 adb shell svc data enable >/dev/null 2>&1 || true
+# Give Android's virtual network stack time to obtain a route and DNS configuration.
+for attempt in $(seq 1 15); do
+  if timeout 5s adb shell dumpsys connectivity 2>/dev/null | grep -Eq 'VALIDATED|INTERNET'; then
+    break
+  fi
+  sleep 2
+done
 
 # ICMP echo requests can be blocked by hosted emulator networking even when HTTPS works.
 # Do not use ping as a pass/fail gate. The actual remote WebView render below is the
