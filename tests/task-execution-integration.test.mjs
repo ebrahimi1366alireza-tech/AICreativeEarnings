@@ -35,7 +35,8 @@ test("task execution API accepts a per-job consent flag and task-specific fields
 test("task execution UI exposes general task types and explicit external-processing consent", () => {
   const source = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
   assert.match(source, /value="task_execution"/);
-  assert.match(source, /فیلتر الگوهای رایج/);\n  assert.match(source, /عبارت بازیابی/);
+  assert.match(source, /فیلتر الگوهای رایج/);
+  assert.match(source, /عبارت بازیابی/);
   assert.match(source, /allowExternalProcessing: aiConsent/);
   assert.match(source, /downloadTaskDraft/);
   assert.match(source, /anchor\.download = safeName \+ "\.md"/);
