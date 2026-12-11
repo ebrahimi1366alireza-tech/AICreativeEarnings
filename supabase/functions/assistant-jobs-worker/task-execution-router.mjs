@@ -51,7 +51,7 @@ export function routeTaskExecution(input = {}) {
   const budgetApprovalRequired = !zeroBudget && input.budgetApproved !== true;
   const rights = String(input.rights || "unknown");
   const rightsBlocked = ["prohibited", "not_owned", "unlicensed"].includes(rights);
-  const rightsReviewRequired = ["image", "video", "audio", "text", "design", "transcription", "document"].includes(capability.id) && (rights === "unknown" || rights === "unverified");
+  const rightsReviewRequired = ["image", "video", "audio", "text", "design", "transcription", "document"].includes(capability.id) && !["owned", "licensed"].includes(rights);
   const externalActions = Array.isArray(input.externalActions) ? input.externalActions : [];
   const humanApprovalActions = externalActions.filter((action) => HUMAN_ONLY_ACTIONS.has(String(action)));
 
