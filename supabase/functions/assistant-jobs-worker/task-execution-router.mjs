@@ -62,7 +62,8 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
   const budgetApprovalRequired = !zeroBudget && input.budgetApproved !== true;
   const rights = String(input.rights || "unknown");
   const rightsBlocked = ["prohibited", "not_owned", "unlicensed"].includes(rights);
-  const rightsEvidenceNeeded = ["translation", "transcription"].includes(capability.id) || Boolean(input.existingAssets || input.sourceAsset) || rights === "client_supplied";\n  const rightsReviewRequired = rightsEvidenceNeeded && !["owned", "licensed"].includes(rights);
+  const rightsEvidenceNeeded = ["translation", "transcription"].includes(capability.id) || Boolean(input.existingAssets || input.sourceAsset) || rights === "client_supplied";
+  const rightsReviewRequired = rightsEvidenceNeeded && !["owned", "licensed"].includes(rights);
   const externalActions = Array.isArray(input.externalActions) ? input.externalActions : [];
   const humanApprovalActions = externalActions.filter((action) => HUMAN_ONLY_ACTIONS.has(String(action)));
 
