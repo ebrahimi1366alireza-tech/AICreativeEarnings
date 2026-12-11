@@ -42,10 +42,11 @@ export function routeTaskExecution(input = {}) {
   let status = "waiting_for_executor";
   if (missingInputs.length) status = "needs_input";
   else if (rightsBlocked) status = "blocked_rights";
+  else if (rights === "unknown" || rights === "unverified") status = "awaiting_rights_review";
   else if (budgetApprovalRequired) status = "awaiting_budget_approval";
 
   const stages = [
-    { id: "task_intake", assistant: "Opportunity Triage", status: missingInputs.length ? "needs_input" : "intake_validated", output: { capability: capability.id, missingInputs } },
+    { id: "task_intake", assistant: "Task Intake Assistant", status: missingInputs.length ? "needs_input" : "intake_validated", output: { capability: capability.id, missingInputs } },
     { id: "task_execution", assistant: "Creative Producer", status: status === "waiting_for_executor" ? "blocked_provider_unavailable" : status, output: { executionPerformed: false, providerRequired: true, capability: capability.id } },
     { id: "task_quality", assistant: "Quality Reviewer", status: "not_started_no_deliverable", output: { mediaInspectionPerformed: false } },
     { id: "task_delivery", assistant: "Delivery Assistant", status: "not_started_no_deliverable", output: { uploadPerformed: false, sendPerformed: false } },
@@ -73,7 +74,7 @@ export function routeTaskExecution(input = {}) {
     requiredInputs: required,
     missingInputs,
     budget: { amount: budget, zeroBudget, approvalRequired: budgetApprovalRequired },
-    rights: { status: rights, blocked: rightsBlocked },
+    rights: { status: rights, blocked: rightsBlocked, reviewRequired: rights === "unknown" || rights === "unverified" },
     humanApproval: {
       required: humanApprovalActions.length > 0,
       actions: humanApprovalActions
@@ -81,7 +82,7 @@ export function routeTaskExecution(input = {}) {
     stages,
     execution: {
       performed: false,
-      status: missingInputs.length ? "needs_input" : rightsBlocked ? "blocked_rights" : budgetApprovalRequired ? "awaiting_budget_approval" : "waiting_for_executor",
+      status: missingInputs.length ? "needs_input" : rightsBlocked ? "blocked_rights" : rights === "unknown" || rights === "unverified" ? "awaiting_rights_review" : budgetApprovalRequired ? "awaiting_budget_approval" : "waiting_for_executor",
       providerInvocationCount: 0
     },
     eventLog: stages.map((stage) => ({ event: "task_stage_routed", stage: stage.id, status: stage.status })),
