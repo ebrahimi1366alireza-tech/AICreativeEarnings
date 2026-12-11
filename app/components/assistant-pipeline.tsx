@@ -118,7 +118,7 @@ export default function AssistantPipeline() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); setAiConsent(false); };
   function downloadTaskDraft() {
     const draft = result?.stages?.find(stage => stage.id === "creative_production")?.output as { content?: unknown } | undefined;
     if (typeof draft?.content !== "string") return;
