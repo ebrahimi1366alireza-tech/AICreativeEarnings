@@ -36,5 +36,7 @@ test("task execution UI exposes general task types and explicit external-process
   const source = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
   assert.match(source, /value="task_execution"/);
   assert.match(source, /رضایت می‌دهم فقط بریف همین تسک/);
-  assert.match(source, /allowExternalProcessing: aiConsent/);\n  assert.match(source, /downloadTaskDraft/);\n  assert.match(source, /anchor\.download = safeName \+ "\.md"/);
+  assert.match(source, /allowExternalProcessing: aiConsent/);
+  assert.match(source, /downloadTaskDraft/);
+  assert.match(source, /anchor\.download = safeName \+ "\.md"/);
 });
