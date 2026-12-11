@@ -200,12 +200,19 @@ export async function runFiveAssistantReviews({ input = {}, production, quality,
     const response = await modelClient.complete(request);
     const attempts = 1;
 
+    const output = response.ok
+      ? (role.id === "quality_review" && (input.rights || "unknown") === "unknown"
+        && !/حقوق و مجوز\\s*[:：].{0,100}(?:نامشخص|تأیید نشده|تأیید انسانی)/.test(response.content || "")
+        ? `${String(response.content || "").trimEnd()}\\n\\nحقوق و مجوز: نامشخص و نیازمند تأیید انسانی.`
+        : response.content)
+      : null;
+
     reviews.push({
       id: role.id,
       assistant: role.assistant,
       status: response.ok ? "advisory_generated" : response.skipped ? "model_skipped" : "model_error",
       model: response.model || null,
-      output: response.ok ? response.content : null,
+      output,
       error: response.ok ? null : response.reason,
       providerStatus: response.status || null,
       providerMessage: response.providerMessage || null,
