@@ -311,7 +311,7 @@ export default function AssistantPipeline() {
       <input value={form.budget} onChange={e=>update("budget",e.target.value)} placeholder="بودجه ابزار، صفر یعنی رایگان" aria-label="بودجه ابزار"/>
       {form.taskType === "task_execution" && <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
         <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
-        <span>رضایت می‌دهم فقط بریف همین تسک برای تولید پیش‌نویس متنی به مدل خارجی ارسال شود. ممکن است از اعتبار یا بودجه API استفاده شود؛ بدون این تأیید هیچ درخواست خارجی انجام نمی‌شود. اطلاعات هویتی، گذرنامه، KYC، حساب و کیف پول ارسال نمی‌شوند. این اجازه به معنی اجازه پرداخت، ثبت‌نام یا ارسال خروجی نیست.</span>
+        <span>رضایت می‌دهم نوع تسک، زبان مقصد، دستورهای لازم و بریف همین تسک پس از فیلتر الگوهای رایج ایمیل، شماره تماس و اطلاعات حساس به مدل خارجی ارسال شود. این فیلتر کامل و تضمینی نیست؛ گذرنامه، اطلاعات بانکی، رمز عبور، کلید خصوصی، عبارت بازیابی یا اطلاعات محرمانه را در بریف ننویس. ممکن است از اعتبار یا بودجه API استفاده شود؛ بدون این تأیید هیچ درخواست خارجی انجام نمی‌شود. این اجازه به معنی اجازه پرداخت، ثبت‌نام یا ارسال خروجی نیست.</span>
       </label>}
       {form.taskType !== "task_execution" && <>
       <strong>{form.taskType === "project_ops" ? "۴. کنترل هزینه و مجوزهای اجرا" : "۳. پیش‌نویس حساب درآمد"}</strong>
