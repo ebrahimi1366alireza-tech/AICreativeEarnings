@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/task-capability-registry\\.test\\.mjs$",
+      "tests": [
+        "tests/task-capability-registry.test.mjs"
+      ]
+    },
+    {
       "pattern": "^lib/task-capability-registry\\.mjs$",
       "tests": [
         "tests/task-capability-registry.test.mjs"
