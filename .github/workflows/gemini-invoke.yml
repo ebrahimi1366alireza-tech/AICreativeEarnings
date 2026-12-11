@@ -108,7 +108,7 @@ jobs:
               Date.parse(comment.created_at) > triggerTime &&
               comment.body?.includes("## 🤖 AI Assistant: Plan of Action") &&
               comment.body.includes("**Proposed Steps:**") &&
-              /- \\[ \\]/m.test(comment.body)
+              /- \[ \]/m.test(comment.body)
             ).at(-1);
             if (!plan) {
               core.setFailed("Gemini CLI completed without posting a valid plan comment. Inspect the gemini-output artifact (stdout.log and stderr.log).");
