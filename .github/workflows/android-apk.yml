@@ -252,6 +252,27 @@ jobs:
           grep -q 'استودیوی درآمد خلاق' /tmp/creativeops-production.html
           echo "Production app returned the expected CreativeOps page."
 
+      - name: Start emulator host diagnostics monitor
+        shell: bash
+        run: |
+          mkdir -p android-smoke-results
+          nohup bash -c '
+            while true; do
+              {
+                echo "===== $(date -Is) ====="
+                ps -eo pid,ppid,stat,rss,vsz,etime,args | grep -E "[e]mulator|[q]emu|[a]db"
+                echo "-- memory --"
+                grep -E "MemAvailable|MemFree|SwapFree" /proc/meminfo
+                echo "-- adb --"
+                adb devices -l 2>&1
+                echo "-- emulator crash db --"
+                ls -lh /tmp/android-runner/emu-crash-*.db 2>&1 || true
+              } >> android-smoke-results/host-monitor.txt
+              sleep 2
+            done
+          ' >/tmp/android-host-monitor.out 2>&1 &
+          echo $! > /tmp/android-host-monitor.pid
+
       - name: Run app on Android emulator (ADB smoke)
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
