@@ -594,7 +594,141 @@ Only `PROJECT_STATUS.md` was updated in this audit. All Vercel, GitHub workflow,
 5. [NOT_VERIFIED] Physical Android device notification, browser handoff, visual menu, and remote push remain separate tests.
 
 ## Continuation update (2026-12-11)
+### Code and CI
+- Latest application code commit remains `42a6613523cc458c0a4fbf5bff66ca207d035c09` (`42a6613`). It includes the opportunity add/deduplication fix, explicit batch consent for up to 50 visible assistant jobs, privacy filtering for external model payloads, and owner-only profile defaults.
+- Verified GitHub push workflows for that commit: Opportunity triage tests, App quality checks, and Android APK build all completed successfully. APK workflow run `48634512358` also completed its Android emulator install/launch smoke test.
+- The resulting artifact is a **debug APK**, not a signed production release. CI smoke testing is not a physical-device test.
 
+### Production deployment
+- The Vercel production alias still points to the previous successful deployment, not commit `42a6613`.
+- A deployment attempt for `42a6613` was rejected by Vercel with HTTP 402 `api-deployments-free-per-day` after the free daily deployment limit was reached. The rejection reported a retry window of approximately 24 hours.
+- Do not repeatedly retry deployment before the quota window resets. Do not use paid cloud compute or create a replacement Vercel project to evade the limit without explicit owner approval.
+- Until the updated backend is deployed, the new APK must not be described as a ready-to-use release: the new batch-consent API and owner-profile response are not present on the current production backend.
+
+### Assistant queue and real work
+- Last verified database snapshot: 403 assistant jobs total; 399 `review_required`, 4 failed, none queued/running. 275 jobs still had `consent_required` model-execution status. Five global assistant consents exist, but they do not replace per-job consent.
+- The new batch-consent control is implemented and covered by E2E tests, but the owner has not yet used it. No pending job was automatically approved.
+- The 399 review-required jobs are not confirmed paid opportunities. Last verified business tables had 0 opportunities, 0 production orders, 0 assets, and 0 earnings. No real customer delivery or payment is evidenced.
+- Real external-platform registration/profile completion, media generation, content-level QA, client delivery, and on-chain payment verification remain incomplete or require user/browser/provider access. Do not claim these tasks have been completed.
+
+### Notifications and device validation
+- Local notification flow remains distinct from remote push. The last verified database snapshot had 0 enabled push devices. Remote push and the complete physical Android handoff/return flow remain NOT_VERIFIED.
+- APK CI install/launch success does not prove installation or notification behavior on the user's phone.
+
+### OmniRoute research refresh
+- Updated `docs/tool-reviews/omniroute.md` with a 2026-12-11 upstream spot-check: upstream package version 3.8.56, Node engine requirements, Docker/Redis architecture, and the critical encryption-key requirement.
+- Decision remains documentation-only. Do not install or connect OmniRoute; it needs a separate private persistent host, encryption key, authenticated network boundary, and free-only provider allowlist. The existing Gemini production path remains unchanged.
+- Documentation commit: `827e09da2c05b8d23250eeac305e0360135e80ce`.
+
+### Next actions, in order
+1. Wait for Vercel's free deployment quota window to reset, then deploy the already-tested application commit and verify the production alias and health checks.
+2. Only after backend deployment, obtain the debug APK artifact for a supervised phone install test; separately plan a signed release build.
+3. Use the app's explicit batch-consent action for visible jobs only after reviewing the disclosure and selected jobs. Then verify actual model execution results rather than assuming success.
+4. Continue implementing real media-provider execution, content-level quality review, delivery, and payment verification without enabling paid providers or bypassing human checkpoints.
+5. Keep job-intelligence paused until the first usable APK and first real income milestone.
+
+## Social-platform API feasibility review (2026-12-11)
+
+Scope is **future client-authorized workflows only**. This is not approval to publish content to the owner's personal Instagram/Facebook accounts, to run social-media marketing for those accounts, or to connect any account now. No OAuth flow was started and no tokens were requested.
+
+- **Instagram:** Meta's Instagram Login API supports professional Business and Creator accounts. Meta's changelog for the Instagram Login API says a linked Facebook Page is no longer required for that flow and lists separate business permissions, including basic access and content publishing. The older Facebook Login path has a different permission model and requires a linked Page. Insights access is permission/feature-gated, and some capabilities may require Advanced Access/App Review. Prefer the newer Instagram Login path for an eligible client professional account, but verify current app review requirements and supported features before implementation.
+- **Facebook Pages:** Page publishing uses a Page access token and permissions including `pages_manage_posts`, `pages_read_engagement`, and `pages_show_list`; the authorizing person must have the relevant Page task such as `CREATE_CONTENT`. Insights and other features may require additional permissions/feature review. Do not build a user-profile publishing path from Page API assumptions.
+- **YouTube:** Data API requires a Google Cloud project and OAuth authorization for channel actions. Current Google documentation lists default quotas of 100 `search.list` calls/day, 100 `videos.insert` calls/day in its own bucket, and 10,000 units/day for other endpoints; quota rules are evolving, so read the live quota console. A video upload method is not equivalent to a free video-generation service.
+- **TikTok:** Content Posting API requires a registered developer app, the Content Posting API product, approval for `video.publish`, and user authorization. TikTok states that unaudited clients' posts are restricted to private visibility until the app passes audit. URL-based media transfer also requires a verified URL/domain. The integration must implement the creator-info and privacy-selection UX and explicit user consent before sending media.
+
+### Recommended order and boundary
+1. Keep this as a low-priority capability behind the APK/first-income milestones.
+2. If client delivery later needs platform publishing, start with Instagram professional-account and Facebook Page authorization as separate connectors, each with least-privilege scopes and per-client token isolation.
+3. Add YouTube upload only after OAuth verification, quota handling, upload-resume logic, and channel-owner approval are tested.
+4. Treat TikTok direct publishing as later-stage because of app review/audit and private-only behavior before audit; offer an official user-mediated export/share path until approved.
+5. All posting must be a separate, explicit final action by the authorized account owner. Drafting or generating an asset never implies permission to publish it. No personal account publishing or analytics collection is in scope unless the user explicitly reopens that requirement.
+
+### Official references checked
+- Meta Instagram Login API changelog: https://developers.facebook.com/docs/instagram/platform/instagram-api/changelog/
+- Meta Insights API overview and access levels: https://developers.facebook.com/docs/insights/overview/
+- Meta Page Feed publishing requirements: https://developers.facebook.com/docs/graph-api/reference/page/feed/
+- YouTube Data API overview and quotas: https://developers.google.com/youtube/data/getting-started
+- YouTube videos.insert: https://developers.google.com/youtube/v3/docs/videos/insert
+- TikTok Content Posting API prerequisites: https://developers.tiktok.com/docs/en/content-posting-api-get-started
+- TikTok Direct Post behavior and audit restriction: https://developers.tiktok.com/docs/en/content-posting-api-reference-direct-post
+
+### Current verification status
+- [DONE] Official documentation reviewed for the main authorization and publishing constraints above.
+- [NOT_VERIFIED] No Meta, Google, or TikTok developer app has been configured or submitted for review in this continuation.
+- [NOT_VERIFIED] No OAuth, token exchange, client-account connection, publishing, or analytics sync was performed.
+- [IN_PROGRESS] Keep social API implementation deferred until it directly supports a paid client deliverable and does not distract from first-income work.
+
+### Latest GitHub workflow snapshot
+- Documentation commit `f6753e2808baf8bca09eac6f67bc1921351e6589` triggered the repository push workflows.
+- At the latest check, Android APK run `48667904747`, opportunity triage run `48667904678`, and app quality run `48667904813` were still `in_progress`. These runs are separate from the already-successful code commit `42a6613` workflows. Recheck before recording a final outcome.
+
+## Verified production deployment and CI recheck (2026-12-11 05:45 Asia/Yerevan)
+
+- [DONE] The latest production deployment for main is READY: deployment `dpl_Dma1DeFC6xMAtzBjU7PgYu7NYoXc`, commit `731dd9abe4a4097c7fe6fabd42ba7fd3694efcfb`. It includes application code commit `42a6613` plus subsequent documentation-only commits.
+- [DONE] Vercel confirms the production aliases `ai-creative-earnings.vercel.app`, `ai-creative-earnings-alireza58.vercel.app`, and `ai-creative-earnings-git-main-alireza58.vercel.app` are assigned to this READY deployment.
+- [DONE] Public production homepage returned HTTP 200 and served the updated mobile drawer UI.
+- [DONE] Unauthenticated `/api/profile` and `/api/assistants/run` requests returned the expected HTTP 401 authentication responses, confirming those routes exist and enforce authentication. `/api/health` is not a defined route (404); do not use it as a health endpoint.
+- [DONE] The push workflows triggered by documentation commit `731dd9a` all completed successfully: Opportunity triage tests (`48668007972`), App quality checks (`48668007902`), and Android APK build (`48668008008`).
+- [DONE] APK workflow included a separate Android emulator install/launch smoke test. Its job and all steps completed successfully, including checking that production responded before emulator launch. This is emulator evidence only, not a test on the owner's physical phone.
+- [DONE] A fresh debug APK artifact exists: `ai-creative-earnings-android-debug`, artifact ID `16464828994`, 5,285,485 bytes, expires `2026-12-24T23:02:53Z`. It is still a **debug** build, not a signed production release.
+- [NOT_VERIFIED] No authenticated owner session was used for a live assistant queue or batch-consent execution test in this continuation. The HTTP 401 results confirm authentication gates, not successful signed-in application behavior.
+- [NOT_VERIFIED] No physical Android handset installation, notification permission test, push registration, or remote push delivery has been performed.
+
+### Updated next actions
+1. [IN_PROGRESS] Supervised install of the debug APK on the owner's Android phone; verify login, navigation, profile, assistant panel, and notification permissions. Do not call this a production release.
+2. [IN_PROGRESS] After owner login, inspect pending jobs and their privacy disclosures; only the owner can explicitly approve the visible batch for external model processing.
+3. [IN_PROGRESS] Implement actual image/video/audio provider execution and content-level quality checks; the current producer and delivery/audit limitations remain.
+4. [BLOCKED] Signed release APK requires a protected signing key and release configuration; do not generate/store signing credentials without explicit secure owner setup.
+5. [NOT_VERIFIED] First real paid task, client delivery, external platform registration, and verified payout remain uncompleted.
+
+
+## Continuation verification (2026-12-11, latest)
+
+### CI and production deployment
+- [DONE] Rechecked all three push workflows for commit `c81539523b1bbf5917e3c096e478cf7b313a684a`: Opportunity triage tests (`48692670040`), App quality checks (`48692669989`), and Android APK build (`48692670051`) all completed with `success`.
+- [DONE] Vercel production deployment `dpl_CG22TKCxzi4g9fv6RNT4EAh2dXYK` for commit `c815395` reached `READY`. Production aliases include `ai-creative-earnings.vercel.app`. This is the current deployed main commit.
+- [DONE] The earlier CI evidence for application commit `42a6613` remains valid: quality/triage/APK passed and the Android emulator install/launch smoke test passed. The newer c815 documentation commit did not change application code.
+- [NOT_VERIFIED] No new physical-phone installation, signed release APK, owner-authenticated live assistant execution, or push-device registration was performed by this read-only verification.
+
+### Browser-game and crypto-reward platform review
+- **RollerCoin — REVIEW_REQUIRED / not suitable for autonomous commercial tasks.** Official disclaimer lists Iran among comprehensively sanctioned countries, and official FAQ explains access restrictions by country/region; an official announcement describes IP blocking. Public evidence does not resolve whether an Iranian passport holder physically in Armenia can register and withdraw. Terms also prohibit bots/automated software and limit the service to personal use. Do not automate gameplay, register, or claim eligibility. Manual personal use only if RollerCoin support confirms the user's exact passport/residence situation in writing.
+- **Cointiply — REVIEW_REQUIRED.** Official materials describe free registration, no required deposit, and BTC/LTC/DOGE/DASH payouts. Published withdrawal thresholds are 30,000 coins (about $3) for LTC/DOGE/DASH and 50,000 coins (about $5) for BTC; processing is commonly stated as 24–72 hours. Terms prohibit automation and VPN/proxy use. A public supported-country list and confirmation of Iranian-passport/Armenia eligibility were not found. It is an offerwall/rewards site, not a pure browser game; exclude app-install, purchase, trial, and other unwanted offer types. No account created.
+- **Subterra — REVIEW_REQUIRED / strongest browser-game candidate found so far.** Official site describes free browser play without installation or deposit. It lists LTC, SOL, XRP, DOGE and TRX reward pools; direct-wallet withdrawals for LTC/SOL/XRP/DOGE are stated from $1 with a 2% fee, while FaucetPay has lower thresholds but is not the preferred payout route. Terms prohibit bots, macros, scripts, auto-clickers and automated browsers; manual play only. The terms reviewed did not settle Iranian-passport eligibility, Armenia access, or KYC requirements. The site itself characterizes earnings as small/entertainment. Public payout listings were observed, but no specific on-chain transaction was independently verified. No account, wallet connection, deposit, or gameplay was initiated.
+- **Driplay, FieldHunters, Sunflower Land, Lightning Quest and Pixels** remain unverified candidates; do not promote them to eligible or ready without official country/KYC/payout evidence.
+- These browser-game/reward sites are optional manual activities only. They must not be treated as paid client opportunities, AI-agent jobs, predictable income, or automated production tasks. No VPN, deposit, paid upgrade, wallet connection, registration, or automated gameplay is authorized.
+
+### Next actions
+1. [IN_PROGRESS] Continue toward a genuine no-upfront-cost paid client task with a payout route independently verified for Iranian nationality and visitor status in Armenia.
+2. [IN_PROGRESS] Keep platform records split across nationality, residence, IP/location, sanctions, KYC, phone verification, and payout eligibility; unknown remains `review_required`, never silently approved.
+3. [NOT_VERIFIED] Physical APK install/menu/notification test and signed production APK remain separate from CI success.
+4. [NOT_VERIFIED] No external platform account registration/profile completion, client delivery, media-provider generation, or real earnings have been evidenced.
+
+
+## Continuation verification — 2026-12-11 (final CI/APK and platform eligibility pass)
+
+### Latest CI, deployment and APK artifact
+- [DONE] Commit `67ab1cfcb68fa987f1d4fc251a66a13a61ac8668` passed all three GitHub Actions workflows: Android APK run `48695508721`, App quality run `48695508648`, and Opportunity triage run `48695508725`.
+- [DONE] Android run `48695508721` completed both `Build installable debug APK` and `Android emulator install/launch smoke test` successfully.
+- [DONE] APK artifact `ai-creative-earnings-android-debug`, artifact ID `16478212907`, was downloaded and inspected. ZIP contains `app-debug.apk` (5,834,257 bytes); APK package structure is valid. Artifact expires 2026-12-25. This remains a debug APK, not a signed production release.
+- [DONE] Vercel production deployment `dpl_hr7ejsejZDMyQHnnm9A4Us1fJSMp` for commit `67ab1cf` reached `READY` and assigned the primary alias `https://ai-creative-earnings.vercel.app`.
+- [NOT_VERIFIED] No physical-phone installation, user login/session, visual navigation/menu inspection, or handset notification delivery/tap test has been performed. Emulator smoke success is not a physical-device test.
+
+### Fresh official eligibility checks
+- **Worqen — EXCLUDED for this user (nationality restriction).** Current official Terms §3 expressly exclude anyone who is located in, ordinarily resident in, or a national of comprehensively sanctioned territories including Iran. Its FAQ separately says visitors connecting from Iran cannot use the service. KYC is required before applying, receiving invitations, or receiving payments; it may require government ID, selfie and proof of address. Although payouts support USDC/USDT/EURC/SOL on Solana and workers pay no platform fee, the explicit Iranian-nationality exclusion overrides the attractive payout terms. Do not register or use VPN/location workarounds. Official sources: https://worqen.com/legal/terms ; https://worqen.com/legal/identity-verification ; https://worqen.com/
+- **LaborX — REVIEW_REQUIRED / worth retaining as a candidate.** Official LaborX FAQ advertises crypto freelance payments including USDC/USDT and says Premium is not required to apply; standard freelancer commission is 10%. Its terms prohibit access where a person is barred under applicable law in the country of residence or use, and prohibit automated use. A public LaborX freelancer profile identifies its owner as working from Iran and mentions sanctions-related banking barriers, which is evidence that Iranian users have used the platform but is not a current legal eligibility guarantee or proof of successful payout. Keep nationality, Armenia visitor status, KYC, wallet network, fees and withdrawal independently unverified. No signup or automation. Sources: https://laborx.com/ ; https://laborx.com/static/docs/terms-of-use.pdf ; https://laborx.com/freelancers/users/id186145
+- **CryptoTask — REVIEW_REQUIRED.** Official Terms describe a business-oriented freelancer marketplace with escrow and payments, but this pass did not establish a definitive Iran/Armenia country eligibility rule or the user's supported payout rail. Do not promote to eligible until the current legal/KYC/payment rules and no-upfront-cost path are verified. Source: https://www.cryptotask.org/en/terms
+- **Alignerr — NOT_MATCHED_TO_CURRENT_PROFILE / country-specific.** Official job listings show some projects are restricted to named countries and languages; one reviewed listing explicitly limits applications to six specified countries. The public FAQ includes questions about visa/work authorization and eligibility, but no reliable rule establishing acceptance of Iranian passport holders physically in Armenia was found. Do not generalize a country-specific listing into global eligibility. Sources: https://www.alignerr.com/en/faqs ; https://www.alignerr.com/jobs/9fa2f28a-b141-40a8-9ca3-91b8a07964b2
+
+### Live Supabase read-only snapshot
+- [VERIFIED] Current counts: `assistant_jobs` has 399 `review_required` and 4 `failed`; `opportunities` = 0, `production_orders` = 0, `assets` = 0, `earnings` = 0, enabled `push_devices` = 0.
+- These 399 review-required assistant jobs are not verified paid opportunities. No assistant task was approved or run during this read-only check; no actual production, client delivery, payout, or revenue is evidenced.
+- [NOT_VERIFIED] The physical phone remains untested and remote push notifications remain unconfigured because no enabled push device is registered.
+
+### Remaining critical work
+1. [IN_PROGRESS] Install the debug APK on the user's actual Android phone and verify login, drawer/menu, navigation, touch targets and notification permission/receipt.
+2. [BLOCKED] A signed production APK requires a protected release-signing setup; do not create or expose signing credentials without secure owner setup.
+3. [IN_PROGRESS] Replace unverified feeds with genuinely actionable, no-deposit paid client tasks and confirm Iranian nationality + Armenian visitor-use eligibility and direct-wallet payout before surfacing as eligible.
+4. [NOT_VERIFIED] Real assistant execution, external registration/profile completion, asset generation, client delivery and received earnings remain unproven.
 
 ## Superteam Earn Iran-region review and final CI verification (2026-12-11)
 
