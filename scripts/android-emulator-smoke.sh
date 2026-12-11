@@ -22,27 +22,20 @@ if ! adb shell pm grant "$PACKAGE_ID" android.permission.POST_NOTIFICATIONS > "$
 fi
 
 # The hosted Android image can boot with its virtual network disconnected.
-# Re-enable the emulator network before testing a remotely hosted Capacitor app.
+# Re-enable networking, but do not use ICMP ping as a hard gate: many public
+# hosts/CDNs drop ICMP while serving HTTPS normally. The rendered WebView
+# screenshot below is the authoritative end-to-end connectivity check.
 adb shell settings put global airplane_mode_on 0 || true
 adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >/dev/null 2>&1 || true
 adb shell svc wifi enable >/dev/null 2>&1 || true
 adb shell svc data enable >/dev/null 2>&1 || true
 
-NETWORK_READY=0
-for attempt in $(seq 1 30); do
-  if timeout 8s adb shell ping -c 1 -W 4 "$HOST" > "$RESULT_DIR/network-check.txt" 2>&1; then
-    NETWORK_READY=1
-    break
-  fi
-  sleep 2
-done
 timeout 8s adb shell dumpsys connectivity > "$RESULT_DIR/connectivity.txt" 2>&1 || true
 timeout 8s adb shell ip route > "$RESULT_DIR/ip-route.txt" 2>&1 || true
 timeout 8s adb shell getprop | grep -i dns > "$RESULT_DIR/dns-properties.txt" 2>&1 || true
-if [[ "$NETWORK_READY" -ne 1 ]]; then
-  echo "Android emulator could not reach $HOST; refusing to treat a blank remote WebView as a successful app launch." >&2
-  exit 1
-fi
+# Keep ping output as diagnostic evidence only. ICMP failure is not proof that
+# the HTTPS origin is unreachable, so it must not prevent the WebView test.
+timeout 8s adb shell ping -c 1 -W 4 "$HOST" > "$RESULT_DIR/network-check.txt" 2>&1 || true
 
 adb shell am force-stop "$PACKAGE_ID" || true
 adb shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1 | tee "$RESULT_DIR/launch.txt"
@@ -60,7 +53,7 @@ fi
 printf '%s\n' "$APP_PID" > "$RESULT_DIR/app-pid.txt"
 
 # Allow the hosted page, Next.js chunks, and client hydration to finish.
-sleep 25
+sleep 35
 SCREEN_CAPTURED=0
 for attempt in 1 2 3; do
   rm -f "$RESULT_DIR/android-home.png"
