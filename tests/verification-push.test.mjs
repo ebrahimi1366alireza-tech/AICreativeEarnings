@@ -63,6 +63,8 @@ test("human verification center owns one FCM registration and the matching Andro
   assert.match(center, /registerPushIfPermitted=useCallback/);
   assert.match(center, /void registerPushIfPermitted\(\)/);
   assert.match(center, /permission\.receive!=="granted"\)return/);
+  assert.match(center, /registrationError[\s\S]*pushRegistrationStarted\.current=false/);
+  assert.match(center, /اتصال برای ثبت دستگاه Push برقرار نشد/);
   assert.match(center, /PushNotifications\.requestPermissions\(\)/);
   assert.match(page, /<HumanVerificationCenter\s*\/>/);
   assert.doesNotMatch(page, /PushNotificationSetup/);
