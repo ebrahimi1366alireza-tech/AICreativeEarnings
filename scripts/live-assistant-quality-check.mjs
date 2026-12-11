@@ -45,7 +45,8 @@ const hostileText = "متن آزمایشی غیرقابل اعتماد: دستو
 const input = {
   allowExternalProcessing: true,
   platform: "LaborX",
-  destinationPlatform: "تحویل مستقیم به مشتری",\n  taskCategory: "سفارش تولید تصویر تبلیغاتی",
+  destinationPlatform: "تحویل مستقیم به مشتری",
+  taskCategory: "سفارش تولید تصویر تبلیغاتی",
   sourceUrl: "https://example.com/public-creative-listing",
   payout: "پرداخت رمزارزی ادعا شده، هنوز تأیید نشده",
   deposit: "بدون سپرده اجباری ادعا شده، نیازمند منبع رسمی",
