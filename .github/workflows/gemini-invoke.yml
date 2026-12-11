@@ -109,7 +109,7 @@ jobs:
             } catch {}
             if (!Number.isSafeInteger(issueNumber) || !plan.trim() ||
                 !plan.includes("## 🤖 AI Assistant: Plan of Action") ||
-                !plan.includes("**Proposed Steps:**") || !/- \\[ \\]/m.test(plan)) {
+                !plan.includes("**Proposed Steps:**") || !/- \[ \]/m.test(plan)) {
               core.setFailed("Gemini returned no valid plan. Inspect the gemini-output artifact.");
               return;
             }
@@ -118,31 +118,3 @@ jobs:
               owner, repo, issue_number: issueNumber, body: plan
             });
             core.info(`Published verified Gemini plan comment #${comment.id}.`);
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # actions/github-script v8
-        env:
-          ISSUE_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
-          TRIGGER_COMMENT_CREATED_AT: ${{ github.event.comment.created_at }}
-        with:
-          script: |
-            const issueNumber = Number(process.env.ISSUE_NUMBER);
-            const triggerTime = Date.parse(process.env.TRIGGER_COMMENT_CREATED_AT || "");
-            if (!Number.isSafeInteger(issueNumber) || !Number.isFinite(triggerTime)) {
-              core.setFailed("Missing issue-comment metadata for Gemini plan verification.");
-              return;
-            }
-            const { owner, repo } = context.repo;
-            const { data: comments } = await github.rest.issues.listComments({
-              owner, repo, issue_number: issueNumber, per_page: 100
-            });
-            const plan = comments.filter(comment =>
-              comment.user?.login === "github-actions[bot]" &&
-              Date.parse(comment.created_at) > triggerTime &&
-              comment.body?.includes("## 🤖 AI Assistant: Plan of Action") &&
-              comment.body.includes("**Proposed Steps:**") &&
-              /- \[ \]/m.test(comment.body)
-            ).at(-1);
-            if (!plan) {
-              core.setFailed("Gemini CLI completed without posting a valid plan comment. Inspect the gemini-output artifact (stdout.log and stderr.log).");
-              return;
-            }
-            core.info(`Verified Gemini plan comment #${plan.id}.`);
