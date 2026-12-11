@@ -90,10 +90,26 @@ test("rejects non-HTTPS and private model endpoints without making a request", a
 
 test("provider errors return a safe status without exposing response content", async () => {
   const client = createAssistantModelClient({
-    enabled: true, apiKey: "server-secret", model: "test", baseUrl: "https://api.example/v1"
+    enabled: true, apiKey: "server-secret", model: "test", baseUrl: "https://api.example/v1",
+    maxRetries: 0
   }, async () => new Response("sensitive provider response", { status: 429 }));
   const result = await client.complete({ system: "system", user: "user" });
   assert.deepEqual(result, { ok: false, skipped: false, reason: "provider_http_error", status: 429 });
+});
+
+test("retries one rate-limited 429 using Retry-After and succeeds", async () => {
+  let calls = 0;
+  const client = createAssistantModelClient({
+    enabled: true, apiKey: "server-secret", model: "test", baseUrl: "https://api.example/v1",
+    maxRetries: 1, retryDelayMs: 0
+  }, async () => {
+    calls += 1;
+    if (calls === 1) return new Response("private quota detail", { status: 429, headers: { "retry-after": "0" } });
+    return new Response(JSON.stringify({ choices: [{ message: { content: "Recovered after rate limit" } }] }), { status: 200 });
+  });
+  const result = await client.complete({ system: "system", user: "user" });
+  assert.equal(calls, 2);
+  assert.deepEqual(result, { ok: true, content: "Recovered after rate limit", model: "test" });
 });
 
 
