@@ -779,3 +779,26 @@ Scope is **future client-authorized workflows only**. This is not approval to pu
 3. For LaborX/CryptoTask, obtain written confirmation of Iranian-passport/Armenia-visitor eligibility and exact crypto withdrawal rails before manual registration.
 4. Continue seeking client orders that match culinary/menu skills or AI production, with funded escrow/milestones and no upfront fees.
 5. Signed production APK, media-provider integration, visual/audio QA, client delivery, wallet verification, and remote push remain incomplete.
+
+## Latest queue refresh — 2026-12-11
+
+### Fresh Android artifact and production check
+- [DONE] Latest debug APK artifact from commit `07208f95f8b8946c3a5058385461d6ba679b7f0c`: artifact ID `16480476165`; APK size 5,834,257 bytes; SHA-256 `a2fa0e07e180fffd4e1b3cba8ab4e3646ef67ebe71d0472219c327cac0d0fba7`.
+- [DONE] Android emulator install/launch smoke test for run `48699055458` completed successfully.
+- [DONE] Vercel deployment `dpl_CgNmhECQKmWw5QcyVcv5eVWqrohA` is `READY` on the primary production alias.
+- [NOT_VERIFIED] Debug APK only; no signed release and no physical-phone test. Push devices remain zero.
+
+### Fresh Freelancer opportunity queue
+- [DONE] Added native Iranian Persian voice-assistant script review, project `40844630`: USD 60 fixed for about 15 synthetic scripts / roughly two hours; client payment method verified; latest public check showed about 22 proposals and 13 hours remaining. It is an AI voice-script QA microtask, not cooking. Proposal draft is truthful about native Iranian Persian ability and does not claim formal translator credentials. No bid was sent because account access, legal location/KYC and payout method remain unverified.
+- [DONE] Added AI Video Ad for Chakra Tree, project `40853169`: INR 1,000–2,000 for one 20–30 second product ad; client payment verified; one proposal and about six days remaining at review time. It fits AI-assisted digital content production, but the budget is low, no verified portfolio is recorded, and Freelancer has no crypto payout. No bid sent.
+- [DONE] Added Create an Inspiring Kindness Video, project `40858212`: five proposals, new client without visible payment verification, and an unusually displayed USD 50–300/hour budget. Duration and deliverables are unclear; keep review_required and clarify scope/payment before any bid.
+- [DONE] AI Food Launch Reels remains low priority: the listing shows ₹600–₹1,500 for 3–5 videos and high competition. It is client-side digital video work, not content for the user's personal social accounts.
+- [DONE] Restaurant/menu design and restaurant website copywriting items are marked `not_matched_profile_scope` and must not be applied to through Freelancer. The user's Freelancer profile scope is AI-assisted digital content production, not cooking; related proposal drafts were removed.
+- [NOT_VERIFIED] No Freelancer registration, bid, client message, or payment action was performed. No account session was available. The user must not misstate residence; Armenian visitor status does not establish address/KYC eligibility. Freelancer payouts are fiat-only and require a usable withdrawal route, KYC, and first-withdrawal clearing time.
+
+### Latest database snapshot
+- `assistant_jobs`: 404 `review_required`, 4 `failed`; no jobs queued or running.
+- `opportunities`, `production_orders`, `assets`, and `earnings`: 0.
+- Enabled `push_devices`: 0.
+- The new queue entries are candidates awaiting review, not accepted jobs, completed work, or confirmed revenue.
+- No external account registration, bid, client message, wallet connection, deposit, payment, or personal social-channel post was made.
