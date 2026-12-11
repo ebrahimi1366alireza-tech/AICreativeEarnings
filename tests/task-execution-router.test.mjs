@@ -9,7 +9,7 @@ test("general task routes to its own capability instead of opportunity triage", 
   assert.equal(result.capability.id, "translation");
   assert.equal(result.stages[0].id, "opportunity_triage");
   assert.equal(result.stages[0].assistant, "Task Intake Assistant");
-  assert.equal(result.project.status, "waiting_for_executor");
+  assert.equal(result.project.status, "consent_required");
   assert.equal(result.execution.performed, false);
 });
 
@@ -65,13 +65,13 @@ test("text draft is generated only with per-job consent and a ready provider", a
     status: "ready",
     async complete(args) {
       calls += 1;
-      assert.match(args.user, /Translate/);
+      assert.match(args.user, /translation/);\n      assert.doesNotMatch(args.user, /private@example\\.com|\\+374 00 123456/);
       return { ok: true, content: "سلام دنیا", model: "test-model" };
     }
   };
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Translate greeting", contentType: "translation",
-    sourceText: "Hello world", targetLanguage: "Persian", allowExternalProcessing: true, rights: "owned"
+    sourceText: "Hello world private@example.com +374 00 123456", targetLanguage: "Persian", allowExternalProcessing: true, rights: "owned"
   }, { modelClient });
   assert.equal(calls, 1);
   assert.equal(result.execution.performed, true);
@@ -87,7 +87,7 @@ test("text draft does not call provider without per-job consent", async () => {
   let calls = 0;
   const modelClient = { status: "ready", async complete() { calls += 1; return { ok: true, content: "unexpected" }; } };
   const result = await routeTaskExecution({
-    taskType: "task_execution", title: "Write article", contentType: "text", brief: "Write a short intro"
+    taskType: "task_execution", title: "Write article", contentType: "text", brief: "Write a short intro", rights: "owned"
   }, { modelClient });
   assert.equal(calls, 0);
   assert.equal(result.project.status, "consent_required");
