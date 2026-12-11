@@ -261,8 +261,15 @@ jobs:
               {
                 echo "===== $(date -Is) ====="
                 ps -eo pid,ppid,stat,rss,vsz,etime,args | grep -E "[e]mulator|[q]emu|[a]db"
-                echo "-- memory --"
+                echo "-- host memory --"
                 grep -E "MemAvailable|MemFree|SwapFree" /proc/meminfo
+                echo "-- cgroup memory --"
+                for item in memory.current memory.max memory.events memory.stat; do
+                  if [ -r "/sys/fs/cgroup/$item" ]; then
+                    echo "[$item]"
+                    cat "/sys/fs/cgroup/$item"
+                  fi
+                done
                 echo "-- adb --"
                 adb devices -l 2>&1
                 echo "-- emulator crash db --"
@@ -308,13 +315,20 @@ jobs:
             echo "===== memory ====="
             free -h || true
             cat /proc/meminfo | grep -E "MemAvailable|MemFree|SwapFree" || true
+            echo "===== cgroup memory at job end ====="
+            for item in memory.current memory.max memory.events memory.stat; do
+              if [ -r "/sys/fs/cgroup/$item" ]; then
+                echo "[$item]"
+                cat "/sys/fs/cgroup/$item"
+              fi
+            done
             echo "===== kernel OOM / emulator messages ====="
             sudo dmesg -T 2>&1 | grep -Ei "oom|out of memory|killed process|qemu|emulator" | tail -100 || true
             echo "===== crash database ====="
-            ls -lh /tmp/android-runner/emu-crash-*.db 2>&1 || true
+            find /tmp/android-runner -maxdepth 3 -type f -o -type d 2>&1 | head -200 || true
           } > android-smoke-results/host-final-diagnostics.txt
           if compgen -G "/tmp/android-runner/emu-crash-*.db" > /dev/null; then
-            cp /tmp/android-runner/emu-crash-*.db android-smoke-results/
+            cp -a /tmp/android-runner/emu-crash-*.db android-smoke-results/
           fi
           if [ -f /tmp/android-host-monitor.out ]; then
             cp /tmp/android-host-monitor.out android-smoke-results/host-monitor-errors.txt
