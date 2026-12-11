@@ -109,6 +109,13 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient) {
 async function platformReviewOnlyResult(input) {
   const title = String(input.title || "").trim();
   const assessment = assessPlatformReview({ facts: input.platformReviewFacts || {} });
+  const automationPolicy = evaluateAutomationPolicy({
+    eligibilityStatus: assessment.status === "ineligible" ? "ineligible" : "review_required",
+    evidenceVerification: "not_verified",
+    missingEvidence: assessment.missingEvidence,
+    mandatoryUpfrontCost: assessment.hardStops?.mandatoryCost === true ? true : null,
+    costEvidenceVerified: false
+  });
   const stages = [
     { id: "opportunity_triage", assistant: "Opportunity Triage", status: assessment.status, output: assessment,
       handoff: "شرایط تابعیت، اقامت، IP، مدرک هویتی، ثبت‌نام، انجام کار و برداشت به‌صورت مستقل ارزیابی شدند." },
@@ -122,7 +129,7 @@ async function platformReviewOnlyResult(input) {
       output: { payoutProofValid: assessment.payoutProofValid }, handoff: "کیف پول داخلی از اثبات برداشت واقعی جدا نگه داشته شد." }
   ];
   return {
-    ok: true, taskType: "platform_review",
+    ok: true, taskType: "platform_review", automationPolicy,
     project: { id: String(input.id || ""), title, createdAt: new Date().toISOString(), currentStage: "opportunity_triage", status: assessment.status, externalActionsPerformed: false },
     stages,
     assessment,
