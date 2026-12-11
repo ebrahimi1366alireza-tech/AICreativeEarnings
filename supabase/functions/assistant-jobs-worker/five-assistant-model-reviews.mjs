@@ -202,8 +202,8 @@ export async function runFiveAssistantReviews({ input = {}, production, quality,
 
     const output = response.ok
       ? (role.id === "quality_review" && (input.rights || "unknown") === "unknown"
-        && !/حقوق و مجوز\\s*[:：].{0,100}(?:نامشخص|تأیید نشده|تأیید انسانی)/.test(response.content || "")
-        ? `${String(response.content || "").trimEnd()}\\n\\nحقوق و مجوز: نامشخص و نیازمند تأیید انسانی.`
+        && !/حقوق و مجوز\s*[:：].{0,100}(?:نامشخص|تأیید نشده|تأیید انسانی)/.test(response.content || "")
+        ? `${String(response.content || "").trimEnd()}\n\nحقوق و مجوز: نامشخص و نیازمند تأیید انسانی.`
         : response.content)
       : null;
 
