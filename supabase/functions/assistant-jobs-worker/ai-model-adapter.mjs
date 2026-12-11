@@ -11,7 +11,7 @@ function getRetryDelayMs(response, attempt, retryDelayMs) {
     const retryAt = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter) - Date.now();
     if (Number.isFinite(retryAt) && retryAt >= 0) return Math.min(MAX_RETRY_AFTER_MS, retryAt);
   }
-  const baseDelay = response.status === 429 ? Math.max(retryDelayMs, 10_000) : retryDelayMs;
+  const baseDelay = response.status === 429 ? Math.max(retryDelayMs, 10_000) : Math.max(retryDelayMs, 5_000);
   return Math.min(MAX_RETRY_AFTER_MS, baseDelay * (attempt + 1));
 }
 
