@@ -136,7 +136,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
       status: missingInputs.length ? "needs_input" : rightsBlocked ? "blocked_rights" : rightsReviewRequired ? "awaiting_rights_review" : budgetApprovalRequired ? "awaiting_budget_approval" : "waiting_for_executor",
       providerInvocationCount: 0
     },
-    eventLog: stages.map((stage) => ({ event: generatedDraft && stage.id === "creative_production" ? "task_draft_generated" : "task_stage_routed", stage: stage.id, status: stage.status })),\n    modelExecution: { consentGranted: externalConsent, providerStatus: modelClient?.status || "not_connected", providerInvocationCount },
+    eventLog: stages.map((stage) => ({ event: generatedDraft && stage.id === "creative_production" ? "task_draft_generated" : "task_stage_routed", stage: stage.id, status: stage.status })),\n    modelExecution: { status: generatedDraft ? "draft_generated" : executionStatus, consentGranted: externalConsent, providerStatus: modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? "only the task brief was sent to the configured model" : "no external model processing" },
     limitations: [
       "این مسیر از ارزیابی فرصت درآمدی جداست و نوع تسک را به قابلیت متناظر هدایت می‌کند.",
       "تولید پیش‌نویس متنی فقط برای متن، ترجمه، تحقیق، طرح نظرسنجی، متن سند و پیش‌نویس کد با رضایت صریح و مدل متصل انجام می‌شود؛ فایل باینری یا اجرای واقعی کد/مرورگر ایجاد نمی‌شود.",
