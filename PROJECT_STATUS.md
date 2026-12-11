@@ -147,7 +147,6 @@ Important limitations:
 - Repository cloned to `~/AICreativeEarnings` on `main`. No GitHub CLI write credential is installed in the sandbox; direct `git push` from OpenCode is not enabled. The connected GitHub integration remains available for repo writes.
 - Resume helper: `~/.local/bin/start-aicreative-memory.sh`. After a sandbox resume, run this helper before starting OpenCode. Detailed setup and privacy notes are in `docs/claude-mem-installation.md`.
 - This developer environment is separate from production and the Android APK. It does not connect Claude-Mem to ChatGPT's own conversation memory, and it does not complete the app's human-verification worker work.
-
 ## Tooling roadmap discussion (2026-12-08)
 - User asked whether tools collected in the repository can be implemented in the new Vercel cloud development sandbox, and asked how long implementation would take. Preserve this discussion as project context.
 - Agreed direction: treat the Vercel sandbox as a lightweight central development/workbench environment for AI Creative Earnings, not as production hosting and not as a place to install every collected tool indiscriminately.
@@ -447,7 +446,6 @@ Important limitations:
 - The first ADB emulator run installed and launched the APK successfully, but the emulator disconnected during later diagnostic dumps. The smoke script is now shortened to capture the app screenshot and process state immediately after launch; a fresh AVD cache is also being used.
 
 ## Daily continuation audit — 2026-12-10 09:20 Asia/Yerevan
-
 ### Repository and CI
 - [DONE] Read this status file from default branch before continuing. Latest observed main commit: `81fc7019235b425f20470d249ff64bc49601c70b` (2026-12-10 05:10:06 UTC), adding the CapsGame creator-bounty review record. Immediately preceding commits added RollerCoin to the review queue and hardened Android smoke testing.
 - [DONE] Opportunity triage for latest commit: run `48478218167` SUCCESS. App quality checks on preceding commit `6e33241`: run `48477451153` SUCCESS. These validate their respective CI workflows only.
@@ -751,3 +749,33 @@ Scope is **future client-authorized workflows only**. This is not approval to pu
 2. [IN_PROGRESS] Evaluate individual Superteam Earn bounties for sponsor-specific Iranian nationality/Armenia visitor KYC and direct-wallet payout before any application.
 3. [IN_PROGRESS] Continue searching for no-upfront-cost paid client work with independently verified payout eligibility; keep unknowns as `review_required`.
 4. [NOT_VERIFIED] Actual media-provider generation, visual/audio content QA, client delivery, payment verification, signed release, and remote push remain incomplete.
+
+## Final continuation update — 2026-12-11
+
+### Latest production and Android verification
+- [DONE] GitHub checks for documentation commit `b6898bc0e24a41c6747cfb8ed2e59129486735a1` all passed: opportunity triage `48698235145`, app quality `48698235107`, and Android build/emulator `48698234895`.
+- [DONE] The Android emulator installed and launched the app successfully. The artifact is `16480596341`; the debug APK is 5,834,257 bytes and was downloaded and hash-verified. SHA-256: `68b78a1876254ffc774df7782dfbcab4e79f24599a0cc75bf2173f8c912a2f07`.
+- [DONE] Vercel production deployment `dpl_G4cyvZk92ZbfRc5YPKUA6GnoEpjy` for commit `b6898bc` reached `READY` and owns the primary alias `https://ai-creative-earnings.vercel.app`.
+- [NOT_VERIFIED] The APK remains a debug build, not a signed production release. No physical-phone install or login was performed. Push-device registration remains zero. No real delivery or income was recorded.
+- App source code remains at `42a6613`; the later commits in this continuation were documentation-only. No application source code was changed.
+
+### Queue updates and opportunity review
+- [DONE] Existing RollerCoin review item was updated with the official Iran country/IP restriction evidence, personal-use-only terms, and prohibition on automated play. It remains `review_required`; do not use it as an AI-run commercial earning task.
+- [DONE] Subterra was added as a new `review_required` browser-game candidate. It is free-to-start and browser-based, with direct-wallet withdrawals for some coins, but earnings are described as small, USDT/USDC are not supported, KYC/country acceptance is unknown, and all play must be manual. No deposit, lootbox, or automation.
+- [DONE] AI Food Launch Reels was rechecked: the public feed shows ₹600–₹1,500 INR for 3–5 short videos, around 46 bids, and a verified listing. The budget is poor for the scope, Freelancer has no crypto withdrawal, and the user's legal account/payout path is unconfirmed. It remains low-priority `review_required`; no bid was sent.
+- [DONE] Warm Casual Restaurant Menu Design is the strongest current skill match: £250–£750 GBP, remote, approximately 38 proposals, new UK client, and no payment-verification badge visible. A truthful proposal draft was saved in the queue, highlighting the user's culinary/menu-development background without claiming unverified design-software experience. No bid or message was sent; require a funded milestone before work.
+- Current database snapshot: `assistant_jobs` = 400 `review_required`, 4 `failed`; `opportunities`, `production_orders`, `assets`, and `earnings` = 0; enabled push devices = 0. The 49 scheduled OpenRadar feed items are not confirmed paid opportunities.
+
+### Platform eligibility corrections
+- **Superteam Earn:** revise the earlier high-priority label to monitor-only. The Iran regional page is useful discovery evidence, not a nationality or payout guarantee. The Raenest bounty is excluded because Raenest Terms §3 limit personal accounts to legal residents of the US, Nigeria, Kenya, Ghana, Uganda, South Africa, Egypt, and the UK; Armenia is not included. Other currently visible bounties mainly require coding or public posts to personal social accounts. Sponsor-specific KYC and payout rules remain decisive.
+- **LaborX:** `review_required`. USDT/USDC settlement is advertised and the freelancer commission is 10%, but no buyer-side menu-design order was confirmed; menu-design seller listings are only a possible service route. LaborX Terms prohibit automated website use, so registration/profile creation must be manual and only after country/KYC confirmation.
+- **CryptoTask:** `review_required`. Official Terms describe a business-purpose freelance marketplace with escrow, but the exact freelancer withdrawal asset/network/minimum/fee and Iranian-passport/Armenia-visitor eligibility were not confirmed. Terms prohibit robots/scrapers or automated access without written permission.
+- **Freelancer.com:** country restrictions are location-based and list people/entities based in Iran; this is not an explicit nationality-only ban. The user's temporary stay in Armenia does not establish address/KYC eligibility. Payout methods are PayPal, Skrill, Payoneer, or bank transfer, with most methods requiring at least USD 50, KYC, and a 15-day first-withdrawal delay. No crypto payout. PayPal remains excluded until the user confirms readiness; no alternative payout method has been confirmed.
+- No external account registrations, profile submissions, job bids, support messages, wallet connections, deposits, or payments were performed in this continuation.
+
+### Remaining blockers
+1. Owner must install and test the debug APK on a physical Android phone.
+2. Confirm a usable payout route and the legal account-location/KYC path before bidding on Freelancer jobs.
+3. For LaborX/CryptoTask, obtain written confirmation of Iranian-passport/Armenia-visitor eligibility and exact crypto withdrawal rails before manual registration.
+4. Continue seeking client orders that match culinary/menu skills or AI production, with funded escrow/milestones and no upfront fees.
+5. Signed production APK, media-provider integration, visual/audio QA, client delivery, wallet verification, and remote push remain incomplete.
