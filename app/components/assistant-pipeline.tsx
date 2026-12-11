@@ -222,7 +222,7 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, id, brief: form.message, allowExternalProcessing: form.taskType === "task_execution" ? false : aiConsent })
+        body: JSON.stringify({ ...form, id, brief: form.message, allowExternalProcessing: aiConsent })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
@@ -292,6 +292,10 @@ export default function AssistantPipeline() {
       <select value={form.rights} onChange={e=>update("rights",e.target.value)} aria-label="حقوق محتوا"><option value="unknown">حقوق نامشخص</option><option value="owned">مالکیت خودم</option><option value="licensed">دارای مجوز</option><option value="client_supplied">ارائه‌شده توسط مشتری</option></select>
       <input value={form.rightsEvidenceReference} onChange={e=>update("rightsEvidenceReference",e.target.value)} placeholder="مرجع مجوز یا مالکیت" aria-label="مدرک حقوق محتوا"/>
       <input value={form.budget} onChange={e=>update("budget",e.target.value)} placeholder="بودجه ابزار، صفر یعنی رایگان" aria-label="بودجه ابزار"/>
+      {form.taskType === "task_execution" && <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
+        <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
+        <span>رضایت می‌دهم فقط بریف همین تسک برای تولید پیش‌نویس متنی به مدل خارجی ارسال شود. ممکن است از اعتبار یا بودجه API استفاده شود؛ بدون این تأیید هیچ درخواست خارجی انجام نمی‌شود. اطلاعات هویتی، گذرنامه، KYC، حساب و کیف پول ارسال نمی‌شوند. این اجازه به معنی اجازه پرداخت، ثبت‌نام یا ارسال خروجی نیست.</span>
+      </label>}
       {form.taskType !== "task_execution" && <>
       <strong>{form.taskType === "project_ops" ? "۴. کنترل هزینه و مجوزهای اجرا" : "۳. پیش‌نویس حساب درآمد"}</strong>
       <input value={form.currency} onChange={e=>update("currency",e.target.value)} placeholder="ارز مورد انتظار، اختیاری" aria-label="ارز"/>
