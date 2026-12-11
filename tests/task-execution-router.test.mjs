@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { routeTaskExecution } from "../supabase/functions/assistant-jobs-worker/task-execution-router.mjs";
 
 test("general task routes to its own capability instead of opportunity triage", () => {
-  const result = routeTaskExecution({ taskType: "task_execution", title: "Translate product page", contentType: "translation", sourceText: "Hello", targetLanguage: "Persian" });
+  const result = routeTaskExecution({ taskType: "task_execution", title: "Translate product page", contentType: "translation", sourceText: "Hello", targetLanguage: "Persian", rights: "owned" });
   assert.equal(result.ok, true);
   assert.equal(result.taskType, "task_execution");
   assert.equal(result.capability.id, "translation");
@@ -21,7 +21,7 @@ test("missing task inputs are reported without starting execution", () => {
 });
 
 test("nonzero spend is held until explicit budget approval", () => {
-  const result = routeTaskExecution({ taskType: "task_execution", title: "Video", contentType: "video", brief: "A short clip", budget: "3 USD" });
+  const result = routeTaskExecution({ taskType: "task_execution", title: "Video", contentType: "video", brief: "A short clip", rights: "owned", budget: "3 USD" });
   assert.equal(result.project.status, "awaiting_budget_approval");
   assert.equal(result.budget.approvalRequired, true);
 });
@@ -42,5 +42,12 @@ test("external identity and financial actions are explicitly held for the human"
   const result = routeTaskExecution({ taskType: "task_execution", title: "Create account", contentType: "browser_task", taskInstructions: "Fill public profile", externalActions: ["identity_verification", "payment"] });
   assert.equal(result.humanApproval.required, true);
   assert.deepEqual(result.humanApproval.actions, ["identity_verification", "payment"]);
+  assert.equal(result.execution.performed, false);
+});
+
+test("unknown rights require review before any provider can run", () => {
+  const result = routeTaskExecution({ taskType: "task_execution", title: "Image", contentType: "image", brief: "A poster" });
+  assert.equal(result.project.status, "awaiting_rights_review");
+  assert.equal(result.rights.reviewRequired, true);
   assert.equal(result.execution.performed, false);
 });
