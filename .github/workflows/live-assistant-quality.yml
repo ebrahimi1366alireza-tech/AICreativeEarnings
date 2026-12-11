@@ -31,5 +31,5 @@ jobs:
       - name: Run five real model reviews with synthetic, privacy-safe data
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          AI_MODEL_NAME: gemini-3.1-flash-lite
+          AI_MODEL_NAME: gemini-2.5-flash-lite
         run: node scripts/live-assistant-quality-check.mjs
