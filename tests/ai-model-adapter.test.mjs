@@ -137,7 +137,7 @@ test("caps repeated transient 503 failures at two retries and returns a safe sta
     return new Response("private provider detail", { status: 503 });
   });
   const result = await client.complete({ system: "system", user: "user" });
-  assert.equal(calls, 2);
+  assert.equal(calls, 3);
   assert.deepEqual(result, { ok: false, skipped: false, reason: "provider_http_error", status: 503 });
 });
 
