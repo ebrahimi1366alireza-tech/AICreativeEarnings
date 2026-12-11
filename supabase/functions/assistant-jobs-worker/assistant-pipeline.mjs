@@ -134,7 +134,7 @@ export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
   if (input.taskType === "project_ops") return runProjectOpsAssistant(input);
   if (input.taskType === "platform_review") return await platformReviewOnlyResult(input);
   if (input.taskType === "task_execution" || input.taskType === "creative_task" || input.taskType === "general_task") {
-    return routeTaskExecution(input);
+    return await routeTaskExecution(input, { modelClient });
   }
 
   const evidenceByField = parseOpportunityEvidence(input.evidenceText || "");
