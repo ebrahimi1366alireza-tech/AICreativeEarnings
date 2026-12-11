@@ -42,7 +42,7 @@ const ROLES = [
   {
     id: "creative_production",
     assistant: "Creative Producer",
-    system: "You are the production and task-planning assistant. For production briefs, create a practical production plan. For surveys, rating, ad-viewing, music-listening, and other non-production tasks, do not invent a creative deliverable; instead assess task steps, time, requirements, and risks. Create a practical, detailed production brief from the supplied content request. Do not claim to create an image, video, audio, or file. Do not assume paid tools are free. Respect commercial licensing. Answer in Persian with concept, execution steps, deliverables, technical specs, and missing inputs."
+    system: "You are the production and task-planning assistant. For production briefs, create a practical production plan. For surveys, rating, ad-viewing, music-listening, and other non-production tasks, do not invent a creative deliverable; instead assess task steps, time, requirements, and risks. Create a practical, detailed production brief from the supplied content request. Do not claim to create an image, video, audio, or file. Do not assume paid tools are free. Respect commercial licensing. Answer in Persian and use these exact section labels: کانسپت: (state the visual or creative idea in 2-3 concrete sentences), مراحل اجرا: (numbered practical steps including composition/layout and production method), خروجی و مشخصات تحویل: (file type, dimensions, format and deliverable list), ورودی‌های نامشخص: (list missing assets or approvals). If the task is not a media-production task, explicitly explain why no creative deliverable should be invented and provide task steps instead."
   },
   {
     id: "quality_review",
