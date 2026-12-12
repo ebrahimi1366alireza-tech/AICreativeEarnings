@@ -26,6 +26,13 @@ A real Chrome process runs inside the private Vercel desktop sandbox. Automation
 
 Run `npm run browser:health` to verify the private CDP version and page-list endpoints. It checks that the WebSocket address is loopback-only and reports the number of open page targets. It does not open or close tabs, attach to page sessions, or keep the desktop alive; the Vercel desktop session still has a provider-managed lifetime.
 
+## Latest live verification (2026-12-13)
+
+- A headless Chrome 159 process was started in the existing Vercel desktop sandbox using a separate, fresh profile directory because the former GUI profile was locked and the sandbox display was unavailable.
+- CDP responded on `127.0.0.1:9222`; the advertised browser WebSocket URL was loopback-only.
+- The repository smoke script passed against that live browser: isolated page load, typing, and click interaction all passed. A second CDP version request succeeded after the smoke test, confirming the browser process remained available.
+- This verifies the current supervised session only. It does not prove host-level restart recovery, persistent-volume recovery, 24/7 uptime, or assistant-worker integration. The Vercel desktop session remains provider-managed and may expire.
+
 ## Host selection and eligibility gate (reviewed 2026-12-13)
 
 A host must pass both technical continuity and the owner's legal/account eligibility. A free VM is not a valid option if its provider explicitly excludes the owner's nationality.
