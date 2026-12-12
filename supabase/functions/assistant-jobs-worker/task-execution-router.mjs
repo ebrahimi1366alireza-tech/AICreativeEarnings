@@ -27,7 +27,7 @@ function sanitizeTaskBrief(value) {
     .replace(/(?<![0-9۰-۹٠-٩])[0-9۰-۹٠-٩]{10,16}(?![0-9۰-۹٠-٩])/g, "[long number omitted]")
     .replace(/\b0x[a-f0-9]{40}\b|\bbc1[a-z0-9]{25,}\b|\bT[a-zA-Z0-9]{33}\b/gi, "[wallet address omitted]")
     .replace(/["']?\b(?:passport|nationality|residence[\s_-]+permit|KYC|bank[\s_-]+account|IBAN|seed[\s_-]+phrase|recovery[\s_-]+phrase|private[\s_-]+key|password|passcode|login[\s_-]+credentials|API[\s_-]+key|access[\s_-]+token|auth[\s_-]+token|secret[\s_-]+key|date[\s_-]+of[\s_-]+birth|home[\s_-]+address)\b["']?\s*[:：=]?\s*[^\n]*/gi, "[sensitive detail omitted]")
-    .replace(/(?:گذرنامه|پاسپورت|کد\s*ملی|شماره\s*ملی|کارت\s*ملی|مجوز\s*اقامت|احراز\s*هویت|مدرک\s*شناسایی|حساب\s*بانکی|شماره\s*حساب|شماره\s*شبا|رمز\s*عبور|کلمه\s*عبور|کلید\s*خصوصی|عبارت\s*بازیابی|سید\s*فریز|تاریخ\s*تولد|آدرس\s*منزل|نشانی\s*منزل|شماره\s*تماس|شماره\s*تلفن|آدرس\s*کیف\s*پول|آدرس\s*والت)\s*[:：]\s*[^.!؟?\n]*/giu, "[اطلاعات حساس حذف شد]")
+    .replace(/(?:گذرنامه|پاسپورت|کد\s*ملی|شماره\s*ملی|کارت\s*ملی|مجوز\s*اقامت|احراز\s*هویت|مدرک\s*شناسایی|حساب\s*بانکی|شماره\s*حساب|شماره\s*شبا|رمز\s*عبور|کلمه\s*عبور|کلید\s*خصوصی|عبارت\s*بازیابی|سید\s*فریز|تاریخ\s*تولد|آدرس\s*منزل|نشانی\s*منزل|شماره\s*تماس|شماره\s*تلفن|آدرس\s*کیف\s*پول|آدرس\s*والت)\s*[:：=]\s*[^\n]*/giu, "[اطلاعات حساس حذف شد]")
     .slice(0, 7000);
 }
 
