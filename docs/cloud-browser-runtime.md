@@ -38,9 +38,9 @@ The host decision remains open. Do not treat promotional credits as permanent fr
 
 ## Durable container deployment
 
-A restartable container definition is maintained under `deploy/cloud-browser/`. It uses a named Docker volume for the browser profile and `restart: unless-stopped` so Docker can restart the browser after a process or host restart. The container intentionally publishes no ports; CDP binds to `127.0.0.1` inside the container. A future authenticated broker must share the browser container's network namespace or use an equivalently private local channel. Do not add a public port mapping or bind CDP to `0.0.0.0`.
+A restartable container definition is maintained in `deploy/cloud-browser/always-on.compose.yml`. It uses a named Docker volume for the browser profile and `restart: unless-stopped` so Docker can restart the browser after a process or host restart. The container intentionally publishes no ports; CDP binds to `127.0.0.1` inside the container. A future authenticated broker must share the browser container's network namespace or use an equivalently private local channel. Do not add a public port mapping or bind CDP to `0.0.0.0`.
 
-The deployment is a reproducible configuration, not a provisioned host. It becomes operational only after a persistent Linux host with Docker is actually selected and provisioned. Named-volume persistence survives container replacement on that host, but not loss of the host's disk unless a separately secured backup is configured. Verify restart recovery and volume persistence before calling the service reliable. No hosting plan or recurring spend is authorized by this repository change.
+Start it on a provisioned host with `docker compose -f deploy/cloud-browser/always-on.compose.yml up -d --build`. The deployment is a reproducible configuration, not a provisioned host. It becomes operational only after a persistent Linux host with Docker is actually selected and provisioned. Named-volume persistence survives container replacement on that host, but not loss of the host's disk unless a separately secured backup is configured. Verify restart recovery and volume persistence before calling the service reliable. No hosting plan or recurring spend is authorized by this repository change.
 
 ## Smoke test
 
