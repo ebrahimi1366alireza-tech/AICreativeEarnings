@@ -75,6 +75,7 @@ test("task API validates attached assets against the signed-in owner and worker 
 test("asset listing supports metadata-only mode without issuing signed URLs", () => {
   const route = readFileSync("app/api/production-orders/[id]/assets/route.ts", "utf8");
   assert.match(route, /metadataOnly/);
+  assert.match(route, /assetFields = metadataOnly \?/);
   assert.match(route, /assets: assets\.map/);
   assert.match(route, /file_name: asset\.file_name/);
   assert.match(route, /const withSignedUrls = await Promise\.all/);
