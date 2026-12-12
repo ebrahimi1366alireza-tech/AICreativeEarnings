@@ -1,0 +1,25 @@
+services:
+  cloud-browser:
+    build:
+      context: ../..
+      dockerfile: deploy/cloud-browser/Dockerfile
+    init: true
+    restart: unless-stopped
+    shm_size: "1gb"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - chrome-profile:/home/browser/profile
+    # No published ports: CDP remains loopback-only in this container.
+    # A separately authenticated broker may share this network namespace.
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:9222/json/version >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  chrome-profile:
