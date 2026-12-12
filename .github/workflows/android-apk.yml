@@ -267,7 +267,7 @@ jobs:
           ram-size: 2048M
           heap-size: 256M
           disable-linux-hw-accel: false
-          emulator-options: -no-window -gpu swiftshader -noaudio -no-boot-anim -no-snapshot -camera-back none
+          emulator-options: -no-window -gpu swiftshader -noaudio -no-boot-anim -no-snapshot -camera-back none -netdelay none -netspeed full -dns-server 8.8.8.8,1.1.1.1
           disable-animations: true
           script: |
             bash scripts/android-emulator-smoke.sh
