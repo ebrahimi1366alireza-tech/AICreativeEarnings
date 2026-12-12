@@ -155,7 +155,7 @@ test("English credentials and recovery secrets are removed before model processi
   }, { modelClient });
   assert.equal(result.execution.performed, true);
   assert.equal((prompt.match(/sensitive detail omitted/g) || []).length, 3);
-  assert.doesNotMatch(prompt, /hunter2|sk-live\\.123456\\.token|alpha beta gamma delta/);
+  assert.doesNotMatch(prompt, /hunter2|sk-live\.123456\.token|alpha beta gamma delta/);
 });
 
 
