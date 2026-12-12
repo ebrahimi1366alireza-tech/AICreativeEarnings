@@ -1,5 +1,18 @@
 # Supervised cloud Chrome runtime
 
+## Highest-priority infrastructure objective: keep the cloud browser running
+
+**Priority: P0.** Keeping a usable cloud browser continuously available is a top infrastructure priority for the project. Treat it as an ongoing reliability objective, not as a one-time smoke test. Prefer a durable, always-on Linux host with automatic process supervision and restart, persistent encrypted browser-profile storage, health monitoring, and alerting. The browser must remain reachable only through an authenticated private control path; never expose CDP publicly.
+
+Implementation order:
+1. Compare viable always-on hosting options, including existing free-tier capacity and low-cost VPS/container hosts. Record real limits, idle/sleep policies, persistence, region, security, and total recurring cost.
+2. Prepare a reproducible deployment and recovery path (container or system service), restart policy, persistent profile volume, health checks, and operational runbook.
+3. Validate uptime/recovery with controlled restart and health-check tests, while confirming that profile data survives restart and secrets are not written to logs or Git.
+4. Connect assistant workflows only through a private, authenticated broker with explicit per-action permissions and audit logs. Keep the five assistants' consent checks and human-approval boundaries intact.
+5. Keep the browser service alive independently of the app's web deployment and request lifecycle. A successful CDP smoke test or health endpoint alone is not proof of continuous availability.
+
+Acceptance criteria before calling this complete: a selected host is actually provisioned; the browser starts automatically after host restart; the same persistent profile is available after restart; health monitoring detects failure and recovery; private access is verified; and a sustained uptime/recovery test passes. No paid host, plan upgrade, domain, or other recurring expense may be activated without the owner's explicit budget approval. If no zero-cost host meets the reliability requirements, report that constraint rather than pretending a sleeping/free sandbox is permanent.
+
 ## Current architecture
 
 A real Chrome process runs inside the private Vercel desktop sandbox. Automation connects over Chrome DevTools Protocol (CDP) on loopback only:
