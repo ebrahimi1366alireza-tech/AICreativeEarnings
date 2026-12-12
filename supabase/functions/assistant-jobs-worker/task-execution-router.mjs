@@ -49,7 +49,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
     sourceAsset: input.sourceAsset || input.existingAssets,
     question: input.question || input.message,
     surveySpecification: input.surveySpecification || input.message,
-    datasetReference: input.datasetReference || input.existingAssets,
+    datasetReference: input.datasetReference || input.sourceText || input.existingAssets,
     labelingRules: input.labelingRules || input.message,
     sourceAssetOrBrief: input.sourceAssetOrBrief || input.sourceAsset || input.message || input.brief,
     target: input.target || input.platform || input.sourceUrl,
@@ -68,7 +68,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
   const externalActions = Array.isArray(input.externalActions) ? input.externalActions : [];
   const humanApprovalActions = externalActions.filter((action) => HUMAN_ONLY_ACTIONS.has(String(action)));
 
-  const draftCapableTypes = new Set(["text", "translation", "research", "survey", "document", "coding"]);
+  const draftCapableTypes = new Set(["text", "translation", "research", "survey", "data_labeling", "document", "coding"]);
   const draftCapable = draftCapableTypes.has(capability.id);
   const externalConsent = input.allowExternalProcessing === true;
   let providerStatus = modelClient?.status || "not_connected";
@@ -83,13 +83,14 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
   else if (draftCapable && (!modelClient || modelClient.status !== "ready")) executionStatus = "provider_unavailable";
   else if (draftCapable && modelClient?.status === "ready") {
     providerStatus = "ready";
-    const taskBrief = sanitizeTaskBrief([inputValues.brief, inputValues.sourceText, inputValues.question, inputValues.surveySpecification, inputValues.labelingRules, inputValues.testCases, inputValues.taskInstructions, inputValues.requirements, inputValues.sourceAssetOrBrief].filter((value, index, values) => nonEmpty(value) && values.indexOf(value) === index).join("\n\n"));
+    const taskBrief = sanitizeTaskBrief([inputValues.brief, inputValues.sourceText, inputValues.question, inputValues.surveySpecification, inputValues.datasetReference, inputValues.labelingRules, inputValues.testCases, inputValues.taskInstructions, inputValues.requirements, inputValues.sourceAssetOrBrief].filter((value, index, values) => nonEmpty(value) && values.indexOf(value) === index).join("\n\n"));
     const language = String(input.targetLanguage || "زبان درخواست‌دهنده").trim().slice(0, 100);
     const taskInstructions = {
       text: "متن نهایی مورد درخواست را تولید کن.",
       translation: "متن ورودی را کامل و دقیق به زبان مقصد ترجمه کن. توضیح اضافه نده مگر برای ابهام ضروری.",
       research: "یک پاسخ تحلیلی ساختارمند بر اساس دانسته‌های خود ارائه کن. ادعای جست‌وجوی زنده یا بررسی منابعی که ندیده‌ای نکن و موارد نیازمند راستی‌آزمایی را مشخص کن.",
       survey: "طرح نظرسنجی شامل هدف، پرسش‌ها، نوع پاسخ و منطق ساده تحلیل را تهیه کن. پاسخ جعلی از طرف شرکت‌کنندگان نساز.",
+      data_labeling: "فقط ردیف‌های داده ارائه‌شده را طبق قواعد برچسب‌گذاری کن. برای موارد مبهم برچسب نیازمند بررسی بزن؛ داده یا نمونه ساختگی اضافه نکن. خروجی را به‌صورت جدول CSV یا JSON معتبر و قابل بازبینی ارائه کن.",
       document: "متن و ساختار سند درخواستی را آماده کن. ادعا نکن فایل DOCX یا PDF ساخته‌ای.",
       coding: "پیش‌نویس کد و دستورالعمل اجرای آن را ارائه کن. ادعا نکن کد را اجرا یا در مخزن ثبت کرده‌ای."
     }[capability.id];
@@ -167,7 +168,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
     modelExecution: { status: generatedDraft ? "draft_generated" : executionStatus, consentGranted: externalConsent, providerStatus: modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? "only task type, target language, task instructions, and the sanitized task brief were sent; no account, identity, or wallet fields are intentionally included" : "no external model processing" },
     limitations: [
       "این مسیر از ارزیابی فرصت درآمدی جداست و نوع تسک را به قابلیت متناظر هدایت می‌کند.",
-      "تولید پیش‌نویس متنی فقط برای متن، ترجمه، تحقیق، طرح نظرسنجی، متن سند و پیش‌نویس کد با رضایت صریح و مدل متصل انجام می‌شود؛ فایل باینری یا اجرای واقعی کد/مرورگر ایجاد نمی‌شود.",
+      "تولید پیش‌نویس متنی فقط برای متن، ترجمه، تحقیق، طرح نظرسنجی، برچسب‌گذاری داده، متن سند و پیش‌نویس کد با رضایت صریح و مدل متصل انجام می‌شود؛ فایل باینری یا اجرای واقعی کد/مرورگر ایجاد نمی‌شود.",
       "شناسه فایل‌های پیوست‌شده با مالکیت کاربر در API و worker دوباره بررسی می‌شوند؛ اما استخراج PDF/Word، خواندن تصویر/صوت/ویدئو و ارسال محتوای باینری به مدل هنوز پیاده‌سازی نشده است.",
       "فایل‌های پیوست فعلاً فقط به‌صورت مرجع امن ثبت می‌شوند؛ برای استفاده محتوایی، parser محدود و تست‌شده و رضایت جداگانه پردازش خارجی لازم است.",
       "فیلتر حریم خصوصی فقط الگوهای رایج را پوشش می‌دهد و تضمین حذف همه اطلاعات حساس نیست؛ کاربر نباید رمز، گذرنامه، اطلاعات بانکی یا عبارت بازیابی را در بریف وارد کند.",
