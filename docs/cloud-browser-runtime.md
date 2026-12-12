@@ -26,6 +26,16 @@ A real Chrome process runs inside the private Vercel desktop sandbox. Automation
 
 Run `npm run browser:health` to verify the private CDP version and page-list endpoints. It checks that the WebSocket address is loopback-only and reports the number of open page targets. It does not open or close tabs, attach to page sessions, or keep the desktop alive; the Vercel desktop session still has a provider-managed lifetime.
 
+## Host selection and eligibility gate (reviewed 2026-12-13)
+
+A host must pass both technical continuity and the owner's legal/account eligibility. A free VM is not a valid option if its provider explicitly excludes the owner's nationality.
+
+- **Oracle Cloud Always Free: excluded for this owner.** Oracle's Global Trade Compliance policy explicitly prohibits providing Oracle products and services, including cloud access, to any company or national of Iran, regardless of where that person is located. Do not create an Oracle account or attempt to route around this restriction. Source: https://www.oracle.com/corporate/security-practices/corporate/governance/global-trade-compliance/
+- **Google Cloud Compute Engine e2-micro: technical candidate, eligibility unverified.** Google's published Free Tier includes one non-preemptible e2-micro VM for a full month in selected US regions, 30 GB-months standard persistent disk, and 1 GB/month outbound transfer from North America. A billing account is required; usage above Free Tier limits is billed. The published terms require compliance with export-control laws but the reviewed official material does not conclusively establish eligibility for this owner's nationality and circumstances. Do not sign up, accept terms, attach a payment method, or provision resources until eligibility is confirmed and the owner explicitly approves. Sources: https://docs.cloud.google.com/free/docs/free-cloud-features and https://cloud.google.com/terms/
+- **Google Cloud sizing risk.** The e2-micro allowance is small for a Chromium workload and its 1 GB outbound allowance is restrictive. It is suitable only for a low-traffic headless-browser proof of concept if it passes a real memory/restart test; it is not yet approved as the production choice.
+
+The host decision remains open. Do not treat promotional credits as permanent free hosting, and do not enable paid resources or billing upgrades. Before any provisioning, document the provider's nationality/residence rules, account/KYC requirements, exact free quota, regional limits, disk persistence, outbound transfer allowance, idle-reclamation policy, and maximum possible charge exposure. A budget alert is not a hard spending cap.
+
 ## Durable container deployment
 
 A restartable container definition is maintained under `deploy/cloud-browser/`. It uses a named Docker volume for the browser profile and `restart: unless-stopped` so Docker can restart the browser after a process or host restart. The container intentionally publishes no ports; CDP binds to `127.0.0.1` inside the container. A future authenticated broker must share the browser container's network namespace or use an equivalently private local channel. Do not add a public port mapping or bind CDP to `0.0.0.0`.
