@@ -1,3 +1,14 @@
+## Motor register addition — browser-based non-installable games (2026-12-13)
+
+- [REGISTERED / NOT IMPLEMENTED] Add a dedicated `Browser Game Automation` module to the existing AI Creative Earnings motor for browser-playable games that do not require installing an APK or native app.
+- Scope: discover/open supported HTML5/Web games in the cloud browser; inspect whether gameplay is actually accessible; provide safe browser interaction (keyboard, mouse, touch-like input where supported); capture gameplay state/screenshots and record session outcomes/scores when exposed; detect interruptions and stop safely; maintain per-game compatibility and test evidence.
+- Add a separate game-review record for game URL, install requirement (must be browser-playable), region/account restrictions, terms and automation rules, time/effort, reward model, minimum withdrawal, payout method, and evidence status. Do not treat a game as an earning opportunity or claim it pays until independently verified.
+- Safety: do not bypass CAPTCHA, anti-bot, geo/IP restrictions, account verification, rate limits, or game terms; do not create accounts, accept terms, connect wallets, submit entries, spend/deposit, or redeem/withdraw without explicit user approval. No unattended gameplay that violates a game's rules.
+- Integration: reuse the existing cloud-browser infrastructure only after confirming it is operational; build a game-specific adapter/runner and observable session log rather than assuming a generic browser session can play games. Keep this separate from the paused earning-opportunity discovery/execution pipeline.
+- Acceptance tests: launch at least one genuinely browser-playable game without installing an app; verify input/control and state capture; demonstrate safe stop/recovery; persist a session record; verify that unsupported games are marked incompatible rather than falsely reported as playable.
+- Current state: [NOT IMPLEMENTED]. Cloud browser infrastructure exists but its interactive usability is not yet verified; no game adapter, controller, session recorder, or end-to-end game test is confirmed.
+- Historical ordering: [ORDER UNRESOLVED]. This request is registered in the master motor backlog but does not reorder previously recorded work. Place it at its historically agreed position only after reconstructing the earlier sequence; do not let it interrupt the existing sequential completion rule.
+
 ## Latest continuation update (2026-12-12, motor #8)
 
 - [DONE] Re-read `PROJECT_STATUS.md` from main (blob SHA `cc5b02eb327fcd5a6389ae722c1d602fe3939f54`) before continuing; rechecked latest commits, GitHub Actions, and Vercel deployment list.
