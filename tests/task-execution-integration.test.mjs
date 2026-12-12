@@ -46,3 +46,16 @@ test("task execution UI exposes general task types and explicit external-process
   assert.match(source, /sourceText: form.taskType === "task_execution" \? sourceAttachmentText/);
   assert.match(source, /anchor\.download = safeName \+ "\.md"/);
 });
+
+
+test("task API validates attached assets against the signed-in owner and worker rechecks ownership", () => {
+  const api = readFileSync("app/api/assistants/run/route.ts", "utf8");
+  const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  assert.match(api, /assetIds/);
+  assert.match(api, /owner_id=eq\.\$\{encodeURIComponent\(user\.id\)\}/);
+  assert.match(api, /verifiedAssetRefs = assetRows\.map/);
+  assert.match(api, /payload: \{ \.\.\.input, id, assetRefs: verifiedAssetRefs \}/);
+  assert.match(worker, /\.eq\("owner_id", job\.owner_id\)/);
+  assert.match(worker, /\.in\("id", assetIds\)/);
+  assert.match(worker, /Storage paths and signed URLs are never accepted/);
+});
