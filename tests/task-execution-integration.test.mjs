@@ -48,6 +48,10 @@ test("task execution UI exposes general task types and explicit external-process
   assert.match(source, /assetIdsText\\.split/);
   assert.match(source, /شناسه فایل‌های آپلودشده/);
   assert.match(source, /anchor\.download = safeName \+ "\.md"/);
+  assert.match(source, /loadOrderAssets/);
+  assert.match(source, /api\/production-orders/);
+  assert.match(source, /toggleOrderAsset/);
+  assert.match(source, /نمایش فایل‌های ذخیره‌شده این سفارش/);
 });
 
 
@@ -63,4 +67,6 @@ test("task API validates attached assets against the signed-in owner and worker 
   assert.match(worker, /\.eq\("owner_id", job\.owner_id\)/);
   assert.match(worker, /\.in\("id", assetIds\)/);
   assert.match(worker, /Storage paths and signed URLs are never accepted/);
+  assert.match(api, /rawInput\.assetIds/);
+  assert.match(api, /assetIds\.some/);
 });
