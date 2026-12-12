@@ -68,3 +68,28 @@ Stop for owner action: sign-in, OTP, CAPTCHA, KYC, identity documents, account r
 Never automate games or engagement when the platform prohibits automation. Never bypass geo/IP restrictions, sanctions, identity checks, rate limits, anti-bot controls, or platform terms. Do not persist passwords, cookies, browser profiles, tokens, or wallet secrets in source control.
 
 This cloud Chrome session is separate from the user's personal Android Chrome profile. It cannot inherit phone cookies or authenticated tabs.
+
+
+## Automatic recovery for the existing Vercel desktop
+
+The repository now contains an external GitHub Actions recovery runner:
+
+- `.github/workflows/wake-cloud-browser.yml` runs every 15 minutes and can also be started manually.
+- `scripts/wake-cloud-browser.mjs` retrieves the existing named sandbox in the **sandbox-desktops** Vercel project. It does not create a replacement desktop.
+- A stopped persistent sandbox is resumed by the SDK's first command. Its `onResume` hook restores headless Chrome using the same `/home/ubuntu/.chrome-cloud-headless` profile directory. If Chrome is already healthy, the runner leaves it alone.
+- The runner verifies the loopback CDP endpoint after recovery. It does not print or store browser cookies, passwords, or the Vercel token.
+
+### One-time credential setup
+
+GitHub Actions needs a Vercel access token because the existing desktop belongs to a different Vercel project from the app. Add a repository Actions secret named `VERCEL_TOKEN` in GitHub Settings → Secrets and variables → Actions. Never paste the token into chat, source files, or workflow logs. The team ID, project ID, and sandbox name are non-secret identifiers already set in the workflow.
+
+The scheduled workflow runs on the repository's default branch only. Until this pull request is merged, it can be tested only with `workflow_dispatch` on the feature branch. After merge and after the secret is configured, it checks every 15 minutes. A stopped session should therefore be restored on the next successful run; this is recovery automation, not a 24/7 uptime guarantee. GitHub's scheduled runner can be delayed, and the desktop may be unavailable for part of the 15-minute interval.
+
+The current sandbox profile is preserved across Vercel snapshots, but this is not the user's Android Chrome profile and it cannot restore credentials that were never saved in this cloud profile. The workflow does not perform sign-in, OTP, CAPTCHA, KYC, or other account actions.
+
+### Operational limits
+
+- The workflow requires a Vercel token with permission to access the existing sandbox in the `sandbox-desktops` project.
+- The workflow has not been activated on the default branch and cannot be called operational until the secret is configured and a successful run is observed.
+- GitHub-hosted runner availability and Vercel Sandbox availability remain external dependencies.
+- This mechanism does not provision a paid VM or change the existing Vercel project billing plan.
