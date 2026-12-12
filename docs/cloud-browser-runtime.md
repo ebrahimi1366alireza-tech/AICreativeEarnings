@@ -9,6 +9,10 @@ A real Chrome process runs inside the private Vercel desktop sandbox. Automation
 - The smoke test uses a synthetic `data:` page and verifies page load, typing, and clicking without signing into a service.
 - This is a supervised runtime, not a background worker. It does not imply that the five assistants can independently control the browser yet.
 
+## Non-disruptive health check
+
+Run `npm run browser:health` to verify the private CDP version and page-list endpoints. It checks that the WebSocket address is loopback-only and reports the number of open page targets. It does not open or close tabs, attach to page sessions, or keep the desktop alive; the Vercel desktop session still has a provider-managed lifetime.
+
 ## Smoke test
 
 With Chrome running and project dependencies installed:
