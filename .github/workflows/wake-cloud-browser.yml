@@ -1,0 +1,37 @@
+name: Wake persistent cloud browser
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: persistent-cloud-browser-wake
+  cancel-in-progress: false
+
+jobs:
+  wake-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install Vercel Sandbox SDK
+        run: npm install --no-save --no-package-lock @vercel/sandbox@5.3.1
+
+      - name: Resume sandbox and restore Chrome if needed
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TEAM_ID: team_sH7ds6BqKcIQWxLZHJpSI6nk
+          VERCEL_PROJECT_ID: prj_yj0lq1Mdv1DhUAYwIkIJpXge8aSV
+          VERCEL_SANDBOX_NAME: mcp-desktop-414127e62fcd3614-s10
+        run: node scripts/wake-cloud-browser.mjs

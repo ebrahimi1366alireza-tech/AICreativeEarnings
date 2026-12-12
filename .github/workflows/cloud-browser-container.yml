@@ -1,0 +1,70 @@
+name: Cloud browser container recovery
+
+on:
+  pull_request:
+    paths:
+      - "deploy/cloud-browser/**"
+      - "tests/cloud-browser-runtime.test.mjs"
+      - ".github/workflows/cloud-browser-container.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-browser-container-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  container-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start private browser
+        run: docker compose -f deploy/cloud-browser/always-on.compose.yml up -d --build
+
+      - name: Wait for healthy Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          service_id="$(docker compose -f deploy/cloud-browser/always-on.compose.yml ps -q cloud-browser)"
+          for attempt in $(seq 1 30); do
+            health="$(docker inspect --format '{{.State.Health.Status}}' "$service_id")"
+            if [ "$health" = healthy ]; then
+              break
+            fi
+            if [ "$health" = unhealthy ]; then
+              docker compose -f deploy/cloud-browser/always-on.compose.yml logs
+              exit 1
+            fi
+            sleep 2
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' "$service_id")" = healthy
+
+      - name: Verify private CDP and persistent profile volume
+        run: |
+          set -euo pipefail
+          compose=(docker compose -f deploy/cloud-browser/always-on.compose.yml)
+          service_id="$("${compose[@]}" ps -q cloud-browser)"
+          test -n "$service_id"
+          test -z "$(docker port "$service_id" 9222/tcp || true)"
+          "${compose[@]}" exec -T cloud-browser sh -lc 'printf persistent-profile-ok > "$CHROME_PROFILE/.recovery-probe"'
+          "${compose[@]}" restart cloud-browser
+          for attempt in $(seq 1 30); do
+            health="$(docker inspect --format '{{.State.Health.Status}}' "$service_id")"
+            if [ "$health" = healthy ]; then break; fi
+            sleep 2
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' "$service_id")" = healthy
+          "${compose[@]}" exec -T cloud-browser sh -lc 'test "$(cat "$CHROME_PROFILE/.recovery-probe")" = persistent-profile-ok'
+          "${compose[@]}" exec -T cloud-browser curl --fail --silent http://127.0.0.1:9222/json/version
+
+      - name: Collect diagnostics
+        if: always()
+        run: docker compose -f deploy/cloud-browser/always-on.compose.yml logs --no-color || true
+
+      - name: Stop test container
+        if: always()
+        run: docker compose -f deploy/cloud-browser/always-on.compose.yml down -v

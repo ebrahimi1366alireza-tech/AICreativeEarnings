@@ -1,0 +1,32 @@
+services:
+  browser:
+    build:
+      context: .
+      dockerfile: deploy/cloud-browser/Dockerfile
+    init: true
+    restart: unless-stopped
+    shm_size: 1gb
+    # Do not publish CDP to the host or public internet.
+    # Only containers attached to this private network can reach browser:9222.
+    networks:
+      - browser_private
+    volumes:
+      - browser_profile:/home/browser/profile
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+    tmpfs:
+      - /tmp:size=512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:9222/json/version >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  browser_private:
+    driver: bridge
+
+volumes:
+  browser_profile:
