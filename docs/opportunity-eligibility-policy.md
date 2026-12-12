@@ -14,7 +14,7 @@ This policy is mandatory for the opportunity catalogue, discovery feeds, triage 
 
 ## Required distinctions
 
-- Unknown KYC or unclear identity-document wording: retain as `review_required`, label «نوع مدرک احراز هویت نامشخص».\n- Explicit non-Iranian identity/residency/address/tax/bank document requirement: `ineligible`. Iranian-issued identity documents only.\n- Confirmed payout route that is unavailable to the user's country or requires disallowed identity documents: `ineligible` only with official evidence.\n- Unknown payout route, provider, or withdrawal path: retain as `review_required`; do not assume usability.
+- Unknown KYC or unclear identity-document wording: retain as `review_required`, label «نوع مدرک احراز هویت نامشخص».\n- Explicit non-Iranian identity/residency/address/tax/bank document requirement: `ineligible`. Iranian-issued identity documents only.\n- Confirmed payout route that is unavailable to the user's country or requires disallowed identity documents: `ineligible` only with official evidence.\n- Unknown crypto asset, network, wallet destination, or withdrawal path: retain as `review_required`; do not assume usability.\n- Fiat-only, PayPal-only, Wise-only, card-only, gift-card-only, or platform-credit-only rewards: exclude from the actionable income queue.
 - Unknown Iranian-passport acceptance: retain as `review_required`, label «پذیرش پاسپورت ایرانی نامشخص».
 - Unknown Armenia/residence-country eligibility: retain as `review_required`, label «شرایط کشور محل اقامت نامشخص».
 - Unknown payout or withdrawal route: retain as `review_required`, label the payout uncertainty.
