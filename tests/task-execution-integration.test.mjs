@@ -44,8 +44,8 @@ test("task execution UI exposes general task types and explicit external-process
   assert.match(source, /importTaskTextAttachment/);
   assert.match(source, /accept=".txt,.md,.csv,.json/);
   assert.match(source, /sourceText: form.taskType === "task_execution" \? sourceAttachmentText/);
-  assert.match(source, /assetIds: form\\.taskType === "task_execution"/);
-  assert.match(source, /assetIdsText\\.split/);
+  assert.match(source, /assetIds: form\.taskType === "task_execution"/);
+  assert.match(source, /assetIdsText\.split/);
   assert.match(source, /شناسه فایل‌های آپلودشده/);
   assert.match(source, /anchor\.download = safeName \+ "\.md"/);
   assert.match(source, /loadOrderAssets/);
@@ -60,8 +60,8 @@ test("task API validates attached assets against the signed-in owner and worker 
   const api = readFileSync("app/api/assistants/run/route.ts", "utf8");
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   assert.match(api, /assetIds/);
-  assert.match(api, /rawInput\\.assetIds/);
-  assert.match(api, /assetIds\\.some/);
+  assert.match(api, /rawInput\.assetIds/);
+  assert.match(api, /assetIds\.some/);
   assert.match(api, /owner_id=eq\.\$\{encodeURIComponent\(user\.id\)\}/);
   assert.match(api, /verifiedAssetRefs = assetRows\.map/);
   assert.match(api, /payload: \{ \.\.\.input, id, assetRefs: verifiedAssetRefs \}/);
