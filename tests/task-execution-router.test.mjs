@@ -229,3 +229,45 @@ test("attached asset references are exposed without pretending file contents wer
   assert.equal(result.attachedAssets.binaryContentSentToModel, false);
   assert.equal(result.execution.providerInvocationCount, 0);
 });
+
+test("dataset labeling creates a reviewable text draft from imported data only with consent", async () => {
+  let prompt = "";
+  const modelClient = {
+    status: "ready",
+    async complete(args) {
+      prompt = args.user;
+      return { ok: true, content: '[{"row":1,"label":"positive"}]', model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Label short feedback dataset",
+    contentType: "data_labeling",
+    sourceText: "row,text\\n1,The delivery was fast\\n2,The package was damaged",
+    message: "Label sentiment as positive, negative, or unclear.",
+    allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(result.execution.performed, true);
+  assert.equal(result.execution.outputKind, "text_draft");
+  assert.match(prompt, /The delivery was fast/);
+  assert.match(prompt, /sentiment as positive, negative, or unclear/);
+  assert.match(prompt, /برچسب‌گذاری کن/);
+  assert.equal(result.stages[2].output.humanReviewRequired, true);
+  assert.equal(result.stages[3].output.fileCreated, false);
+});
+
+test("dataset labeling never calls the provider without per-job consent", async () => {
+  let calls = 0;
+  const modelClient = { status: "ready", async complete() { calls += 1; return { ok: true, content: "unexpected" }; } };
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Label dataset",
+    contentType: "data_labeling",
+    sourceText: "row,text\\n1,Example",
+    message: "Mark sentiment."
+  }, { modelClient });
+  assert.equal(calls, 0);
+  assert.equal(result.project.status, "consent_required");
+  assert.equal(result.execution.providerInvocationCount, 0);
+});
+
