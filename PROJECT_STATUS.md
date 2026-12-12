@@ -1178,3 +1178,47 @@ Scope remains future client-authorized workflows only. No OAuth, account connect
 1. Keep investigating the blank WebView with existing evidence only; do not change workflow/scripts/code under the current motor restriction. Prioritize a physical-phone test path when authorized.
 2. Keep signed release APK, physical-phone test, production model/provider reliability, and first real paid delivery as separate unfinished milestones.
 3. Continue screening live text, educational, research, content and AI-evaluation tasks; surface only a fully verified opportunity with accepted Iranian ID, permitted Armenia/IP use, no upfront cost and a usable personal-wallet payout.
+
+## User directive — full application completion register (2026-12-13)
+
+This section records the user's current project priority and supersedes any older next-action list that conflicts with it.
+
+### Current priority: finish the application infrastructure, not income hunting
+- [ACTIVE PRIORITY] Complete and integrate the existing application end to end. Do not spend project effort searching for earning opportunities, registering on platforms, completing profiles, claiming tasks, performing paid tasks, or pursuing first income until the user explicitly reactivates that work.
+- [ACTIVE PRIORITY] Bring the Gemini integration from configuration/code/CI-check status to a genuinely working production capability inside the app.
+- [ACTIVE PRIORITY] Complete real social-account connections inside the app, not just provider cards, OAuth scaffolding, or disconnected UI.
+- [ACTIVE PRIORITY] Find and finish every other incomplete, partially implemented, disconnected, failing, undocumented, or unverified project item, including items the user has not yet identified by name. Do not assume this list is exhaustive.
+
+### Required workstreams and acceptance gates
+
+1. **Gemini production integration**
+   - Trace the complete path from authenticated app UI through the server/assistant worker to the configured Gemini endpoint and back to a visible result.
+   - Verify runtime environment configuration and model/base-URL consistency without exposing secret values.
+   - Run a consented, non-billable or otherwise explicitly authorized synthetic test; verify request, response, error handling, timeout/retry behavior, and safe logging.
+   - Verify assistant job enqueue, worker pickup, execution, persisted result, UI status update, and failure/retry states.
+   - Verify usage/cost safeguards and that no external task, post, message, registration, or payment is triggered by a synthetic test.
+   - Do not call Gemini or the assistants operational merely because a key exists, a GitHub connection-check workflow passes, or code is present. Mark complete only after an end-to-end runtime test succeeds.
+
+2. **Social networks connected to the app**
+   - Audit every provider shown in the app against its actual connect, callback, token storage, refresh, disconnect, and account-status paths.
+   - Identify the exact missing developer credentials, app-review permissions, redirect/callback registrations, environment settings, provider scopes, and user-consent steps for each provider. Never expose secret values.
+   - Verify real OAuth connection with the account owner for each provider, persist tokens securely, confirm account identity and scopes, and test refresh/disconnect/reconnect.
+   - Keep Instagram and Facebook authorization distinct where their login products/scopes differ. Treat Telegram as its own bot-install/authorization flow.
+   - Separate account connection from analytics access and from content publishing. Publishing requires the relevant provider approval/scopes and a separate explicit user confirmation; never imply that connecting an account grants automatic publishing permission.
+   - A provider card, OAuth route, readiness label, or mock response is not a completed connection. Report each provider separately as connected, credentials missing, review/approval blocked, user consent pending, failed, or not tested.
+
+3. **Full unfinished-work inventory**
+   - Inspect the whole repository, all app routes and screens, components, server actions/API routes, Supabase schema/migrations/RLS/functions, assistant workers and schedules, provider adapters, environment-variable names, GitHub workflows, open issues and PRs, deployment state, and Android packaging.
+   - Cross-check source code against deployed behavior and existing tests. Identify orphaned UI, buttons with no working action, placeholder/mock data, routes with no caller, incomplete error/loading/empty states, missing migrations, stale docs, duplicated/conflicting implementations, and features marked complete without evidence.
+   - Include at minimum: blank Android WebView/emulator failure investigation; physical-device login/navigation test; signed release APK and signing setup; push-device registration and notification delivery; authentication/session and owner-vs-shared-user permissions; assistant queue/consent/worker execution; production image/video/audio provider execution and output quality checks; production orders/assets/delivery; finance and earnings data integrity; and app navigation/responsive usability.
+   - Keep the existing separation between personal/admin-only functions and the three intended shared users. Verify server-side authorization, not just hidden UI.
+   - Reconcile stale project status entries and open work items with the current pause on income hunting.
+
+### Definition of done and reporting rules
+- Maintain one master checklist with each item assigned a precise state: NOT STARTED, IN PROGRESS, BLOCKED (with the exact blocker), FAILED (with evidence), or VERIFIED COMPLETE.
+- For each item record: repository path or system location, dependency/owner action if any, implementation needed, test method, latest test evidence, and remaining blocker.
+- “Code exists”, “workflow passed”, “deployment READY”, “APK built”, or “UI card displayed” are not sufficient completion evidence by themselves.
+- A capability is VERIFIED COMPLETE only after its real end-to-end path succeeds in the deployed app or on the target device, with the evidence and test boundary recorded.
+- Never claim background agents, scheduled execution, social connections, Gemini production execution, APK phone usability, notifications, publishing, or earnings are active without direct evidence.
+- Do not change secrets, perform account registration/KYC, accept legal terms, connect wallets, publish content, send messages, or trigger paid/external actions without the user's explicit authorization.
+- Work in dependency order: first establish a reliable app baseline and master inventory; then fix blockers and complete end-to-end integrations; then validate deployment and Android; then close the remaining application cards. Do not divert back to Gemini alone or to income discovery while other workstreams remain unfinished.
