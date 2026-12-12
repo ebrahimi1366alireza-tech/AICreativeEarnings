@@ -49,6 +49,7 @@ test("task execution UI exposes general task types and explicit external-process
   assert.match(source, /شناسه فایل‌های آپلودشده/);
   assert.match(source, /anchor\.download = safeName \+ "\.md"/);
   assert.match(source, /loadOrderAssets/);
+  assert.match(source, /metadataOnly=true/);
   assert.match(source, /orderId: "", assetIdsText: ""/);
   assert.match(source, /api\/production-orders/);
   assert.match(source, /toggleOrderAsset/);
@@ -70,4 +71,12 @@ test("task API validates attached assets against the signed-in owner and worker 
   assert.match(worker, /Storage paths and signed URLs are never accepted/);
   assert.match(api, /rawInput\.assetIds/);
   assert.match(api, /assetIds\.some/);
+});
+
+test("asset listing supports metadata-only mode without issuing signed URLs", () => {
+  const route = readFileSync("app/api/production-orders/[id]/assets/route.ts", "utf8");
+  assert.match(route, /metadataOnly/);
+  assert.match(route, /assets: assets\.map/);
+  assert.match(route, /file_name: asset\.file_name/);
+  assert.match(route, /const withSignedUrls = await Promise\.all/);
 });
