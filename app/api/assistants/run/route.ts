@@ -99,6 +99,7 @@ export async function GET(request: NextRequest) {
           product: payload.product || "",
           audience: payload.audience || "",
           message: payload.message || "",
+          sourceText: payload.sourceText || "",
           specifications: payload.specifications || ""
         })
       : stablePayload(payload);
