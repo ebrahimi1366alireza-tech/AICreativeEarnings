@@ -135,6 +135,29 @@ test("Persian phone and identity labels are removed before model processing", as
 
 
 
+test("Persian identity and credential labels redact the full line including dotted values", async () => {
+  let prompt = "";
+  const modelClient = {
+    status: "ready",
+    async complete(args) {
+      prompt = args.user;
+      return { ok: true, content: "Draft ready", model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Translate private account notes",
+    contentType: "translation",
+    sourceText: "متن عادی. رمز عبور: secret.value.123 و اطلاعات بعدی\nکد ملی: ۱۲۳۴۵۶۷۸۹۰. توضیح محرمانه",
+    targetLanguage: "English",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(result.execution.performed, true);
+  assert.doesNotMatch(prompt, /secret\.value\.123|۱۲۳۴۵۶۷۸۹۰|توضیح محرمانه/);
+  assert.equal((prompt.match(/اطلاعات حساس حذف شد/g) || []).length, 2);
+});
+
 test("English credentials and recovery secrets are removed before model processing", async () => {
   let prompt = "";
   const modelClient = {
