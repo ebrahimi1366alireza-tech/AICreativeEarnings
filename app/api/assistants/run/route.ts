@@ -34,12 +34,13 @@ function cleanInput(value: unknown) {
     deliveryChannel: 120, version: 40, feeAmount: 40
   };
   const input = value as Record<string, unknown>;
-  const output: Record<string, string | boolean> = {};
+  const output: Record<string, string | boolean | string[]> = {};
   for (const [key, max] of Object.entries(allowed)) {
     const field = input[key];
     if (typeof field === "string") output[key] = field.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
   }
   if (typeof input.allowExternalProcessing === "boolean") output.allowExternalProcessing = input.allowExternalProcessing;
+  if (Array.isArray(input.assetIds)) output.assetIds = [...new Set(input.assetIds.filter((id): id is string => typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)))].slice(0, 10);
   return output;
 }
 
@@ -169,6 +170,41 @@ export async function POST(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return NextResponse.json({ error: "تنظیمات ذخیره‌سازی ابری کامل نیست." }, { status: 503 });
 
+  // Resolve uploaded asset IDs against this authenticated owner. Never accept client storage paths or signed URLs.
+  const requestedAssetIds = Array.isArray(input.assetIds) ? input.assetIds : [];
+  if (requestedAssetIds.length > 10) {
+    return NextResponse.json({ error: "حداکثر ۱۰ فایل را می‌توان به یک تسک پیوست کرد." }, { status: 400 });
+  }
+  let verifiedAssetRefs: Array<Record<string, unknown>> = [];
+  if (requestedAssetIds.length) {
+    if (requestedAssetIds.some((assetId) => typeof assetId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assetId))) {
+      return NextResponse.json({ error: "شناسه یکی از فایل‌های پیوست معتبر نیست." }, { status: 400 });
+    }
+    const assetFilter = requestedAssetIds.map((assetId) => assetId).join(",");
+    const assetResponse = await fetch(
+      `${base}/rest/v1/assets?id=in.(${assetFilter})&owner_id=eq.${encodeURIComponent(user.id)}&select=id,order_id,asset_type,file_name,mime_type,file_size_bytes,metadata&limit=10`,
+      { headers: supabaseHeaders(accessToken, key), cache: "no-store" }
+    );
+    const assetRows = await assetResponse.json().catch(() => null);
+    if (!assetResponse.ok || !Array.isArray(assetRows) || assetRows.length !== requestedAssetIds.length) {
+      return NextResponse.json({ error: "حداقل یکی از فایل‌ها پیدا نشد یا متعلق به این حساب نیست." }, { status: 403 });
+    }
+    const requestedOrderId = typeof input.orderId === "string" ? input.orderId : "";
+    if (requestedOrderId && assetRows.some((asset: any) => asset.order_id !== requestedOrderId)) {
+      return NextResponse.json({ error: "فایل پیوست باید متعلق به همان سفارش باشد." }, { status: 409 });
+    }
+    verifiedAssetRefs = assetRows.map((asset: any) => ({
+      id: asset.id,
+      orderId: asset.order_id,
+      assetType: asset.asset_type,
+      fileName: asset.file_name,
+      mimeType: asset.mime_type,
+      sizeBytes: asset.file_size_bytes,
+      sha256: typeof asset.metadata?.sha256 === "string" ? asset.metadata.sha256 : null,
+      signatureChecked: asset.metadata?.signature_checked === true
+    }));
+  }
+
   const candidateId = typeof input.id === "string" ? input.id : "";
   const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidateId)
     ? candidateId
@@ -208,7 +244,7 @@ export async function POST(request: NextRequest) {
         id,
         owner_id: user.id,
         title: input.title,
-        payload: { ...input, id },
+        payload: { ...input, id, assetRefs: verifiedAssetRefs },
         status: "queued"
       }),
       cache: "no-store"
