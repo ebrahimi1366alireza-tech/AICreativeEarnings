@@ -51,7 +51,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
     surveySpecification: input.surveySpecification || input.message,
     datasetReference: input.datasetReference || input.existingAssets,
     labelingRules: input.labelingRules || input.message,
-    sourceAssetOrBrief: input.sourceAssetOrBrief || input.sourceAsset || input.message,
+    sourceAssetOrBrief: input.sourceAssetOrBrief || input.sourceAsset || input.message || input.brief,
     target: input.target || input.platform || input.sourceUrl,
     testCases: input.testCases || input.message,
     taskInstructions: input.taskInstructions || input.message,
