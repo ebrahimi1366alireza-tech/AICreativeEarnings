@@ -18,6 +18,12 @@ try {
     throw new Error("The browser did not load the isolated smoke-test page.");
   }
 
+  await page.locator("#run").evaluate((button) => {
+    button.addEventListener("click", () => {
+      document.querySelector("#result").textContent =
+        document.querySelector("#probe").value;
+    });
+  });
   await page.locator("#probe").fill("cloud-browser");
   await page.locator("#run").click();
   const result = await page.locator("#result").textContent();
