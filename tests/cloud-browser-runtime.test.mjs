@@ -20,6 +20,6 @@ const compose = readFileSync("deploy/cloud-browser/always-on.compose.yml", "utf8
 
 test("cloud browser service restarts and persists its profile without publishing CDP", () => {
   assert.match(compose, /restart:\s*unless-stopped/);
-  assert.match(compose, /chrome-profile:\/\/home\/browser\/profile/);
+  assert.match(compose, /chrome-profile:\\s*\\/home\\/browser\\/profile/);
   assert.doesNotMatch(compose, /^\s*ports:\s*$/m);
 });
