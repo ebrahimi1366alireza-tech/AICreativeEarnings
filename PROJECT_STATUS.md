@@ -12,7 +12,7 @@
 
 # AI Creative Earnings — Project Status
 
-Last updated: 2026-12-11 (Asia/Yerevan)
+Last updated: 2026-12-12 (Asia/Yerevan)
 
 ## Latest continuation update (2026-12-11)
 
@@ -932,3 +932,30 @@ Scope remains future client-authorized workflows only. No OAuth, account connect
 ### Android emulator smoke evidence
 - [DONE] Debug APK artifact `16583552331` built successfully on head `02a557f7027fcecaa647ada9be129ec0b8e23c19`.
 - [NOT_VERIFIED] Emulator boot and APK installation/launcher launch succeeded, but the smoke script failed to obtain a screenshot because remote WebView network/rendering was not established. This is not proof of an app crash and is not a passing UI-render test.
+
+
+## Daily continuation update (2026-12-12, 09:42 Asia/Yerevan)
+
+### Repository and execution status
+- [DONE] Read the current `main` PROJECT_STATUS.md and checked recent commits and Actions. Current main head observed: `d8d13bfaa792b52ce9b2622b4de247131d1968fc`.
+- [DONE] Draft PR #238 (task execution capability registry) is now merged; GitHub reports merged at 2026-12-12 03:56 UTC. Its merged implementation adds the separate general-task route/capability registry, per-job model consent, heuristic sensitive-data filtering, rights/budget gates, and human-only checkpoints. This is code merged, not proof every task family has a working execution provider.
+- [DONE] Main-head opportunity-triage push workflow `48935548517` succeeded. Latest visible quality workflow `48935091999` and APK build `48935092014` succeeded on research branch commit `b0a0649...`, not the current main head. A separate APK build `48935555610` succeeded on research branch `e9e17b0...`. Do not attribute those branch runs to main.
+- [NOT_VERIFIED] Main-head full quality suite, current main APK artifact, signed release APK, physical-phone behavior, and rendered WebView remain unverified in this run. Latest emulator note still reports install/launch but no screenshot/render proof.
+- [BLOCKED] Real image/video/audio generation, document extraction beyond bounded text import, browser task execution, media QC, external upload/delivery, and payout verification still need operational providers/adapters and end-to-end tests. The merged task router does not make these capabilities complete.
+- [IN_PROGRESS] Draft PR #245 screens a YPAI Armenia speech-contributor opportunity; it remains open/draft and its workflow checks passed on branch `b0a0649...`. No application was submitted.
+
+### New opportunity research
+- [REVIEW_REQUIRED] OpenTrain AI — “Bilingual Audio Contributor (Persian/English)”: official listing states $50 per completed task, posted 2026-11-09, remote and explicitly includes Armenia among 95 countries; requires Persian plus ability to follow simple written English and a phone/computer microphone. However, OpenTrain's official payout-country guide says Armenian payout setup requires a bank account in the profile's payout country, and its trainer payout documentation says payment is via Stripe to that bank account. User has no Armenian bank account; no crypto payout route is documented. Therefore not currently actionable for this user. Iranian passport acceptance, Iranian nationality, and IP treatment are not stated by the listing; do not infer acceptance or rejection. Sources: https://www.opentrain.ai/jobs/persian-english-audio-contributor--cmw9uwt6a00h508l23onorldq/ ; https://www.opentrain.ai/docs/payments/payout-country-availability/ (updated 2026-11-25); https://www.opentrain.ai/docs/trainers/payments-payouts/.
+- [REVIEW_REQUIRED] YPAI — “Conversational Speech Contributor, Armenia”: official page says applications open, remote Armenia, AMD 3,800–5,600/hour typical project pay, no CV required, no fee, payment after approved work via PayPal, Wise or bank transfer. PayPal is excluded by owner instruction until ready; Wise availability/identity rules for Iranian passport holder and no Armenian residence permit are not confirmed; no crypto payout. Exact target language/project invitation, ID/passport acceptance, local residency requirement, and payout account conditions are not publicly established. No registration or application performed. Source: https://freelancer.ypai.ai/jobs/openings/conversational-speech-contributor-am and https://freelancer.ypai.ai/jobs/.
+- [NOT_VERIFIED] Superteam Earn's official Iran region landing page advertises remote Web3 gigs and content/design categories, but this does not prove an Iranian passport holder physically using the service from Armenia is eligible. Terms separately restrict access where use is illegal for a user located in, citizen of, or resident of a jurisdiction. No new bounty was verified here as a current, suitable, zero-cost opportunity with confirmed eligibility and withdrawable payout. Sources: https://superteam.fun/earn/regions/iran and https://superteam.fun/earn/terms-of-use.pdf.
+- [NOT_VERIFIED] Browser-only mobile games with free entry and independently evidenced crypto withdrawal to an external personal wallet: no new qualifying candidate found in this search. Wallet balances, internal points, or promotional payment claims are not accepted as proof. No on-chain transaction was independently verified.
+
+### Social API and privacy continuation
+- [IN_PROGRESS] The existing social API design remains provider-specific OAuth adapters with identity/read access only; publishing/write scopes are not implemented. No accounts were connected and no OAuth, token collection, publishing, or scheduling was started.
+- [BLOCKED] Do not move to publishing until each provider's app review/scopes, redirect URI, secure server-side token storage/rotation/revocation, per-account consent, rate/quota handling, and actual test-account verification are available. Instagram/Facebook, YouTube, and TikTok remain separate integrations; a generic “connect social” toggle is insufficient.
+
+### Next steps
+1. Reconcile PR #245's opportunity evidence with the strict payout/identity criteria; keep it review_required until the language and payout route are proven.
+2. Check a fresh full quality workflow and APK build on the current main head, then separately verify deployment, APK artifact, emulator render, and physical-device behavior.
+3. Prioritize a task family with an actually configured provider and complete one consented, rights-cleared, testable end-to-end text/creative job before claiming production capability.
+4. Continue global research for zero-upfront creative and text/data tasks with external crypto payout; do not promote bank-only or PayPal-only options as usable.
