@@ -49,6 +49,7 @@ test("task execution UI exposes general task types and explicit external-process
   assert.match(source, /شناسه فایل‌های آپلودشده/);
   assert.match(source, /anchor\.download = safeName \+ "\.md"/);
   assert.match(source, /loadOrderAssets/);
+  assert.match(source, /orderId: "", assetIdsText: ""/);
   assert.match(source, /api\/production-orders/);
   assert.match(source, /toggleOrderAsset/);
   assert.match(source, /نمایش فایل‌های ذخیره‌شده این سفارش/);
