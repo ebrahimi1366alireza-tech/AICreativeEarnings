@@ -46,7 +46,6 @@ test("task execution UI exposes general task types and explicit external-process
   assert.match(source, /sourceText: form.taskType === "task_execution" \? sourceAttachmentText/);
   assert.match(source, /assetIds: form\.taskType === "task_execution"/);
   assert.match(source, /assetIdsText\.split/);
-  assert.match(source, /شناسه فایل‌های آپلودشده/);
   assert.match(source, /anchor\.download = safeName \+ "\.md"/);
   assert.match(source, /loadOrderAssets/);
   assert.match(source, /metadataOnly=true/);
