@@ -313,6 +313,8 @@ export default function AssistantPipeline() {
       const queued = { id: data.runId, title: form.title, status: "queued", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
       setRunHistory(current => prioritizeConsentRuns([queued, ...current.filter(item => item.id !== queued.id)]).slice(0, 50));
       setSourceAttachmentText("");
+      setForm(current => ({ ...current, orderId: "", assetIdsText: "" }));
+      setAvailableAssets([]);
       setNotice("درخواست در صف پایدار ثبت شد. پردازشگر ابری آن را اجرا می‌کند؛ حتی با بستن این صفحه، کار در صف باقی می‌ماند.");
       const historyResponse = await fetch("/api/assistants/run", { cache: "no-store" });
       if (historyResponse.ok) {
@@ -381,7 +383,7 @@ export default function AssistantPipeline() {
       </div>}
       {form.taskType === "task_execution" && form.contentType === "translation" && <input value={form.targetLanguage} onChange={e=>update("targetLanguage",e.target.value)} placeholder="زبان مقصد ترجمه" aria-label="زبان مقصد"/>}
       {form.taskType === "task_execution" && <div style={{display:"grid",gap:6}}>
-        <input value={form.orderId} onChange={e=>{update("orderId",e.target.value);setAvailableAssets([]);}} placeholder="شناسه سفارش تولید" aria-label="شناسه سفارش"/>
+        <input value={form.orderId} onChange={e=>{setForm(current=>({...current,orderId:e.target.value,assetIdsText:""}));setAvailableAssets([]);}} placeholder="شناسه سفارش تولید" aria-label="شناسه سفارش"/>
         <button type="button" disabled={assetsLoading} onClick={loadOrderAssets}>{assetsLoading ? "در حال خواندن فایل‌ها..." : "نمایش فایل‌های ذخیره‌شده این سفارش"}</button>
         {availableAssets.map(asset => <label key={asset.id} style={{display:"flex",gap:8,alignItems:"center"}}>
           <input type="checkbox" checked={form.assetIdsText.split(/[\s,;]+/).includes(asset.id)} onChange={e=>toggleOrderAsset(asset.id,e.target.checked)} />
