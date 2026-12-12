@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getOpportunitySourceSummary, OPPORTUNITY_SOURCES } from "../lib/opportunity-sources.mjs";
 
-test("keeps all 51 reviewed platforms and live sources in the source registry", () => {
-  assert.equal(OPPORTUNITY_SOURCES.length, 53);
-  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 53);
+test("keeps all 54 reviewed platforms and live sources in the source registry", () => {
+  assert.equal(OPPORTUNITY_SOURCES.length, 54);
+  assert.equal(new Set(OPPORTUNITY_SOURCES.map((source) => source.name)).size, 54);
 });
 
 test("includes the latest 20 reviewed candidates in the source registry without connecting unverified feeds", () => {
