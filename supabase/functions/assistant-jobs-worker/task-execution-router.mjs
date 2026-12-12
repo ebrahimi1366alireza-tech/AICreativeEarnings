@@ -83,7 +83,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
   else if (draftCapable && (!modelClient || modelClient.status !== "ready")) executionStatus = "provider_unavailable";
   else if (draftCapable && modelClient?.status === "ready") {
     providerStatus = "ready";
-    const taskBrief = sanitizeTaskBrief(inputValues.brief || inputValues.sourceText || inputValues.question || inputValues.surveySpecification || inputValues.requirements || inputValues.sourceAssetOrBrief || "");
+    const taskBrief = sanitizeTaskBrief([inputValues.brief, inputValues.sourceText, inputValues.question, inputValues.surveySpecification, inputValues.labelingRules, inputValues.testCases, inputValues.taskInstructions, inputValues.requirements, inputValues.sourceAssetOrBrief].filter((value, index, values) => nonEmpty(value) && values.indexOf(value) === index).join("\n\n"));
     const language = String(input.targetLanguage || "زبان درخواست‌دهنده").trim().slice(0, 100);
     const taskInstructions = {
       text: "متن نهایی مورد درخواست را تولید کن.",
