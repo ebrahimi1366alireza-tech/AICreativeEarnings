@@ -132,3 +132,29 @@ test("Persian phone and identity labels are removed before model processing", as
   assert.match(prompt, /اطلاعات حساس حذف شد/);
   assert.ok(result.limitations.some(item => item.includes("تضمین حذف همه اطلاعات حساس نیست")));
 });
+
+
+test("imported text attachment is combined with the brief and sanitized before model processing", async () => {
+  let prompt = "";
+  const modelClient = {
+    status: "ready",
+    async complete(args) {
+      prompt = args.user;
+      return { ok: true, content: "خلاصه آماده شد", model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Summarize attached notes",
+    contentType: "document",
+    brief: "Summarize the attached notes.",
+    sourceText: "Meeting notes: roadmap and milestones. Email: private@example.com",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(result.execution.performed, true);
+  assert.match(prompt, /Summarize the attached notes/);
+  assert.match(prompt, /Meeting notes: roadmap and milestones/);
+  assert.doesNotMatch(prompt, /private@example\\.com/);
+  assert.match(prompt, /\\[email omitted\\]/);
+});
