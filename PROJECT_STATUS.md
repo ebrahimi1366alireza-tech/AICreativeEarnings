@@ -1201,3 +1201,13 @@ This section corrects the interpretation of the user's instruction. The items be
 
 ### Correction to prior wording
 - The phrase "Current priority" and the numbered priority ordering in the previous 2026-12-13 entry were inaccurate. The user's instruction is to complete the entire existing motor backlog in its already-agreed order, not to make Gemini, social networks, or the newly identified audit items a new priority tier.
+
+
+## Motor continuation — test-system audit (2026-12-13)
+
+- [DONE] Re-read the current default-branch status and verified current main HEAD: `a514596360eda715b91b5ad5fd7bc690dcb80635`.
+- [DONE] Confirmed the repository contains an active automated test stack: Node test runner (`npm test`), TypeScript check (`npm run lint`), Next production build, Playwright browser E2E (`npm run test:e2e`), Maestro Android UI flow (`npm run test:android:ui`), changed-file coverage mapping (`npm run test:map`), and GitHub Actions quality/triage/Android workflows. Coverage docs: `docs/test-coverage-matrix.md` and `docs/automated-ui-testing.md`.
+- [FAILED — EXACT CAUSE IDENTIFIED] Latest app quality run `49021906127` and opportunity-triage run `49021906107` both fail at the same single stale assertion in `tests/opportunity-sources.test.mjs`: test title says 51 platforms, assertions still expect 53, while the current `OPPORTUNITY_SOURCES` registry contains 54 entries. Each run reports 366/367 tests passing; this is a test expectation/registry-count mismatch, not 367 separate failures. No source/test code was changed in this audit.
+- [IN_PROGRESS] Android workflow `49021906043` was still running at audit time; no conclusion about its APK or emulator jobs is claimed.
+- [DONE] Latest autonomous-maintenance run `49021952364` completed successfully, but it is proposal/maintenance automation, not proof that app quality tests passed.
+- [NEXT] Under the existing sequential-work rule, keep this test failure visible and address the stale count at the appropriate point in the original motor sequence; then rerun quality and triage on the same resulting commit. Do not mark test infrastructure complete until Playwright and Android emulator results are also verified.
