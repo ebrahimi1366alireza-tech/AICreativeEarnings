@@ -155,6 +155,6 @@ test("imported text attachment is combined with the brief and sanitized before m
   assert.equal(result.execution.performed, true);
   assert.match(prompt, /Summarize the attached notes/);
   assert.match(prompt, /Meeting notes: roadmap and milestones/);
-  assert.doesNotMatch(prompt, /private@example\\.com/);
-  assert.match(prompt, /\\[email omitted\\]/);
+  assert.doesNotMatch(prompt, /private@example\.com/);
+  assert.match(prompt, /email omitted/);
 });
