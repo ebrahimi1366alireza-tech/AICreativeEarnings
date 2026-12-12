@@ -29,9 +29,6 @@ test("task execution API accepts a per-job consent flag and task-specific fields
   const source = readFileSync("app/api/assistants/run/route.ts", "utf8");
   assert.match(source, /targetLanguage: 100/);
   assert.match(source, /sourceText: 8000/);
-  assert.match(source, /assetIds: form\\.taskType === "task_execution"/);
-  assert.match(source, /assetIdsText\\.split/);
-  assert.match(source, /شناسه فایل‌های آپلودشده/);
   assert.match(source, /sourceText: payload\.sourceText \|\| ""/);
   assert.match(source, /brief: 4000/);
   assert.match(source, /typeof input\.allowExternalProcessing === "boolean"/);
@@ -47,6 +44,9 @@ test("task execution UI exposes general task types and explicit external-process
   assert.match(source, /importTaskTextAttachment/);
   assert.match(source, /accept=".txt,.md,.csv,.json/);
   assert.match(source, /sourceText: form.taskType === "task_execution" \? sourceAttachmentText/);
+  assert.match(source, /assetIds: form\\.taskType === "task_execution"/);
+  assert.match(source, /assetIdsText\\.split/);
+  assert.match(source, /شناسه فایل‌های آپلودشده/);
   assert.match(source, /anchor\.download = safeName \+ "\.md"/);
 });
 
