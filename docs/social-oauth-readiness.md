@@ -37,15 +37,28 @@ Endpoints: `GET /api/social/connections` (authenticated status), `GET /api/socia
 - `bot_credentials_configured_not_connected`: bot credential exists, but the user has not installed/authorized the bot.
 - `connectionState` remains `disconnected` in every state until a future provider callback validates the account and persists an encrypted token.
 
-## Required next implementation phase
+## Remaining provider onboarding and live validation
 
-1. Register the application and exact HTTPS callback URLs with each provider.
-2. Implement provider-specific state validation, PKCE where required, strict redirect allowlists, and one-time authorization codes.
-3. Exchange codes server-side only and validate provider identity.
-4. Encrypt access and refresh tokens with a server-only key before persistence; never place tokens in workspace JSON/localStorage.
-5. Store per-user connections in a dedicated RLS-protected table. Users may read their own status; token ciphertext is accessible only to trusted server code.
-6. Add revocation/disconnect and token refresh handling, then verify each provider with a real test account.
-7. Only expose actions supported by the actual approved scopes. Every external action still requires the user's immediate approval.
+The application-side flow listed above is already present in the repository. Remaining work is provider onboarding and end-to-end validation, not re-implementing the OAuth flow:
+
+1. Register each provider application and its exact HTTPS callback URL.
+2. Configure that provider's app ID/client ID and secret only in the server environment.
+3. Complete the official consent flow with the owner's account and verify the returned provider identity, granted scopes, encrypted persistence, refresh, and disconnect.
+4. Keep each provider disconnected until that end-to-end test succeeds. Credentials configured or a visible Connect button are not proof of a connection.
+5. Only expose actions supported by the actual approved scopes. Every external action still requires the user's immediate approval.
+
+## Database RPC access audit (2026-12-13)
+
+Read-only inspection of the linked production database verified all six social OAuth RPCs: `create_social_oauth_attempt`, `consume_social_oauth_attempt`, `save_social_connection`, `disconnect_social_connection`, `get_social_connection_tokens`, and `update_social_connection_tokens`.
+
+- All six functions are `SECURITY DEFINER`, use `search_path=public, pg_temp`, and include an `auth.uid()` guard. Mutating/look-up operations scope rows to `owner_id = auth.uid()`; the create operation derives `owner_id` from `auth.uid()` rather than accepting an owner ID from the caller.
+- `anon` has no EXECUTE privilege on these RPCs. `authenticated` has EXECUTE because the app's server routes call them with the signed-in user's JWT; this is intentional owner-scoped access, not an anonymous/public grant.
+- Authenticated clients have no direct SELECT privilege on the OAuth-attempt table and no column SELECT privilege on access/refresh token ciphertext. The social-connections table exposes only the explicitly granted metadata columns, protected by owner RLS. Service-role access remains server-side.
+- Production snapshot at audit time: one Auth user, zero social-connection rows, and zero OAuth-attempt rows. A second real account was not available for a live cross-user isolation test. No OAuth provider was activated or connected during this audit.
+- Supabase Security Advisor reports six warnings because authenticated users can invoke these `SECURITY DEFINER` RPCs. The warning is recorded rather than suppressed: the functions are intentionally authenticated RPC endpoints and their owner checks were verified in the live definitions. Reassess if the RPC contract changes or if server-only access is adopted.
+- Other current Security Advisor findings (public-schema `pg_net` extension and disabled leaked-password protection) are separate project-wide findings, not caused by the social OAuth RPCs.
+
+The RPC grant/auth audit is verified at the permission and function-definition level, with live multi-user isolation still unverified.
 
 ## Security rules
 
