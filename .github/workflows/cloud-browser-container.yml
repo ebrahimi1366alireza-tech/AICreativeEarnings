@@ -6,12 +6,6 @@ on:
       - "deploy/cloud-browser/**"
       - "tests/cloud-browser-runtime.test.mjs"
       - ".github/workflows/cloud-browser-container.yml"
-  push:
-    branches: ["feat/cloud-chrome-cdp-runtime"]
-    paths:
-      - "deploy/cloud-browser/**"
-      - "tests/cloud-browser-runtime.test.mjs"
-      - ".github/workflows/cloud-browser-container.yml"
   workflow_dispatch:
 
 permissions:
