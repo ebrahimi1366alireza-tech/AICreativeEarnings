@@ -26,7 +26,7 @@ jobs:
           node-version: 24
 
       - name: Install Vercel Sandbox SDK
-        run: npm install --no-save --no-package-lock @vercel/sandbox@latest
+        run: npm install --no-save --no-package-lock @vercel/sandbox@5.3.1
 
       - name: Resume sandbox and restore Chrome if needed
         env:
