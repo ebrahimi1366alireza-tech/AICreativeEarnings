@@ -163,6 +163,13 @@ export async function POST(request: NextRequest) {
   try { body = JSON.parse(raw); } catch {
     return NextResponse.json({ error: "ساختار درخواست معتبر نیست." }, { status: 400 });
   }
+  const rawInput = body as Record<string, unknown>;
+  if (rawInput.assetIds !== undefined) {
+    if (!Array.isArray(rawInput.assetIds) || rawInput.assetIds.length > 10 ||
+      rawInput.assetIds.some((assetId) => typeof assetId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assetId))) {
+      return NextResponse.json({ error: "شناسه فایل‌های پیوست نامعتبر است یا بیش از ۱۰ فایل انتخاب شده." }, { status: 400 });
+    }
+  }
   const input = cleanInput(body);
   if (typeof input?.title !== "string" || !input.title) return NextResponse.json({ error: "عنوان پروژه الزامی است." }, { status: 400 });
 
