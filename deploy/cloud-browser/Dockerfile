@@ -9,10 +9,9 @@ WORKDIR /home/browser
 
 ENV HOME=/home/browser
 ENV CHROME_PROFILE=/home/browser/profile
-EXPOSE 9222
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD curl --fail --silent http://127.0.0.1:9222/json/version >/dev/null || exit 1
 
 ENTRYPOINT ["dumb-init", "--"]
-CMD ["bash", "-lc", "exec chromium --headless=new --no-sandbox --disable-dev-shm-usage --no-first-run --no-default-browser-check --remote-debugging-address=0.0.0.0 --remote-debugging-port=9222 --user-data-dir=\"$CHROME_PROFILE\" about:blank"]
+CMD ["bash", "-lc", "exec chromium --headless=new --no-sandbox --disable-dev-shm-usage --no-first-run --no-default-browser-check --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir=\"$CHROME_PROFILE\" about:blank"]
