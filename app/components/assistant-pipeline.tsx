@@ -18,6 +18,7 @@ function prioritizeConsentRuns(runs: any[]) {
 
 export default function AssistantPipeline() {
   const [form, setForm] = useState(initial);
+  const [sourceAttachmentText, setSourceAttachmentText] = useState("");
   const [draftLoaded, setDraftLoaded] = useState(false);
   useEffect(() => {
     try {
@@ -119,6 +120,35 @@ export default function AssistantPipeline() {
   }, []);
 
   const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); setAiConsent(false); };
+  async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const supported = /\\.(txt|md|csv|json)$/i.test(file.name) || ["text/plain", "text/markdown", "text/csv", "application/json"].includes(file.type);
+    if (!supported) {
+      setNotice("فعلاً فقط فایل متنی TXT، Markdown، CSV یا JSON قابل ورود است؛ PDF و فایل‌های رسانه‌ای هنوز پردازش محتوایی نمی‌شوند.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size < 1 || file.size > 12 * 1024) {
+      setNotice("حجم فایل متنی باید حداکثر ۱۲ کیلوبایت باشد.");
+      event.target.value = "";
+      return;
+    }
+    try {
+      const content = await file.text();
+      if (!content.trim() || content.length > 7000 || content.includes("\\u0000")) {
+        setNotice("متن فایل خالی، بیش از حد مجاز یا دارای محتوای باینری است.");
+        event.target.value = "";
+        return;
+      }
+      setSourceAttachmentText(content);
+      setAiConsent(false);
+      setNotice("متن فایل وارد شد. محتوای آن همراه همین درخواست در صف ابری ذخیره می‌شود؛ برای ارسال به مدل خارجی رضایت جداگانه لازم است.");
+    } catch {
+      setNotice("خواندن فایل متنی انجام نشد.");
+    }
+    event.target.value = "";
+  }
   function downloadTaskDraft() {
     const draft = result?.stages?.find(stage => stage.id === "creative_production")?.output as { content?: unknown } | undefined;
     if (typeof draft?.content !== "string") return;
@@ -238,12 +268,13 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, id, brief: form.message, allowExternalProcessing: aiConsent })
+        body: JSON.stringify({ ...form, id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: aiConsent })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
       const queued = { id: data.runId, title: form.title, status: "queued", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
       setRunHistory(current => prioritizeConsentRuns([queued, ...current.filter(item => item.id !== queued.id)]).slice(0, 50));
+      setSourceAttachmentText("");
       setNotice("درخواست در صف پایدار ثبت شد. پردازشگر ابری آن را اجرا می‌کند؛ حتی با بستن این صفحه، کار در صف باقی می‌ماند.");
       const historyResponse = await fetch("/api/assistants/run", { cache: "no-store" });
       if (historyResponse.ok) {
@@ -303,6 +334,13 @@ export default function AssistantPipeline() {
       <input value={form.product} onChange={e=>update("product",e.target.value)} placeholder="محصول یا خدمت" aria-label="محصول" required={form.taskType === "opportunity"}/>
       <input value={form.audience} onChange={e=>update("audience",e.target.value)} placeholder="مخاطب هدف" aria-label="مخاطب" required={form.taskType === "opportunity"}/>
       <textarea required rows={3} value={form.message} onChange={e=>update("message",e.target.value)} placeholder={form.taskType === "project_ops" ? "هدف اجرایی: مثلاً راه‌اندازی عامل کدنویسی و اتصال آن به GitHub" : form.taskType === "task_execution" ? "شرح دقیق تسک، متن مبدأ، سؤال تحقیق، قوانین برچسب‌گذاری یا مراحل موردنیاز" : "شرح سفارش و پیام اصلی"} aria-label="شرح سفارش یا هدف اجرایی"/>
+      {form.taskType === "task_execution" && <div style={{display:"grid",gap:6}}>
+        <label htmlFor="task-text-attachment">ورود فایل متنی به تسک (اختیاری)</label>
+        <input id="task-text-attachment" type="file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" onChange={importTaskTextAttachment} />
+        <small>{sourceAttachmentText ? "متن فایل آماده و به درخواست پیوست شده است." : "فقط TXT، Markdown، CSV و JSON تا ۱۲ کیلوبایت. PDF و فایل‌های رسانه‌ای هنوز قابل استخراج نیستند."}</small>
+        <small>متن فایل در صف ابری همین تسک ذخیره می‌شود. ارسال آن به مدل خارجی فقط با رضایت جداگانه انجام می‌شود؛ اطلاعات محرمانه وارد نکن.</small>
+        {sourceAttachmentText && <button type="button" onClick={() => { setSourceAttachmentText(""); setAiConsent(false); setNotice("متن فایل از این درخواست برداشته شد."); }}>حذف متن فایل از تسک</button>}
+      </div>}
       {form.taskType === "task_execution" && form.contentType === "translation" && <input value={form.targetLanguage} onChange={e=>update("targetLanguage",e.target.value)} placeholder="زبان مقصد ترجمه" aria-label="زبان مقصد"/>}
       <textarea rows={2} value={form.specifications} onChange={e=>update("specifications",e.target.value)} placeholder="ابعاد، فرمت، زبان و محدودیت‌ها" aria-label="مشخصات"/>
       <input value={form.existingAssets} onChange={e=>update("existingAssets",e.target.value)} placeholder="دارایی‌های موجود، هر مورد در یک خط" aria-label="دارایی‌های موجود"/>
