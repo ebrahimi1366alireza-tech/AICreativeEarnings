@@ -1158,3 +1158,23 @@ Scope remains future client-authorized workflows only. No OAuth, account connect
 1. Continue the emulator root-cause work from ADB protocol/network disconnect evidence, but do not alter workflow/scripts/code under the current motor restriction; prioritize a user-phone validation path when authorized.
 2. Keep signed release APK, physical-phone test, production model/provider reliability, and first real paid delivery as separate unfinished milestones.
 3. Continue official-source screening for short text, educational, research, content and AI-evaluation tasks; only surface a 100%-confirmed opportunity when passport/KYC, actual location/IP, no-upfront-fee, and usable personal-wallet payout are all evidenced.
+
+
+## Latest continuation update (2026-12-12, motor #10)
+
+### Main / CI / production / Android
+- [DONE] Re-read `PROJECT_STATUS.md` from main before work (pre-update blob SHA `f67723265e27389432bcf203ea92d0deba6c16da`). Main HEAD is `315fa50281f7e28b629612fa9891460aaa27d554`; the previous status-only commit `315fa502...` is now the production main commit.
+- [DONE] App quality workflow `48957334760` passed on exact main HEAD, including unit/assistant tests, TypeScript, production build and browser E2E. Opportunity triage workflow `48957334831` passed.
+- [DONE] Android debug APK workflow `48957334795` completed its build job successfully. Artifact `16610255212`, name `ai-creative-earnings-android-debug`, size 5,288,909 bytes, artifact ZIP digest `sha256:387b651b7c2ddd6c18e210695f3b702e3b41c80aff7492865e0d637b19f8f5af`, expires 2026-12-26. This remains a DEBUG APK, not a signed release APK.
+- [FAILED / NOT VERIFIED] Emulator job `150579025920` booted Android, installed the APK successfully and launched the app. Network diagnostics reported `not connected`; viewport analysis reported mean 251.14/255 and classified the WebView viewport as blank, so app UI did not render. Evidence artifact `16610095739`. This is stronger evidence of a blank WebView than prior ADB-only failures, but does not establish whether the root cause is the remote app/network or local WebView startup. Physical-phone test remains NOT_VERIFIED.
+- [DONE] Latest Vercel production deployment `dpl_8cKjZ6r5a9yz8v2FbiFYW1pwbjLM` is READY for exact main commit `315fa50281f7e28b629612fa9891460aaa27d554`. This confirms web deployment only, not Android UI rendering.
+- [NO CODE CHANGES] No app code, workflow, settings, secrets, Supabase, accounts or deployment configuration changed.
+
+### Superteam Earn screening (official current listings)
+- [REVIEW_REQUIRED / NOT ACTIONABLE] Rechecked official current listings on 2026-12-12. The content category currently shows the Raenest Global Bounty, expired entries (including Anna AI and other content contests), TokenPocket and CapsGame; the all-opportunities feed also surfaces MultiHopper build challenge and OOBE autonomous-agent build challenge. These are either previously rejected/expired, require public content/marketing, or require development/build work rather than a straightforward text/educational task. No listing in the reviewed current feed establishes Iranian passport/KYC acceptance, Armenia/IP permission at task level, and the user's preferred withdrawable personal-wallet payout route together. Do not present any as a confirmed first-income opportunity. Sources: https://superteam.fun/earn/all/ ; https://superteam.fun/earn/category/content/all ; https://superteam.fun/earn/bounties/ ; https://superteam.fun/earn/all?category=Other&order=asc&sortBy=Date&status=open&tab=all
+- [NOT_VERIFIED] No opportunity met the strict 100%-confirmed gate in this pass. No profile creation, registration, claim, submission, public post, KYC, wallet connection, legal acceptance or payment action was performed.
+
+### Next actions
+1. Keep investigating the blank WebView with existing evidence only; do not change workflow/scripts/code under the current motor restriction. Prioritize a physical-phone test path when authorized.
+2. Keep signed release APK, physical-phone test, production model/provider reliability, and first real paid delivery as separate unfinished milestones.
+3. Continue screening live text, educational, research, content and AI-evaluation tasks; surface only a fully verified opportunity with accepted Iranian ID, permitted Armenia/IP use, no upfront cost and a usable personal-wallet payout.
