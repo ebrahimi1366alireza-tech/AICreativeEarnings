@@ -46,6 +46,22 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   if (!assetsResponse.ok || !Array.isArray(assets)) {
     return NextResponse.json({ error: "خواندن فایل‌های سفارش انجام نشد." }, { status: 502 });
   }
+  if (request.nextUrl.searchParams.get("metadataOnly") === "true") {
+    return NextResponse.json({
+      ok: true,
+      assets: assets.map((asset: Record<string, any>) => ({
+        id: asset.id,
+        asset_type: asset.asset_type,
+        file_name: asset.file_name,
+        mime_type: asset.mime_type,
+        file_size_bytes: asset.file_size_bytes,
+        created_at: asset.created_at,
+        sha256: asset.metadata?.sha256 || null,
+        signatureChecked: asset.metadata?.signature_checked === true
+      }))
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
+
   const withSignedUrls = await Promise.all(assets.map(async (asset: Record<string, any>) => {
     const signedResponse = await fetch(`${base}/storage/v1/object/sign/${BUCKET}/${encodedPath(String(asset.storage_path || ""))}`, {
       method: "POST",
