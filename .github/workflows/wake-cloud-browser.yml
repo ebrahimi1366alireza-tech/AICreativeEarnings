@@ -29,6 +29,9 @@ jobs:
         with:
           node-version: 24
 
+      - name: Syntax-check cloud browser recovery script
+        run: node --check scripts/wake-cloud-browser.mjs
+
       - name: Install Vercel Sandbox SDK
         run: npm install --no-save --no-package-lock @vercel/sandbox@5.3.1
 
