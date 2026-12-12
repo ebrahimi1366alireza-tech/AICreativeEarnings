@@ -274,7 +274,7 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: aiConsent })
+        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: aiConsent })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
