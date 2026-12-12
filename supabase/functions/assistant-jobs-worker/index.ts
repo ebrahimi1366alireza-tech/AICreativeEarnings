@@ -278,6 +278,38 @@ Deno.serve(async (req: Request) => {
         allowExternalProcessing: shouldAllowExternalProcessing(job.payload, consentRows)
       };
 
+      // Re-check every attached asset against the job owner in the service-side worker.
+      // Storage paths and signed URLs are never accepted from the queued client payload.
+      const requestedAssetRefs = Array.isArray(payload.assetRefs) ? payload.assetRefs : [];
+      if (requestedAssetRefs.length) {
+        if (requestedAssetRefs.length > 10 || requestedAssetRefs.some((asset: any) =>
+          typeof asset?.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(asset.id)
+        )) throw new Error("Attached asset reference validation failed.");
+        const assetIds = requestedAssetRefs.map((asset: any) => asset.id);
+        const { data: ownedAssets, error: assetError } = await admin
+          .from("assets")
+          .select("id,owner_id,order_id,asset_type,file_name,mime_type,file_size_bytes,metadata")
+          .eq("owner_id", job.owner_id)
+          .in("id", assetIds);
+        if (assetError || !Array.isArray(ownedAssets) || ownedAssets.length !== assetIds.length) {
+          throw new Error("One or more attached assets are unavailable to this owner.");
+        }
+        const requestedOrderId = typeof payload.orderId === "string" ? payload.orderId : "";
+        if (requestedOrderId && ownedAssets.some((asset: any) => asset.order_id !== requestedOrderId)) {
+          throw new Error("Attached assets do not belong to the requested production order.");
+        }
+        payload.assetRefs = ownedAssets.map((asset: any) => ({
+          id: asset.id,
+          orderId: asset.order_id,
+          assetType: asset.asset_type,
+          fileName: asset.file_name,
+          mimeType: asset.mime_type,
+          sizeBytes: asset.file_size_bytes,
+          sha256: typeof asset.metadata?.sha256 === "string" ? asset.metadata.sha256 : null,
+          signatureChecked: asset.metadata?.signature_checked === true
+        }));
+      }
+
       const result = await runAssistantPipeline(payload, { modelClient });
       if (!result?.ok) throw new Error(result?.error || "Assistant pipeline returned an invalid result");
       const { error } = await admin.rpc("finish_assistant_job", {
