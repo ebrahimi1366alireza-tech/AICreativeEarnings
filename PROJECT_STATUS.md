@@ -914,3 +914,21 @@ Scope remains future client-authorized workflows only. No OAuth, account connect
 2. [IN_PROGRESS] Keep the discovery pause and focus on executable production workflow, consent gating, and first real paid order.
 3. [NOT_VERIFIED] Obtain physical-phone APK rendering evidence; current debug APK and CI success are not production release/device proof.
 4. [NOT_VERIFIED] Prepare Meta developer app requirements and permission matrix before any OAuth or account connection. Keep actual connection disabled until the user explicitly authorizes it.
+
+
+## Execution-priority continuation — 2026-12-12 (00:03 UTC)
+
+### General task file input
+- [DONE] Added optional local text import to the general task form for TXT, Markdown, CSV and JSON files, capped at 12 KB and 7,000 characters. Unsupported, empty, binary-like or oversized inputs are rejected; a rejected new selection clears stale attachment text.
+- [DONE] Imported text is kept separately from the browser's autosaved form draft, then included in the authenticated task queue payload as `sourceText`. The original file bytes are not uploaded by this feature.
+- [DONE] Server input validation now accepts bounded `sourceText` (8,000 characters) and a 40 KB request envelope. Per-job model consent remains required before the worker sends the sanitized task prompt to the external model.
+- [DONE] The task router combines the typed brief and imported source text before applying the existing heuristic privacy sanitizer. Document tasks can use the brief when no source asset is present.
+- [DONE] Consent-run deduplication now includes imported source text so two different attachments do not collapse into one visible consent action.
+- [DONE] Added tests for attachment prompt inclusion, email redaction, UI import controls, API field bounds and attachment-aware consent deduplication.
+- [IN_PROGRESS] CI for the newest head `b8654f43596feb28c121df4ef90cec910285b5cb` has not completed yet. A prior run on the preceding commit exposed a document-router missing-input edge case; the router now accepts `brief` as the document fallback and CI is being rerun.
+- [NOT_DONE] This is text extraction in the browser, not general file processing. PDF/Word extraction, image understanding, audio/video transcription, binary inspection, and worker consumption of stored media assets are still not connected. Do not describe those as working.
+- [NOT_DONE] No production merge/deploy, paid provider call, external account action, file upload to third-party service, or human-only action was performed.
+
+### Android emulator smoke evidence
+- [DONE] Debug APK artifact `16583552331` built successfully on head `02a557f7027fcecaa647ada9be129ec0b8e23c19`.
+- [NOT_VERIFIED] Emulator boot and APK installation/launcher launch succeeded, but the smoke script failed to obtain a screenshot because remote WebView network/rendering was not established. This is not proof of an app crash and is not a passing UI-render test.
