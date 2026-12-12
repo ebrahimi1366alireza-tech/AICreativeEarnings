@@ -21,7 +21,8 @@
     "test:e2e:ui": "playwright test --ui",
     "test:android:ui": "maestro test maestro/flows",
     "test:map": "node scripts/check-test-map.mjs",
-    "browser:smoke": "node scripts/cloud-browser-smoke.mjs"
+    "browser:smoke": "node scripts/cloud-browser-smoke.mjs",
+    "browser:health": "node scripts/cloud-browser-health.mjs"
   },
   "dependencies": {
     "next": "15.5.29",
