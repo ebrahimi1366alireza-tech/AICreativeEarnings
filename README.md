@@ -8,7 +8,9 @@ The supported Android flow is a user-mediated handoff through the system browser
 
 ## Browser automation runtime
 
-The official Browser Use Python runtime is isolated under `browser-agent/` and pinned to `browser-use==1.0.9`. Install it with `npm run browser:install` (requires Python 3.11+ and uv), then run `npm run browser:doctor`. It is a local/supervised runtime scaffold, not a live connected browser session. Keep it read-only by default and follow `browser-agent/POLICY.md`. Browser Use Cloud, paid model gateways, hosted browsers, proxies, and CAPTCHA-solving services are not enabled by this integration and require explicit owner approval.
+The official Browser Use Python runtime remains isolated under `browser-agent/` and pinned to `browser-use==1.0.9`. A separate supervised Chrome CDP smoke path is available through `npm run browser:smoke` when a private Linux cloud desktop is running. It verifies isolated page load, typing, and clicking without accessing existing tabs or signing into a service. The Chrome debugging endpoint must bind to loopback only. See `docs/cloud-browser-runtime.md` and `browser-agent/POLICY.md` for setup and safety boundaries.
+
+This is a supervised browser runtime, not a background assistant worker. Browser Use Cloud, paid model gateways, hosted browser vendors, proxies, and CAPTCHA-solving services are not enabled. Never copy personal Chrome cookies or credentials into the cloud session.
 
 ## Twelve income streams
 
