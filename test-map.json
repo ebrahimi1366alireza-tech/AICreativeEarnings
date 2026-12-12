@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^deploy/cloud-browser/Dockerfile$",
+      "tests": [
+        "tests/cloud-browser-runtime.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/task-capability-registry\\.test\\.mjs$",
       "tests": [
         "tests/task-capability-registry.test.mjs"
