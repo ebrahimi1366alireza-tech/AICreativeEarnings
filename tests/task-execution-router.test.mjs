@@ -206,3 +206,26 @@ test("imported text attachment is combined with the brief and sanitized before m
   assert.doesNotMatch(prompt, /private@example\.com/);
   assert.match(prompt, /email omitted/);
 });
+
+
+test("attached asset references are exposed without pretending file contents were extracted", async () => {
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Review uploaded reference",
+    contentType: "document",
+    brief: "Review this uploaded reference.",
+    rights: "owned",
+    assetRefs: [{
+      id: "11111111-1111-4111-8111-111111111111",
+      fileName: "reference.pdf",
+      mimeType: "application/pdf",
+      sizeBytes: 2048,
+      signatureChecked: true
+    }]
+  });
+  assert.equal(result.attachedAssets.count, 1);
+  assert.equal(result.attachedAssets.references[0].fileName, "reference.pdf");
+  assert.equal(result.attachedAssets.contentExtraction, "not_available");
+  assert.equal(result.attachedAssets.binaryContentSentToModel, false);
+  assert.equal(result.execution.providerInvocationCount, 0);
+});
