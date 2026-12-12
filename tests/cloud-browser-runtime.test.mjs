@@ -8,6 +8,8 @@ test("cloud browser CDP is not exposed on a public interface", () => {
   assert.match(dockerfile, /--remote-debugging-address=127\.0\.0\.1/);
   assert.doesNotMatch(dockerfile, /--remote-debugging-address=0\.0\.0\.0/);
   assert.doesNotMatch(dockerfile, /^EXPOSE\s+9222\s*$/m);
+  assert.match(dockerfile, /PLAYWRIGHT_BROWSERS_PATH=\\/ms-playwright/);
+  assert.match(dockerfile, /find \\/ms-playwright .* -name chrome/);
 });
 
 test("cloud browser keeps a stable profile path for a persistent volume", () => {
