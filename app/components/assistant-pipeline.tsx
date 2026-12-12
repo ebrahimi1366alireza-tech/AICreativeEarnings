@@ -34,7 +34,7 @@ export default function AssistantPipeline() {
   }, []);
   useEffect(() => {
     if (!draftLoaded) return;
-    try { localStorage.setItem("creativeops-assistant-form-draft-v1", JSON.stringify(form)); }
+    try { localStorage.setItem("creativeops-assistant-form-draft-v1", JSON.stringify({ ...form, orderId: "", assetIdsText: "" })); }
     catch { /* browser storage may be unavailable or full */ }
   }, [form, draftLoaded]);
   const [result, setResult] = useState<PipelineResult | null>(null);
