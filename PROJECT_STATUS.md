@@ -1,3 +1,15 @@
+## Latest continuation update (2026-12-12, PR #238)
+
+- [IN_PROGRESS] General task execution foundation is in draft PR #238: https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/238 (branch `feat/task-execution-capability-registry`, latest commit `bd4ec3d0b896573c5484aa20a50660942132cb0c`). It adds a separate general-task route for 14 task families, per-job model consent, common sensitive-string filtering, budget/rights gates, human-only action gates, and Markdown download for generated text drafts.
+- [DONE] GitHub App quality workflow `48893653324` passed test mapping, unit/assistant tests, TypeScript, production build, and browser E2E on commit `bd4ec3d0b896573c5484aa20a50660942132cb0c`.
+- [DONE] Added Persian-digit phone and Persian identity-label filtering before model calls, plus a test for the sanitizer. Updated the consent copy to disclose that filtering is heuristic and not complete DLP; users are told not to include passwords, passports, banking data, private keys, or recovery phrases. These latest changes are on commits through `08827bd8e9b76f72138a51754a017afd9aca74a6`; CI for this newest head has not yet appeared.
+- [DONE] Opportunity triage and opportunity-filter workflows `48893653375` and `48893653406` passed.
+- [DONE] Android debug APK build workflow `48893653320` completed the build and uploaded artifact `16578837993` (5,288,909 bytes; expires 2026-12-25). This is a debug APK, not a signed release.
+- [IN_PROGRESS] Android emulator smoke job `150367880182` installed and launched the APK successfully, but did not obtain a screenshot after launch. The captured log reports emulator/ADB instability and says remote WebView rendering was not established. Treat app rendering on emulator as NOT_VERIFIED; do not describe this as a successful device test. Evidence artifact: `16579323606`.
+- [DONE] Vercel production deployment `dpl_94sDh3dP5svmSvr8Wd2xbrJ94PvF` is READY on `main`, commit `f64a10b94d197f99c0f60659c460d1d6201a4b7f`. No preview deployment was found yet for PR #238. The PR branch has not been deployed.
+- [BLOCKED] Real image/video/audio generation, document-file content extraction, browser task execution, media byte-level QC, upload/send delivery, and payout verification still require actual execution adapters/providers. The task router does not claim these are done. Production Gemini 3.1 Flash Lite has previously shown 429/503 responses; no model secret or deployment was changed.
+- No merge, production deployment, paid provider call, external account action, new opportunity discovery, or financial/legal approval was performed in this continuation.
+
 # AI Creative Earnings — Project Status
 
 Last updated: 2026-12-11 (Asia/Yerevan)
@@ -902,3 +914,21 @@ Scope remains future client-authorized workflows only. No OAuth, account connect
 2. [IN_PROGRESS] Keep the discovery pause and focus on executable production workflow, consent gating, and first real paid order.
 3. [NOT_VERIFIED] Obtain physical-phone APK rendering evidence; current debug APK and CI success are not production release/device proof.
 4. [NOT_VERIFIED] Prepare Meta developer app requirements and permission matrix before any OAuth or account connection. Keep actual connection disabled until the user explicitly authorizes it.
+
+
+## Execution-priority continuation — 2026-12-12 (00:03 UTC)
+
+### General task file input
+- [DONE] Added optional local text import to the general task form for TXT, Markdown, CSV and JSON files, capped at 12 KB and 7,000 characters. Unsupported, empty, binary-like or oversized inputs are rejected; a rejected new selection clears stale attachment text.
+- [DONE] Imported text is kept separately from the browser's autosaved form draft, then included in the authenticated task queue payload as `sourceText`. The original file bytes are not uploaded by this feature.
+- [DONE] Server input validation now accepts bounded `sourceText` (8,000 characters) and a 40 KB request envelope. Per-job model consent remains required before the worker sends the sanitized task prompt to the external model.
+- [DONE] The task router combines the typed brief and imported source text before applying the existing heuristic privacy sanitizer. Document tasks can use the brief when no source asset is present.
+- [DONE] Consent-run deduplication now includes imported source text so two different attachments do not collapse into one visible consent action.
+- [DONE] Added tests for attachment prompt inclusion, email redaction, UI import controls, API field bounds and attachment-aware consent deduplication.
+- [IN_PROGRESS] CI for the newest head `b8654f43596feb28c121df4ef90cec910285b5cb` has not completed yet. A prior run on the preceding commit exposed a document-router missing-input edge case; the router now accepts `brief` as the document fallback and CI is being rerun.
+- [NOT_DONE] This is text extraction in the browser, not general file processing. PDF/Word extraction, image understanding, audio/video transcription, binary inspection, and worker consumption of stored media assets are still not connected. Do not describe those as working.
+- [NOT_DONE] No production merge/deploy, paid provider call, external account action, file upload to third-party service, or human-only action was performed.
+
+### Android emulator smoke evidence
+- [DONE] Debug APK artifact `16583552331` built successfully on head `02a557f7027fcecaa647ada9be129ec0b8e23c19`.
+- [NOT_VERIFIED] Emulator boot and APK installation/launcher launch succeeded, but the smoke script failed to obtain a screenshot because remote WebView network/rendering was not established. This is not proof of an app crash and is not a passing UI-render test.

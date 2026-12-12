@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-type PipelineResult = { ok: boolean; project?: { title: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
-const initial = { title: "", taskType: "opportunity", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
+type PipelineResult = { ok: boolean; taskType?: string; project?: { title: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
+const initial = { title: "", taskType: "opportunity", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", targetLanguage: "", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", orderId: "", assetIdsText: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
 const assistantTasks = [
-  { id: "opportunity_triage", title: "۱. بررسی و ارزیابی فرصت", description: "بررسی شرایط پلتفرم، کشور، احراز هویت، پرداخت و ریسک‌ها." },
+  { id: "opportunity_triage", title: "۱. دریافت و دسته‌بندی تسک / بررسی فرصت", description: "دریافت بریف و کنترل ورودی‌ها؛ در مسیر فرصت، ارزیابی شرایط پلتفرم و ریسک‌ها." },
   { id: "creative_production", title: "۲. برنامه‌ریزی تولید محتوا", description: "تبدیل سفارش به مراحل تولید و تعیین فایل‌ها و مشخصات لازم." },
   { id: "quality_review", title: "۳. کنترل کیفیت و حقوق محتوا", description: "بررسی معیارهای پذیرش، کیفیت خروجی و مدارک مالکیت یا مجوز." },
   { id: "delivery_preparation", title: "۴. آماده‌سازی بسته تحویل", description: "فهرست‌کردن فایل‌های نهایی، قالب‌ها و موارد ناقص پیش از تحویل." },
@@ -18,6 +18,9 @@ function prioritizeConsentRuns(runs: any[]) {
 
 export default function AssistantPipeline() {
   const [form, setForm] = useState(initial);
+  const [sourceAttachmentText, setSourceAttachmentText] = useState("");
+  const [availableAssets, setAvailableAssets] = useState<Array<{id:string;file_name:string;mime_type:string;file_size_bytes:number}>>([]);
+  const [assetsLoading, setAssetsLoading] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
   useEffect(() => {
     try {
@@ -31,7 +34,7 @@ export default function AssistantPipeline() {
   }, []);
   useEffect(() => {
     if (!draftLoaded) return;
-    try { localStorage.setItem("creativeops-assistant-form-draft-v1", JSON.stringify(form)); }
+    try { localStorage.setItem("creativeops-assistant-form-draft-v1", JSON.stringify({ ...form, orderId: "", assetIdsText: "" })); }
     catch { /* browser storage may be unavailable or full */ }
   }, [form, draftLoaded]);
   const [result, setResult] = useState<PipelineResult | null>(null);
@@ -118,7 +121,58 @@ export default function AssistantPipeline() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); setAiConsent(false); };
+  async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const supported = /\\.(txt|md|csv|json)$/i.test(file.name) || ["text/plain", "text/markdown", "text/csv", "application/json"].includes(file.type);
+    if (!supported) {
+      setSourceAttachmentText("");
+      setAiConsent(false);
+      setNotice("فعلاً فقط فایل متنی TXT، Markdown، CSV یا JSON قابل ورود است؛ PDF و فایل‌های رسانه‌ای هنوز پردازش محتوایی نمی‌شوند.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size < 1 || file.size > 12 * 1024) {
+      setSourceAttachmentText("");
+      setAiConsent(false);
+      setNotice("حجم فایل متنی باید حداکثر ۱۲ کیلوبایت باشد.");
+      event.target.value = "";
+      return;
+    }
+    try {
+      const content = await file.text();
+      if (!content.trim() || content.length > 7000 || content.includes("\\u0000")) {
+        setSourceAttachmentText("");
+        setAiConsent(false);
+        setNotice("متن فایل خالی، بیش از حد مجاز یا دارای محتوای باینری است.");
+        event.target.value = "";
+        return;
+      }
+      setSourceAttachmentText(content);
+      setAiConsent(false);
+      setNotice("متن فایل وارد شد. محتوای آن همراه همین درخواست در صف ابری ذخیره می‌شود؛ برای ارسال به مدل خارجی رضایت جداگانه لازم است.");
+    } catch {
+      setNotice("خواندن فایل متنی انجام نشد.");
+    }
+    event.target.value = "";
+  }
+  function downloadTaskDraft() {
+    const draft = result?.stages?.find(stage => stage.id === "creative_production")?.output as { content?: unknown } | undefined;
+    if (typeof draft?.content !== "string") return;
+    const blob = new Blob([draft.content], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    const safeName = (result?.project?.title || "task-draft").replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "task-draft";
+    anchor.href = url;
+    anchor.download = safeName + ".md";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    setNotice("پیش‌نویس متنی با فرمت Markdown ذخیره شد؛ هنوز فایل DOCX/PDF یا تحویل نهایی نیست.");
+  }
+
   async function requestAiAdvice() {
     if (!aiConsent) {
       setNotice("برای ارسال بریف به سرویس خارجی، ابتدا رضایت صریح را فعال کن.");
@@ -210,6 +264,36 @@ export default function AssistantPipeline() {
     }
   }
 
+  async function loadOrderAssets() {
+    const orderId = form.orderId.trim();
+    if (!orderId) { setNotice("ابتدا شناسه سفارش تولید را وارد کن."); return; }
+    setAssetsLoading(true);
+    try {
+      const response = await fetch(`/api/production-orders/${encodeURIComponent(orderId)}/assets?metadataOnly=true`, { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data?.ok !== true || !Array.isArray(data.assets)) throw new Error(data?.error || "خواندن فایل‌های سفارش انجام نشد.");
+      setAvailableAssets(data.assets.map((asset:any) => ({
+        id: String(asset.id || ""),
+        file_name: String(asset.file_name || "file"),
+        mime_type: String(asset.mime_type || ""),
+        file_size_bytes: Number(asset.file_size_bytes || 0)
+      })).filter((asset:any) => asset.id));
+      setNotice(data.assets.length ? "فایل‌های متعلق به این سفارش بارگذاری شدند." : "برای این سفارش فایلی ثبت نشده است.");
+    } catch (error) {
+      setAvailableAssets([]);
+      setNotice(error instanceof Error ? error.message : "خواندن فایل‌ها انجام نشد.");
+    } finally { setAssetsLoading(false); }
+  }
+
+  function toggleOrderAsset(assetId: string, checked: boolean) {
+    const selected = new Set(form.assetIdsText.split(/[\s,;]+/).filter(Boolean));
+    if (checked) {
+      if (selected.size >= 10) { setNotice("حداکثر ۱۰ فایل را می‌توان پیوست کرد."); return; }
+      selected.add(assetId);
+    } else selected.delete(assetId);
+    update("assetIdsText", [...selected].join(","));
+  }
+
   async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitLock.current) return;
@@ -222,12 +306,15 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, id, allowExternalProcessing: aiConsent })
+        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: aiConsent })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
       const queued = { id: data.runId, title: form.title, status: "queued", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
       setRunHistory(current => prioritizeConsentRuns([queued, ...current.filter(item => item.id !== queued.id)]).slice(0, 50));
+      setSourceAttachmentText("");
+      setForm(current => ({ ...current, orderId: "", assetIdsText: "" }));
+      setAvailableAssets([]);
       setNotice("درخواست در صف پایدار ثبت شد. پردازشگر ابری آن را اجرا می‌کند؛ حتی با بستن این صفحه، کار در صف باقی می‌ماند.");
       const historyResponse = await fetch("/api/assistants/run", { cache: "no-store" });
       if (historyResponse.ok) {
@@ -244,6 +331,7 @@ export default function AssistantPipeline() {
     } finally {
       submitLock.current = false;
       setSubmitting(false);
+      setAiConsent(false);
     }
   }
   return <section className="panel" id="assistant-pipeline">
@@ -262,9 +350,10 @@ export default function AssistantPipeline() {
     <p className="hub-intro">اطلاعات فرم هنگام تایپ به‌صورت خودکار در همین مرورگر ذخیره می‌شود؛ با رفتن به چت یا برگشتن به صفحه، پیش‌نویس باقی می‌ماند. پس از ثبت موفق درخواست، پیش‌نویس پاک می‌شود. یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج مرحله دستیار را اجرا می‌کند. پنج مرحله قواعدمحور همیشه فعال‌اند. پس از پیکربندی امن کلید مدل در Secrets سرور، هر دستیار یک تحلیل کمکی جداگانه دریافت می‌کند؛ این تحلیل‌ها جای بررسی مستند و تأیید انسانی را نمی‌گیرند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
     <form className="opportunity-form" onSubmit={run}>
       <strong>۱. نوع گردش‌کار</strong>
-      <select value={form.taskType} onChange={e=>update("taskType" as keyof typeof initial,e.target.value)} aria-label="نوع گردش‌کار"><option value="opportunity">فرصت درآمد و سفارش تولید</option><option value="project_ops">کار اجرایی توسعه و مدیریت پروژه</option></select>
-      <strong>{form.taskType === "project_ops" ? "۲. مشخصات کار اجرایی" : "۲. مشخصات پروژه و فرصت"}</strong>
+      <select value={form.taskType} onChange={e=>update("taskType" as keyof typeof initial,e.target.value)} aria-label="نوع گردش‌کار"><option value="opportunity">فرصت درآمد و سفارش تولید</option><option value="project_ops">کار اجرایی توسعه و مدیریت پروژه</option><option value="task_execution">اجرای عمومی تسک‌ها</option></select>
+      <strong>{form.taskType === "project_ops" ? "۲. مشخصات کار اجرایی" : form.taskType === "task_execution" ? "۲. مشخصات تسک" : "۲. مشخصات پروژه و فرصت"}</strong>
       <input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="عنوان پروژه" aria-label="عنوان پروژه"/>
+      {form.taskType === "opportunity" && <>
       <input value={form.sourceUrl} onChange={e=>update("sourceUrl",e.target.value)} placeholder="لینک فرصت با HTTPS" aria-label="لینک فرصت"/>
       <input value={form.countryCheck} onChange={e=>update("countryCheck",e.target.value)} placeholder="پذیرش کشور محل اقامت" aria-label="پذیرش کشور"/>
       <input value={form.citizenshipAcceptance} onChange={e=>update("citizenshipAcceptance",e.target.value)} placeholder="پذیرش تابعیت" aria-label="پذیرش تابعیت"/>
@@ -278,17 +367,41 @@ export default function AssistantPipeline() {
       <input value={form.fee} onChange={e=>update("fee",e.target.value)} placeholder="کارمزد" aria-label="کارمزد"/>
       <input value={form.kyc} onChange={e=>update("kyc",e.target.value)} placeholder="شرایط KYC" aria-label="KYC"/>
       <textarea rows={3} value={form.evidenceText} onChange={e=>update("evidenceText",e.target.value)} placeholder={"مدارک رسمی، هر خط به شکل field=https://...\nمثال: country=https://example.com/country"} aria-label="مدارک رسمی"/>
-      <strong>{form.taskType === "project_ops" ? "۳. محدودیت‌ها و اطلاعات تکمیلی (اختیاری)" : "۲. بریف تولید محتوا"}</strong>
-      <select value={form.contentType} onChange={e=>update("contentType",e.target.value)} aria-label="نوع محتوا"><option value="image">تصویر</option><option value="video">ویدئو</option><option value="audio">صوت</option><option value="text">متن</option></select>
-      <input value={form.platform} onChange={e=>update("platform",e.target.value)} placeholder="پلتفرم مقصد" aria-label="پلتفرم مقصد" required={form.taskType !== "project_ops"}/>
-      <input value={form.product} onChange={e=>update("product",e.target.value)} placeholder="محصول یا خدمت" aria-label="محصول" required={form.taskType !== "project_ops"}/>
-      <input value={form.audience} onChange={e=>update("audience",e.target.value)} placeholder="مخاطب هدف" aria-label="مخاطب" required={form.taskType !== "project_ops"}/>
-      <textarea required rows={3} value={form.message} onChange={e=>update("message",e.target.value)} placeholder={form.taskType === "project_ops" ? "هدف اجرایی: مثلاً راه‌اندازی عامل کدنویسی و اتصال آن به GitHub" : "شرح سفارش و پیام اصلی"} aria-label="شرح سفارش یا هدف اجرایی"/>
+      </>}
+      <strong>{form.taskType === "project_ops" ? "۳. محدودیت‌ها و اطلاعات تکمیلی (اختیاری)" : form.taskType === "task_execution" ? "۳. نوع و شرح تسک" : "۲. بریف تولید محتوا"}</strong>
+      <select value={form.contentType} onChange={e=>update("contentType",e.target.value)} aria-label="نوع تسک">{form.taskType === "task_execution" ? <><option value="image">تولید تصویر</option><option value="video">تولید ویدئو</option><option value="audio">تولید موسیقی و صدا</option><option value="text">مقاله و متن</option><option value="translation">ترجمه</option><option value="transcription">تبدیل صوت و ویدئو به متن</option><option value="research">تحقیق</option><option value="survey">نظرسنجی</option><option value="data_labeling">برچسب‌گذاری داده</option><option value="document">ساخت و تبدیل سند</option><option value="design">طراحی گرافیک</option><option value="software_qa">تست وب‌سایت، اپ و بازی</option><option value="browser_task">کار مرورگری و فرم‌ها</option><option value="coding">برنامه‌نویسی</option></> : <><option value="image">تصویر</option><option value="video">ویدئو</option><option value="audio">صوت</option><option value="text">متن</option></>}</select>
+      <input value={form.platform} onChange={e=>update("platform",e.target.value)} placeholder={form.taskType === "task_execution" ? "نشانی یا پلتفرم هدف، برای تست و مرورگر" : "پلتفرم مقصد"} aria-label="پلتفرم مقصد" required={form.taskType === "opportunity" || (form.taskType === "task_execution" && form.contentType === "software_qa")}/>
+      <input value={form.product} onChange={e=>update("product",e.target.value)} placeholder="محصول یا خدمت" aria-label="محصول" required={form.taskType === "opportunity"}/>
+      <input value={form.audience} onChange={e=>update("audience",e.target.value)} placeholder="مخاطب هدف" aria-label="مخاطب" required={form.taskType === "opportunity"}/>
+      <textarea required rows={3} value={form.message} onChange={e=>update("message",e.target.value)} placeholder={form.taskType === "project_ops" ? "هدف اجرایی: مثلاً راه‌اندازی عامل کدنویسی و اتصال آن به GitHub" : form.taskType === "task_execution" ? "شرح دقیق تسک، متن مبدأ، سؤال تحقیق، قوانین برچسب‌گذاری یا مراحل موردنیاز" : "شرح سفارش و پیام اصلی"} aria-label="شرح سفارش یا هدف اجرایی"/>
+      {form.taskType === "task_execution" && <div style={{display:"grid",gap:6}}>
+        <label htmlFor="task-text-attachment">ورود فایل متنی به تسک (اختیاری)</label>
+        <input id="task-text-attachment" type="file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" onChange={importTaskTextAttachment} />
+        <small>{sourceAttachmentText ? "متن فایل آماده و به درخواست پیوست شده است." : "فقط TXT، Markdown، CSV و JSON تا ۱۲ کیلوبایت. PDF و فایل‌های رسانه‌ای هنوز قابل استخراج نیستند."}</small>
+        <small>متن فایل در صف ابری همین تسک ذخیره می‌شود. ارسال آن به مدل خارجی فقط با رضایت جداگانه انجام می‌شود؛ اطلاعات محرمانه وارد نکن.</small>
+        {sourceAttachmentText && <button type="button" onClick={() => { setSourceAttachmentText(""); setAiConsent(false); setNotice("متن فایل از این درخواست برداشته شد."); }}>حذف متن فایل از تسک</button>}
+      </div>}
+      {form.taskType === "task_execution" && form.contentType === "translation" && <input value={form.targetLanguage} onChange={e=>update("targetLanguage",e.target.value)} placeholder="زبان مقصد ترجمه" aria-label="زبان مقصد"/>}
+      {form.taskType === "task_execution" && <div style={{display:"grid",gap:6}}>
+        <input value={form.orderId} onChange={e=>{setForm(current=>({...current,orderId:e.target.value,assetIdsText:""}));setAvailableAssets([]);}} placeholder="شناسه سفارش تولید" aria-label="شناسه سفارش"/>
+        <button type="button" disabled={assetsLoading} onClick={loadOrderAssets}>{assetsLoading ? "در حال خواندن فایل‌ها..." : "نمایش فایل‌های ذخیره‌شده این سفارش"}</button>
+        {availableAssets.map(asset => <label key={asset.id} style={{display:"flex",gap:8,alignItems:"center"}}>
+          <input type="checkbox" checked={form.assetIdsText.split(/[\s,;]+/).includes(asset.id)} onChange={e=>toggleOrderAsset(asset.id,e.target.checked)} />
+          <span>{asset.file_name} · {asset.mime_type} · {Math.max(1,Math.round(asset.file_size_bytes/1024))} KB</span>
+        </label>)}
+        <small>{form.assetIdsText ? "فایل‌های انتخاب‌شده: "+form.assetIdsText.split(/[\s,;]+/).filter(Boolean).length+"/10" : "فایلی انتخاب نشده است."}</small>
+        <small>فهرست فقط از سفارش متعلق به حساب واردشده خوانده می‌شود. مالکیت فایل‌ها هنگام ثبت و دوباره در worker بررسی می‌شود. استخراج محتوای PDF و رسانه هنوز فعال نیست.</small>
+      </div>}
       <textarea rows={2} value={form.specifications} onChange={e=>update("specifications",e.target.value)} placeholder="ابعاد، فرمت، زبان و محدودیت‌ها" aria-label="مشخصات"/>
       <input value={form.existingAssets} onChange={e=>update("existingAssets",e.target.value)} placeholder="دارایی‌های موجود، هر مورد در یک خط" aria-label="دارایی‌های موجود"/>
       <select value={form.rights} onChange={e=>update("rights",e.target.value)} aria-label="حقوق محتوا"><option value="unknown">حقوق نامشخص</option><option value="owned">مالکیت خودم</option><option value="licensed">دارای مجوز</option><option value="client_supplied">ارائه‌شده توسط مشتری</option></select>
       <input value={form.rightsEvidenceReference} onChange={e=>update("rightsEvidenceReference",e.target.value)} placeholder="مرجع مجوز یا مالکیت" aria-label="مدرک حقوق محتوا"/>
       <input value={form.budget} onChange={e=>update("budget",e.target.value)} placeholder="بودجه ابزار، صفر یعنی رایگان" aria-label="بودجه ابزار"/>
+      {form.taskType === "task_execution" && <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
+        <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
+        <span>رضایت می‌دهم نوع تسک، زبان مقصد، دستورهای لازم و بریف همین تسک پس از فیلتر الگوهای رایج ایمیل، شماره تماس و اطلاعات حساس به مدل خارجی ارسال شود. این فیلتر کامل و تضمینی نیست؛ گذرنامه، اطلاعات بانکی، رمز عبور، کلید خصوصی، عبارت بازیابی یا اطلاعات محرمانه را در بریف ننویس. ممکن است از اعتبار یا بودجه API استفاده شود؛ بدون این تأیید هیچ درخواست خارجی انجام نمی‌شود. این اجازه به معنی اجازه پرداخت، ثبت‌نام یا ارسال خروجی نیست.</span>
+      </label>}
+      {form.taskType !== "task_execution" && <>
       <strong>{form.taskType === "project_ops" ? "۴. کنترل هزینه و مجوزهای اجرا" : "۳. پیش‌نویس حساب درآمد"}</strong>
       <input value={form.currency} onChange={e=>update("currency",e.target.value)} placeholder="ارز مورد انتظار، اختیاری" aria-label="ارز"/>
       <input value={form.expectedAmount} onChange={e=>update("expectedAmount",e.target.value)} placeholder="مبلغ مورد انتظار، اختیاری" aria-label="مبلغ مورد انتظار"/>
@@ -296,21 +409,23 @@ export default function AssistantPipeline() {
         <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
         <span>رضایت می‌دهم اطلاعات عمومی فرصت و بریف غیرحساس تولید محتوا برای پنج تحلیل کمکی به ارائه‌دهنده مدل خارجی ارسال شود. این درخواست ممکن است از اعتبار یا بودجه API مصرف کند؛ فقط در صورت پذیرش هزینه احتمالی همین اجرا تیک بزن. تابعیت، محل اقامت، گذرنامه، جزئیات KYC، مبالغ دقیق، اطلاعات حساب و کیف پول ارسال نمی‌شوند.</span>
       </label>
+      </>}
       <button type="submit" disabled={aiBusy || submitting}>{submitting ? "در حال ثبت..." : "ثبت در صف و اجرای خودکار پنج دستیار"}</button>
     </form>
-    <div className="panel" style={{marginTop:16}}>
+    {form.taskType !== "task_execution" &&     <div className="panel" style={{marginTop:16}}>
       <strong>۴. مشاوره اختیاری مدل هوش مصنوعی</strong>
       <p className="hub-intro">تحلیل‌های مدل فقط پس از فعال‌کردن رضایت در فرم اصلی اجرا می‌شوند. اطلاعات هویتی، تابعیت، محل اقامت، KYC، شناسه حساب، مبالغ دقیق، کیف پول و شناسه تراکنش ارسال نمی‌شوند.</p>
       <p className="backup-notice" role="status" aria-live="polite">{aiStatus === "checking" ? "در حال بررسی اتصال دستیار..." : aiStatus === "ready" ? "اتصال مدل روی سرور آماده است؛ ارسال هر بریف همچنان به رضایت جداگانه نیاز دارد." : aiStatus === "login_required" ? "برای بررسی و استفاده از اتصال مدل، ابتدا وارد حساب شو." : aiStatus === "disabled" ? "اتصال مدل روی سرور خاموش یا ناقص است؛ پنج دستیار محلی همچنان رایگان کار می‌کنند." : "وضعیت اتصال مدل قابل بررسی نیست؛ پنج دستیار محلی همچنان در دسترس‌اند."}</p>
       <p className="opportunity-meta">{aiConsent ? "رضایت پردازش خارجی برای ثبت بعدی فعال است؛ ممکن است هزینه API داشته باشد." : "رضایت پردازش خارجی فعال نیست؛ اجرای قواعدمحور همچنان انجام می‌شود."}</p>
       <button type="button" onClick={requestAiAdvice} disabled={aiBusy || !form.title || !form.message}>{aiBusy ? "در حال دریافت پیشنهاد..." : "دریافت پیشنهاد هوش مصنوعی"}</button>
       {aiAdvice && <article className="saved-opportunity" style={{marginTop:12}}><strong>پیشنهاد مشورتی مدل</strong><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{aiAdvice}</pre><p className="opportunity-meta">این متن به‌تنهایی مجوز محتوا، کیفیت، تحویل یا پرداخت را تأیید نمی‌کند.</p></article>}
-    </div>
+    </div>}
     {notice && <p className="backup-notice" role="status">{notice}</p>}
     {runHistory.length > 0 && <section className="saved-opportunities" aria-label="تاریخچه اجرای دستیارها"><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><strong>تاریخچه پردازش دستیارها</strong>{runHistory.some(item=>item.canEnableModelConsent===true) && <button type="button" disabled={consentBusyRun!==null} onClick={authorizeVisibleConsentRuns}>اجازه پردازش خارجی برای {Math.min(50,runHistory.filter(item=>item.canEnableModelConsent===true).length)} کارِ نمایش‌داده‌شده</button>}</div>{runHistory.some(item=>item.canEnableModelConsent===true) && <p className="hub-intro">با انتخاب این دکمه، فقط اطلاعات کاری همین موارد نمایش‌داده‌شده برای تحلیل به سرویس مدل خارجی فرستاده می‌شود. فیلدهای ساختاریافته هویت، تابعیت، اقامت، KYC، حساب و مبالغ درآمد/پرداخت واقعی ارسال نمی‌شوند؛ الگوهای رایج ایمیل، تلفن و آدرس کیف پول در متن آزاد هم تا حدی حذف می‌شوند، اما این حذف کامل نیست. قبل از تأیید مطمئن شو توضیحات آزاد اطلاعات خصوصی ندارد. پردازش ممکن است از اعتبار یا بودجه API مصرف کند؛ کارهای خارج از این فهرست تأیید نمی‌شوند.</p>}{runHistory.map((item:any)=><article className="saved-opportunity" key={item.id}><div><strong>{item.title || item.result?.project?.title || "اجرای دستیار"}</strong><p>وضعیت: {item.status === "queued" ? "در صف" : item.status === "running" ? "در حال اجرا" : item.status === "review_required" ? "تحلیل دستیارها تکمیل شد · اقدام خارجی انجام نشده" : item.status === "failed" ? "ناموفق" : item.status}</p><small>{item.updatedAt ? new Date(item.updatedAt).toLocaleString() : ""}</small><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:8,marginTop:12}}>{assistantTasks.map(task=>{const stage=item.result?.stages?.find((entry:any)=>entry.id===task.id);const taskStatus=stage?.status || (item.status==="queued" ? "در صف اجرا" : item.status==="running" ? "در حال اجرا" : item.status==="failed" ? "اجرا نشد" : "خروجی ثبت نشده");return <div key={task.id} style={{padding:10,border:"1px solid var(--line, #777)",borderRadius:10,minWidth:0}}><strong style={{display:"block"}}>{task.title}</strong><p style={{margin:"5px 0",fontSize:13}}>{task.description}</p><small>وضعیت: {taskStatus}</small>{stage && <details style={{marginTop:6}}><summary>خروجی این تسک</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(stage.output,null,2)}</pre></details>}</div>})}</div>{item.canEnableModelConsent === true && <div style={{marginTop:12,padding:12,border:"1px solid var(--line, #777)",borderRadius:12}}><p style={{fontSize:14,lineHeight:1.8,marginTop:0}}>این اجرای قدیمی هنوز رضایت ارسال بریف غیرحساس به مدل خارجی را ندارد. این درخواست ممکن است از اعتبار یا بودجه API مصرف کند؛ فقط در صورت پذیرش هزینه احتمالی همین اجرا تأیید کن. اطلاعات هویتی، تابعیت، اقامت، KYC، مبالغ دقیق و کیف پول ارسال نمی‌شوند. رضایت فقط با فشردن دکمه زیر ثبت می‌شود و فقط مربوط به همین اجراست.</p><button type="button" style={{width:"100%"}} disabled={consentBusyRun !== null} onClick={()=>authorizeExistingRun(item.id)}>{consentBusyRun === item.id ? "در حال ثبت رضایت همین کار..." : "تأیید ارسال و هزینه احتمالی همین تسک و اجرای مجدد"}</button></div>}</div></article>)}</section>}
     {result?.ok && <div className="discovery-assessment">
-      <strong>{result.project?.title} · گزارش اجرای زنجیره</strong><p className="opportunity-meta">وضعیت مدل: {result.modelExecution?.status === "all_advisories_generated" ? "هر پنج تحلیل کمکی تولید شد" : result.modelExecution?.status === "disabled" ? "مدل خارجی هنوز پیکربندی نشده؛ اجرای قواعدمحور فعال است" : result.modelExecution?.status === "consent_required" ? "رضایت ارسال به مدل داده نشده؛ هیچ درخواست خارجی انجام نشد" : result.modelExecution?.status || "اطلاعات وضعیت مدل موجود نیست"}</p>
-      <div className="saved-opportunities">{result.stages?.map(stage=><article className="saved-opportunity" key={stage.id}><div><strong>{labels[stage.id]} · {stage.assistant}</strong><p>وضعیت: {stage.status}</p><p className="opportunity-meta">{stage.handoff}</p><details><summary>مشاهده خروجی ساختاریافته</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(stage.output,null,2)}</pre></details><details><summary>تحلیل کمکی مدل · {stage.modelReview?.status === "advisory_generated" ? "دریافت شد" : stage.modelReview?.status === "model_disabled" ? "مدل هنوز فعال نشده" : stage.modelReview?.status || "در انتظار اجرا"}</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{stage.modelReview?.output || (stage.modelReview?.status === "model_disabled" ? "برای فعال‌شدن تحلیل مدل، کلید ارائه‌دهنده باید در Secrets امن Supabase ثبت شود." : stage.modelReview?.error || "خروجی مدل در این اجرا موجود نیست.")}</pre><p className="opportunity-meta">این تحلیل صرفاً مشورتی است و هیچ شرطی را تأیید یا هیچ اقدام خارجی را اجرا نمی‌کند.</p></details></div></article>)}</div>
+      <strong>{result.project?.title} · گزارش اجرای زنجیره</strong><p className="opportunity-meta">وضعیت مدل: {result.modelExecution?.status === "draft_generated" ? "پیش‌نویس متنی تولید شد؛ بازبینی انسانی لازم است" : result.modelExecution?.status === "provider_unavailable" ? "مدل متصل یا آماده نیست؛ هیچ پیش‌نویسی تولید نشد" : result.modelExecution?.status === "consent_required" ? "رضایت همین تسک برای پردازش خارجی ثبت نشده؛ هیچ درخواست خارجی انجام نشد" : result.modelExecution?.status === "all_advisories_generated" ? "هر پنج تحلیل کمکی تولید شد" : result.modelExecution?.status === "disabled" ? "مدل خارجی هنوز پیکربندی نشده؛ اجرای قواعدمحور فعال است" : result.modelExecution?.status || "اطلاعات وضعیت مدل موجود نیست"}</p>
+      <div className="saved-opportunities">{result.stages?.map(stage=><article className="saved-opportunity" key={stage.id}><div><strong>{result.taskType === "task_execution" && stage.id === "opportunity_triage" ? "دریافت و دسته‌بندی تسک" : labels[stage.id]} · {stage.assistant}</strong><p>وضعیت: {stage.status}</p><p className="opportunity-meta">{stage.handoff}</p><details><summary>مشاهده خروجی ساختاریافته</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{JSON.stringify(stage.output,null,2)}</pre></details><details><summary>تحلیل کمکی مدل · {stage.modelReview?.status === "advisory_generated" ? "دریافت شد" : stage.modelReview?.status === "model_disabled" ? "مدل هنوز فعال نشده" : stage.modelReview?.status || "در انتظار اجرا"}</summary><pre style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{stage.modelReview?.output || (stage.modelReview?.status === "model_disabled" ? "برای فعال‌شدن تحلیل مدل، کلید ارائه‌دهنده باید در Secrets امن Supabase ثبت شود." : stage.modelReview?.error || "خروجی مدل در این اجرا موجود نیست.")}</pre><p className="opportunity-meta">این تحلیل صرفاً مشورتی است و هیچ شرطی را تأیید یا هیچ اقدام خارجی را اجرا نمی‌کند.</p></details></div></article>)}</div>
+      {result.taskType === "task_execution" && typeof (result.stages?.find(stage => stage.id === "creative_production")?.output as any)?.content === "string" && <button type="button" onClick={downloadTaskDraft}>دانلود پیش‌نویس متنی (Markdown)</button>}
       <strong>محدودیت‌ها و کنترل انسانی</strong>
       <ul>{result.limitations?.map(item=><li key={item}>{item}</li>)}</ul>
       <button type="button" onClick={()=>{navigator.clipboard?.writeText(JSON.stringify(result,null,2));setNotice("گزارش JSON برای کپی آماده شد؛ در صورت پشتیبانی مرورگر کپی می‌شود.");}}>کپی گزارش کامل</button>
