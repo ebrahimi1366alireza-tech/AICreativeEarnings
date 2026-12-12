@@ -26,7 +26,7 @@ services:
 
 networks:
   browser_private:
-    internal: true
+    driver: bridge
 
 volumes:
   browser_profile:
