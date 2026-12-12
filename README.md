@@ -28,7 +28,7 @@ These ten streams are product scope, not proof that matching live opportunities 
 ## Operating rules
 
 - Start with free tools and free quotas. No registration fees, deposits, required purchases, or subscriptions to unlock tasks.
-- Payout methods are currency-neutral: crypto, bank transfer, PayPal, cards, and other routes have no automatic priority or rejection based only on payout type. Evaluate each route on its own official evidence, country availability, Iranian-document/KYC requirements, fees, minimum withdrawal, and practical access. Unknown or conflicting details remain visible as `review_required`; never infer that a route is usable. Do not claim revenue until payment is actually received.
+- **Crypto-only payout for this project:** every actionable opportunity must pay directly to the user's own crypto wallet. Any cryptocurrency is acceptable; do not limit discovery to USDT/USDC. Fiat bank transfer, PayPal, Wise, cards, gift cards, and platform credits do not qualify. Verify asset, network, wallet destination, country access, Iranian-issued identity/KYC acceptance, fees, minimum withdrawal, and no mandatory deposit/purchase/stake/subscription. Unknown details stay `review_required`; never infer eligibility. Fees deducted from earned rewards may be accepted and recorded. Do not claim revenue until payment is actually received.
 - Never claim revenue until payment has actually arrived.
 - Human approval is required for account verification, contracts, and financial actions.
 - Never use fake votes, fake reviews, bots, or duplicate accounts to manipulate a platform.
