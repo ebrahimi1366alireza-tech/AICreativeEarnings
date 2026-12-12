@@ -134,6 +134,31 @@ test("Persian phone and identity labels are removed before model processing", as
 });
 
 
+
+test("English credentials and recovery secrets are removed before model processing", async () => {
+  let prompt = "";
+  const modelClient = {
+    status: "ready",
+    async complete(args) {
+      prompt = args.user;
+      return { ok: true, content: "Draft ready", model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Translate account notes",
+    contentType: "translation",
+    sourceText: "Password: hunter2. API key: sk-live-123456. Recovery phrase: alpha beta gamma delta.",
+    targetLanguage: "Persian",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(result.execution.performed, true);
+  assert.doesNotMatch(prompt, /hunter2|sk-live-123456|alpha beta gamma delta/);
+  assert.equal((prompt.match(/sensitive detail omitted/g) || []).length, 3);
+});
+
+
 test("imported text attachment is combined with the brief and sanitized before model processing", async () => {
   let prompt = "";
   const modelClient = {
