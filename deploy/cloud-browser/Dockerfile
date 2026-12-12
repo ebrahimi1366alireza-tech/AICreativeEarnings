@@ -3,7 +3,9 @@ FROM mcr.microsoft.com/playwright:v1.65.2-noble
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends dumb-init curl \
   && rm -rf /var/lib/apt/lists/*
-RUN useradd --create-home --uid 10001 browser
+RUN useradd --create-home --uid 10001 browser \
+  && mkdir -p /home/browser/profile \
+  && chown -R browser:browser /home/browser
 USER browser
 WORKDIR /home/browser
 
