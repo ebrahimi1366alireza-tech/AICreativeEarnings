@@ -28,6 +28,7 @@ test("worker pauses opportunity discovery unless the explicit discovery action i
 test("task execution API accepts a per-job consent flag and task-specific fields", () => {
   const source = readFileSync("app/api/assistants/run/route.ts", "utf8");
   assert.match(source, /targetLanguage: 100/);
+  assert.match(source, /sourceText: 8000/);
   assert.match(source, /brief: 4000/);
   assert.match(source, /typeof input\.allowExternalProcessing === "boolean"/);
 });
@@ -39,5 +40,8 @@ test("task execution UI exposes general task types and explicit external-process
   assert.match(source, /عبارت بازیابی/);
   assert.match(source, /allowExternalProcessing: aiConsent/);
   assert.match(source, /downloadTaskDraft/);
+  assert.match(source, /importTaskTextAttachment/);
+  assert.match(source, /accept=".txt,.md,.csv,.json/);
+  assert.match(source, /sourceText: form.taskType === "task_execution" \? sourceAttachmentText/);
   assert.match(source, /anchor\.download = safeName \+ "\.md"/);
 });
