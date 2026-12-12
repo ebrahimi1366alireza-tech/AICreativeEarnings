@@ -148,7 +148,7 @@ test("English credentials and recovery secrets are removed before model processi
     taskType: "task_execution",
     title: "Translate account notes",
     contentType: "translation",
-    sourceText: "Password: hunter2. API key: sk-live-123456. Recovery phrase: alpha beta gamma delta.",
+    sourceText: "Password: hunter2.\nAPI key: sk-live.123456.token\nRecovery phrase: alpha beta gamma delta.",
     targetLanguage: "Persian",
     rights: "owned",
     allowExternalProcessing: true
