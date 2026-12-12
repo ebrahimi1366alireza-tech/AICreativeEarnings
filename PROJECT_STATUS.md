@@ -1052,3 +1052,28 @@ Scope remains future client-authorized workflows only. No OAuth, account connect
 2. Validate AfterQuery's exact $50 Persian-accented English recording opportunity: official project intake, location/IP restrictions, Iranian ID/KYC, payment method/country support, and available spots before any application or recording.
 3. Keep seeking simple paid Persian audio/text/data tasks; do not confuse talent pools or high-C1 language-expert roles with immediately available work.
 4. Keep production Gemini route marked NOT_VERIFIED until a separately consented synthetic task call succeeds; do not alter secrets, Supabase, code, or provider billing.
+
+
+## Latest continuation update (2026-12-12, motor trigger #5)
+
+### Main CI, deployment, and APK
+- [DONE] Re-read this status file from main before continuing. Starting documentation head was `cb67ea5a7cb1cc04e9df45d28e8e6484c42c6da6`; latest code commit remains `d8d13bfaa792b52ce9b2622b4de247131d1968fc`. The new documentation commit in this continuation is the only file changed.
+- [DONE] App quality workflow `48949725588` and Opportunity triage workflow `48949725552` passed on exact main head `cb67ea5a...`.
+- [DONE] Android debug APK workflow `48949725527` built and uploaded artifact `16606621233`, 5,288,907 bytes, SHA-256 `95f66b9d64431609572b2f6aab19074d9d3c6bc63615851e12b3198b55632bd8`, expires 2026-12-26. This is a debug APK, not a signed release APK. Download through the workflow run: https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/actions/runs/48949725527
+- [IN_PROGRESS] Emulator smoke job `150554489418` on the same run has successfully downloaded the APK, prepared/cached SDK and emulator, and verified the production app responds. ADB install/launch/screenshot step is still running; no final emulator rendering result yet. Physical-device test remains NOT_VERIFIED.
+- [DONE] Vercel production deployment `dpl_FtA71km9VsYDZsdpiVC6GAZPYPzG` is READY for exact main commit `cb67ea5a...`. This confirms web deployment only, not APK phone usability.
+- [DONE] Autonomous maintenance events `48949735380` and `48949927719` were skipped. Do not describe them as background maintenance.
+
+### Opportunity screening and stricter reporting gate
+- [NOT_VERIFIED] Rechecked AfterQuery's Persian/English audio-contributor listing. It advertises $50 for one recording of approximately 15 minutes and only 3–5 places, but no official evidence found for Armenia/IP permission, Iranian identity/KYC acceptance, payout method/country availability, or withdrawal fees/minimum. Keep review_required; do not tell the user this is confirmed or actionable. Listing: https://sg.linkedin.com/jobs/view/bilingual-audio-contributor-persian-english-at-afterquery-4483986049
+- [NOT_ACTIONABLE] sōtem Data Lab currently advertises Persian text, transcription, speech-review and voice tasks, but its official pages explicitly say paid tasks are not open yet, payout via PayPal is not switched on, and future paid work depends on whether it can pay contributors in the contributor's country of residence. User has not confirmed PayPal readiness. Do not apply or present as an income opportunity. Sources: https://sotem.io/data-lab/jobs/language-specialist-persian ; https://sotem.io/data-lab/jobs/transcriber-persian
+- [EXCLUDED BY LOCATION] Perle's current Persian transcriber listing is marked remote — Iran only, not Armenia. Do not imply it accepts work from the user's current location. Source: https://aitrainer.jobs/jobs/expert-audio-transcriber-persian-b0504f7e0998
+- [REVIEW_REQUIRED / LOW FIT] SuperAnnotate Persian Language Expert still lists Armenia, but the role requires C1 English and substantial language-QA/writing experience; Iranian ID and Deel onboarding/payout eligibility remain unverified. Not a 100%-confirmed opportunity.
+- [NOT_VERIFIED] No opportunity in this pass satisfies all required gates simultaneously: official permission to work from Armenia and its IP, acceptance of Iranian identity document, no upfront payment, a live paid task the user can perform, and a verified usable payout route. No on-chain payout TXID verified.
+- [DONE] Added a strict communication rule: only tell the user an opportunity is “100% confirmed” after every eligibility, task, and withdrawal gate above is evidenced. Do not surface partial/review-required leads as confirmed income; continue screening silently and report only the confirmed result or a concise blocker when asked.
+- No profile, account, application, claim, recording, message, public post, KYC, wallet connection, signature, or payment was created or performed.
+
+### Next actions
+1. Recheck emulator smoke job `150554489418` until completed; report build, deployment, emulator, and physical-device states separately.
+2. Continue searching for an immediate low-barrier Persian text/educational/data task with official location/IP, Iranian-ID, and withdrawable payout confirmation. No PayPal-only lead until the user confirms PayPal readiness.
+3. Keep all unverified leads out of user-facing “confirmed opportunity” claims. Do not change code, secrets, Supabase, or external accounts during motor continuation.
