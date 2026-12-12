@@ -286,7 +286,7 @@ export default function AssistantPipeline() {
   }
 
   function toggleOrderAsset(assetId: string, checked: boolean) {
-    const selected = new Set(form.assetIdsText.split(/[\\s,;]+/).filter(Boolean));
+    const selected = new Set(form.assetIdsText.split(/[\s,;]+/).filter(Boolean));
     if (checked) {
       if (selected.size >= 10) { setNotice("حداکثر ۱۰ فایل را می‌توان پیوست کرد."); return; }
       selected.add(assetId);
@@ -384,10 +384,10 @@ export default function AssistantPipeline() {
         <input value={form.orderId} onChange={e=>{update("orderId",e.target.value);setAvailableAssets([]);}} placeholder="شناسه سفارش تولید" aria-label="شناسه سفارش"/>
         <button type="button" disabled={assetsLoading} onClick={loadOrderAssets}>{assetsLoading ? "در حال خواندن فایل‌ها..." : "نمایش فایل‌های ذخیره‌شده این سفارش"}</button>
         {availableAssets.map(asset => <label key={asset.id} style={{display:"flex",gap:8,alignItems:"center"}}>
-          <input type="checkbox" checked={form.assetIdsText.split(/[\\s,;]+/).includes(asset.id)} onChange={e=>toggleOrderAsset(asset.id,e.target.checked)} />
+          <input type="checkbox" checked={form.assetIdsText.split(/[\s,;]+/).includes(asset.id)} onChange={e=>toggleOrderAsset(asset.id,e.target.checked)} />
           <span>{asset.file_name} · {asset.mime_type} · {Math.max(1,Math.round(asset.file_size_bytes/1024))} KB</span>
         </label>)}
-        <small>{form.assetIdsText ? "فایل‌های انتخاب‌شده: "+form.assetIdsText.split(/[\\s,;]+/).filter(Boolean).length+"/10" : "فایلی انتخاب نشده است."}</small>
+        <small>{form.assetIdsText ? "فایل‌های انتخاب‌شده: "+form.assetIdsText.split(/[\s,;]+/).filter(Boolean).length+"/10" : "فایلی انتخاب نشده است."}</small>
         <small>فهرست فقط از سفارش متعلق به حساب واردشده خوانده می‌شود. مالکیت فایل‌ها هنگام ثبت و دوباره در worker بررسی می‌شود. استخراج محتوای PDF و رسانه هنوز فعال نیست.</small>
       </div>}
       <textarea rows={2} value={form.specifications} onChange={e=>update("specifications",e.target.value)} placeholder="ابعاد، فرمت، زبان و محدودیت‌ها" aria-label="مشخصات"/>
