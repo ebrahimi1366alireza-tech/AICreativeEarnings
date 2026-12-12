@@ -52,6 +52,7 @@ test("task execution UI exposes general task types and explicit external-process
   assert.match(source, /orderId: "", assetIdsText: ""/);
   assert.match(source, /api\/production-orders/);
   assert.match(source, /toggleOrderAsset/);
+  assert.match(source, /setForm\(current => \(\{ \.\.\.current, orderId: "", assetIdsText: "" \}\)\)/);
   assert.match(source, /نمایش فایل‌های ذخیره‌شده این سفارش/);
 });
 
