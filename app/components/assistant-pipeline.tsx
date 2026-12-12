@@ -269,7 +269,7 @@ export default function AssistantPipeline() {
     if (!orderId) { setNotice("ابتدا شناسه سفارش تولید را وارد کن."); return; }
     setAssetsLoading(true);
     try {
-      const response = await fetch(`/api/production-orders/${encodeURIComponent(orderId)}/assets`, { cache: "no-store" });
+      const response = await fetch(`/api/production-orders/${encodeURIComponent(orderId)}/assets?metadataOnly=true`, { cache: "no-store" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !Array.isArray(data.assets)) throw new Error(data?.error || "خواندن فایل‌های سفارش انجام نشد.");
       setAvailableAssets(data.assets.map((asset:any) => ({
