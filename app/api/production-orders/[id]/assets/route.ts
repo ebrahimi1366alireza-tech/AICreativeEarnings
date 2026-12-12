@@ -39,14 +39,16 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   if (!orderResponse.ok || !Array.isArray(orders) || !orders.length) {
     return NextResponse.json({ error: "سفارش پیدا نشد یا متعلق به این حساب نیست." }, { status: 404 });
   }
-  const assetsResponse = await fetch(`${base}/rest/v1/assets?order_id=eq.${encodeURIComponent(orderId)}&owner_id=eq.${encodeURIComponent(user.id)}&select=id,asset_type,file_name,mime_type,file_size_bytes,storage_path,metadata,created_at&order=created_at.desc&limit=100`, {
+  const metadataOnly = request.nextUrl.searchParams.get("metadataOnly") === "true";
+  const assetFields = metadataOnly ? "id,asset_type,file_name,mime_type,file_size_bytes,metadata,created_at" : "id,asset_type,file_name,mime_type,file_size_bytes,storage_path,metadata,created_at";
+  const assetsResponse = await fetch(`${base}/rest/v1/assets?order_id=eq.${encodeURIComponent(orderId)}&owner_id=eq.${encodeURIComponent(user.id)}&select=${assetFields}&order=created_at.desc&limit=100`, {
     headers: headers(key, token), cache: "no-store"
   });
   const assets = await assetsResponse.json().catch(() => null);
   if (!assetsResponse.ok || !Array.isArray(assets)) {
     return NextResponse.json({ error: "خواندن فایل‌های سفارش انجام نشد." }, { status: 502 });
   }
-  if (request.nextUrl.searchParams.get("metadataOnly") === "true") {
+  if (metadataOnly) {
     return NextResponse.json({
       ok: true,
       assets: assets.map((asset: Record<string, any>) => ({
