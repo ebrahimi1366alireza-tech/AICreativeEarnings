@@ -148,7 +148,7 @@ test("English credentials and recovery secrets are removed before model processi
     taskType: "task_execution",
     title: "Translate account notes",
     contentType: "translation",
-    sourceText: "Password: hunter2.\nAPI key: sk-live.123456.token\nRecovery phrase: alpha beta gamma delta.",
+    sourceText: "Password=hunter2.\nAPI_KEY=sk-live.123456.token\nRecovery phrase: alpha beta gamma delta.",
     targetLanguage: "Persian",
     rights: "owned",
     allowExternalProcessing: true
@@ -156,6 +156,7 @@ test("English credentials and recovery secrets are removed before model processi
   assert.equal(result.execution.performed, true);
   assert.doesNotMatch(prompt, /hunter2|sk-live-123456|alpha beta gamma delta/);
   assert.equal((prompt.match(/sensitive detail omitted/g) || []).length, 3);
+  assert.doesNotMatch(prompt, /hunter2|sk-live\\.123456\\.token|alpha beta gamma delta/);
 });
 
 
