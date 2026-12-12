@@ -125,11 +125,15 @@ export default function AssistantPipeline() {
     if (!file) return;
     const supported = /\\.(txt|md|csv|json)$/i.test(file.name) || ["text/plain", "text/markdown", "text/csv", "application/json"].includes(file.type);
     if (!supported) {
+      setSourceAttachmentText("");
+      setAiConsent(false);
       setNotice("فعلاً فقط فایل متنی TXT، Markdown، CSV یا JSON قابل ورود است؛ PDF و فایل‌های رسانه‌ای هنوز پردازش محتوایی نمی‌شوند.");
       event.target.value = "";
       return;
     }
     if (file.size < 1 || file.size > 12 * 1024) {
+      setSourceAttachmentText("");
+      setAiConsent(false);
       setNotice("حجم فایل متنی باید حداکثر ۱۲ کیلوبایت باشد.");
       event.target.value = "";
       return;
@@ -137,6 +141,8 @@ export default function AssistantPipeline() {
     try {
       const content = await file.text();
       if (!content.trim() || content.length > 7000 || content.includes("\\u0000")) {
+        setSourceAttachmentText("");
+        setAiConsent(false);
         setNotice("متن فایل خالی، بیش از حد مجاز یا دارای محتوای باینری است.");
         event.target.value = "";
         return;
