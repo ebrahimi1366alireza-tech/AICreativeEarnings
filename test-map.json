@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^scripts/wake-cloud-browser\\\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-wake.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/cloud-browser-wake\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-wake.test.mjs"
+      ]
+    },
+    {
       "pattern": "^deploy/cloud-browser/always-on\\\\.compose\\\\.yml$",
       "tests": [
         "tests/cloud-browser-runtime.test.mjs"
