@@ -136,6 +136,18 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
       canExecute: false,
       canGenerateTextDraft: Boolean(generatedDraft)
     },
+    attachedAssets: {
+      count: Array.isArray(input.assetRefs) ? input.assetRefs.length : 0,
+      references: (Array.isArray(input.assetRefs) ? input.assetRefs : []).map((asset) => ({
+        id: String(asset.id || ""),
+        fileName: String(asset.fileName || ""),
+        mimeType: String(asset.mimeType || ""),
+        sizeBytes: Number(asset.sizeBytes || 0),
+        signatureChecked: asset.signatureChecked === true
+      })),
+      contentExtraction: "not_available",
+      binaryContentSentToModel: false
+    },
     requiredInputs: required,
     missingInputs,
     budget: { amount: budget, zeroBudget, approvalRequired: budgetApprovalRequired },
@@ -156,7 +168,8 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
     limitations: [
       "این مسیر از ارزیابی فرصت درآمدی جداست و نوع تسک را به قابلیت متناظر هدایت می‌کند.",
       "تولید پیش‌نویس متنی فقط برای متن، ترجمه، تحقیق، طرح نظرسنجی، متن سند و پیش‌نویس کد با رضایت صریح و مدل متصل انجام می‌شود؛ فایل باینری یا اجرای واقعی کد/مرورگر ایجاد نمی‌شود.",
-      "کنترل کیفیت فایل، آپلود، ارسال و اثبات پرداخت فقط پس از اتصال ابزارهای واقعی قابل اجراست.",
+      "شناسه فایل‌های پیوست‌شده با مالکیت کاربر در API و worker دوباره بررسی می‌شوند؛ اما استخراج PDF/Word، خواندن تصویر/صوت/ویدئو و ارسال محتوای باینری به مدل هنوز پیاده‌سازی نشده است.",
+      "فایل‌های پیوست فعلاً فقط به‌صورت مرجع امن ثبت می‌شوند؛ برای استفاده محتوایی، parser محدود و تست‌شده و رضایت جداگانه پردازش خارجی لازم است.",
       "فیلتر حریم خصوصی فقط الگوهای رایج را پوشش می‌دهد و تضمین حذف همه اطلاعات حساس نیست؛ کاربر نباید رمز، گذرنامه، اطلاعات بانکی یا عبارت بازیابی را در بریف وارد کند.",
       "اقدام‌های هویتی، مالی و ارسال نهایی خارج از اجرای خودکار باقی می‌مانند."
     ]
