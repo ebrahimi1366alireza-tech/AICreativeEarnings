@@ -15,3 +15,11 @@ test("cloud browser keeps a stable profile path for a persistent volume", () => 
   assert.match(dockerfile, /--user-data-dir=\\"?\$CHROME_PROFILE/);
   assert.match(dockerfile, /HEALTHCHECK/);
 });
+
+const compose = readFileSync("deploy/cloud-browser/always-on.compose.yml", "utf8");
+
+test("cloud browser service restarts and persists its profile without publishing CDP", () => {
+  assert.match(compose, /restart:\s*unless-stopped/);
+  assert.match(compose, /chrome-profile:\/\/home\/browser\/profile/);
+  assert.doesNotMatch(compose, /^\s*ports:\s*$/m);
+});
