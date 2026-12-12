@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 type PipelineResult = { ok: boolean; taskType?: string; project?: { title: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
-const initial = { title: "", taskType: "opportunity", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", targetLanguage: "", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
+const initial = { title: "", taskType: "opportunity", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", targetLanguage: "", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", orderId: "", assetIdsText: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
 const assistantTasks = [
   { id: "opportunity_triage", title: "۱. دریافت و دسته‌بندی تسک / بررسی فرصت", description: "دریافت بریف و کنترل ورودی‌ها؛ در مسیر فرصت، ارزیابی شرایط پلتفرم و ریسک‌ها." },
@@ -274,7 +274,7 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: aiConsent })
+        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: aiConsent })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
@@ -348,6 +348,11 @@ export default function AssistantPipeline() {
         {sourceAttachmentText && <button type="button" onClick={() => { setSourceAttachmentText(""); setAiConsent(false); setNotice("متن فایل از این درخواست برداشته شد."); }}>حذف متن فایل از تسک</button>}
       </div>}
       {form.taskType === "task_execution" && form.contentType === "translation" && <input value={form.targetLanguage} onChange={e=>update("targetLanguage",e.target.value)} placeholder="زبان مقصد ترجمه" aria-label="زبان مقصد"/>}
+      {form.taskType === "task_execution" && <div style={{display:"grid",gap:6}}>
+        <input value={form.orderId} onChange={e=>update("orderId",e.target.value)} placeholder="شناسه سفارش تولید (برای فایل‌های ذخیره‌شده)" aria-label="شناسه سفارش"/>
+        <input value={form.assetIdsText} onChange={e=>update("assetIdsText",e.target.value)} placeholder="شناسه فایل‌های آپلودشده، حداکثر ۱۰ شناسه" aria-label="شناسه فایل‌های پیوست"/>
+        <small>فقط شناسه فایل را وارد کن، نه لینک امضاشده یا مسیر ذخیره‌سازی. مالکیت هر فایل در سرور دوباره بررسی می‌شود. استخراج محتوای PDF و رسانه هنوز فعال نیست.</small>
+      </div>}
       <textarea rows={2} value={form.specifications} onChange={e=>update("specifications",e.target.value)} placeholder="ابعاد، فرمت، زبان و محدودیت‌ها" aria-label="مشخصات"/>
       <input value={form.existingAssets} onChange={e=>update("existingAssets",e.target.value)} placeholder="دارایی‌های موجود، هر مورد در یک خط" aria-label="دارایی‌های موجود"/>
       <select value={form.rights} onChange={e=>update("rights",e.target.value)} aria-label="حقوق محتوا"><option value="unknown">حقوق نامشخص</option><option value="owned">مالکیت خودم</option><option value="licensed">دارای مجوز</option><option value="client_supplied">ارائه‌شده توسط مشتری</option></select>
