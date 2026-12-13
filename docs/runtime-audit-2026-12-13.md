@@ -8,7 +8,7 @@ This audit records read-only production checks and the GitHub Actions results fo
 - GitHub Actions `Opportunity triage tests`: **success**.
 - GitHub Actions `Build Android APK`: **success**. The installable debug APK was uploaded as artifact `ai-creative-earnings-android-debug`.
 - Android emulator smoke job: **success**. ADB reported `Success` for streamed installation; package `com.aicreativeearnings.app` launched and remained running with a process ID. A home-screen screenshot and logcat were saved as artifact `android-emulator-smoke-evidence`.
-- APK size: 5,851,052 bytes. SHA-256: `2bc7d2cb6f02db0cca8565a6469487c4e7e05e7edaf5e9ffcfec0138ada0a7a9`.
+- APK size: 5,851,052 bytes. SHA-256: `2bc2d7cb6f02db0cca8565a6469487c4e7e05e7edaf5e9ffcfec0138ada0a7a9`.
 - This is a **debug APK**, not a release-signed Play Store build. It is configured to load the production web app, so an internet connection is required.
 - Both Android artifacts are retained by GitHub Actions for 14 days from 2026-12-13.
 
