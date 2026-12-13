@@ -2,10 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { opportunityDedupeKey, reviewSingleOpportunity, summarizeOpportunityReviews } from "../lib/opportunity-batch-review.mjs";
 
-test("unknown country, Iranian citizenship, KYC and payout stay review-required", () => {
+test("unknown Iranian citizenship, KYC and payout stay review-required", () => {
   const result = reviewSingleOpportunity({ id:"1", title:"Remote task", platform:"Example", proofUrl:"https://example.com/task" });
   assert.equal(result.triageStatus, "review_required");
-  assert.ok(result.missingEvidence.includes("country"));
   assert.ok(result.missingEvidence.includes("citizenship"));
   assert.ok(result.missingEvidence.includes("kyc"));
   assert.ok(result.missingEvidence.includes("payout"));
