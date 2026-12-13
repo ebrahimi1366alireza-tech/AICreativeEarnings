@@ -29,7 +29,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       (paymentStatus === "received" && (!receivedAmount || Number(receivedAmount) <= 0))) {
     return NextResponse.json({ error: "ارز، مبلغ یا وضعیت پرداخت معتبر نیست." }, { status: 400 });
   }
-  if (receivedAmount && Number(feeAmount) > Number(receivedAmount)) return NextResponse.json({ error: "کارمزد نمی‌تواند از مبلغ دریافتی بیشتر باشد." }, { status: 400 });
+  if (scaled(expectedAmount) <= 0n || (paymentStatus === "received" && scaled(receivedAmount) <= 0n) || (receivedAmount && scaled(feeAmount) > scaled(receivedAmount))) return NextResponse.json({ error: "مبلغ مورد انتظار یا دریافتی معتبر نیست، یا کارمزد از دریافتی بیشتر است." }, { status: 400 });
   const paymentDate = clean(body?.paymentDate, 10);
   if (paymentDate && !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)) return NextResponse.json({ error: "تاریخ پرداخت معتبر نیست." }, { status: 400 });
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
