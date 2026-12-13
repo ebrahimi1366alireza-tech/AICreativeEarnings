@@ -6,6 +6,7 @@ import { createAssistantModelClient } from "./ai-model-adapter.mjs";
 import { createGeminiImageExecutor } from "./gemini-image-executor.mjs";
 import { REQUIRED_ASSISTANT_CONSENTS, shouldAllowExternalProcessing } from "./assistant-consent.mjs";
 import { buildDiscoveredOpportunityJob, selectNewDiscoveryItems, selectWorkspaceBacklogItems } from "./discovery-scheduler.mjs";
+import { loadOwnedTextAssetContent } from "./owned-text-asset-loader.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -390,7 +391,7 @@ Deno.serve(async (req: Request) => {
         const assetIds = requestedAssetRefs.map((asset: any) => asset.id);
         const { data: ownedAssets, error: assetError } = await admin
           .from("assets")
-          .select("id,owner_id,order_id,asset_type,file_name,mime_type,file_size_bytes,metadata")
+          .select("id,owner_id,order_id,asset_type,file_name,storage_path,mime_type,file_size_bytes,metadata")
           .eq("owner_id", job.owner_id)
           .in("id", assetIds);
         if (assetError || !Array.isArray(ownedAssets) || ownedAssets.length !== assetIds.length) {
@@ -410,6 +411,25 @@ Deno.serve(async (req: Request) => {
           sha256: typeof asset.metadata?.sha256 === "string" ? asset.metadata.sha256 : null,
           signatureChecked: asset.metadata?.signature_checked === true
         }));
+        const extractedAttachments = await loadOwnedTextAssetContent({
+          ownerId: job.owner_id,
+          assets: ownedAssets,
+          download: async (storagePath: string) => {
+            const { data, error } = await admin.storage.from("client-deliverables").download(storagePath);
+            if (error || !data) throw new Error("Attached text asset download failed.");
+            return data;
+          }
+        });
+        payload.assetTextExtraction = {
+          extractedCount: extractedAttachments.extractedCount || 0,
+          skippedCount: extractedAttachments.skippedCount || 0,
+          attachments: extractedAttachments.attachments || []
+        };
+        if (extractedAttachments.ok && extractedAttachments.sourceText) {
+          payload.sourceText = [payload.sourceText, extractedAttachments.sourceText]
+            .filter((value: unknown) => typeof value === "string" && value.trim())
+            .join("\\n\\n");
+        }
       }
 
       const checkpoint = normalizeHumanCheckpoint(payload.humanCheckpoint);
