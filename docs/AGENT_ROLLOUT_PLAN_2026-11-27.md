@@ -1,3 +1,9 @@
+## 2026-12-13 implementation update (PR #254)
+
+The assistant worker now has a five-role model workflow for supported text/data tasks: intake, production, quality correction, delivery preparation, and earnings audit. It requires explicit per-job external-processing consent, sends only sanitized task context, passes the producer draft to the quality reviewer, and uses the reviewed output as the final in-app draft. Unit/integration coverage uses a stub model and does not make live provider calls.
+
+This is not a claim that all autonomous work is complete. Opportunity discovery remains paused in scheduled production runs; the five-role model workflow is not yet authorized for live opportunity/task data without per-job consent; research has no live web-search tool; image/video/audio generation, binary attachment parsing, browser automation, code execution, uploads, external submissions, and payment actions still need dedicated executors and explicit approval boundaries. IP country and Armenia residence are not eligibility filters; Iranian passport acceptance, sanctions scope, KYC, phone verification, payout, and costs are separate evidence fields.
+
 # AI Assistant Rollout Plan — 2026-11-27
 
 ## Purpose
