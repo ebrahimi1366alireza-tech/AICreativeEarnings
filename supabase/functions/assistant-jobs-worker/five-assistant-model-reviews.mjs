@@ -164,6 +164,7 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
       capability: clean(input.contentType),
       taskBrief: cleanFreeText(input.message),
       taskInstructions: cleanFreeText(input.taskInstructions),
+      specifications: cleanFreeText(input.specifications),
       targetLanguage: clean(input.targetLanguage),
       requiredInputs: safeModelValue(input.requiredInputs || []),
       taskCategory: category
