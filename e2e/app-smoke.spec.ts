@@ -124,6 +124,45 @@ test("production order creation, status changes, and local persistence work", as
   await expect(restored.getByLabel("وضعیت تحویل")).toHaveValue("آماده تحویل");
 });
 
+test("creative asset picker exposes validated text attachment formats", async ({ page }) => {
+  await page.route("**/api/production-orders", async route => {
+    if (route.request().method() === "POST") {
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, order: {
+          id: "11111111-1111-4111-8111-111111111111",
+          title: "Text attachment fixture",
+          status: "draft",
+          created_at: new Date().toISOString()
+        } })
+      });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, orders: [] }) });
+  });
+
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "کارها و سفارش‌ها" }).click();
+  const producer = page.locator(".creative-producer");
+  const form = producer.locator("form.opportunity-form");
+  await form.getByLabel("پلتفرم مقصد").fill("Test platform");
+  await form.getByLabel("محصول یا خدمت").fill("Text attachment fixture");
+  await form.getByLabel("مخاطب هدف").fill("Test audience");
+  await form.getByLabel("پیام اصلی").fill("Prepare a text attachment test.");
+  await form.getByLabel("وضعیت حقوق دارایی‌ها").selectOption("owned");
+  await form.getByRole("button", { name: "ساخت برنامه تولید" }).click();
+  await producer.getByRole("button", { name: "ساخت سفارش برای فایل‌های خروجی" }).click();
+
+  const picker = page.locator("#creative-assets-upload");
+  await expect(picker).toBeVisible();
+  const accept = await picker.getAttribute("accept");
+  expect(accept).toContain("text/plain");
+  expect(accept).toContain("text/markdown");
+  expect(accept).toContain("text/csv");
+  expect(accept).toContain("application/json");
+});
+
 test("culinary profile defaults are prefilled only for the configured owner account", async ({ page }) => {
   await page.route("**/api/auth/status", async route => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ connected: true, profile: { email: "owner@example.test" } }) });
