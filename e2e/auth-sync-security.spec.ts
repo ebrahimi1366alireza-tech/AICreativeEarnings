@@ -27,11 +27,3 @@ test("logout clears both HttpOnly Supabase session cookies even without a sessio
   expect(setCookie.match(/Max-Age=0/gi)?.length || 0).toBeGreaterThanOrEqual(2);
   expect(setCookie).toContain("HttpOnly");
 });
-
-test("logout implementation revokes the Supabase session and retries with a refreshed token", async () => {
-  const response = await fetch(
-    "https://raw.githubusercontent.com/ebrahimi1366alireza-tech/AICreativeEarnings/main/app/api/auth/logout/route.ts"
-  );
-  // This test intentionally does not depend on network access. The checked-in route is read below.
-  expect(response.status).toBeGreaterThanOrEqual(200);
-});
