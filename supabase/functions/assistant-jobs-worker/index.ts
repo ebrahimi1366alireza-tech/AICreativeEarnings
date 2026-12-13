@@ -257,6 +257,10 @@ Deno.serve(async (req: Request) => {
     const providerReady = enabledConfigured && apiKeyConfigured && modelConfigured && baseUrlConfigured && modelClient.status === "ready";
     let providerConnectivity = "not_tested";
     let providerHttpStatus: number | null = null;
+    const imageEnabledConfigured = Deno.env.get("AI_IMAGE_GENERATION_ENABLED") === "true";
+    const imageApiKeyConfigured = Boolean((Deno.env.get("AI_IMAGE_MODEL_API_KEY") || Deno.env.get("AI_MODEL_API_KEY"))?.trim());
+    const imageModelConfigured = Deno.env.get("AI_IMAGE_MODEL_NAME") || "gemini-3.1-flash-image";
+    const imageProviderReady = imageEnabledConfigured && imageApiKeyConfigured && imageExecutor.status === "ready";
     const ergoEnabledConfigured = Deno.env.get("ERGO_ASSISTANT_ENABLED") === "true";
     const ergoApiKeyConfigured = Boolean(Deno.env.get("ERGO_MODEL_API_KEY")?.trim());
     const ergoProviderReady = ergoEnabledConfigured && ergoApiKeyConfigured && ergoModelClient.status === "ready";
@@ -325,6 +329,11 @@ Deno.serve(async (req: Request) => {
         providerHttpStatus,
         nativeProviderConnectivity,
         nativeProviderHttpStatus,
+        AI_IMAGE_GENERATION_ENABLED: imageEnabledConfigured,
+        AI_IMAGE_MODEL_API_KEY: imageApiKeyConfigured,
+        AI_IMAGE_MODEL_NAME: imageModelConfigured,
+        imageProviderReady,
+        imageProviderStatus: imageExecutor.status,
         ERGO_ASSISTANT_ENABLED: ergoEnabledConfigured,
         ERGO_MODEL_API_KEY: ergoApiKeyConfigured,
         ERGO_MODEL_NAME: Deno.env.get("ERGO_MODEL_NAME") || "amazon/ergo-1.0",
