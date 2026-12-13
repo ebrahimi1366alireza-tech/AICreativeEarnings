@@ -54,9 +54,10 @@ Configure these server-side Edge Function secrets only after confirming the curr
 - `AI_IMAGE_MODEL_API_KEY=...` (optional; otherwise the existing `AI_MODEL_API_KEY` is reused)
 - `AI_IMAGE_MODEL_NAME=gemini-3.1-flash-image`
 
-The executor uses the Gemini Developer API Interactions endpoint and validates the returned image bytes and MIME signature before storing the file in the private `client-deliverables` bucket. It creates or reuses an owner-scoped production order and records the asset in `public.assets`. It never exposes a public URL. The job must have both the normal per-job external-processing consent and the separate one-job media-generation/budget approval from the task form. The image is saved as a private draft only; visual quality inspection, commercial-rights review, and any client delivery still require human review/approval.
+The executor uses the Gemini Developer API Interactions endpoint with `store=false` and explicit inline PNG output, then validates the returned image bytes and MIME signature before storing the file in the private `client-deliverables` bucket. `store=false` prevents server-side interaction history retrieval; it does not change Google API data-use terms or project billing. It creates or reuses an owner-scoped production order and records the asset in `public.assets`. It never exposes a public URL. The job must have both the normal per-job external-processing consent and the separate one-job media-generation/budget approval from the task form. The image is saved as a private draft only; visual quality inspection, commercial-rights review, and any client delivery still require human review/approval.
 
 Diagnostics report whether the image executor is configured but do not generate an image. The executor is not called by scheduled opportunity discovery. Video, audio, transcription of binary media, and browser automation remain unconnected executor types.
 
 Official API reference: https://ai.google.dev/gemini-api/docs/get-started
+Official image-generation guide: https://ai.google.dev/gemini-api/docs/image-generation
 Official image pricing: https://ai.google.dev/gemini-api/docs/pricing
