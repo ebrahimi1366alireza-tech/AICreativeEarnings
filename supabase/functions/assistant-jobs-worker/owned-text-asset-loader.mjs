@@ -94,6 +94,10 @@ export async function loadOwnedTextAssetContent({
       attachments.push({ ...base, status: "actual_size_limit_exceeded" });
       continue;
     }
+    if (bytes.byteLength !== sizeBytes) {
+      attachments.push({ ...base, status: "asset_size_metadata_mismatch" });
+      continue;
+    }
     totalBytes += bytes.byteLength;
     const extracted = extractSupportedTextAsset({ fileName, mimeType: asset.mime_type, bytes });
     if (!extracted.ok) {
