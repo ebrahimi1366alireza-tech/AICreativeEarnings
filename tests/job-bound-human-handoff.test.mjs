@@ -10,6 +10,7 @@ const actionCenter = read("../app/components/registration-action-center.tsx");
 const assistantRunRoute = read("../app/api/assistants/run/route.ts");
 const taskRouter = read("../supabase/functions/assistant-jobs-worker/task-execution-router.mjs");
 const worker = read("../supabase/functions/assistant-jobs-worker/index.ts");
+const assistantPipelineUI = read("../app/components/assistant-pipeline.tsx");
 
 test("job-bound handoffs pause only the authenticated owner's existing assistant job", () => {
   assert.match(migration, /assistant_job_id uuid\s+references public\.assistant_jobs\(id\) on delete set null/);
@@ -68,4 +69,11 @@ test("legacy handoffs remain completable if the additive RPC migration is not ye
   assert.match(patchRoute, /legacy handoffs are still marked complete/);
   assert.match(patchRoute, /status: "user_marked_complete", user_completed_at:/);
   assert.match(patchRoute, /resumed: resumedSameJob/);
+});
+
+test("task form can submit a human checkpoint and displays paused status", () => {
+  assert.match(assistantPipelineUI, /مرحله انسانی لازم برای ادامه تسک/);
+  assert.match(assistantPipelineUI, /humanCheckpoint: form\.taskType === "task_execution"/);
+  assert.match(assistantPipelineUI, /item\.status === "paused_for_human"/);
+  assert.match(assistantPipelineUI, /checkpointProviderUrl/);
 });
