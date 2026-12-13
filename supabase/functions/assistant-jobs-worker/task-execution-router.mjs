@@ -1,6 +1,7 @@
 import { runFiveAssistantReviews } from "./five-assistant-model-reviews.mjs";
 
 import { getTaskCapability } from "./task-capability-registry.mjs";
+import { buildTaskDeliverableArtifact } from "./task-deliverable-artifact.mjs";
 
 const REQUIRED_INPUTS = {
   image: ["brief"], video: ["brief"], audio: ["brief"], text: ["brief"],
@@ -144,8 +145,28 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
       const finalContent = qualityReviewer?.status === "task_quality_reviewed" && typeof qualityReviewer.output === "string" && qualityReviewer.output.trim()
         ? qualityReviewer.output
         : producer.output;
-      generatedDraft = { kind: "text_draft", content: finalContent, producerDraft: producer.output, qualityReview: qualityReviewer?.output || null, model: producer.model || "configured_model", generatedAt: new Date().toISOString(), fileCreated: false, externallyDelivered: false };
-      executionStatus = "draft_generated_needs_review";
+      const artifact = await buildTaskDeliverableArtifact({
+        title: input.title || capability.label,
+        capability: capability.id,
+        content: finalContent,
+        model: producer.model || "configured_model"
+      });
+      if (artifact.ok) {
+        generatedDraft = {
+          kind: "text_draft",
+          content: artifact.content,
+          producerDraft: producer.output,
+          qualityReview: qualityReviewer?.output || null,
+          artifact: artifact.metadata,
+          model: artifact.metadata.model,
+          generatedAt: artifact.metadata.generatedAt,
+          fileCreated: false,
+          externallyDelivered: false
+        };
+        executionStatus = "draft_generated_needs_review";
+      } else {
+        executionStatus = artifact.reason;
+      }
     } else {
       executionStatus = producer?.error || "task_generation_failed";
     }
