@@ -75,6 +75,16 @@ test("enforces aggregate character limit and reports truncation", async () => {
   assert.doesNotMatch(result.sourceText, /ghijkl/);
 });
 
+test("rejects downloaded bytes when they differ from stored size metadata", async () => {
+  const result = await loadOwnedTextAssetContent({
+    ownerId: owner,
+    assets: [{ file_name: "notes.txt", storage_path: owner + "/notes.txt", mime_type: "text/plain", file_size_bytes: 99 }],
+    download: async () => bytes("short")
+  });
+  assert.equal(result.extractedCount, 0);
+  assert.equal(result.attachments[0].status, "asset_size_metadata_mismatch");
+});
+
 test("handles storage download failures without failing the whole task", async () => {
   const result = await loadOwnedTextAssetContent({
     ownerId: owner,
