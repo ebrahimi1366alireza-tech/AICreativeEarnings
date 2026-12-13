@@ -25,8 +25,8 @@ test("Gemini image executor sends image modality request and validates returned 
   assert.equal(result.mimeType, "image/png");
   assert.deepEqual([...result.bytes], [...PNG]);
   assert.equal(request.options.headers["x-goog-api-key"], "test-secret");
-  assert.equal(request.body.generationConfig.responseModalities.includes("IMAGE"), true);
-  assert.equal(request.body.generationConfig.imageConfig.aspectRatio, "16:9");
+  assert.equal(request.body.response_format.type, "image");
+  assert.equal(request.body.response_format.aspect_ratio, "16:9");
   assert.match(request.url, /gemini-3\.1-flash-image:generateContent$/);
 });
 
