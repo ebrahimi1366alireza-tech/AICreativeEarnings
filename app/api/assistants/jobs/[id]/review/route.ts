@@ -51,7 +51,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const output = productionStage?.output;
   const artifact = output?.artifact;
   const contentSha256 = typeof output?.content === "string"
-    ? createHash("sha256").update(output.content.replace(/\\r\\n/g, "\\n").trim(), "utf8").digest("hex")
+    ? createHash("sha256").update(output.content.replace(/\r\n/g, "\n").trim(), "utf8").digest("hex")
     : "";
   if (output?.kind !== "text_draft" || typeof output?.content !== "string" || !output.content.trim() ||
       !artifact || !SHA256.test(String(artifact.sha256 || "")) || contentSha256 !== artifact.sha256) {
