@@ -8,6 +8,7 @@ import { REQUIRED_ASSISTANT_CONSENTS, shouldAllowExternalProcessing } from "./as
 import { buildDiscoveredOpportunityJob, selectNewDiscoveryItems, selectWorkspaceBacklogItems } from "./discovery-scheduler.mjs";
 import { loadOwnedTextAssetContent } from "./owned-text-asset-loader.mjs";
 import { combineTaskSourceText } from "./task-source-text.mjs";
+import { runProviderDiagnosticProbe } from "./provider-diagnostic-probe.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -257,65 +258,12 @@ Deno.serve(async (req: Request) => {
     const modelConfigured = Boolean((Deno.env.get("AI_MODEL_NAME") || Deno.env.get("AI_ASSISTANT_MODEL"))?.trim());
     const baseUrlConfigured = Boolean((Deno.env.get("AI_MODEL_BASE_URL") || Deno.env.get("AI_ASSISTANT_BASE_URL"))?.trim());
     const providerReady = enabledConfigured && apiKeyConfigured && modelConfigured && baseUrlConfigured && modelClient.status === "ready";
-    let providerConnectivity = "not_tested";
-    let providerHttpStatus: number | null = null;
-    const imageEnabledConfigured = Deno.env.get("AI_IMAGE_GENERATION_ENABLED") === "true";
-    const imageApiKeyConfigured = Boolean((Deno.env.get("AI_IMAGE_MODEL_API_KEY") || Deno.env.get("AI_MODEL_API_KEY"))?.trim());
-    const imageModelConfigured = Deno.env.get("AI_IMAGE_MODEL_NAME") || "gemini-3.1-flash-image";
-    const imageProviderReady = imageEnabledConfigured && imageApiKeyConfigured && imageExecutor.status === "ready";
-    const ergoEnabledConfigured = Deno.env.get("ERGO_ASSISTANT_ENABLED") === "true";
-    const ergoApiKeyConfigured = Boolean(Deno.env.get("ERGO_MODEL_API_KEY")?.trim());
-    const ergoProviderReady = ergoEnabledConfigured && ergoApiKeyConfigured && ergoModelClient.status === "ready";
-    let ergoConnectivity = "not_tested";
-    let ergoHttpStatus: number | null = null;
-    if (requestBody?.testErgo === true && ergoProviderReady) {
-      const probe = await ergoModelClient.complete({
-        system: "Reply with exactly OK. This is an isolated connectivity check. Do not include any other text.",
-        user: "Connectivity check. Reply with exactly OK.",
-        maxTokens: 100
-      });
-      ergoConnectivity = probe.ok ? "connected" : probe.reason || "connection_failed";
-      ergoHttpStatus = typeof probe.status === "number" ? probe.status : null;
-    } else if (requestBody?.testErgo === true && !ergoProviderReady) {
-      ergoConnectivity = "not_ready";
-    }
-    let nativeProviderConnectivity = "not_tested";
-    let nativeProviderHttpStatus: number | null = null;
-
-    if (requestBody?.testProvider === true && providerReady) {
-      const probe = await modelClient.complete({
-        system: "Reply with exactly OK. This is a connectivity check. Do not include any other text.",
-        user: "Connectivity check. Reply with exactly OK.",
-        maxTokens: 100
-      });
-      providerConnectivity = probe.ok ? "connected" : probe.reason || "connection_failed";
-      providerHttpStatus = typeof probe.status === "number" ? probe.status : null;
-    } else if (requestBody?.testProvider === true && !providerReady) {
-      providerConnectivity = "not_ready";
-    }
-
-    if (requestBody?.testProvider === true && providerReady) {
-      try {
-        const key = Deno.env.get("AI_MODEL_API_KEY") || Deno.env.get("AI_ASSISTANT_API_KEY") || "";
-        const model = Deno.env.get("AI_MODEL_NAME") || Deno.env.get("AI_ASSISTANT_MODEL") || "";
-        const nativeResponse = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: "Reply with exactly OK." }] }],
-              generationConfig: { maxOutputTokens: 32 }
-            }),
-            signal: AbortSignal.timeout(30000)
-          }
-        );
-        nativeProviderHttpStatus = nativeResponse.status;
-        nativeProviderConnectivity = nativeResponse.ok ? "connected" : "provider_http_error";
-      } catch (error) {
-        nativeProviderConnectivity = error instanceof Error ? error.name : "request_failed";
-      }
-    }
+    const providerProbe = await runProviderDiagnosticProbe({
+      testProvider: requestBody?.testProvider === true,
+      providerReady,
+      modelClient
+    });
+    const { providerConnectivity, providerHttpStatus, nativeProviderConnectivity, nativeProviderHttpStatus } = providerProbe;
 
     return Response.json({
       ok: true,
