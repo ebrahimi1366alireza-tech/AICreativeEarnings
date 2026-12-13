@@ -57,9 +57,10 @@ test("task API accepts only structured HTTPS human checkpoints and worker pauses
   assert.match(assistantRunRoute, /provider\.protocol !== "https:"/);
   assert.match(taskRouter, /function normalizeHumanCheckpoint/);
   assert.match(taskRouter, /humanCheckpoint,/);
-  assert.match(worker, /result\.humanCheckpoint/);
+  assert.match(worker, /normalizeHumanCheckpoint\(payload\.humanCheckpoint\)/);
   assert.match(worker, /rpc\("create_assistant_human_handoff"/);
   assert.match(worker, /status !== "paused_for_human"/);
+  assert.ok(worker.indexOf("normalizeHumanCheckpoint(payload.humanCheckpoint)") < worker.indexOf("runAssistantPipeline(payload"));
   assert.match(worker, /pausedForHuman\+\+/);
   assert.match(migration, /auth\.role\(\) = 'service_role'/);
   assert.match(migration, /to authenticated, service_role/);
