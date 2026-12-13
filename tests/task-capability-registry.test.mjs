@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getTaskCapability, listTaskCapabilities } from "../lib/task-capability-registry.mjs";
+import { getTaskCapability as getWorkerTaskCapability } from "../supabase/functions/assistant-jobs-worker/task-capability-registry.mjs";
 
 test("catalog covers creative, knowledge, operational and technical task families", () => {
   const ids = listTaskCapabilities().map((item) => item.id);
@@ -24,10 +25,51 @@ test("unknown task types are not silently routed to another executor", () => {
   assert.equal(result.executionStatus, "unsupported_task_type");
 });
 
-test("catalog never claims execution before a provider is connected", () => {
+test("catalog never claims a job can execute before per-job approvals", () => {
   for (const item of listTaskCapabilities()) {
     assert.equal(item.canExecute, false);
-    assert.equal(item.executionStatus, "provider_not_connected");
+    assert.ok(["provider_not_connected", "executor_not_connected"].includes(item.executionStatus));
     assert.equal(item.humanApprovalRequired, true);
+  }
+});
+
+test("reports model-backed draft readiness without bypassing per-job approval", () => {
+  const providers = { modelClient: { status: "ready" } };
+  for (const id of ["text", "translation", "research", "survey", "data_labeling", "document", "coding"]) {
+    const item = getTaskCapability(id, providers);
+    assert.equal(item.providerConnected, true, id);
+    assert.equal(item.executionStatus, "provider_ready_requires_job_approval", id);
+    assert.equal(item.canExecute, false, id);
+    assert.equal(item.outputMode, "text_draft", id);
+    assert.equal(item.humanApprovalRequired, true, id);
+  }
+});
+
+test("image readiness requires both a connected generator and private storage", () => {
+  const generatorOnly = getWorkerTaskCapability("image", { imageExecutor: { status: "ready" } });
+  assert.equal(generatorOnly.executionStatus, "storage_not_connected");
+  assert.equal(generatorOnly.providerConnected, true);
+  assert.equal(generatorOnly.canExecute, false);
+
+  const ready = getWorkerTaskCapability("image", {
+    imageExecutor: { status: "ready" },
+    persistMedia: async () => ({ ok: true })
+  });
+  assert.equal(ready.executionStatus, "provider_ready_requires_job_approval");
+  assert.equal(ready.providerConnected, true);
+  assert.equal(ready.canExecute, false);
+  assert.equal(ready.outputMode, "private_media_draft");
+});
+
+test("worker registry leaves browser, video, audio and binary transcription disconnected", () => {
+  for (const id of ["browser_task", "video", "audio", "transcription", "software_qa", "design"]) {
+    const item = getWorkerTaskCapability(id, {
+      modelClient: { status: "ready" },
+      imageExecutor: { status: "ready" },
+      persistMedia: async () => ({ ok: true })
+    });
+    assert.equal(item.providerConnected, false, id);
+    assert.equal(item.canExecute, false, id);
+    assert.equal(item.executionStatus, "executor_not_connected", id);
   }
 });
