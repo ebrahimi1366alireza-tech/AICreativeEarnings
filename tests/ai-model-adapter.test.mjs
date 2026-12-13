@@ -175,3 +175,32 @@ test("AI Gateway provider allowlist is sent as a providerOptions extension", asy
   assert.equal(capturedBody.model, "amazon/ergo-1.0");
   assert.equal(capturedBody.max_tokens, 100);
 });
+
+
+test("honors Retry-After for Gemini-style 429 throttling", async () => {
+  let calls = 0;
+  const delays = [];
+  const client = createAssistantModelClient({
+    enabled: true, apiKey: "server-secret", model: "gemini-test", baseUrl: "https://api.example/v1",
+    maxRetries: 1, sleep: async (ms) => { delays.push(ms); }
+  }, async () => {
+    calls += 1;
+    if (calls === 1) return new Response("quota detail", { status: 429, headers: { "retry-after": "12" } });
+    return new Response(JSON.stringify({ choices: [{ message: { content: "Recovered" } }] }), { status: 200 });
+  });
+  const result = await client.complete({ system: "system", user: "user" });
+  assert.equal(result.ok, true);
+  assert.equal(calls, 2);
+  assert.deepEqual(delays, [12_000]);
+});
+
+test("caps provider Retry-After delays to avoid unbounded worker stalls", async () => {
+  const delays = [];
+  const client = createAssistantModelClient({
+    enabled: true, apiKey: "server-secret", model: "gemini-test", baseUrl: "https://api.example/v1",
+    maxRetries: 1, sleep: async (ms) => { delays.push(ms); }
+  }, async () => new Response("quota detail", { status: 429, headers: { "retry-after": "3600" } }));
+  const result = await client.complete({ system: "system", user: "user" });
+  assert.equal(result.status, 429);
+  assert.deepEqual(delays, [30_000]);
+});
