@@ -54,6 +54,10 @@ begin
   for update;
   if not found then raise exception 'Assistant job not found'; end if;
 
+  if v_status not in ('queued','running','review_required','paused_for_human') then
+    raise exception 'Assistant job cannot be paused from its current state';
+  end if;
+
   select id into v_handoff_id
   from public.human_verification_handoffs
   where assistant_job_id = p_job_id
@@ -67,10 +71,6 @@ begin
       where id = p_job_id and owner_id = v_owner
         and status in ('queued','running','review_required');
     return v_handoff_id;
-  end if;
-
-  if v_status not in ('queued','running','review_required','paused_for_human') then
-    raise exception 'Assistant job cannot be paused from its current state';
   end if;
 
   insert into public.human_verification_handoffs(
