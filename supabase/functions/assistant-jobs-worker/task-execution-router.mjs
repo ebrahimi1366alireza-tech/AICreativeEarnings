@@ -112,8 +112,12 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
     });
     providerInvocationCount = modelReviews.externalCalls;
     const producer = modelReviews.reviews.find(review => review.id === "creative_production");
+    const qualityReviewer = modelReviews.reviews.find(review => review.id === "quality_review");
     if (producer?.status === "task_output_generated" && typeof producer.output === "string" && producer.output.trim()) {
-      generatedDraft = { kind: "text_draft", content: producer.output, model: producer.model || "configured_model", generatedAt: new Date().toISOString(), fileCreated: false, externallyDelivered: false };
+      const finalContent = qualityReviewer?.status === "task_quality_reviewed" && typeof qualityReviewer.output === "string" && qualityReviewer.output.trim()
+        ? qualityReviewer.output
+        : producer.output;
+      generatedDraft = { kind: "text_draft", content: finalContent, producerDraft: producer.output, qualityReview: qualityReviewer?.output || null, model: producer.model || "configured_model", generatedAt: new Date().toISOString(), fileCreated: false, externallyDelivered: false };
       executionStatus = "draft_generated_needs_review";
     } else {
       executionStatus = producer?.error || "task_generation_failed";
