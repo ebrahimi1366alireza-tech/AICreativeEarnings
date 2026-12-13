@@ -50,7 +50,8 @@ export function createGeminiImageExecutor(config = {}, fetchImpl = fetch) {
             body: JSON.stringify({
               model,
               input: [{ type: "text", text: "Create one original image that fulfills this task. Return an actual image, not only a description.\\n\\n" + safePrompt }],
-              response_format: { type: "image", aspect_ratio: aspectRatio }
+              response_format: { type: "image", mime_type: "image/png", aspect_ratio: aspectRatio },
+              store: false
             }),
             signal: controller.signal
           }
