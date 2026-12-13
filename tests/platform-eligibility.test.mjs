@@ -36,6 +36,14 @@ test("IP country and Armenia residence never affect the eligibility result", () 
   assert.equal("residence" in first.factors, false);
 });
 
+test("explicit IP and residence restrictions do not reject the Iranian passport profile", () => {
+  const result = evaluatePlatformEligibility(
+    { nationality: "Iran", residenceCountry: "Armenia", ipCountry: "Armenia" },
+    { geography: { restriction: { countries: ["Iran", "Armenia"], scope: "ip" }, blockedResidenceCountries: ["Armenia"] } }
+  );
+  assert.equal(result.status, "review_required");
+  assert.notEqual(result.factors.passport, "rejected");
+});
 test("internal wallet alone is not proof of real payouts", () => {
   const result = evaluatePlatformEligibility(profile, {
     payout: { internalWallet: true, crypto: true, directToExternalWallet: true, minimumWithdrawal: 10, withdrawalFee: 1 },
