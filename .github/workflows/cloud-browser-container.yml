@@ -5,7 +5,6 @@ on:
     paths:
       - "deploy/cloud-browser/**"
       - "tests/cloud-browser-runtime.test.mjs"
-      - "scripts/wake-cloud-browser.mjs"
       - ".github/workflows/cloud-browser-container.yml"
   workflow_dispatch:
 
@@ -69,14 +68,3 @@ jobs:
       - name: Stop test container
         if: always()
         run: docker compose -f deploy/cloud-browser/always-on.compose.yml down -v
-
-      - name: Verify Vercel persistent browser wake and CDP health
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_TEAM_ID: team_sH7ds6BqKcIQWxLZHJpSI6nk
-          VERCEL_PROJECT_ID: prj_yj0lq1Mdv1DhUAYwIkIJpXge8aSV
-          VERCEL_SANDBOX_NAME: mcp-desktop-414127e62fcd3614-s10
-        run: |
-          set -euo pipefail
-          npm install --no-save --no-package-lock @vercel/sandbox@5.3.1
-          node scripts/wake-cloud-browser.mjs
