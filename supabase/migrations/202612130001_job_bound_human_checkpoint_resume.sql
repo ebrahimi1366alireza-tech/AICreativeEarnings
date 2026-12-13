@@ -98,7 +98,7 @@ $function$;
 
 create or replace function public.complete_assistant_human_handoff(
   p_handoff_id uuid
-) returns boolean
+) returns jsonb
 language plpgsql
 security definer
 set search_path to 'public'
@@ -111,14 +111,14 @@ begin
   from public.human_verification_handoffs
   where id = p_handoff_id and owner_id = auth.uid()
   for update;
-  if not found then return false; end if;
-  if v_handoff.status = 'user_marked_complete' then return false; end if;
-  if v_handoff.status not in ('pending_user','notified','opened') then return false; end if;
+  if not found then return jsonb_build_object('completed', false, 'resumed', false); end if;
+  if v_handoff.status = 'user_marked_complete' then return jsonb_build_object('completed', false, 'resumed', false); end if;
+  if v_handoff.status not in ('pending_user','notified','opened') then return jsonb_build_object('completed', false, 'resumed', false); end if;
   if v_handoff.expires_at is not null and v_handoff.expires_at <= now() then
     update public.human_verification_handoffs
       set status = 'expired', updated_at = now()
       where id = p_handoff_id;
-    return false;
+    return jsonb_build_object('completed', false, 'resumed', false);
   end if;
 
   if v_handoff.assistant_job_id is not null then
@@ -128,7 +128,7 @@ begin
       where id = v_handoff.assistant_job_id
         and owner_id = auth.uid()
         and status = 'paused_for_human';
-    if not found then return false; end if;
+    if not found then return jsonb_build_object('completed', false, 'resumed', false); end if;
   end if;
 
   update public.human_verification_handoffs
@@ -136,7 +136,7 @@ begin
         user_completed_at = now(),
         updated_at = now()
     where id = p_handoff_id;
-  return true;
+  return jsonb_build_object('completed', true, 'resumed', v_handoff.assistant_job_id is not null);
 end;
 $function$;
 
