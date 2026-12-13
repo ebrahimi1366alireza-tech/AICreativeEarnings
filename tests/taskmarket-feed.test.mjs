@@ -156,7 +156,7 @@ test("uses official Taskmarket evidence but leaves nationality, residence and KY
     evidenceByField: parseOpportunityEvidence(task.qualification.evidenceText)
   });
   assert.equal(result.status, "review_required");
-  assert.deepEqual(result.missingEvidence.sort(), ["citizenship", "kyc", "minimum", "phoneVerification"]);
+  assert.deepEqual(result.missingEvidence.sort(), ["citizenship", "kyc", "minimum", "phoneVerification", "sanctions"]);
 });
 
 
