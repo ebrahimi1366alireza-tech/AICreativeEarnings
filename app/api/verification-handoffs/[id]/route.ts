@@ -12,6 +12,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   const body = await request.json().catch(() => null);
   if (!body || !["opened","notified","user_marked_complete","rejected"].includes(body.status)) return NextResponse.json({ error: "تغییر وضعیت مجاز نیست." }, { status: 400 });
   let rows: any[] = [];
+  let resumedSameJob = false;
   if (body.status === "user_marked_complete") {
     const resumed = await fetch(`${base}/rest/v1/rpc/complete_assistant_human_handoff`, {
       method: "POST",
@@ -21,15 +22,16 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     });
     if (!resumed.ok) return NextResponse.json({ error: "مرحله منقضی شده یا تسک دیگر در وضعیت توقف نیست." }, { status: 409 });
     const accepted = await resumed.json();
-    if (accepted !== true) return NextResponse.json({ error: "این مرحله قبلاً تکمیل شده یا قابل ادامه نیست." }, { status: 409 });
-    const lookup = await fetch(`${base}/rest/v1/human_verification_handoffs?id=eq.${encodeURIComponent(id)}&select=id,assistant_job_id,status,updated_at`, {
+    if (!accepted?.completed) return NextResponse.json({ error: "این مرحله قبلاً تکمیل شده یا قابل ادامه نیست." }, { status: 409 });
+    resumedSameJob = accepted.resumed === true;
+    const lookup = await fetch(`${base}/rest/v1/human_verification_handoffs?id=eq.${encodeURIComponent(id)}&select=id,status,updated_at`, {
       headers: { apikey: key, Authorization: `Bearer ${token}` }, cache: "no-store"
     });
     if (!lookup.ok) return NextResponse.json({ error: "مرحله ثبت شد اما وضعیت نهایی خوانده نشد." }, { status: 502 });
     rows = await lookup.json();
   } else {
     const update: Record<string,string> = { status: body.status, updated_at: new Date().toISOString() };
-    const response = await fetch(`${base}/rest/v1/human_verification_handoffs?id=eq.${encodeURIComponent(id)}&select=id,assistant_job_id,status,updated_at`, {
+    const response = await fetch(`${base}/rest/v1/human_verification_handoffs?id=eq.${encodeURIComponent(id)}&select=id,status,updated_at`, {
       method: "PATCH", headers: { apikey: key, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=representation" },
       body: JSON.stringify(update), cache: "no-store"
     });
@@ -39,7 +41,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   if (!rows.length) return NextResponse.json({ error: "کار پیدا نشد یا دسترسی به آن مجاز نیست." }, { status: 404 });
   return NextResponse.json({
     handoff: rows[0],
-    resumed: body.status === "user_marked_complete" && Boolean(rows[0].assistant_job_id),
+    resumed: resumedSameJob,
     verified: false,
     note: "اعلام کاربر ثبت شد؛ این وضعیت به‌تنهایی تأیید KYC نیست. تسک متصل، در صورت توقف معتبر، فقط به صف اجرا بازگشت."
   });
