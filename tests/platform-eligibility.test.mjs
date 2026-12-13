@@ -26,13 +26,14 @@ test("rejects an explicit Iranian passport ban", () => {
   assert.equal(result.factors.passport, "rejected");
 });
 
-test("rejects an explicitly blocked current IP without treating it as a passport ban", () => {
-  const result = evaluatePlatformEligibility(profile, {
-    geography: { blockedIpCountries: ["Armenia"] },
-  });
-  assert.equal(result.status, "rejected");
-  assert.equal(result.factors.ip, "rejected");
-  assert.notEqual(result.factors.passport, "rejected");
+test("IP country and Armenia residence never affect the eligibility result", () => {
+  const first = evaluatePlatformEligibility({ nationality: "Iran", residenceCountry: "Armenia", ipCountry: "Armenia" }, { geography: { blockedIpCountries: ["Armenia"], blockedResidenceCountries: ["Armenia"] } });
+  const second = evaluatePlatformEligibility({ nationality: "Iran", residenceCountry: "unknown", ipCountry: "unknown" }, {});
+  assert.equal(first.status, "review_required");
+  assert.equal(first.status, second.status);
+  assert.equal(first.factors.passport, "unknown");
+  assert.equal("ip" in first.factors, false);
+  assert.equal("residence" in first.factors, false);
 });
 
 test("internal wallet alone is not proof of real payouts", () => {
@@ -128,13 +129,12 @@ test("an internal wallet and a displayed balance do not replace withdrawal-route
   assert.equal(result.status, "review_required");
 });
 
-test("country-of-use bans do not become passport bans", () => {
+test("IP, residence, and country-of-use entries are not personal eligibility gates", () => {
   const inIran = evaluatePlatformEligibility(
     { nationality: "Iran", residenceCountry: "Iran", ipCountry: "Iran" },
     { geography: { restriction: { countries: ["Iran"], scope: "country_of_use" } } }
   );
-  assert.equal(inIran.status, "rejected");
-  assert.equal(inIran.factors.serviceCountry, "rejected");
+  assert.equal(inIran.status, "review_required");
   assert.notEqual(inIran.factors.passport, "rejected");
 
   const inArmeniaUnknownIp = evaluatePlatformEligibility(
