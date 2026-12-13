@@ -77,7 +77,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
   let generatedDraft = null;
   let providerInvocationCount = 0;
   let modelReviews = { status: externalConsent ? "not_started" : "consent_required", providerConfigured: Boolean(modelClient?.enabled), externalCalls: 0, reviews: [] };
-  let executionStatus = "executor_not_connected";
+  let executionStatus = "waiting_for_executor";
   if (missingInputs.length) executionStatus = "needs_input";
   else if (rightsBlocked) executionStatus = "blocked_rights";
   else if (rightsReviewRequired) executionStatus = "awaiting_rights_review";
