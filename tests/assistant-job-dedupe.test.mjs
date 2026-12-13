@@ -26,3 +26,9 @@ test("non-opportunity jobs retain full stable-payload deduplication", () => {
   const existing = { status: "queued", payload: { ...incoming, id: "different-id" } };
   assert.equal(isDuplicateAssistantJob(existing, incoming), true);
 });
+
+test("a job paused for a human checkpoint remains active for deduplication", () => {
+  const incoming = { taskType: "task_execution", title: "Prepare requested text", message: "Translate this brief" };
+  const existing = { status: "paused_for_human", payload: { ...incoming, id: "same-job" } };
+  assert.equal(isDuplicateAssistantJob(existing, incoming), true);
+});
