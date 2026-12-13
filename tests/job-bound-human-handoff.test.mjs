@@ -9,7 +9,7 @@ const patchRoute = read("../app/api/verification-handoffs/[id]/route.ts");
 const actionCenter = read("../app/components/registration-action-center.tsx");
 
 test("job-bound handoffs pause only the authenticated owner's existing assistant job", () => {
-  assert.match(migration, /assistant_job_id uuid\\s+references public\\.assistant_jobs\\(id\\) on delete set null/);
+  assert.match(migration, /assistant_job_id uuid\s+references public\\.assistant_jobs\\(id\\) on delete set null/);
   assert.match(migration, /where id = p_job_id and owner_id = v_owner for update/i);
   assert.match(migration, /status in \('queued','running','review_required'\)/);
   assert.match(migration, /set status = 'paused_for_human', locked_at = null/);
