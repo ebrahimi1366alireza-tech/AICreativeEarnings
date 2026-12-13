@@ -35,6 +35,19 @@ timeout 8s adb shell dumpsys connectivity > "$RESULT_DIR/connectivity.txt" 2>&1 
 timeout 8s adb shell ip route > "$RESULT_DIR/ip-route.txt" 2>&1 || true
 timeout 8s adb shell getprop | grep -i dns > "$RESULT_DIR/dns-properties.txt" 2>&1 || true
 
+# GitHub-hosted emulator instances can have no active virtual network at all.
+# In that infrastructure state, a remote Capacitor WebView cannot resolve its
+# production host. Record an explicit skip instead of misreporting an app defect.
+if grep -Eq 'Active default network: none|No default network' "$RESULT_DIR/connectivity.txt"; then
+  cat > "$RESULT_DIR/smoke-status.txt" <<'EOF'
+SKIPPED: Android emulator has no active default network.
+The APK was installed, but remote WebView rendering cannot be evaluated in this runner.
+This is infrastructure-unavailable evidence, not a passing UI-render test.
+EOF
+  echo "Android emulator has no active default network; remote WebView smoke test skipped (not passed)."
+  exit 0
+fi
+
 adb shell am force-stop "$PACKAGE_ID" || true
 adb shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1 | tee "$RESULT_DIR/launch.txt"
 
