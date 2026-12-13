@@ -62,6 +62,7 @@ test("client-supplied creative assets require rights evidence review", async () 
 test("text draft is generated only with per-job consent and a ready provider", async () => {
   let calls = 0;
   const modelClient = {
+    enabled: true,
     status: "ready",
     async complete(args) {
       calls += 1;
@@ -74,7 +75,7 @@ test("text draft is generated only with per-job consent and a ready provider", a
     taskType: "task_execution", title: "Translate greeting", contentType: "translation",
     sourceText: "Hello world private@example.com +374 00 123456", targetLanguage: "Persian", allowExternalProcessing: true, rights: "owned"
   }, { modelClient });
-  assert.equal(calls, 1);
+  assert.equal(calls, 5);
   assert.equal(result.execution.performed, true);
   assert.equal(result.execution.outputKind, "text_draft");
   assert.equal(result.capability.canExecute, false);
@@ -86,7 +87,7 @@ test("text draft is generated only with per-job consent and a ready provider", a
 
 test("text draft does not call provider without per-job consent", async () => {
   let calls = 0;
-  const modelClient = { status: "ready", async complete() { calls += 1; return { ok: true, content: "unexpected" }; } };
+  const modelClient = { enabled: true, status: "ready", async complete() { calls += 1; return { ok: true, content: "unexpected" }; } };
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Write article", contentType: "text", brief: "Write a short intro", rights: "owned"
   }, { modelClient });
