@@ -73,6 +73,12 @@ begin
     return v_handoff_id;
   end if;
 
+  update public.human_verification_handoffs
+    set status = 'expired', updated_at = now()
+    where assistant_job_id = p_job_id
+      and status in ('pending_user','notified','opened')
+      and expires_at is not null and expires_at <= now();
+
   insert into public.human_verification_handoffs(
     owner_id, assistant_job_id, action_type, title, description,
     provider_url, platform, opportunity_id, status, expires_at
