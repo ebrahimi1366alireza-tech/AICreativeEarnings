@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
+import { auditEarning } from "@/lib/earnings-auditor.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,19 +10,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const AMOUNT = /^(?:0|[1-9]\d{0,35})(?:\.\d{1,18})?$/;
 const CURRENCY = /^[A-Z0-9._-]{2,20}$/;
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max) : "";
-function decimalParts(value: string) {
-  const [whole, fraction = ""] = value.split(".");
-  return [whole.replace(/^0+/, "") || "0", fraction.padEnd(18, "0")] as const;
-}
-function compareDecimals(left: string, right: string) {
-  const a = decimalParts(left), b = decimalParts(right);
-  if (a[0].length !== b[0].length) return a[0].length < b[0].length ? -1 : 1;
-  if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
-  if (a[1] === b[1]) return 0;
-  return a[1] < b[1] ? -1 : 1;
-}
-function isPositive(value: string) { return /[1-9]/.test(value.replace(".", "")); }
-
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   if (request.headers.get("origin") && request.headers.get("origin") !== request.nextUrl.origin) return NextResponse.json({ error: "مبدأ درخواست معتبر نیست." }, { status: 403 });
   const token = request.cookies.get(ACCESS_COOKIE)?.value;
@@ -41,7 +29,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       (paymentStatus === "received" && (!receivedAmount || !AMOUNT.test(receivedAmount)))) {
     return NextResponse.json({ error: "ارز، مبلغ یا وضعیت پرداخت معتبر نیست." }, { status: 400 });
   }
-  if (!isPositive(expectedAmount) || (paymentStatus === "received" && !isPositive(receivedAmount)) || (receivedAmount && compareDecimals(feeAmount, receivedAmount) > 0)) return NextResponse.json({ error: "مبلغ مورد انتظار یا دریافتی معتبر نیست، یا کارمزد از دریافتی بیشتر است." }, { status: 400 });
+  const audited = auditEarning({ source: "manual delivery", currency, expectedAmount, paymentStatus, receivedAmount, feeAmount });
+  if (audited.missing.length || audited.status === "review_required") return NextResponse.json({ error: "مبلغ مورد انتظار یا دریافتی معتبر نیست، یا کارمزد از دریافتی بیشتر است." }, { status: 400 });
   const paymentDate = clean(body?.paymentDate, 10);
   if (paymentDate && !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)) return NextResponse.json({ error: "تاریخ پرداخت معتبر نیست." }, { status: 400 });
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
