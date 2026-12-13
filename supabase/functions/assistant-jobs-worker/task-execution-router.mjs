@@ -102,7 +102,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
       coding: "پیش‌نویس کد و دستورالعمل اجرا را تهیه کن؛ ادعای اجرای کد نکن."
     }[capability.id];
     modelReviews = await runFiveAssistantReviews({
-      input: { ...input, taskType: "task_execution", contentType: capability.id, taskCategory: capability.id, message: taskBrief, taskInstructions: taskBrief, specifications: taskInstructions, targetLanguage: language, allowExternalProcessing: true },
+      input: { ...input, taskType: "task_execution", contentType: capability.id, taskCategory: capability.id, message: taskBrief, taskInstructions, specifications: taskInstructions, targetLanguage: language, allowExternalProcessing: true },
       production: { stages: [taskInstructions] },
       quality: { status: "awaiting_assistant_review" },
       delivery: { status: "awaiting_delivery_pack" },
