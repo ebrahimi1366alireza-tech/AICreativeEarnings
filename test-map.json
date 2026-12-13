@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/client-deliverables-text-mime.test\\.mjs$",
+      "tests": [
+        "tests/client-deliverables-text-mime.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/202612140001_allow_text_asset_uploads\\.sql$",
+      "tests": [
+        "tests/client-deliverables-text-mime.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/deliverable-ledger-owner-rls\\.test\\.mjs$",
       "tests": [
         "tests/deliverable-ledger-owner-rls.test.mjs"
