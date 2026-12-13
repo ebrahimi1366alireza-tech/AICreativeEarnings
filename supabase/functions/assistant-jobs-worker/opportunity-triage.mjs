@@ -2,7 +2,7 @@
  * Evidence-first opportunity triage for crypto and fiat payout routes.
  * This deterministic rules engine never verifies external claims or grants eligibility.
  */
-const COMMON_EVIDENCE_FIELDS = ["country","citizenship","kyc","phoneVerification","payout","minimum","fee","entryCost"];
+const COMMON_EVIDENCE_FIELDS = ["citizenship","kyc","phoneVerification","payout","minimum","fee","entryCost"];
 const CRYPTO_EVIDENCE_FIELDS = ["asset","network"];
 const FIAT_EVIDENCE_FIELDS = ["provider","withdrawalRoute"];
 const ALL_EVIDENCE_FIELDS = [...COMMON_EVIDENCE_FIELDS,...CRYPTO_EVIDENCE_FIELDS,...FIAT_EVIDENCE_FIELDS];
@@ -45,21 +45,17 @@ export function parseOpportunityEvidence(raw) {
  */
 export function assessOpportunity(input = {}) {
   const hardReject = [];
-  if (input.countryCheck === "کشور مسدود است") hardReject.push("کشور محل اقامت در منبع بررسی‌شده مسدود است.");
   if (input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته نمی‌شود") hardReject.push("تابعیت ایرانی طبق مدرک ثبت‌شده پذیرفته نمی‌شود.");
-  if (input.phoneVerification === "شماره تلفن لازم است؛ شماره ارمنستان پذیرفته نمی‌شود") hardReject.push("تأیید شماره تلفن، شماره ارمنستان را نمی‌پذیرد.");
   const kycText = String(input.kyc || "").toLowerCase();
-  if (/(proof of address|utility bill|residence permit|residency card|local tax|tax identification|tax id|local bank statement|non-iranian|foreign passport|foreign national id|مدرک آدرس|گواهی آدرس|قبض خدمات|کارت اقامت|اجازه اقامت|اقامت محلی|مدرک مالیاتی|شناسه مالیاتی|صورت.?حساب بانکی محلی|پاسپورت غیرایرانی|مدرک هویتی کشور دیگر)/i.test(kycText)) hardReject.push("احراز هویت به مدرک غیرایرانی یا مدرک اقامت/آدرس محلی نیاز دارد که در اطلاعات فعلی قابل ارائه نیست.");
   if (["سپرده یا خرید اجباری دارد","هزینه ثبت‌نام یا اشتراک اجباری دارد"].includes(input.deposit || "")) hardReject.push("هزینه ورود، اشتراک اجباری، سپرده یا خرید اجباری با سیاست پروژه سازگار نیست.");
   if (hardReject.length) return {score:0,decision:"رد خودکار",status:"ineligible",reason:hardReject.join(" "),missingEvidence:[],evidenceVerification:"not_verified",payoutType:classifyPayout(input.payout)};
   const payoutType = classifyPayout(input.payout);
   const routeEvidenceFields = payoutType === "crypto" ? CRYPTO_EVIDENCE_FIELDS : FIAT_EVIDENCE_FIELDS;
   const requiredEvidenceFields = [...COMMON_EVIDENCE_FIELDS,...routeEvidenceFields];
   const values = {
-    country: input.countryCheck === "مجاز بودن کشور تأیید شده",
     citizenship: input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته می‌شود",
     kyc: !isUnknown(input.kyc),
-    phoneVerification: ["شماره تلفن لازم نیست","شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود"].includes(input.phoneVerification),
+    phoneVerification: isUnknown(input.phoneVerification) ? false : true,
     payout: payoutType !== "unknown",
     minimum: !isUnknown(input.minimum),
     fee: !isUnknown(input.fee),
@@ -76,7 +72,7 @@ export function assessOpportunity(input = {}) {
   if (missingEvidence.length || !sourceIsSecure) {
     const missing = [...missingEvidence];
     if (!sourceIsSecure) missing.push("source");
-    return {score:Math.min(score,79),decision:"نیازمند بررسی مستند",status:"review_required",reason:"اطلاعات یا سند رسمی برای همه شروط متناسب با روش پرداخت کامل نیست. کشور محل اقامت ارمنستان، تابعیت ایرانی و مدارک قابل ارائه باید جداگانه بررسی شوند. این فرصت حذف یا واجد شرایط فرض نشده است.",missingEvidence:missing,evidenceVerification:"not_verified",payoutType};
+    return {score:Math.min(score,79),decision:"نیازمند بررسی مستند",status:"review_required",reason:"اطلاعات یا سند رسمی برای شروط تابعیت، KYC، تلفن، هزینه و مسیر پرداخت کامل نیست. این فرصت حذف یا واجد شرایط فرض نشده است.",missingEvidence:missing,evidenceVerification:"not_verified",payoutType};
   }
   return {score:79,decision:"نیازمند راستی‌آزمایی انسانی لینک‌ها",status:"review_required",reason:"لینک‌های HTTPS ثبت شده‌اند، اما محتوای صفحات، رسمی‌بودن منبع و ارتباط آن‌ها با هر شرط هنوز مستقل بررسی نشده است.",missingEvidence:["content_verification"],evidenceVerification:"not_verified",payoutType};
 }
