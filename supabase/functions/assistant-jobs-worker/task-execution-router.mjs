@@ -260,7 +260,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
       inputs: capability.inputs,
       outputs: capability.outputs,
       providerStatus,
-      canExecute: Boolean(generatedDraft || generatedMedia),
+      canExecute: Boolean(generatedMedia),
       canGenerateTextDraft: Boolean(generatedDraft),
       canGenerateImage: Boolean(generatedMedia)
     },
