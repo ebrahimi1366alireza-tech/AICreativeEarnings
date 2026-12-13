@@ -7,6 +7,7 @@ import { createGeminiImageExecutor } from "./gemini-image-executor.mjs";
 import { REQUIRED_ASSISTANT_CONSENTS, shouldAllowExternalProcessing } from "./assistant-consent.mjs";
 import { buildDiscoveredOpportunityJob, selectNewDiscoveryItems, selectWorkspaceBacklogItems } from "./discovery-scheduler.mjs";
 import { loadOwnedTextAssetContent } from "./owned-text-asset-loader.mjs";
+import { combineTaskSourceText } from "./task-source-text.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -426,9 +427,7 @@ Deno.serve(async (req: Request) => {
           attachments: extractedAttachments.attachments || []
         };
         if (extractedAttachments.ok && extractedAttachments.sourceText) {
-          payload.sourceText = [payload.sourceText, extractedAttachments.sourceText]
-            .filter((value: unknown) => typeof value === "string" && value.trim())
-            .join("\\n\\n");
+          payload.sourceText = combineTaskSourceText(payload.sourceText, extractedAttachments.sourceText);
         }
       }
 
