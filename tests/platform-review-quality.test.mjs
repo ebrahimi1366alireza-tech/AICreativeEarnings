@@ -8,7 +8,7 @@ const evidence = (quote = "Official terms confirm this requirement", sourceType 
 });
 function completeFacts() {
   const values = {
-    platformCategory:"browser_game", nationality:"Iran", residenceCountry:"Armenia", ipCountry:"Armenia",
+    platformCategory:"browser_game", nationality:"Iran", residenceCountry:"Armenia", ipCountry:"Armenia", sanctionsScreening:"clear",
     passportIssuingCountry:"Iran", passportAcceptance:"accepted", ipAcceptance:"allowed", residenceAcceptance:"allowed", signupRequirements:"email and phone",
     workAccess:"browser game", kycStage:"withdrawal", phoneVerification:"Armenian number accepted",
     internalWallet:"yes", cryptoAssets:"USDT", networks:"TRC20", minimumWithdrawal:"10 USDT",
@@ -57,6 +57,19 @@ test("two detailed firsthand reports can satisfy community payout evidence, but 
 test("mandatory withdrawal unlock fee rejects the opportunity", () => {
   const f=completeFacts();
   f.withdrawalUnlockFee={value:true,evidence:evidence("Pay a fee to unlock withdrawal")};
+  assert.equal(assessPlatformReview({facts:f}).status,"ineligible");
+});
+test("unknown sanctions screening keeps a platform review-required", () => {
+  const f=completeFacts();
+  f.sanctionsScreening={value:"unknown",evidence:{...evidence(),status:"unknown"}};
+  const r=assessPlatformReview({facts:f});
+  assert.equal(r.status,"review_required");
+  assert.ok(r.missingEvidence.includes("sanctionsScreening"));
+});
+test("an official sanctions prohibition scoped to Iranian nationality is a hard stop", () => {
+  const f=completeFacts();
+  f.sanctionsScreening={value:"prohibited",evidence:evidence("Iranian nationals are prohibited from participation")};
+  f.sanctionsScreening.evidence.scope="Iranian nationality and payout access";
   assert.equal(assessPlatformReview({facts:f}).status,"ineligible");
 });
 test("explicit IP and residence blocks do not become eligibility hard stops", () => {
