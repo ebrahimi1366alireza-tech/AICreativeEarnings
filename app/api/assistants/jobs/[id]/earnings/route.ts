@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { getSupabaseUser } from "@/lib/supabase-auth";
 import { auditEarning } from "@/lib/earnings-auditor.mjs";
 
@@ -37,10 +38,29 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return NextResponse.json({ error: "اتصال پایگاه داده تنظیم نشده است." }, { status: 503 });
   const headers = { apikey: key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  const deliveryResponse = await fetch(`${base}/rest/v1/assistant_manual_deliveries?owner_id=eq.${encodeURIComponent(user.id)}&job_id=eq.${encodeURIComponent(id)}&select=id&limit=1`, { headers, cache: "no-store" });
+  const jobResponse = await fetch(`${base}/rest/v1/assistant_jobs?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(user.id)}&select=id,status,result&limit=1`, { headers, cache: "no-store" });
+  if (!jobResponse.ok) return NextResponse.json({ error: "خواندن تسک انجام نشد." }, { status: 502 });
+  const jobs = await jobResponse.json().catch(() => null);
+  if (!Array.isArray(jobs) || !jobs[0]) return NextResponse.json({ error: "تسک پیدا نشد." }, { status: 404 });
+  const job = jobs[0];
+  const stage = Array.isArray(job.result?.stages) ? job.result.stages.find((entry: any) => entry?.id === "creative_production") : null;
+  const output = stage?.output;
+  const artifactSha256 = typeof output?.content === "string"
+    ? createHash("sha256").update(output.content.replace(/\r\n/g, "\n").trim(), "utf8").digest("hex")
+    : "";
+  if (job.status !== "review_required" || job.result?.ok !== true || output?.kind !== "text_draft" ||
+      typeof output.content !== "string" || !output.content.trim() ||
+      !/^[a-f0-9]{64}$/.test(String(output.artifact?.sha256 || "")) || artifactSha256 !== output.artifact.sha256) {
+    return NextResponse.json({ error: "خروجی فعلی تسک معتبر نیست یا اثرانگشت آن تطبیق ندارد." }, { status: 409 });
+  }
+  const reviewResponse = await fetch(`${base}/rest/v1/assistant_deliverable_reviews?owner_id=eq.${encodeURIComponent(user.id)}&job_id=eq.${encodeURIComponent(id)}&artifact_sha256=eq.${artifactSha256}&decision=eq.approved_for_manual_delivery&select=id&limit=1`, { headers, cache: "no-store" });
+  if (!reviewResponse.ok) return NextResponse.json({ error: "خواندن تأیید انسانی انجام نشد." }, { status: 502 });
+  const reviews = await reviewResponse.json();
+  if (!Array.isArray(reviews) || !reviews.length) return NextResponse.json({ error: "تأیید انسانی برای نسخه فعلی خروجی پیدا نشد." }, { status: 409 });
+  const deliveryResponse = await fetch(`${base}/rest/v1/assistant_manual_deliveries?owner_id=eq.${encodeURIComponent(user.id)}&job_id=eq.${encodeURIComponent(id)}&artifact_sha256=eq.${artifactSha256}&delivery_status=eq.user_confirmed_manual_delivery&select=id&limit=1`, { headers, cache: "no-store" });
   if (!deliveryResponse.ok) return NextResponse.json({ error: "خواندن تأیید تحویل انجام نشد." }, { status: 502 });
   const deliveries = await deliveryResponse.json();
-  if (!Array.isArray(deliveries) || !deliveries[0]?.id) return NextResponse.json({ error: "ابتدا تحویل دستی همین تسک را ثبت کن." }, { status: 409 });
+  if (!Array.isArray(deliveries) || !deliveries[0]?.id) return NextResponse.json({ error: "ابتدا تحویل دستی نسخه فعلی همین تسک را ثبت کن." }, { status: 409 });
   const response = await fetch(`${base}/rest/v1/assistant_earnings_ledger?on_conflict=owner_id,delivery_id`, {
     method: "POST",
     headers: { ...headers, Prefer: "resolution=merge-duplicates,return=representation" },
