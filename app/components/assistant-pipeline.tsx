@@ -394,7 +394,7 @@ export default function AssistantPipeline() {
       </div>}
       {form.taskType === "task_execution" && <details style={{border:"1px solid var(--line, #777)",borderRadius:10,padding:12}}>
         <summary>مرحله انسانی لازم برای ادامه تسک (اختیاری)</summary>
-        <p className="opportunity-meta">اگر این تسک برای ورود، CAPTCHA، تأیید تلفن یا KYC به اقدام تو نیاز دارد، این مرحله را مشخص کن. دستیار پس از ثبت نتیجه اولیه متوقف می‌شود و فقط پس از اعلام انجام توسط تو، همان تسک را دوباره از ابتدا اجرا می‌کند. رمز، OTP، تصویر مدرک یا اطلاعات بانکی وارد نکن.</p>
+        <p className="opportunity-meta">اگر این تسک برای ورود، CAPTCHA، تأیید تلفن یا KYC به اقدام تو نیاز دارد، این مرحله را مشخص کن. تسک پیش از اجرا متوقف می‌شود و فقط پس از اعلام انجام توسط تو، همان تسک از ابتدا اجرا خواهد شد. رمز، OTP، تصویر مدرک یا اطلاعات بانکی وارد نکن.</p>
         <select value={form.checkpointActionType} onChange={e=>update("checkpointActionType" as keyof typeof initial,e.target.value)} aria-label="نوع مرحله انسانی">
           <option value="">بدون مرحله انسانی</option>
           <option value="gmail_login_or_google_consent">ورود یا رضایت گوگل</option>
