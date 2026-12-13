@@ -76,6 +76,11 @@ export function assessPlatformReview(record = {}) {
     invalid.push("kycStage");
   }
 
+  if (facts.sanctionsScreening?.evidence?.status === "confirmed" &&
+      !["iranian_nationality", "iranian_passport", "payout"].includes(String(facts.sanctionsScreening?.evidence?.scope || "").toLowerCase())) {
+    invalid.push("sanctionsScreening");
+  }
+
   const explicitPassportRejection =
     facts.passportAcceptance?.evidence?.status === "confirmed" &&
     /^(rejected|not_accepted|blocked)$/i.test(String(facts.passportAcceptance?.value || "")) &&
