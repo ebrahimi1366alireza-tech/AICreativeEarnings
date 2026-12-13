@@ -128,13 +128,13 @@ async function platformReviewOnlyResult(input) {
   };
 }
 
-export async function runAssistantPipeline(input = {}, { modelClient } = {}) {
+export async function runAssistantPipeline(input = {}, { modelClient, imageExecutor, persistMedia, ownerId } = {}) {
   const title = String(input.title || "").trim();
   if (!title) return { ok: false, error: "عنوان پروژه الزامی است." };
   if (input.taskType === "project_ops") return runProjectOpsAssistant(input);
   if (input.taskType === "platform_review") return await platformReviewOnlyResult(input);
   if (input.taskType === "task_execution" || input.taskType === "creative_task" || input.taskType === "general_task") {
-    return await routeTaskExecution(input, { modelClient });
+    return await routeTaskExecution(input, { modelClient, imageExecutor, persistMedia, ownerId });
   }
 
   const evidenceByField = parseOpportunityEvidence(input.evidenceText || "");
