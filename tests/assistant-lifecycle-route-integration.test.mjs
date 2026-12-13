@@ -65,9 +65,9 @@ function mockSupabase({ approved = true, delivered = true, artifact = job } = {}
     const method = init.method || "GET";
     calls.push({ url: String(url), method, body: init.body ? JSON.parse(init.body) : null });
     if (String(url).includes("/assistant_jobs?")) return response([artifact]);
+    if (String(url).includes("/assistant_deliverable_reviews") && method === "POST") return response([review]);
     if (String(url).includes("/assistant_deliverable_reviews?")) return response(approved ? [review] : []);
     if (String(url).includes("/assistant_manual_deliveries?")) return response(delivered ? [delivery] : []);
-    if (String(url).includes("/assistant_deliverable_reviews") && method === "POST") return response([review]);
     if (String(url).includes("/assistant_manual_deliveries") && method === "POST") return response([delivery]);
     if (String(url).includes("/assistant_earnings_ledger") && method === "POST") return response([ledger]);
     throw new Error("Unexpected synthetic Supabase request: " + method + " " + url);
