@@ -22,3 +22,10 @@ This feature stores only task metadata. Never send/store passwords, OTPs, passpo
 - RegistrationActionCenter now records the in-app action and creates the authenticated handoff, but does not send OS/browser notifications.
 - HumanVerificationCenter is the single notification owner and sends a notification only after the persisted handoff is discovered. This avoids two notifications for the same registration checkpoint.
 - This change is code-committed but awaits CI/build verification and a physical Android test.
+
+## Assistant-job checkpoint binding
+- A task-execution request may include one structured `humanCheckpoint` with an allowed action type, a short title/description, and an official HTTPS provider URL. The task form exposes this as an optional section; the checkpoint metadata is not sent to Gemini.
+- The worker creates the authenticated owner's handoff through a service-role-only path, binds it to the exact `assistant_jobs.id`, and changes that job to `paused_for_human`. Paused jobs are not claimed by the scheduled worker.
+- When the owner selects “انجام شد”, the authenticated completion RPC records `user_marked_complete` and requeues the same job once. It removes the consumed checkpoint from the payload so the resumed run does not pause at the same checkpoint again.
+- Resume starts the deterministic pipeline from its beginning, not from an arbitrary in-memory instruction pointer. Any model calls still require the job's explicit external-processing consent and current assistant grants.
+- The user's completion assertion never sets `verified`; only trusted provider-side evidence may do that. Expired or repeated assertions cannot resume the job.
