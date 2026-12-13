@@ -66,7 +66,7 @@ function sanitizeTaskBrief(value) {
  * This is a safe orchestration boundary, not a provider or browser executor.
  */
 export async function routeTaskExecution(input = {}, { modelClient, imageExecutor, persistMedia, ownerId } = {}) {
-  const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind);
+  const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
   }
