@@ -248,13 +248,13 @@ export default function RegistrationActionCenter() {
                 <div><b>{field.label}</b><span>{field.value}</span></div>
                 <button type="button" onClick={() => void copyPreparedText(field.value).then((ok) => setCopyNotice(ok ? "«" + field.label + "» کپی شد." : "کپی خودکار در این دستگاه در دسترس نیست."))}>کپی</button>
               </div>)}
-              {copyNotice && <small role="status">{copyNotice}</small>}
             </section>}
             <button className="registration-action-open" type="button" disabled={opening} onClick={() => void openOfficialPage()}>{opening ? "در حال بازکردن..." : "بازکردن در Chrome گوشی و ادامه ثبت‌نام ↗"}</button>
             <div className="registration-action-buttons">
               <button type="button" onClick={() => complete(activeAction.id)}>انجام شد</button>
               <button type="button" onClick={() => setActiveId(null)}>بعداً</button>
             </div>
+            {copyNotice && <small role="status">{copyNotice}</small>}
             {actions.length > 1 && <p className="registration-action-remaining">همچنین {actions.length - 1} مرحله دیگر در انتظار است.</p>}
           </section>
         </div>
