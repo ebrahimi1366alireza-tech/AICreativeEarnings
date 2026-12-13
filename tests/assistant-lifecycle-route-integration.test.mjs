@@ -41,6 +41,7 @@ function loadRoute(path, fetchImpl) {
         ? { id: ownerId, email: "synthetic@example.invalid", name: "Synthetic" }
         : null
     };
+    if (id === "@/lib/earnings-auditor.mjs") return require("../lib/earnings-auditor.mjs");
     return require(id);
   };
   new Function("require", "module", "exports", compiled)(routeRequire, mod, mod.exports);
