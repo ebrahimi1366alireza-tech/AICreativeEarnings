@@ -14,9 +14,19 @@ const startChrome = async (sandbox) => {
     "set -eu",
     `mkdir -p "${profile}"`,
     `if ! curl --max-time 2 -fsS "${cdp}/json/version" >/dev/null; then`,
-    "  nohup /usr/bin/google-chrome --headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu --no-first-run --no-default-browser-check --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir=\"/home/ubuntu/.chrome-cloud-headless\" about:blank >/home/ubuntu/chrome-headless.log 2>&1 </dev/null &",
+    // A persistent Vercel snapshot can retain Singleton* files from the old VM.
+    // Remove them only when no Chrome process exists in this resumed VM.
+    "  if ps -eo comm= | grep -Eq '^(chrome|google-chrome)$'; then",
+    "    echo CHROME_PROCESS_EXISTS_BUT_CDP_UNAVAILABLE >&2",
+    "    ps -eo pid=,comm=,args= | grep -E '(^|/)(chrome|google-chrome)( |$)' | head -30 >&2 || true",
+    "    exit 1",
+    "  fi",
+    `  find "${profile}" -maxdepth 1 -type s -name 'Singleton*' -delete`,
+    `  find "${profile}" -maxdepth 1 -type l -name 'Singleton*' -delete`,
+    `  find "${profile}" -maxdepth 1 -type f -name 'Singleton*' -delete`,
+    "  nohup /usr/bin/google-chrome --headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu --no-first-run --no-default-browser-check --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir=/home/ubuntu/.chrome-cloud-headless about:blank >/home/ubuntu/chrome-headless.log 2>&1 </dev/null &",
     "fi",
-    "for attempt in $(seq 1 20); do",
+    "for attempt in $(seq 1 25); do",
     `  if curl --max-time 2 -fsS "${cdp}/json/version" >/dev/null; then echo CHROME_READY; exit 0; fi`,
     "  sleep 1",
     "done",
@@ -43,8 +53,8 @@ const sandbox = await Sandbox.get({
   },
 });
 
-// A command automatically resumes a stopped persistent sandbox. onResume above
-// restores Chrome after the filesystem snapshot has been loaded.
+// Commands automatically resume a stopped persistent sandbox. onResume restores
+// Chrome after the snapshot is loaded, including recovery from stale VM lockfiles.
 const health = await sandbox.runCommand({
   cmd: "bash",
   args: ["-lc", `curl --max-time 3 -fsS "${cdp}/json/version" >/dev/null`],
