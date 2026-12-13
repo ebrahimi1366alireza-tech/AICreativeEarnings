@@ -17,10 +17,7 @@ test("Gemini image executor sends image modality request and validates returned 
   }, async (url, options) => {
     request = { url, options, body: JSON.parse(options.body) };
     return new Response(JSON.stringify({
-      candidates: [{ content: { parts: [
-        { text: "Generated." },
-        { inlineData: { mimeType: "image/png", data: Buffer.from(PNG).toString("base64") } }
-      ] } }]
+      output_image: { mime_type: "image/png", data: Buffer.from(PNG).toString("base64") }
     }), { status: 200, headers: { "content-type": "application/json" } });
   });
   const result = await executor.generate({ prompt: "A test poster", aspectRatio: "16:9" });
@@ -35,9 +32,7 @@ test("Gemini image executor sends image modality request and validates returned 
 
 test("Gemini image executor rejects invalid returned MIME and malformed image bytes", async () => {
   const executor = createGeminiImageExecutor({ enabled: true, apiKey: "test", model: "gemini-3.1-flash-image" }, async () =>
-    new Response(JSON.stringify({ candidates: [{ content: { parts: [
-      { inlineData: { mimeType: "image/png", data: Buffer.from("not an image at all").toString("base64") } }
-    ] } }] }), { status: 200 })
+    new Response(JSON.stringify({ output_image: { mime_type: "image/png", data: Buffer.from("not an image at all").toString("base64") } }), { status: 200 })
   );
   assert.deepEqual(await executor.generate({ prompt: "test" }), {
     ok: false, reason: "image_provider_returned_no_valid_image"
