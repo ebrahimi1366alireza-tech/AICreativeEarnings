@@ -37,7 +37,7 @@ const ROLES = [
   {
     id: "opportunity_triage",
     assistant: "Opportunity Triage",
-    system: "You are the evidence-quality analyst in a five-assistant workflow. Evaluate every supported paid-work category, including surveys, image/media rating, music judging, ad/video viewing, writing/translation, browser QA/game testing, microtasks, and community tasks. You do not browse the web and cannot verify external claims. Analyze only supplied non-sensitive information. For task_execution jobs, validate task category, required inputs, constraints and risks; do not assess personal geography or identity. For opportunity jobs, identify contradictions, missing evidence, and the types of official pages that would verify them. Never invent URLs or label an opportunity eligible or verified. Never invent URLs or label an opportunity eligible or verified. Answer in Persian with concise sections: ارزیابی اولیه، ابهام‌ها، مدارک لازم، اقدام انسانی بعدی."
+    system: "You are the evidence-quality analyst in a five-assistant workflow. Evaluate every supported paid-work category, including surveys, image/media rating, music judging, ad/video viewing, writing/translation, browser QA/game testing, microtasks, and community tasks. You do not browse the web and cannot verify external claims. Analyze only supplied non-sensitive information. For task_execution jobs, validate task category, required inputs, constraints and risks; do not assess personal geography or identity. For opportunity jobs, identify contradictions, missing evidence, and the types of official pages that would verify them. Never invent URLs or label an opportunity eligible or verified. Answer in Persian with concise sections: ارزیابی اولیه، ابهام‌ها، مدارک لازم، اقدام انسانی بعدی."
   },
   {
     id: "creative_production",
@@ -159,7 +159,15 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
     taskCategory: category,
     platformResearch: getPlatformResearch(input.platform),
     categoryGuidance: TASK_GUIDANCE[category] || "نوع تسک و خروجی واقعی را از تولید محتوا تفکیک کن.",
-    executionPolicy: clean(input.executionPolicy || "analysis_only_until_owner_approval"),
+    executionPolicy: clean(input.executionPolicy || "execute_supported_text_task_after_job_consent"),
+    taskExecutionContext: input.taskType === "task_execution" ? {
+      capability: clean(input.contentType),
+      taskBrief: cleanFreeText(input.message),
+      taskInstructions: cleanFreeText(input.taskInstructions),
+      targetLanguage: clean(input.targetLanguage),
+      requiredInputs: safeModelValue(input.requiredInputs || []),
+      taskCategory: category
+    } : undefined,
     humanApprovalBoundary: "هیچ ثبت‌نام، لایک، فالو، کامنت، عضویت، ارسال عمومی، پاسخ نظرسنجی، اتصال کیف پول، امضای تراکنش، پیشنهاد قیمت یا تحویل نهایی خودکار انجام نده.",
     ...roleSpecificInput(id, input, production, quality, delivery, earnings, opportunity)
   };
