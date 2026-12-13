@@ -30,3 +30,22 @@ test("task deliverable artifact rejects empty and oversized model output", async
   assert.equal(oversized.ok, false);
   assert.equal(oversized.reason, "task_output_exceeds_limit");
 });
+
+test("normalizes actual CRLF line endings to LF before hashing", async () => {
+  const result = await buildTaskDeliverableArtifact({
+    title: "line endings",
+    content: "first line\\r\\nsecond line"
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.content, "first line\\nsecond line");
+  assert.equal(result.metadata.byteSize, new TextEncoder().encode("first line\\nsecond line").byteLength);
+});
+
+test("preserves literal backslash-r and backslash-n text", async () => {
+  const result = await buildTaskDeliverableArtifact({
+    title: "literal escapes",
+    content: String.raw`first\\r\\nsecond`
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.content, String.raw`first\\r\\nsecond`);
+});
