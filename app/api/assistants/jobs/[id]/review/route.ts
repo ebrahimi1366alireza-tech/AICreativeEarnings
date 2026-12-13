@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { getSupabaseUser } from "@/lib/supabase-auth";
 
 export const runtime = "nodejs";
@@ -49,8 +50,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     : null;
   const output = productionStage?.output;
   const artifact = output?.artifact;
+  const contentSha256 = typeof output?.content === "string"
+    ? createHash("sha256").update(output.content.replace(/\\r\\n/g, "\\n").trim(), "utf8").digest("hex")
+    : "";
   if (output?.kind !== "text_draft" || typeof output?.content !== "string" || !output.content.trim() ||
-      !artifact || !SHA256.test(String(artifact.sha256 || ""))) {
+      !artifact || !SHA256.test(String(artifact.sha256 || "")) || contentSha256 !== artifact.sha256) {
     return NextResponse.json({ error: "خروجی متنی معتبر و دارای اثرانگشت فایل پیدا نشد." }, { status: 409 });
   }
 
