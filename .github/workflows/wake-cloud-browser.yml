@@ -1,12 +1,12 @@
 name: Wake persistent cloud browser
-# End-to-end push-triggered recovery verification branch.
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
   push:
     branches:
+      - main
       - "test/cloud-browser-auto-wake"
     paths:
       - ".github/workflows/wake-cloud-browser.yml"
