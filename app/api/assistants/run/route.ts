@@ -80,7 +80,7 @@ export async function GET(request: NextRequest) {
   // Keep every database row intact; only the newest matching active run is shown.
   const seenBriefs = new Set<string>();
   const visibleRows = (Array.isArray(rows) ? rows : []).filter((row: any) => {
-    if (!["queued", "running", "review_required"].includes(row.status)) return true;
+    if (!["queued", "running", "review_required", "paused_for_human"].includes(row.status)) return true;
     const createdAt = new Date(row.created_at).getTime();
     if (!Number.isFinite(createdAt)) return true;
     const needsModelConsent =
