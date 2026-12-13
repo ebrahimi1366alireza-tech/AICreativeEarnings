@@ -3,6 +3,24 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^app/api/assistants/jobs/\\\\[id\\\\]/review/route\\\\.ts$",
+      "tests": [
+        "tests/assistant-deliverable-review-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/.*assistant_deliverable_human_reviews\\\\.sql$",
+      "tests": [
+        "tests/assistant-deliverable-review-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/assistant-deliverable-review-route\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/assistant-deliverable-review-route.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/assistant-jobs-worker/task-source-text\\\\.mjs$",
       "tests": [
         "tests/task-source-text.test.mjs"
