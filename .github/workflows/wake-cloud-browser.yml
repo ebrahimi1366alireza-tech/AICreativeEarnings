@@ -1,4 +1,5 @@
 name: Wake persistent cloud browser
+# End-to-end push-triggered recovery verification branch.
 
 on:
   schedule:
