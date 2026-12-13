@@ -2,7 +2,7 @@
  * Evidence-first opportunity triage for crypto and fiat payout routes.
  * This deterministic rules engine never verifies external claims or grants eligibility.
  */
-const COMMON_EVIDENCE_FIELDS = ["citizenship","kyc","phoneVerification","payout","minimum","fee","entryCost"];
+const COMMON_EVIDENCE_FIELDS = ["citizenship","sanctions","kyc","phoneVerification","payout","minimum","fee","entryCost"];
 const CRYPTO_EVIDENCE_FIELDS = ["asset","network"];
 const FIAT_EVIDENCE_FIELDS = ["provider","withdrawalRoute"];
 const ALL_EVIDENCE_FIELDS = [...COMMON_EVIDENCE_FIELDS,...CRYPTO_EVIDENCE_FIELDS,...FIAT_EVIDENCE_FIELDS];
@@ -46,6 +46,11 @@ export function parseOpportunityEvidence(raw) {
 export function assessOpportunity(input = {}) {
   const hardReject = [];
   if (input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته نمی‌شود") hardReject.push("تابعیت ایرانی طبق مدرک ثبت‌شده پذیرفته نمی‌شود.");
+  if (input.sanctionsStatus === "applicable sanctions prohibition confirmed" &&
+      ["iranian_nationality", "iranian_passport", "payout"].includes(String(input.sanctionsScope || "")) &&
+      isHttpsUrl(input.evidenceByField?.sanctions || "")) {
+    hardReject.push("منبع رسمی، محدودیت تحریمی قابل‌اعمال بر تابعیت، پاسپورت یا مسیر پرداخت را تأیید می‌کند.");
+  }
   const kycText = String(input.kyc || "").toLowerCase();
   if (["سپرده یا خرید اجباری دارد","هزینه ثبت‌نام یا اشتراک اجباری دارد"].includes(input.deposit || "")) hardReject.push("هزینه ورود، اشتراک اجباری، سپرده یا خرید اجباری با سیاست پروژه سازگار نیست.");
   if (hardReject.length) return {score:0,decision:"رد خودکار",status:"ineligible",reason:hardReject.join(" "),missingEvidence:[],evidenceVerification:"not_verified",payoutType:classifyPayout(input.payout)};
@@ -54,6 +59,7 @@ export function assessOpportunity(input = {}) {
   const requiredEvidenceFields = [...COMMON_EVIDENCE_FIELDS,...routeEvidenceFields];
   const values = {
     citizenship: input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته می‌شود",
+    sanctions: input.sanctionsStatus === "no applicable sanctions restriction",
     kyc: !isUnknown(input.kyc),
     phoneVerification: ["شماره تلفن لازم نیست","شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود"].includes(input.phoneVerification),
     payout: payoutType !== "unknown",
@@ -72,7 +78,7 @@ export function assessOpportunity(input = {}) {
   if (missingEvidence.length || !sourceIsSecure) {
     const missing = [...missingEvidence];
     if (!sourceIsSecure) missing.push("source");
-    return {score:Math.min(score,79),decision:"نیازمند بررسی مستند",status:"review_required",reason:"اطلاعات یا سند رسمی برای شروط تابعیت، KYC، تلفن، هزینه و مسیر پرداخت کامل نیست. این فرصت حذف یا واجد شرایط فرض نشده است.",missingEvidence:missing,evidenceVerification:"not_verified",payoutType};
+    return {score:Math.min(score,79),decision:"نیازمند بررسی مستند",status:"review_required",reason:"اطلاعات یا سند رسمی برای شروط تابعیت، تحریم‌ها، KYC، تلفن، هزینه و مسیر پرداخت کامل نیست. این فرصت حذف یا واجد شرایط فرض نشده است.",missingEvidence:missing,evidenceVerification:"not_verified",payoutType};
   }
   return {score:79,decision:"نیازمند راستی‌آزمایی انسانی لینک‌ها",status:"review_required",reason:"لینک‌های HTTPS ثبت شده‌اند، اما محتوای صفحات، رسمی‌بودن منبع و ارتباط آن‌ها با هر شرط هنوز مستقل بررسی نشده است.",missingEvidence:["content_verification"],evidenceVerification:"not_verified",payoutType};
 }
