@@ -136,7 +136,7 @@ export default function AssistantPipeline() {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const extracted = extractSupportedTextAsset({ fileName: file.name, mimeType: file.type || "application/octet-stream", bytes });
-      if (!extracted.ok || extracted.text.length > 7000) {
+      if (!extracted.ok || typeof extracted.text !== "string" || extracted.text.length > 7000) {
         setSourceAttachmentText("");
         setAiConsent(false);
         setNotice(extracted.ok ? "متن فایل بیش از حد مجاز ۷۰۰۰ نویسه است." : "فایل قابل پردازش نیست: " + extracted.reason);
