@@ -1,6 +1,12 @@
 import { extractSupportedTextAsset, TEXT_ASSET_EXTRACTION_LIMIT_BYTES } from "./text-asset-extractor.mjs";
 
-const SUPPORTED_EXTENSIONS = new Set([".txt", ".md", ".markdown", ".csv", ".json"]);
+const SUPPORTED_MIME_TYPES = new Map([
+  [".txt", new Set(["text/plain", "application/octet-stream"])],
+  [".md", new Set(["text/markdown", "text/plain", "application/octet-stream"])],
+  [".markdown", new Set(["text/markdown", "text/plain", "application/octet-stream"])],
+  [".csv", new Set(["text/csv", "application/csv", "text/plain", "application/octet-stream"])],
+  [".json", new Set(["application/json", "text/json", "text/plain", "application/octet-stream"])]
+]);
 const MAX_ASSETS = 10;
 const MAX_TOTAL_BYTES = 2_000_000;
 const DEFAULT_MAX_CHARACTERS = 12_000;
@@ -50,7 +56,8 @@ export async function loadOwnedTextAssetContent({
       attachments.push({ ...base, status: "rejected_storage_path" });
       continue;
     }
-    if (!SUPPORTED_EXTENSIONS.has(extension)) {
+    const acceptedMimeTypes = SUPPORTED_MIME_TYPES.get(extension);
+    if (!acceptedMimeTypes) {
       attachments.push({ ...base, status: "unsupported_binary_or_file_type" });
       continue;
     }
