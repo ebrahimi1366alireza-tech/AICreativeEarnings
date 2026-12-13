@@ -3,6 +3,39 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^supabase/migrations/.*job_bound_human_checkpoint_resume\\.sql$",
+      "tests": [
+        "tests/job-bound-human-handoff.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/verification-handoffs/route\\.ts$",
+      "tests": [
+        "tests/job-bound-human-handoff.test.mjs",
+        "tests/verification-push.test.mjs",
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^app/api/verification-handoffs/\\[id\\]/route\\.ts$",
+      "tests": [
+        "tests/job-bound-human-handoff.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/components/registration-action-center\\.tsx$",
+      "tests": [
+        "tests/job-bound-human-handoff.test.mjs",
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^tests/job-bound-human-handoff\\.test\\.mjs$",
+      "tests": [
+        "tests/job-bound-human-handoff.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/assistant-worker-schedule\\.test\\.mjs$",
       "tests": [
         "tests/assistant-worker-schedule.test.mjs"
