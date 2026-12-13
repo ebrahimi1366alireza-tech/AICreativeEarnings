@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const handoffRoute = read("../app/api/verification-handoffs/route.ts");
@@ -59,4 +63,59 @@ test("signed Android release includes the same Firebase app configuration as deb
   assert.match(firebaseSetup, /com\.google\.gms\.google-services/);
   assert.match(releaseWorkflow, /Configure Firebase Cloud Messaging/);
   assert.match(releaseWorkflow, /GOOGLE_SERVICES_JSON_BASE64/);
+});
+
+
+test("Firebase verify-only validates the Android package without writing generated files", () => {
+  const directory = mkdtempSync(join(tmpdir(), "ai-creative-firebase-verify-"));
+  const config = {
+    client: [{
+      client_info: {
+        android_client_info: { package_name: "com.aicreativeearnings.app" }
+      }
+    }]
+  };
+  const firebaseScript = fileURLToPath(new URL("../scripts/configure-android-firebase.py", import.meta.url));
+  try {
+    const result = spawnSync("python3", [firebaseScript, "--verify-only"], {
+      cwd: directory,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GOOGLE_SERVICES_JSON_BASE64: Buffer.from(JSON.stringify(config)).toString("base64")
+      }
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /verify-only/);
+    assert.equal(existsSync(join(directory, "android")), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("Firebase verify-only rejects a config for a different Android package", () => {
+  const directory = mkdtempSync(join(tmpdir(), "ai-creative-firebase-invalid-"));
+  const config = {
+    client: [{
+      client_info: {
+        android_client_info: { package_name: "com.example.wrong" }
+      }
+    }]
+  };
+  const firebaseScript = fileURLToPath(new URL("../scripts/configure-android-firebase.py", import.meta.url));
+  try {
+    const result = spawnSync("python3", [firebaseScript, "--verify-only"], {
+      cwd: directory,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GOOGLE_SERVICES_JSON_BASE64: Buffer.from(JSON.stringify(config)).toString("base64")
+      }
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /does not match com\.aicreativeearnings\.app/);
+    assert.equal(existsSync(join(directory, "android")), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

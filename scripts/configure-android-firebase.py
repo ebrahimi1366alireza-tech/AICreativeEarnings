@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Validate Firebase Android config and enable the Google Services Gradle plugin."""
+import argparse
 import base64
 import json
 import os
 import re
 from pathlib import Path
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--verify-only", action="store_true", help="Validate Firebase configuration without writing files.")
+args = parser.parse_args()
 
 raw = os.environ.get("GOOGLE_SERVICES_JSON_BASE64", "").strip()
 if not raw:
@@ -33,6 +38,10 @@ packages = [
 ]
 if "com.aicreativeearnings.app" not in packages:
     raise SystemExit("Firebase config does not match com.aicreativeearnings.app.")
+
+if args.verify_only:
+    print("Firebase Android config validated (verify-only; no files changed).")
+    raise SystemExit(0)
 
 app_dir = Path("android/app")
 app_dir.mkdir(parents=True, exist_ok=True)

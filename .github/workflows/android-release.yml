@@ -5,6 +5,12 @@ on:
     paths:
       - '.github/workflows/android-release.yml'
   workflow_dispatch:
+    inputs:
+      preflight_only:
+        description: Validate signing and Firebase secrets without building an APK
+        required: true
+        default: true
+        type: boolean
 permissions:
   contents: read
 
@@ -39,29 +45,44 @@ jobs:
             fi
           done
 
+      - name: Verify Firebase configuration without writing files
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: python3 scripts/configure-android-firebase.py --verify-only
+
+      - name: Report preflight complete
+        if: inputs.preflight_only == true
+        run: echo "Android signing secrets and Firebase package configuration passed preflight; no APK was built."
+
       - name: Set up Node.js
+        if: inputs.preflight_only != true
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: Set up Java
+        if: inputs.preflight_only != true
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Set up Android SDK
+        if: inputs.preflight_only != true
         uses: android-actions/setup-android@v4
 
       - name: Install dependencies
+        if: inputs.preflight_only != true
         run: npm install --no-audit --no-fund
 
       - name: Prepare Capacitor web directory
+        if: inputs.preflight_only != true
         run: |
           mkdir -p www
           printf '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>AI Creative Earnings</body></html>' > www/index.html
 
       - name: Generate Android project
+        if: inputs.preflight_only != true
         env:
           CAPACITOR_SERVER_URL: https://ai-creative-earnings.vercel.app
         run: |
@@ -69,11 +90,13 @@ jobs:
           npx cap sync android
 
       - name: Configure Firebase Cloud Messaging
+        if: inputs.preflight_only != true
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: python3 scripts/configure-android-firebase.py
 
       - name: Configure release signing
+        if: inputs.preflight_only != true
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -114,6 +137,7 @@ jobs:
           PY
 
       - name: Build signed release APK
+        if: inputs.preflight_only != true
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -122,6 +146,7 @@ jobs:
         run: ./gradlew --no-daemon assembleRelease
 
       - name: Verify signed APK
+        if: inputs.preflight_only != true
         run: |
           set -euo pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
@@ -131,6 +156,7 @@ jobs:
           "$APKSIGNER" verify --verbose "$APK"
 
       - name: Upload signed release APK
+        if: inputs.preflight_only != true
         uses: actions/upload-artifact@v4
         with:
           name: ai-creative-earnings-android-release
