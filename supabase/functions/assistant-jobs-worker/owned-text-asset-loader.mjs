@@ -61,6 +61,11 @@ export async function loadOwnedTextAssetContent({
       attachments.push({ ...base, status: "unsupported_binary_or_file_type" });
       continue;
     }
+    const normalizedMime = String(asset?.mime_type || "").split(";")[0].trim().toLowerCase();
+    if (!acceptedMimeTypes.has(normalizedMime)) {
+      attachments.push({ ...base, status: "asset_mime_extension_mismatch" });
+      continue;
+    }
     if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > TEXT_ASSET_EXTRACTION_LIMIT_BYTES) {
       attachments.push({ ...base, status: "size_limit_exceeded_or_unknown" });
       continue;
