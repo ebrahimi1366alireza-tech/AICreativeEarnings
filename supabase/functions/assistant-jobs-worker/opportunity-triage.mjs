@@ -55,7 +55,7 @@ export function assessOpportunity(input = {}) {
   const values = {
     citizenship: input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته می‌شود",
     kyc: !isUnknown(input.kyc),
-    phoneVerification: isUnknown(input.phoneVerification) ? false : true,
+    phoneVerification: ["شماره تلفن لازم نیست","شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود"].includes(input.phoneVerification),
     payout: payoutType !== "unknown",
     minimum: !isUnknown(input.minimum),
     fee: !isUnknown(input.fee),
