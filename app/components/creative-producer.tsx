@@ -238,8 +238,8 @@ export default function CreativeProducer() {
           <select id="creative-asset-type" value={assetType} onChange={e => setAssetType(e.target.value)}>
             <option value="final">خروجی نهایی</option><option value="draft">پیش‌نویس</option><option value="reference">فایل مرجع</option><option value="thumbnail">تصویر بندانگشتی</option><option value="other">سایر</option>
           </select>
-          <label htmlFor="creative-assets-upload">انتخاب فایل‌های عکس، ویدئو، صوت یا PDF (حداکثر ۲۵ مگابایت برای هر فایل)</label>
-          <input id="creative-assets-upload" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg,audio/flac,application/pdf" onChange={uploadDeliverables} disabled={assetUploadBusy} />
+          <label htmlFor="creative-assets-upload">انتخاب فایل‌های عکس، ویدئو، صوت، PDF یا متن (TXT، MD، CSV، JSON؛ متن حداکثر ۱ مگابایت)</label>
+          <input id="creative-assets-upload" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/ogg,audio/flac,application/pdf,text/plain,text/markdown,text/csv,application/json" onChange={uploadDeliverables} disabled={assetUploadBusy} />
           {assetUploadBusy && <p>در حال بررسی و بارگذاری فایل‌ها...</p>}
           {assetUploadError && <p role="alert">{assetUploadError}</p>}
           {uploadedAssets.length > 0 && <ul>{uploadedAssets.map(asset => <li key={asset.id}>
