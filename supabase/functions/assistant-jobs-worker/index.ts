@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "@supabase/supabase-js";
 import { runAssistantPipeline } from "./assistant-pipeline.mjs";
+import { normalizeHumanCheckpoint } from "./task-execution-router.mjs";
 import { createAssistantModelClient } from "./ai-model-adapter.mjs";
 import { REQUIRED_ASSISTANT_CONSENTS, shouldAllowExternalProcessing } from "./assistant-consent.mjs";
 import { buildDiscoveredOpportunityJob, selectNewDiscoveryItems, selectWorkspaceBacklogItems } from "./discovery-scheduler.mjs";
@@ -311,10 +312,11 @@ Deno.serve(async (req: Request) => {
         }));
       }
 
-      const result = await runAssistantPipeline(payload, { modelClient });
-      if (!result?.ok) throw new Error(result?.error || "Assistant pipeline returned an invalid result");
-      if (result.humanCheckpoint) {
-        const checkpoint = result.humanCheckpoint;
+      const checkpoint = normalizeHumanCheckpoint(payload.humanCheckpoint);
+      if (payload.humanCheckpoint && !checkpoint) {
+        throw new Error("The requested human checkpoint failed validation.");
+      }
+      if (checkpoint) {
         const { data: handoffId, error: handoffError } = await admin.rpc("create_assistant_human_handoff", {
           p_job_id: job.id,
           p_action_type: checkpoint.actionType,
@@ -339,6 +341,9 @@ Deno.serve(async (req: Request) => {
         pausedForHuman++;
         continue;
       }
+
+      const result = await runAssistantPipeline(payload, { modelClient });
+      if (!result?.ok) throw new Error(result?.error || "Assistant pipeline returned an invalid result");
       const { error } = await admin.rpc("finish_assistant_job", {
         p_job_id: job.id,
         p_status: "review_required",
