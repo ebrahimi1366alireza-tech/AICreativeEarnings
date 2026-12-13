@@ -80,7 +80,7 @@ export function assessOpportunity(input = {}) {
   if (missingEvidence.length || !sourceIsSecure) {
     const missing = [...missingEvidence];
     if (!sourceIsSecure) missing.push("source");
-    return {score:Math.min(score,79),decision:"نیازمند بررسی مستند",status:"review_required",reason:"اطلاعات یا سند رسمی برای شروط تابعیت، تحریم‌ها، KYC، تلفن، هزینه و مسیر پرداخت کامل نیست. این فرصت حذف یا واجد شرایط فرض نشده است.",missingEvidence:missing,evidenceVerification:"not_verified",payoutType};
+    return {score:Math.min(score,79),decision:"نیازمند بررسی مستند",status:"review_required",reason:"اطلاعات یا سند رسمی برای شروط تابعیت، تحریم‌ها، KYC، تلفن، هزینه و مسیر پرداخت کامل نیست. این فرصت حذف یا واجد شرایط فرض نشده است. محتوای صفحات و ارتباط آن‌ها با هر شرط هنوز مستقل بررسی نشده است.",missingEvidence:missing,evidenceVerification:"not_verified",payoutType};
   }
   return {score:79,decision:"نیازمند راستی‌آزمایی انسانی لینک‌ها",status:"review_required",reason:"لینک‌های HTTPS ثبت شده‌اند، اما محتوای صفحات، رسمی‌بودن منبع و ارتباط آن‌ها با هر شرط هنوز مستقل بررسی نشده است.",missingEvidence:["content_verification"],evidenceVerification:"not_verified",payoutType};
 }
