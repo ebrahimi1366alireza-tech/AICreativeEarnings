@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const migration = read("../supabase/migrations/202612130002_assistant_deliverable_human_reviews.sql");
 const route = read("../app/api/assistants/jobs/[id]/review/route.ts");
+const ui = read("../app/components/assistant-pipeline.tsx");
 
 test("deliverable review decisions are owner-scoped and limited to explicit human choices", () => {
   assert.match(migration, /create table if not exists public\.assistant_deliverable_reviews/i);
@@ -33,4 +34,13 @@ test("review persistence is tied to the exact artifact hash and never claims del
   assert.match(route, /externalDeliveryPerformed: false/);
   assert.match(route, /earningsRecorded: false/);
   assert.match(route, /approved_for_manual_delivery/);
+});
+
+test("task history exposes manual approval and revision controls only for generated text drafts", () => {
+  assert.match(ui, /reviewDeliverable\(item\.id,"approved_for_manual_delivery"\)/);
+  assert.match(ui, /reviewDeliverable\(item\.id,"revision_requested"\)/);
+  assert.match(ui, /item\.status === "review_required"/);
+  assert.match(ui, /draft\?\.kind === "text_draft"/);
+  assert.match(ui, /تأیید فقط مجوز تحویل دستی است/);
+  assert.match(ui, /\/api\/assistants\/jobs\/\$\{encodeURIComponent\(runId\)\}\/review/);
 });
