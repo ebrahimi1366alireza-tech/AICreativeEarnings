@@ -31,7 +31,7 @@ test("manual delivery endpoint requires owner authentication, current artifact h
 test("earnings ledger keeps payment claims user-attested and uses exact decimal validation", () => {
   assert.match(migration, /verification_status text not null default 'user_attested_only'/);
   assert.match(migration, /check \(verification_status = 'user_attested_only'\)/);
-  assert.match(earningsRoute, /const scaled =/);
+  assert.match(earningsRoute, /function compareDecimals\(/);
   assert.doesNotMatch(earningsRoute, /Number\(expectedAmount\)|Number\(receivedAmount\)|Number\(feeAmount\)/);
   assert.match(earningsRoute, /independentlyVerified: false/);
   assert.match(earningsRoute, /paymentVerification: "user_attested_only"/);
