@@ -182,7 +182,15 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
       inputValues.brief, inputValues.sourceText, inputValues.question, inputValues.taskInstructions
     ].filter(nonEmpty).join("\n\n"));
     modelReviews = await runFiveAssistantReviews({
-      input: { ...input, taskType: "task_execution", contentType: "image", taskCategory: "image", message: taskBrief, allowExternalProcessing: true },
+      input: {
+        ...input,
+        taskType: "task_execution",
+        contentType: "image",
+        taskCategory: "image",
+        message: taskBrief,
+        taskInstructions: "Write only a concise standalone image-generation prompt in English. Specify subject, composition, style, lighting, palette, and aspect ratio. Do not add commentary or claim the image already exists.",
+        allowExternalProcessing: true
+      },
       production: { stages: ["Create a concrete visual concept and image-generation prompt."] },
       quality: { status: "awaiting_media_review" },
       delivery: { status: "awaiting_asset_pack" },
