@@ -44,6 +44,16 @@ test("explicit IP and residence restrictions do not reject the Iranian passport 
   assert.equal(result.status, "review_required");
   assert.notEqual(result.factors.passport, "rejected");
 });
+test("sanctions are a separate evidence-backed factor", () => {
+  const missing = evaluatePlatformEligibility({ nationality: "Iran" }, {});
+  assert.equal(missing.factors.sanctions, "unknown");
+  assert.ok(missing.review.some(item => item.includes("sanctions")));
+  const blocked = evaluatePlatformEligibility({ nationality: "Iran" }, {
+    sanctions: { status: "prohibited", scope: "iranian_nationality", official: true, sourceUrl: "https://official.example/sanctions", checkedAt: "2026-12-13", quote: "Iranian nationals are prohibited" }
+  });
+  assert.equal(blocked.status, "rejected");
+  assert.equal(blocked.factors.sanctions, "prohibited");
+});
 test("internal wallet alone is not proof of real payouts", () => {
   const result = evaluatePlatformEligibility(profile, {
     payout: { internalWallet: true, crypto: true, directToExternalWallet: true, minimumWithdrawal: 10, withdrawalFee: 1 },
