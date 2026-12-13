@@ -6,6 +6,7 @@ test("unknown Iranian citizenship, KYC and payout stay review-required", () => {
   const result = reviewSingleOpportunity({ id:"1", title:"Remote task", platform:"Example", proofUrl:"https://example.com/task" });
   assert.equal(result.triageStatus, "review_required");
   assert.ok(result.missingEvidence.includes("citizenship"));
+  assert.ok(result.missingEvidence.includes("sanctions"));
   assert.ok(result.missingEvidence.includes("kyc"));
   assert.ok(result.missingEvidence.includes("payout"));
 });
