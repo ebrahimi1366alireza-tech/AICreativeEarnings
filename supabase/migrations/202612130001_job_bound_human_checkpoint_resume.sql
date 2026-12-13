@@ -38,6 +38,9 @@ declare
   v_status text;
   v_handoff_id uuid;
 begin
+  if v_owner is null and auth.role() = 'service_role' then
+    select owner_id into v_owner from public.assistant_jobs where id = p_job_id;
+  end if;
   if v_owner is null then raise exception 'Authentication required'; end if;
   if p_action_type not in (
     'gmail_login_or_google_consent','phone_verification','passport_upload_or_scan',
@@ -142,5 +145,5 @@ $function$;
 
 revoke all on function public.create_assistant_human_handoff(uuid,text,text,text,text,text,text,timestamptz) from public, anon;
 revoke all on function public.complete_assistant_human_handoff(uuid) from public, anon;
-grant execute on function public.create_assistant_human_handoff(uuid,text,text,text,text,text,text,timestamptz) to authenticated;
+grant execute on function public.create_assistant_human_handoff(uuid,text,text,text,text,text,text,timestamptz) to authenticated, service_role;
 grant execute on function public.complete_assistant_human_handoff(uuid) to authenticated;
