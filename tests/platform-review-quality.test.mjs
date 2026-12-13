@@ -59,6 +59,12 @@ test("mandatory withdrawal unlock fee rejects the opportunity", () => {
   f.withdrawalUnlockFee={value:true,evidence:evidence("Pay a fee to unlock withdrawal")};
   assert.equal(assessPlatformReview({facts:f}).status,"ineligible");
 });
+test("explicit IP and residence blocks do not become eligibility hard stops", () => {
+  const f=completeFacts();
+  f.ipAcceptance={value:"blocked",evidence:evidence("Armenia IP blocked")};
+  f.residenceAcceptance={value:"blocked",evidence:evidence("Armenian residence blocked")};
+  assert.notEqual(assessPlatformReview({facts:f}).status,"ineligible");
+});
 test("IP and residence facts are optional and cannot block an otherwise complete evidence pack", () => {
   const f=completeFacts();
   delete f.ipCountry; delete f.ipAcceptance; delete f.residenceCountry; delete f.residenceAcceptance;
