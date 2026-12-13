@@ -25,6 +25,7 @@ test("manual delivery endpoint requires owner authentication, current artifact h
   assert.match(deliveryRoute, /reviewApproved|decision=eq\.approved_for_manual_delivery/);
   assert.match(deliveryRoute, /body\?\.confirmed !== true/);
   assert.match(deliveryRoute, /externalDeliveryPerformed: false/);
+  assert.ok(deliveryRoute.includes(String.raw`content.replace(/\r\n/g, "\n")`));
   assert.match(deliveryRoute, /userConfirmedManualDelivery: true/);
 });
 
@@ -36,6 +37,12 @@ test("earnings ledger keeps payment claims user-attested and uses exact decimal 
   assert.match(earningsRoute, /independentlyVerified: false/);
   assert.match(earningsRoute, /paymentVerification: "user_attested_only"/);
   assert.match(earningsRoute, /assistant_manual_deliveries\?owner_id=eq/);
+  assert.match(earningsRoute, /assistant_jobs\?id=eq/);
+  assert.match(earningsRoute, /assistant_deliverable_reviews\?owner_id=eq/);
+  assert.match(earningsRoute, /artifact_sha256=eq\.\$\{artifactSha256\}/);
+  assert.match(earningsRoute, /delivery_status=eq\.user_confirmed_manual_delivery/);
+  assert.match(earningsRoute, /job\.status !== "review_required"/);
+  assert.ok(earningsRoute.includes(String.raw`content.replace(/\r\n/g, "\n")`));
 });
 
 test("manual delivery and earnings UI is connected to task history and does not send externally", () => {
