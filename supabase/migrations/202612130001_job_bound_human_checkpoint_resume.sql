@@ -127,6 +127,7 @@ begin
   if v_handoff.assistant_job_id is not null then
     update public.assistant_jobs
       set status = 'queued', locked_at = null, next_attempt_at = now(),
+          payload = payload - 'humanCheckpoint',
           error = null, completed_at = null, updated_at = now()
       where id = v_handoff.assistant_job_id
         and owner_id = auth.uid()
