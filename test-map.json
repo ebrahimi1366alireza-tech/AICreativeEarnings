@@ -110,7 +110,8 @@
     {
       "pattern": "^supabase/functions/assistant-jobs-worker/task-execution-router\\.mjs$",
       "tests": [
-        "tests/task-execution-router.test.mjs"
+        "tests/task-execution-router.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs"
       ]
     },
     {
@@ -123,7 +124,8 @@
     {
       "pattern": "^supabase/functions/assistant-jobs-worker/index\\.ts$",
       "tests": [
-        "tests/task-execution-integration.test.mjs"
+        "tests/task-execution-integration.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs"
       ]
     },
     {
