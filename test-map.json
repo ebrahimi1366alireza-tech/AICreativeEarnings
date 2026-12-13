@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^lib/assistant-job-dedupe\\.mjs$",
+      "tests": [
+        "tests/assistant-job-dedupe.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/assistant-job-dedupe\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-job-dedupe.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/migrations/.*job_bound_human_checkpoint_resume\\.sql$",
       "tests": [
         "tests/job-bound-human-handoff.test.mjs"
