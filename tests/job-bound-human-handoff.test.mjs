@@ -7,6 +7,9 @@ const migration = read("../supabase/migrations/202612130001_job_bound_human_chec
 const createRoute = read("../app/api/verification-handoffs/route.ts");
 const patchRoute = read("../app/api/verification-handoffs/[id]/route.ts");
 const actionCenter = read("../app/components/registration-action-center.tsx");
+const assistantRunRoute = read("../app/api/assistants/run/route.ts");
+const taskRouter = read("../supabase/functions/assistant-jobs-worker/task-execution-router.mjs");
+const worker = read("../supabase/functions/assistant-jobs-worker/index.ts");
 
 test("job-bound handoffs pause only the authenticated owner's existing assistant job", () => {
   assert.match(migration, /assistant_job_id uuid\s+references public\.assistant_jobs\(id\) on delete set null/);
@@ -45,4 +48,17 @@ test("registration action keeps a linked job paused if checkpoint persistence or
   assert.match(actionCenter, /action\.assistantJobId && !action\.handoffId/);
   assert.match(actionCenter, /if \(!response\.ok\)/);
   assert.match(actionCenter, /مرحله در فهرست باقی ماند/);
+});
+
+test("task API accepts only structured HTTPS human checkpoints and worker pauses the same job", () => {
+  assert.match(assistantRunRoute, /input\.humanCheckpoint !== undefined/);
+  assert.match(assistantRunRoute, /provider\.protocol !== "https:"/);
+  assert.match(taskRouter, /function normalizeHumanCheckpoint/);
+  assert.match(taskRouter, /humanCheckpoint,/);
+  assert.match(worker, /result\.humanCheckpoint/);
+  assert.match(worker, /rpc\("create_assistant_human_handoff"/);
+  assert.match(worker, /status !== "paused_for_human"/);
+  assert.match(worker, /pausedForHuman\+\+/);
+  assert.match(migration, /auth\.role\(\) = 'service_role'/);
+  assert.match(migration, /to authenticated, service_role/);
 });
