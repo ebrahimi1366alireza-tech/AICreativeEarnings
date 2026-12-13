@@ -73,11 +73,26 @@ test("switching accounts backs up and removes the previous account's local works
   });
 
   await page.goto("/");
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("creativeops-cloud-owner-v1"))).toBe("next@example.test");
-  await expect.poll(() => page.evaluate(() => {
-    const raw = localStorage.getItem("creativeops-opportunities-v1") || "[]";
-    return raw.includes("next-account-fixture") && !raw.includes("previous-account-fixture");
-  })).toBe(true);
+  const readOwner = async () => {
+    try {
+      return await page.evaluate(() => localStorage.getItem("creativeops-cloud-owner-v1"));
+    } catch {
+      // Account switching may trigger a full-page reload; retry after navigation settles.
+      return null;
+    }
+  };
+  const readWorkspaceState = async () => {
+    try {
+      return await page.evaluate(() => {
+        const raw = localStorage.getItem("creativeops-opportunities-v1") || "[]";
+        return raw.includes("next-account-fixture") && !raw.includes("previous-account-fixture");
+      });
+    } catch {
+      return false;
+    }
+  };
+  await expect.poll(readOwner, { timeout: 20_000, intervals: [100, 250, 500, 1000] }).toBe("next@example.test");
+  await expect.poll(readWorkspaceState, { timeout: 20_000, intervals: [100, 250, 500, 1000] }).toBe(true);
 
   const backup = await page.evaluate(() => {
     const entries = JSON.parse(localStorage.getItem("creativeops-cloud-restore-backups-v1") || "[]");

@@ -3,8 +3,7 @@
  * This module validates evidence structure; it does not browse or verify source claims.
  */
 const REQUIRED_FIELDS = [
-  "platformCategory", "nationality", "residenceCountry", "ipCountry",
-  "passportIssuingCountry", "passportAcceptance", "ipAcceptance", "residenceAcceptance", "signupRequirements",
+  "platformCategory", "nationality", "passportIssuingCountry", "passportAcceptance", "sanctionsScreening", "signupRequirements",
   "workAccess", "kycStage", "phoneVerification", "internalWallet",
   "cryptoAssets", "networks", "minimumWithdrawal", "platformFee",
   "networkFee", "directExternalWallet", "mandatoryDeposit",
@@ -77,6 +76,11 @@ export function assessPlatformReview(record = {}) {
     invalid.push("kycStage");
   }
 
+  if (facts.sanctionsScreening?.evidence?.status === "confirmed" &&
+      !["iranian_nationality", "iranian_passport", "payout"].includes(String(facts.sanctionsScreening?.evidence?.scope || "").toLowerCase())) {
+    invalid.push("sanctionsScreening");
+  }
+
   const explicitPassportRejection =
     facts.passportAcceptance?.evidence?.status === "confirmed" &&
     /^(rejected|not_accepted|blocked)$/i.test(String(facts.passportAcceptance?.value || "")) &&
@@ -85,10 +89,15 @@ export function assessPlatformReview(record = {}) {
     facts.nationality?.evidence?.status === "confirmed" &&
     /^(rejected|not_accepted|blocked)$/i.test(String(facts.nationality?.value || "")) &&
     /iranian nationals|nationals of iran|اتباع ایران|شهروندان ایرانی/i.test(String(facts.nationality?.evidence?.quote || ""));
-  const blockedIpOrResidence = ["ipAcceptance", "residenceAcceptance"]
-    .some((key) => facts[key]?.evidence?.status === "confirmed" &&
-      /^(blocked|not_allowed|prohibited)$/i.test(String(facts[key]?.value || "")) &&
-      /armenia|armenian|ارمنستان/i.test(String(facts[key]?.evidence?.quote || "")));
+
+
+  const sanctionsQuote = String(facts.sanctionsScreening?.evidence?.quote || "");
+  const sanctionsScope = String(facts.sanctionsScreening?.evidence?.scope || "");
+  const explicitSanctionsProhibition =
+    facts.sanctionsScreening?.evidence?.status === "confirmed" &&
+    /^(blocked|prohibited|not_allowed)$/i.test(String(facts.sanctionsScreening?.value || "")) &&
+    /iranian|iran|ایران|ایرانی/i.test(sanctionsQuote) &&
+    /(nationality|passport|payout|financial|اتباع|پاسپورت|پرداخت)/i.test(sanctionsScope + " " + sanctionsQuote);
 
   const mandatoryCost = ["mandatoryDeposit", "mandatorySubscription", "withdrawalUnlockFee"]
     .some((key) => facts[key]?.evidence?.status === "confirmed" &&
@@ -99,7 +108,7 @@ export function assessPlatformReview(record = {}) {
     missing.push("independent_payout_proof");
   }
 
-  const hardStop = explicitPassportRejection || explicitNationalityRejection || blockedIpOrResidence || mandatoryCost;
+  const hardStop = explicitPassportRejection || explicitNationalityRejection || explicitSanctionsProhibition || mandatoryCost;
   const status = hardStop ? "ineligible" :
     (missing.length || invalid.length ? "review_required" : "eligible_candidate");
 
@@ -112,7 +121,7 @@ export function assessPlatformReview(record = {}) {
     hardStops: {
       explicitPassportRejection,
       explicitNationalityRejection,
-      blockedIpOrResidence,
+      explicitSanctionsProhibition,
       mandatoryCost
     }
   };

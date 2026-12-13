@@ -8,7 +8,7 @@ const evidence = (quote = "Official terms confirm this requirement", sourceType 
 });
 function completeFacts() {
   const values = {
-    platformCategory:"browser_game", nationality:"Iran", residenceCountry:"Armenia", ipCountry:"Armenia",
+    platformCategory:"browser_game", nationality:"Iran", residenceCountry:"Armenia", ipCountry:"Armenia", sanctionsScreening:"clear",
     passportIssuingCountry:"Iran", passportAcceptance:"accepted", ipAcceptance:"allowed", residenceAcceptance:"allowed", signupRequirements:"email and phone",
     workAccess:"browser game", kycStage:"withdrawal", phoneVerification:"Armenian number accepted",
     internalWallet:"yes", cryptoAssets:"USDT", networks:"TRC20", minimumWithdrawal:"10 USDT",
@@ -16,7 +16,10 @@ function completeFacts() {
     mandatoryDeposit:false, mandatorySubscription:false, withdrawalUnlockFee:false,
     payoutEvidence:{txid:"abc123",explorerUrl:"https://explorer.example/tx/abc123",firsthandReports:[]}
   };
-  return Object.fromEntries(Object.entries(values).map(([k,v]) => [k,{value:v,evidence:evidence()}]));
+  const facts = Object.fromEntries(Object.entries(values).map(([k,v]) => [k,{value:v,evidence:evidence()}]));
+  facts.sanctionsScreening.evidence.scope = "iranian_nationality";
+  facts.sanctionsScreening.evidence.quote = "No applicable sanctions restriction for Iranian nationals.";
+  return facts;
 }
 test("a complete evidence pack with independent on-chain payout proof becomes a candidate, not final approval", () => {
   const r=assessPlatformReview({facts:completeFacts()});
@@ -59,8 +62,27 @@ test("mandatory withdrawal unlock fee rejects the opportunity", () => {
   f.withdrawalUnlockFee={value:true,evidence:evidence("Pay a fee to unlock withdrawal")};
   assert.equal(assessPlatformReview({facts:f}).status,"ineligible");
 });
-test("unknown facts never become eligible", () => {
+test("unknown sanctions screening keeps a platform review-required", () => {
   const f=completeFacts();
-  f.ipCountry={value:"Armenia",evidence:{...evidence(),status:"unknown"}};
-  assert.equal(assessPlatformReview({facts:f}).status,"review_required");
+  f.sanctionsScreening={value:"unknown",evidence:{...evidence(),status:"unknown"}};
+  const r=assessPlatformReview({facts:f});
+  assert.equal(r.status,"review_required");
+  assert.ok(r.missingEvidence.includes("sanctionsScreening"));
+});
+test("an official sanctions prohibition scoped to Iranian nationality is a hard stop", () => {
+  const f=completeFacts();
+  f.sanctionsScreening={value:"prohibited",evidence:evidence("Iranian nationals are prohibited from participation")};
+  f.sanctionsScreening.evidence.scope="iranian_nationality";
+  assert.equal(assessPlatformReview({facts:f}).status,"ineligible");
+});
+test("explicit IP and residence blocks do not become eligibility hard stops", () => {
+  const f=completeFacts();
+  f.ipAcceptance={value:"blocked",evidence:evidence("Armenia IP blocked")};
+  f.residenceAcceptance={value:"blocked",evidence:evidence("Armenian residence blocked")};
+  assert.notEqual(assessPlatformReview({facts:f}).status,"ineligible");
+});
+test("IP and residence facts are optional and cannot block an otherwise complete evidence pack", () => {
+  const f=completeFacts();
+  delete f.ipCountry; delete f.ipAcceptance; delete f.residenceCountry; delete f.residenceAcceptance;
+  assert.equal(assessPlatformReview({facts:f}).status,"eligible_candidate");
 });

@@ -1,7 +1,7 @@
 # AI Creative Earnings — Opportunity Sources
 
 Last reviewed: 2026-12-07
-Status: maintained source registry. Public discovery integrations include LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, Remote OK and Taskmarket. Individual listings still require eligibility, payout, fee, KYC, and geographic verification before applying.
+Status: maintained source registry. Public discovery integrations include LaborX, Subnano, Superteam Earn, Dealwork AI, Remotive, Himalayas, Remote OK and Taskmarket. Individual listings still require Iranian-passport/KYC, payout, fee, sanctions, and task-rule verification before applying. IP country and Armenia residence are not user eligibility filters.
 
 These sources are discovery targets, not guaranteed income. Prioritize work with a defined deliverable and explicit payout. Do not pay deposits, activation fees, or subscription fees to access a task. Never sign a wallet transaction or pay a network fee without the user's explicit review and approval.
 
@@ -63,7 +63,7 @@ For each discovered opportunity, record:
 - Deliverable type: image, video, animation, writing, data task, quest, or freelance service.
 - Reward amount, currency, payout rail, payout threshold, and estimated time.
 - Entry cost and any required purchase, deposit, subscription, or gas fee.
-- KYC / identity requirements and country eligibility, including restrictions affecting Iranian nationals or residents of Armenia.
+- Iranian-passport acceptance, KYC document requirements, sanctions scope, and any explicit nationality-based restriction. Do not use IP country or Armenia residence as filters.
 - Phone verification separately: whether required, accepted phone countries, allowed number types, and whether it applies at signup, before work, before withdrawal, or only during risk review. Record official evidence and check date; an OTP is not identity or residence verification.
 - Audience/follower requirements, portfolio requirements, and required social accounts.
 - Whether AI-assisted production is allowed and any disclosure or originality rules.
