@@ -26,6 +26,7 @@ test("job-bound handoffs pause only the authenticated owner's existing assistant
 test("user completion assertion resumes the same paused job once and never marks it verified", () => {
   assert.match(migration, /function public\.complete_assistant_human_handoff/);
   assert.match(migration, /set status = 'queued', locked_at = null, next_attempt_at = now\(\)/);
+  assert.match(migration, /payload = payload - 'humanCheckpoint'/);
   assert.match(migration, /status = 'paused_for_human'/);
   assert.match(migration, /set status = 'user_marked_complete'/);
   assert.match(migration, /user_completed_at = now\(\)/);
