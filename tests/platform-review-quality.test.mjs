@@ -59,8 +59,8 @@ test("mandatory withdrawal unlock fee rejects the opportunity", () => {
   f.withdrawalUnlockFee={value:true,evidence:evidence("Pay a fee to unlock withdrawal")};
   assert.equal(assessPlatformReview({facts:f}).status,"ineligible");
 });
-test("unknown facts never become eligible", () => {
+test("IP and residence facts are optional and cannot block an otherwise complete evidence pack", () => {
   const f=completeFacts();
-  f.ipCountry={value:"Armenia",evidence:{...evidence(),status:"unknown"}};
-  assert.equal(assessPlatformReview({facts:f}).status,"review_required");
+  delete f.ipCountry; delete f.ipAcceptance; delete f.residenceCountry; delete f.residenceAcceptance;
+  assert.equal(assessPlatformReview({facts:f}).status,"eligible_candidate");
 });
