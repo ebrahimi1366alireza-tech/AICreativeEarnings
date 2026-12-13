@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/assistant-worker-schedule\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/assistant-worker-schedule.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/.*assistant_worker_24h_cadence\\\\.sql$",
+      "tests": [
+        "tests/assistant-worker-schedule.test.mjs"
+      ]
+    },
+    {
       "pattern": "^scripts/wake-cloud-browser\\\\.mjs$",
       "tests": [
         "tests/cloud-browser-wake.test.mjs"
