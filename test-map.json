@@ -123,7 +123,8 @@
     {
       "pattern": "^app/api/assistants/run/route\\.ts$",
       "tests": [
-        "tests/task-execution-integration.test.mjs"
+        "tests/task-execution-integration.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs"
       ]
     },
     {
