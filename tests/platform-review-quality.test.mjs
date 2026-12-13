@@ -18,6 +18,7 @@ function completeFacts() {
   };
   const facts = Object.fromEntries(Object.entries(values).map(([k,v]) => [k,{value:v,evidence:evidence()}]));
   facts.sanctionsScreening.evidence.scope = "iranian_nationality";
+  facts.sanctionsScreening.evidence.quote = "No applicable sanctions restriction for Iranian nationals.";
   return facts;
 }
 test("a complete evidence pack with independent on-chain payout proof becomes a candidate, not final approval", () => {
@@ -71,7 +72,7 @@ test("unknown sanctions screening keeps a platform review-required", () => {
 test("an official sanctions prohibition scoped to Iranian nationality is a hard stop", () => {
   const f=completeFacts();
   f.sanctionsScreening={value:"prohibited",evidence:evidence("Iranian nationals are prohibited from participation")};
-  f.sanctionsScreening.evidence.scope="Iranian nationality and payout access";
+  f.sanctionsScreening.evidence.scope="iranian_nationality";
   assert.equal(assessPlatformReview({facts:f}).status,"ineligible");
 });
 test("explicit IP and residence blocks do not become eligibility hard stops", () => {
