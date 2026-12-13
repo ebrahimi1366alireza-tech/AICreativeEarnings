@@ -20,15 +20,28 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
       body: JSON.stringify({ p_handoff_id: id }),
       cache: "no-store"
     });
-    if (!resumed.ok) return NextResponse.json({ error: "مرحله منقضی شده یا تسک دیگر در وضعیت توقف نیست." }, { status: 409 });
-    const accepted = await resumed.json();
-    if (!accepted?.completed) return NextResponse.json({ error: "این مرحله قبلاً تکمیل شده یا قابل ادامه نیست." }, { status: 409 });
-    resumedSameJob = accepted.resumed === true;
-    const lookup = await fetch(`${base}/rest/v1/human_verification_handoffs?id=eq.${encodeURIComponent(id)}&select=id,status,updated_at`, {
-      headers: { apikey: key, Authorization: `Bearer ${token}` }, cache: "no-store"
-    });
-    if (!lookup.ok) return NextResponse.json({ error: "مرحله ثبت شد اما وضعیت نهایی خوانده نشد." }, { status: 502 });
-    rows = await lookup.json();
+    if (!resumed.ok && resumed.status === 404) {
+      // Backward compatibility while the additive checkpoint migration is not yet deployed:
+      // legacy handoffs are still marked complete, but cannot resume an assistant job.
+      const legacy = await fetch(`${base}/rest/v1/human_verification_handoffs?id=eq.${encodeURIComponent(id)}&select=id,status,updated_at`, {
+        method: "PATCH",
+        headers: { apikey: key, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=representation" },
+        body: JSON.stringify({ status: "user_marked_complete", user_completed_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
+        cache: "no-store"
+      });
+      if (!legacy.ok) return NextResponse.json({ error: "به‌روزرسانی وضعیت انجام نشد." }, { status: 502 });
+      rows = await legacy.json();
+    } else {
+      if (!resumed.ok) return NextResponse.json({ error: "مرحله منقضی شده یا تسک دیگر در وضعیت توقف نیست." }, { status: 409 });
+      const accepted = await resumed.json();
+      if (!accepted?.completed) return NextResponse.json({ error: "این مرحله قبلاً تکمیل شده یا قابل ادامه نیست." }, { status: 409 });
+      resumedSameJob = accepted.resumed === true;
+      const lookup = await fetch(`${base}/rest/v1/human_verification_handoffs?id=eq.${encodeURIComponent(id)}&select=id,status,updated_at`, {
+        headers: { apikey: key, Authorization: `Bearer ${token}` }, cache: "no-store"
+      });
+      if (!lookup.ok) return NextResponse.json({ error: "مرحله ثبت شد اما وضعیت نهایی خوانده نشد." }, { status: 502 });
+      rows = await lookup.json();
+    }
   } else {
     const update: Record<string,string> = { status: body.status, updated_at: new Date().toISOString() };
     const response = await fetch(`${base}/rest/v1/human_verification_handoffs?id=eq.${encodeURIComponent(id)}&select=id,status,updated_at`, {
