@@ -21,6 +21,33 @@ function nonEmpty(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function normalizeHumanCheckpoint(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const allowed = new Set([
+    "gmail_login_or_google_consent", "phone_verification", "passport_upload_or_scan",
+    "face_liveness", "kyc_identity_details", "kyc_address_proof", "captcha",
+    "legal_consent", "permission_consent", "final_confirmation", "other_human_action"
+  ]);
+  if (!allowed.has(value.actionType) || typeof value.title !== "string" || !value.title.trim() ||
+      value.title.length > 180 || typeof value.description !== "string" || value.description.length > 1000 ||
+      typeof value.providerUrl !== "string" || value.providerUrl.length > 2048) return null;
+  let provider;
+  try { provider = new URL(value.providerUrl); } catch { return null; }
+  if (provider.protocol !== "https:" || !provider.hostname || provider.username || provider.password) return null;
+  const optionalText = (candidate, max) => typeof candidate === "string" ? candidate.trim().slice(0, max) : null;
+  const expiresAt = optionalText(value.expiresAt, 80);
+  if (expiresAt && !Number.isFinite(Date.parse(expiresAt))) return null;
+  return {
+    actionType: value.actionType,
+    title: value.title.trim().slice(0, 180),
+    description: sanitizeTaskBrief(value.description).slice(0, 1000),
+    providerUrl: provider.toString(),
+    platform: optionalText(value.platform, 120),
+    opportunityId: optionalText(value.opportunityId, 160),
+    expiresAt
+  };
+}
+
 function sanitizeTaskBrief(value) {
   return String(value || "")
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
@@ -124,6 +151,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
     }
   }
   let status = executionStatus;
+  const humanCheckpoint = normalizeHumanCheckpoint(input.humanCheckpoint);
 
   const stages = [
     { id: "opportunity_triage", assistant: "Task Intake Assistant", status: missingInputs.length ? "needs_input" : "intake_validated", output: { capability: capability.id, missingInputs } },
@@ -143,6 +171,7 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
       status,
       externalActionsPerformed: false
     },
+    humanCheckpoint,
     capability: {
       id: capability.id,
       label: capability.label,
