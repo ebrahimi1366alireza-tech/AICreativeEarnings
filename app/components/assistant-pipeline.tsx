@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { extractSupportedTextAsset } from "../../supabase/functions/assistant-jobs-worker/text-asset-extractor.mjs";
 type PipelineResult = { ok: boolean; taskType?: string; project?: { title: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
 const initial = { title: "", taskType: "opportunity", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", targetLanguage: "", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", orderId: "", assetIdsText: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "", checkpointActionType: "", checkpointTitle: "", checkpointDescription: "", checkpointProviderUrl: "", checkpointPlatform: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
@@ -125,33 +126,26 @@ export default function AssistantPipeline() {
   async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
-    const supported = /\\.(txt|md|csv|json)$/i.test(file.name) || ["text/plain", "text/markdown", "text/csv", "application/json"].includes(file.type);
-    if (!supported) {
+    if (file.size < 1 || file.size > 1024 * 1024) {
       setSourceAttachmentText("");
       setAiConsent(false);
-      setNotice("فعلاً فقط فایل متنی TXT، Markdown، CSV یا JSON قابل ورود است؛ PDF و فایل‌های رسانه‌ای هنوز پردازش محتوایی نمی‌شوند.");
-      event.target.value = "";
-      return;
-    }
-    if (file.size < 1 || file.size > 12 * 1024) {
-      setSourceAttachmentText("");
-      setAiConsent(false);
-      setNotice("حجم فایل متنی باید حداکثر ۱۲ کیلوبایت باشد.");
+      setNotice("حجم فایل متنی باید حداکثر ۱ مگابایت باشد.");
       event.target.value = "";
       return;
     }
     try {
-      const content = await file.text();
-      if (!content.trim() || content.length > 7000 || content.includes("\\u0000")) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const extracted = extractSupportedTextAsset({ fileName: file.name, mimeType: file.type || "application/octet-stream", bytes });
+      if (!extracted.ok || extracted.text.length > 7000) {
         setSourceAttachmentText("");
         setAiConsent(false);
-        setNotice("متن فایل خالی، بیش از حد مجاز یا دارای محتوای باینری است.");
+        setNotice(extracted.ok ? "متن فایل بیش از حد مجاز ۷۰۰۰ نویسه است." : "فایل قابل پردازش نیست: " + extracted.reason);
         event.target.value = "";
         return;
       }
-      setSourceAttachmentText(content);
+      setSourceAttachmentText(extracted.text);
       setAiConsent(false);
-      setNotice("متن فایل وارد شد. محتوای آن همراه همین درخواست در صف ابری ذخیره می‌شود؛ برای ارسال به مدل خارجی رضایت جداگانه لازم است.");
+      setNotice("متن فایل با بررسی UTF-8 و نوع فایل وارد شد. برای ارسال به مدل خارجی رضایت جداگانه لازم است.");
     } catch {
       setNotice("خواندن فایل متنی انجام نشد.");
     }
