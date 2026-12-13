@@ -2,6 +2,12 @@ name: Live five-assistant quality test
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/live-assistant-quality-check.mjs"
+      - "supabase/functions/assistant-jobs-worker/**"
+      - "lib/assistant-llm.mjs"
+      - ".github/workflows/live-assistant-quality.yml"
   push:
     branches: [main]
     paths:
