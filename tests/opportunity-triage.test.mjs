@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { assessOpportunity, parseOpportunityEvidence } from "../lib/opportunity-triage.mjs";
-const evidence = Object.fromEntries(["citizenship","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,`https://official.example/${field}`]));
-const eligibleForReview = {sourceUrl:"https://market.example/listing/123",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
+const evidence = Object.fromEntries(["citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,`https://official.example/${field}`]));
+const eligibleForReview = {sourceUrl:"https://market.example/listing/123",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
 
 test("complete crypto evidence remains subject to human verification", () => {
  const r=assessOpportunity(eligibleForReview); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"crypto"); assert.equal(r.decision,"نیازمند راستی‌آزمایی انسانی لینک‌ها"); assert.equal(r.score,79); assert.ok(r.missingEvidence.includes("content_verification")); assert.equal(r.evidenceVerification,"not_verified");
@@ -21,6 +21,16 @@ test("unknown payout remains unresolved", () => {
 });
 test("citizenship acceptance remains review-required until official evidence exists", () => {
  const r=assessOpportunity({...eligibleForReview,citizenshipAcceptance:"نامشخص",evidenceByField:{...evidence,citizenship:""}}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("citizenship"));
+});
+test("unknown sanctions screening remains review-required", () => {
+ const r=assessOpportunity({...eligibleForReview,sanctionsStatus:"unknown",evidenceByField:{...evidence,sanctions:""}});
+ assert.equal(r.status,"review_required");
+ assert.ok(r.missingEvidence.includes("sanctions"));
+});
+test("only an official, scoped sanctions prohibition can auto-reject", () => {
+ const r=assessOpportunity({...eligibleForReview,sanctionsStatus:"applicable sanctions prohibition confirmed",sanctionsScope:"iranian_nationality"});
+ assert.equal(r.status,"ineligible");
+ assert.match(r.reason,/محدودیت تحریمی/);
 });
 test("a deposit is an automatic rejection", () => { const r=assessOpportunity({...eligibleForReview,deposit:"سپرده یا خرید اجباری دارد"}); assert.equal(r.status,"ineligible"); assert.equal(r.score,0); });
 test("passport KYC remains reviewable, not auto-approved", () => {
@@ -56,8 +66,8 @@ test("non-HTTPS evidence cannot satisfy a requirement", () => {
  const r=assessOpportunity({...eligibleForReview,evidenceByField:{...evidence,payout:"http://insecure.example/payout"}}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("payout"));
 });
 test("evidence parser accepts only known fields and HTTPS URLs", () => {
- const p=parseOpportunityEvidence(["provider=https://official.example/provider","withdrawalRoute=https://official.example/withdrawal","entryCost=https://official.example/entry-cost","payout=http://insecure.example/payout","unknown=https://official.example/unknown","kyc=https://official.example/kyc"].join("\n"));
- assert.deepEqual(Object.keys(p).sort(),["entryCost","kyc","provider","withdrawalRoute"]);
+ const p=parseOpportunityEvidence(["provider=https://official.example/provider","sanctions=https://official.example/sanctions","withdrawalRoute=https://official.example/withdrawal","entryCost=https://official.example/entry-cost","payout=http://insecure.example/payout","unknown=https://official.example/unknown","kyc=https://official.example/kyc"].join("\n"));
+ assert.deepEqual(Object.keys(p).sort(),["entryCost","kyc","provider","sanctions","withdrawalRoute"]);
 });
 test("missing source URL cannot be treated as verified", () => { const r=assessOpportunity({...eligibleForReview,sourceUrl:""}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source")); });
 test("evidence URLs reject embedded credentials and local-only hosts", () => {
