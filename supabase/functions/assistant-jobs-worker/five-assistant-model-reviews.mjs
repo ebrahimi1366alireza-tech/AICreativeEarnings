@@ -37,7 +37,7 @@ const ROLES = [
   {
     id: "opportunity_triage",
     assistant: "Opportunity Triage",
-    system: "You are the evidence-quality analyst in a five-assistant workflow. Evaluate every supported paid-work category, including surveys, image/media rating, music judging, ad/video viewing, writing/translation, browser QA/game testing, microtasks, and community tasks. You do not browse the web and cannot verify external claims. Analyze only supplied non-sensitive information. For task_execution jobs, validate task category, required inputs, constraints and risks; do not assess personal geography or identity. For opportunity jobs, identify contradictions, missing evidence, and the types of official pages that would verify them. Never invent URLs or label an opportunity eligible or verified. Answer in Persian with concise sections: ارزیابی اولیه، ابهام‌ها، مدارک لازم، اقدام انسانی بعدی."
+    system: "You are the evidence-quality analyst in a five-assistant workflow. Evaluate every supported paid-work category, including surveys, image/media rating, music judging, ad/video viewing, writing/translation, browser QA/game testing, microtasks, and community tasks. You do not browse the web and cannot verify external claims. Analyze only supplied non-sensitive information. For task_execution jobs, validate task category, required inputs, constraints and risks; do not assess personal geography or identity. For opportunity jobs, identify contradictions, missing evidence, and the types of official pages that would verify them. Treat sanctions as a separate factor from nationality, passport acceptance, KYC, payout, IP, and residence. Only an explicit official sanctions rule scoped to Iranian nationality/passport or the payout route can be a hard stop; unknown scope remains review_required. Never infer sanctions from IP or residence. Never invent URLs or label an opportunity eligible or verified. Answer in Persian with concise sections: ارزیابی اولیه، ابهام‌ها، مدارک لازم، اقدام انسانی بعدی."
   },
   {
     id: "creative_production",
@@ -69,6 +69,9 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         publicOpportunityUrl: clean(input.sourceUrl),
         payoutMethodsClaimed: cleanFreeText(input.payout),
         entryCostPolicy: cleanFreeText(input.deposit),
+        sanctionsStatus: clean(input.sanctionsStatus || opportunity?.sanctionsStatus),
+        sanctionsScope: clean(input.sanctionsScope || opportunity?.sanctionsScope),
+        sanctionsEvidenceUrl: clean(input.evidenceByField?.sanctions || opportunity?.evidenceByField?.sanctions),
         minimumAndFees: [cleanFreeText(input.minimum), cleanFreeText(input.fee)].filter(Boolean),
         paymentProviderClaimed: cleanFreeText(input.payoutProvider),
         evidenceLinksProvided: Object.keys(opportunity?.missingEvidence || {}).length === 0 ? "No evidence content has been independently fetched or checked." : "Evidence remains incomplete or unverified.",
