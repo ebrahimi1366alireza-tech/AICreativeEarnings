@@ -151,7 +151,7 @@ GitHub Actions runs the TypeScript check on pushes and pull requests. This workf
 
 ## Supervised Orchestration Manager
 
-The deterministic Orchestration Manager creates and tracks project records across opportunity triage, creative production, quality review, delivery preparation, and earnings audit. It records stage, status, blockers, next action, approvals, and an event log. This first version is a supervised state tracker: it does not yet invoke or transfer data between the five assistants automatically, and it performs no external actions. Completion requires explicit user confirmation.
+The deterministic Orchestration Manager creates and tracks project records across opportunity triage, creative production, quality review, delivery preparation, and earnings audit. It records stage, status, blockers, next action, approvals, and an event log. The separate Connected Assistant Pipeline below runs the five deterministic stage modules sequentially in the server-side worker and transfers structured outputs between stages. This does not make them five independent autonomous LLM agents; model output is optional advisory text only. External actions remain disabled and completion requires explicit human confirmation.
 
 ## Supervised Creative Producer
 
@@ -188,7 +188,7 @@ This is real server-side module orchestration, not a claim that independent clou
 
 ## Optional LLM assistant adapter
 
-An authenticated, server-side OpenAI-compatible adapter is available at `/api/assistants/advice`. The deployed queue worker also has a separate server-side model adapter whose configuration is currently present and enabled in Supabase Edge Function secrets. Configuration readiness has been verified without making a provider request; connectivity and actual inference remain unverified. Model calls are advisory only, forward privacy-filtered fields, require both all five saved assistant permissions and a separate explicit per-job external-processing consent, and cannot override deterministic safety gates. No inference test or paid API request is made automatically. See [the adapter guide](docs/assistant-llm-adapter.md) and [assistant worker operations](docs/assistant-worker-operations.md) for the dual-consent and cost rules.
+An authenticated, server-side OpenAI-compatible adapter is available at `/api/assistants/advice`. The deployed queue worker also has a separate server-side model adapter. Historical production job records now show successful advisory outputs as well as transient provider HTTP errors (mostly 503) and timeouts, confirming that inference requests have run previously; this does not prove current provider availability. Model calls are advisory only, forward privacy-filtered fields, require all five saved assistant permissions plus separate explicit per-job external-processing consent, and cannot override deterministic safety gates. No connectivity probe or paid API request is triggered automatically. See [the adapter guide](docs/assistant-llm-adapter.md) and [assistant worker operations](docs/assistant-worker-operations.md) for the dual-consent and cost rules.
 
 
 ## Opportunity source integration status
@@ -248,3 +248,8 @@ Cloud Shell is free for users with a Google Cloud account. The documented defaul
 ## Mandatory opportunity eligibility policy
 
 Unknown identity-document wording, KYC, Iranian passport acceptance, residence-country, or payout conditions must never cause an opportunity to disappear. Keep such listings visible as `review_required`. Accept only Iranian-issued identity documents; explicit requirements for foreign/local documents are `ineligible`. Payout methods are currency-neutral: no payout type is preferred or rejected solely because it is fiat, crypto, or another method. A route is considered usable only after its provider, withdrawal path, country availability, fees, minimum, and relevant identity requirements are evidenced. Unknown or conflicting details remain `review_required`. See [the full opportunity eligibility policy](docs/opportunity-eligibility-policy.md). Regression tests cover unknown KYC, citizenship, country, and payout states.
+
+
+## Runtime verification — 2026-12-13
+
+See [the runtime audit](docs/runtime-audit-2026-12-13.md) for the verified GitHub Actions, Android APK/emulator, cloud-browser recovery, assistant queue, Supabase security findings, and remaining authenticated workspace-sync limitation. The owner has paused new opportunity discovery and income-task execution; scheduled worker invocations remain in process-only mode until explicitly re-enabled.
