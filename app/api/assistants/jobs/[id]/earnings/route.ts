@@ -9,6 +9,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const AMOUNT = /^(?:0|[1-9]\d{0,35})(?:\.\d{1,18})?$/;
 const CURRENCY = /^[A-Z0-9._-]{2,20}$/;
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max) : "";
+const scaled = (value: string) => { const [whole, fraction = ""] = value.split("."); return BigInt(whole) * 10n ** 18n + BigInt((fraction + "0".repeat(18)).slice(0, 18)); };
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   if (request.headers.get("origin") && request.headers.get("origin") !== request.nextUrl.origin) return NextResponse.json({ error: "مبدأ درخواست معتبر نیست." }, { status: 403 });
@@ -23,10 +24,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const receivedAmount = String(body?.receivedAmount ?? "").trim();
   const feeAmount = String(body?.feeAmount ?? "0").trim() || "0";
   const paymentStatus = body?.paymentStatus;
-  if (!CURRENCY.test(currency) || !AMOUNT.test(expectedAmount) || Number(expectedAmount) <= 0 ||
+  if (!CURRENCY.test(currency) || !AMOUNT.test(expectedAmount) ||
       !AMOUNT.test(feeAmount) || (receivedAmount && !AMOUNT.test(receivedAmount)) ||
       !["pending", "received", "disputed", "refunded"].includes(paymentStatus) ||
-      (paymentStatus === "received" && (!receivedAmount || Number(receivedAmount) <= 0))) {
+      (paymentStatus === "received" && (!receivedAmount || !AMOUNT.test(receivedAmount)))) {
     return NextResponse.json({ error: "ارز، مبلغ یا وضعیت پرداخت معتبر نیست." }, { status: 400 });
   }
   if (scaled(expectedAmount) <= 0n || (paymentStatus === "received" && scaled(receivedAmount) <= 0n) || (receivedAmount && scaled(feeAmount) > scaled(receivedAmount))) return NextResponse.json({ error: "مبلغ مورد انتظار یا دریافتی معتبر نیست، یا کارمزد از دریافتی بیشتر است." }, { status: 400 });
