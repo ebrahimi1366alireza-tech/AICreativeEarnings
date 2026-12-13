@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/deliverable-ledger-owner-rls\\.test\\.mjs$",
+      "tests": [
+        "tests/deliverable-ledger-owner-rls.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/202612130004_enforce_owner_bound_deliverable_ledger\\.sql$",
+      "tests": [
+        "tests/deliverable-ledger-owner-rls.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/assistant-lifecycle-route-integration\\.test\\.mjs$",
       "tests": [
         "tests/assistant-lifecycle-route-integration.test.mjs"
