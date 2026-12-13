@@ -13,7 +13,7 @@ test("deliverable review decisions are owner-scoped and limited to explicit huma
   assert.match(migration, /approved_for_manual_delivery/);
   assert.match(migration, /revision_requested/);
   assert.match(migration, /enable row level security/i);
-  assert.match(migration, /auth\.uid\(\) = owner_id/);
+  assert.match(migration, /(?:\(select )?auth\.uid\(\)\)? = owner_id/);
   assert.match(migration, /unique\s*\(owner_id,\s*job_id\)/i);
 });
 
