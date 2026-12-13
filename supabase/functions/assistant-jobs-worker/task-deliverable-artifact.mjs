@@ -13,7 +13,7 @@ export async function buildTaskDeliverableArtifact({ title, capability, content,
   if (typeof content !== "string" || !content.trim()) {
     return { ok: false, reason: "task_output_empty" };
   }
-  const normalized = content.replace(/\\r\\n/g, "\\n").trim();
+  const normalized = content.replace(/\r\n/g, "\n").trim();
   if (normalized.length > MAX_DELIVERABLE_CHARS) {
     return { ok: false, reason: "task_output_exceeds_limit" };
   }
