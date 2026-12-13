@@ -8,7 +8,7 @@ import { REQUIRED_ASSISTANT_CONSENTS, shouldAllowExternalProcessing } from "./as
 import { buildDiscoveredOpportunityJob, selectNewDiscoveryItems, selectWorkspaceBacklogItems } from "./discovery-scheduler.mjs";
 import { loadOwnedTextAssetContent } from "./owned-text-asset-loader.mjs";
 import { combineTaskSourceText } from "./task-source-text.mjs";
-import { runProviderDiagnosticProbe } from "./provider-diagnostic-probe.mjs";
+import { buildAssistantWorkerDiagnostics } from "./assistant-worker-diagnostics.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -253,48 +253,14 @@ Deno.serve(async (req: Request) => {
 
   const requestBody = await req.json().catch(() => ({}));
   if (requestBody?.action === "diagnostics") {
-    const enabledConfigured = Deno.env.get("AI_ASSISTANTS_ENABLED") === "true";
-    const apiKeyConfigured = Boolean((Deno.env.get("AI_MODEL_API_KEY") || Deno.env.get("AI_ASSISTANT_API_KEY"))?.trim());
-    const modelConfigured = Boolean((Deno.env.get("AI_MODEL_NAME") || Deno.env.get("AI_ASSISTANT_MODEL"))?.trim());
-    const baseUrlConfigured = Boolean((Deno.env.get("AI_MODEL_BASE_URL") || Deno.env.get("AI_ASSISTANT_BASE_URL"))?.trim());
-    const providerReady = enabledConfigured && apiKeyConfigured && modelConfigured && baseUrlConfigured && modelClient.status === "ready";
-    const providerProbe = await runProviderDiagnosticProbe({
-      testProvider: requestBody?.testProvider === true,
-      providerReady,
-      modelClient
+    const diagnostics = await buildAssistantWorkerDiagnostics({
+      env: Deno.env,
+      modelClient,
+      imageExecutor,
+      ergoModelClient,
+      requestBody
     });
-    const { providerConnectivity, providerHttpStatus, nativeProviderConnectivity, nativeProviderHttpStatus } = providerProbe;
-
-    return Response.json({
-      ok: true,
-      diagnostics: {
-        AI_ASSISTANTS_ENABLED: enabledConfigured,
-        AI_MODEL_API_KEY: apiKeyConfigured,
-        AI_MODEL_NAME: modelConfigured,
-        AI_MODEL_BASE_URL: baseUrlConfigured,
-        providerReady,
-        modelClientStatus: modelClient.status,
-        modelClientReason: modelClient.reason || null,
-        providerConnectivity,
-        providerHttpStatus,
-        nativeProviderConnectivity,
-        nativeProviderHttpStatus,
-        AI_IMAGE_GENERATION_ENABLED: imageEnabledConfigured,
-        AI_IMAGE_MODEL_API_KEY: imageApiKeyConfigured,
-        AI_IMAGE_MODEL_NAME: imageModelConfigured,
-        imageProviderReady,
-        imageProviderStatus: imageExecutor.status,
-        ERGO_ASSISTANT_ENABLED: ergoEnabledConfigured,
-        ERGO_MODEL_API_KEY: ergoApiKeyConfigured,
-        ERGO_MODEL_NAME: Deno.env.get("ERGO_MODEL_NAME") || "amazon/ergo-1.0",
-        ERGO_MODEL_BASE_URL: Boolean(Deno.env.get("ERGO_MODEL_BASE_URL") || "https://ai-gateway.vercel.sh/v1"),
-        ergoProviderReady,
-        ergoModelClientStatus: ergoModelClient.status,
-        ergoConnectivity,
-        ergoHttpStatus,
-        ergoProviderRestriction: ["bedrock"]
-      }
-    });
+    return Response.json({ ok: true, diagnostics });
   }
 
   // Owner priority mode: never discover or enqueue new opportunities during ordinary worker runs.

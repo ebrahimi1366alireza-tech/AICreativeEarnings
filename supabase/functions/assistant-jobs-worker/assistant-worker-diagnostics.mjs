@@ -1,0 +1,79 @@
+import { runProviderDiagnosticProbe } from "./provider-diagnostic-probe.mjs";
+
+const configured = (value) => typeof value === "string" && value.trim().length > 0;
+
+export async function buildAssistantWorkerDiagnostics({
+  env,
+  modelClient,
+  imageExecutor,
+  ergoModelClient,
+  requestBody = {}
+} = {}) {
+  const read = (name, fallback = "") => env?.get?.(name) || fallback;
+
+  const enabledConfigured = read("AI_ASSISTANTS_ENABLED") === "true";
+  const apiKeyConfigured = configured(read("AI_MODEL_API_KEY") || read("AI_ASSISTANT_API_KEY"));
+  const modelConfigured = configured(read("AI_MODEL_NAME") || read("AI_ASSISTANT_MODEL"));
+  const baseUrlConfigured = configured(read("AI_MODEL_BASE_URL") || read("AI_ASSISTANT_BASE_URL"));
+  const providerReady = enabledConfigured && apiKeyConfigured && modelConfigured &&
+    baseUrlConfigured && modelClient?.status === "ready";
+
+  const imageEnabledConfigured = read("AI_IMAGE_GENERATION_ENABLED") === "true";
+  const imageApiKeyConfigured = configured(read("AI_IMAGE_MODEL_API_KEY") || read("AI_MODEL_API_KEY"));
+  const imageModelConfigured = configured(read("AI_IMAGE_MODEL_NAME", "gemini-3.1-flash-image"));
+  const imageProviderReady = imageEnabledConfigured && imageApiKeyConfigured &&
+    imageModelConfigured && imageExecutor?.status === "ready";
+
+  const ergoEnabledConfigured = read("ERGO_ASSISTANT_ENABLED") === "true";
+  const ergoApiKeyConfigured = configured(read("ERGO_MODEL_API_KEY"));
+  const ergoProviderReady = ergoEnabledConfigured && ergoApiKeyConfigured &&
+    ergoModelClient?.status === "ready";
+
+  let ergoConnectivity = "not_tested";
+  let ergoHttpStatus = null;
+  if (requestBody.testErgo === true && ergoProviderReady) {
+    const probe = await ergoModelClient.complete({
+      system: "Reply with exactly OK. This is an isolated connectivity check. Do not include any other text.",
+      user: "Connectivity check. Reply with exactly OK.",
+      maxTokens: 100
+    });
+    ergoConnectivity = probe?.ok ? "connected" : probe?.reason || "connection_failed";
+    ergoHttpStatus = typeof probe?.status === "number" ? probe.status : null;
+  } else if (requestBody.testErgo === true) {
+    ergoConnectivity = "not_ready";
+  }
+
+  const providerProbe = await runProviderDiagnosticProbe({
+    testProvider: requestBody.testProvider === true,
+    providerReady,
+    modelClient
+  });
+
+  return {
+    AI_ASSISTANTS_ENABLED: enabledConfigured,
+    AI_MODEL_API_KEY: apiKeyConfigured,
+    AI_MODEL_NAME: modelConfigured,
+    AI_MODEL_BASE_URL: baseUrlConfigured,
+    providerReady,
+    modelClientStatus: modelClient?.status || "unavailable",
+    modelClientReason: modelClient?.reason || null,
+    providerConnectivity: providerProbe.providerConnectivity,
+    providerHttpStatus: providerProbe.providerHttpStatus,
+    nativeProviderConnectivity: providerProbe.nativeProviderConnectivity,
+    nativeProviderHttpStatus: providerProbe.nativeProviderHttpStatus,
+    AI_IMAGE_GENERATION_ENABLED: imageEnabledConfigured,
+    AI_IMAGE_MODEL_API_KEY: imageApiKeyConfigured,
+    AI_IMAGE_MODEL_NAME: imageModelConfigured,
+    imageProviderReady,
+    imageProviderStatus: imageExecutor?.status || "unavailable",
+    ERGO_ASSISTANT_ENABLED: ergoEnabledConfigured,
+    ERGO_MODEL_API_KEY: ergoApiKeyConfigured,
+    ERGO_MODEL_NAME: read("ERGO_MODEL_NAME", "amazon/ergo-1.0"),
+    ERGO_MODEL_BASE_URL: configured(read("ERGO_MODEL_BASE_URL", "https://ai-gateway.vercel.sh/v1")),
+    ergoProviderReady,
+    ergoModelClientStatus: ergoModelClient?.status || "unavailable",
+    ergoConnectivity,
+    ergoHttpStatus,
+    ergoProviderRestriction: ["bedrock"]
+  };
+}

@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildAssistantWorkerDiagnostics } from "../supabase/functions/assistant-jobs-worker/assistant-worker-diagnostics.mjs";
+
+const envFrom = (values = {}) => ({ get: (key) => values[key] });
+
+test("diagnostics returns every provider field without making calls by default", async () => {
+  let primaryCalls = 0;
+  let ergoCalls = 0;
+  const diagnostics = await buildAssistantWorkerDiagnostics({
+    env: envFrom(),
+    modelClient: { status: "disabled", async complete() { primaryCalls += 1; return { ok: true }; } },
+    imageExecutor: { status: "disabled" },
+    ergoModelClient: { status: "disabled", async complete() { ergoCalls += 1; return { ok: true }; } }
+  });
+  assert.equal(diagnostics.providerConnectivity, "not_tested");
+  assert.equal(diagnostics.nativeProviderConnectivity, "not_tested");
+  assert.equal(diagnostics.imageProviderReady, false);
+  assert.equal(diagnostics.ergoConnectivity, "not_tested");
+  assert.equal(primaryCalls, 0);
+  assert.equal(ergoCalls, 0);
+});
+
+test("primary provider diagnostic makes one model request and no native duplicate", async () => {
+  let calls = 0;
+  const diagnostics = await buildAssistantWorkerDiagnostics({
+    env: envFrom({
+      AI_ASSISTANTS_ENABLED: "true",
+      AI_MODEL_API_KEY: "secret",
+      AI_MODEL_NAME: "gemini-3.1-flash-lite",
+      AI_MODEL_BASE_URL: "https://generativelanguage.googleapis.com/v1beta/openai"
+    }),
+    modelClient: { status: "ready", async complete() { calls += 1; return { ok: true, content: "OK" }; } },
+    imageExecutor: { status: "disabled" },
+    ergoModelClient: { status: "disabled", async complete() { throw new Error("must not call"); } },
+    requestBody: { testProvider: true }
+  });
+  assert.equal(calls, 1);
+  assert.equal(diagnostics.providerReady, true);
+  assert.equal(diagnostics.providerConnectivity, "connected");
+  assert.equal(diagnostics.nativeProviderConnectivity, "not_tested");
+  assert.equal(diagnostics.nativeProviderHttpStatus, null);
+});
+
+test("Ergo diagnostic runs only when explicitly requested and configured", async () => {
+  let ergoCalls = 0;
+  const diagnostics = await buildAssistantWorkerDiagnostics({
+    env: envFrom({ ERGO_ASSISTANT_ENABLED: "true", ERGO_MODEL_API_KEY: "secret" }),
+    modelClient: { status: "disabled", async complete() { throw new Error("must not call"); } },
+    imageExecutor: { status: "disabled" },
+    ergoModelClient: { status: "ready", async complete() { ergoCalls += 1; return { ok: true, content: "OK" }; } },
+    requestBody: { testErgo: true }
+  });
+  assert.equal(ergoCalls, 1);
+  assert.equal(diagnostics.ergoProviderReady, true);
+  assert.equal(diagnostics.ergoConnectivity, "connected");
+});
