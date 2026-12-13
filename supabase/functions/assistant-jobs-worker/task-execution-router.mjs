@@ -21,7 +21,7 @@ function nonEmpty(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function normalizeHumanCheckpoint(value) {
+export function normalizeHumanCheckpoint(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const allowed = new Set([
     "gmail_login_or_google_consent", "phone_verification", "passport_upload_or_scan",
