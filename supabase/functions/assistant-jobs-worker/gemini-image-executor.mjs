@@ -43,32 +43,33 @@ export function createGeminiImageExecutor(config = {}, fetchImpl = fetch) {
       const timeout = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const response = await fetchImpl(
-          "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+          "https://generativelanguage.googleapis.com/v1beta/interactions",
           {
             method: "POST",
             headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
             body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ text: "Create one original image that fulfills this task. Return an actual image, not only a description.\n\n" + safePrompt }] }],
-              generationConfig: {
-                responseModalities: ["TEXT", "IMAGE"],
-                imageConfig: { aspectRatio }
-              }
+              model,
+              input: [{ type: "text", text: "Create one original image that fulfills this task. Return an actual image, not only a description.\\n\\n" + safePrompt }],
+              response_format: { type: "image", aspect_ratio: aspectRatio }
             }),
             signal: controller.signal
           }
         );
         if (!response.ok) return { ok: false, reason: "image_provider_http_error", status: response.status };
         const payload = await response.json();
-        const candidates = Array.isArray(payload?.candidates) ? payload.candidates : [];
-        for (const candidate of candidates) {
-          const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
-          for (const part of parts) {
-            if (part?.thought === true || !part?.inlineData?.data) continue;
-            const mimeType = String(part.inlineData.mimeType || "").toLowerCase();
-            const bytes = decodeBase64(part.inlineData.data);
-            if (!bytes || !validImageBytes(mimeType, bytes)) continue;
-            return { ok: true, bytes, mimeType, model, aspectRatio };
+        const imageParts = [];
+        if (payload?.output_image?.data) imageParts.push(payload.output_image);
+        for (const step of Array.isArray(payload?.steps) ? payload.steps : []) {
+          if (step?.type !== "model_output") continue;
+          for (const part of Array.isArray(step.content) ? step.content : []) {
+            if (part?.type === "image" && part?.data) imageParts.push(part);
           }
+        }
+        for (const part of imageParts) {
+          const mimeType = String(part.mime_type || part.mimeType || "image/png").toLowerCase();
+          const bytes = decodeBase64(part.data);
+          if (!bytes || !validImageBytes(mimeType, bytes)) continue;
+          return { ok: true, bytes, mimeType, model, aspectRatio };
         }
         return { ok: false, reason: "image_provider_returned_no_valid_image" };
       } catch (error) {
