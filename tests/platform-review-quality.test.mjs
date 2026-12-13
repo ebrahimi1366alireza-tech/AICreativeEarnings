@@ -16,7 +16,9 @@ function completeFacts() {
     mandatoryDeposit:false, mandatorySubscription:false, withdrawalUnlockFee:false,
     payoutEvidence:{txid:"abc123",explorerUrl:"https://explorer.example/tx/abc123",firsthandReports:[]}
   };
-  return Object.fromEntries(Object.entries(values).map(([k,v]) => [k,{value:v,evidence:evidence()}]));
+  const facts = Object.fromEntries(Object.entries(values).map(([k,v]) => [k,{value:v,evidence:evidence()}]));
+  facts.sanctionsScreening.evidence.scope = "iranian_nationality";
+  return facts;
 }
 test("a complete evidence pack with independent on-chain payout proof becomes a candidate, not final approval", () => {
   const r=assessPlatformReview({facts:completeFacts()});
