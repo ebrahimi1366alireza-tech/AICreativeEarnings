@@ -28,6 +28,8 @@ All model outputs are advisory. They cannot override deterministic eligibility, 
 
 ## Worker and provider operation
 
+- The scheduled `assistant-jobs-worker` cron runs every 15 minutes, 24 hours a day (`*/15 * * * *`, UTC). This includes both 00:00 and 12:00 Armenia time; it is not limited to daytime hours. Each invocation claims at most one queued job. With an empty queue it performs no model inference.
+
 - The Supabase Edge Function assistant-jobs-worker is protected by its own worker-secret check. JWT gateway verification remains disabled because the function performs this separate authentication itself.
 - The scheduled worker claims at most one job per invocation. Empty-queue health checks should return zero claimed jobs without contacting the model provider.
 - A diagnostics request with testProvider:false checks only configuration and makes no provider request. A connectivity probe with testProvider:true can incur provider usage and must not be run without cost approval.
