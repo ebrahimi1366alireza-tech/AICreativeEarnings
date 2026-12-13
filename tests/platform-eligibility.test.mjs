@@ -15,7 +15,7 @@ test("does not infer Iranian passport rejection from an unspecified country list
   });
   assert.notEqual(result.factors.passport, "rejected");
   assert.equal(result.status, "review_required");
-  assert.ok(result.review.some((item) => item.includes("scope is unspecified")));
+  assert.ok(result.review.some((item) => item.includes("without a confirmed nationality/passport scope")));
 });
 
 test("rejects an explicit Iranian passport ban", () => {
