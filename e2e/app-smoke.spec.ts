@@ -124,6 +124,18 @@ test("production order creation, status changes, and local persistence work", as
   await expect(restored.getByLabel("وضعیت تحویل")).toHaveValue("آماده تحویل");
 });
 
+test("creative asset picker exposes validated text attachment formats", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "کارها و سفارش‌ها" }).click();
+  const picker = page.locator("#creative-assets-upload");
+  await expect(picker).toBeVisible();
+  const accept = await picker.getAttribute("accept");
+  expect(accept).toContain("text/plain");
+  expect(accept).toContain("text/markdown");
+  expect(accept).toContain("text/csv");
+  expect(accept).toContain("application/json");
+});
+
 test("culinary profile defaults are prefilled only for the configured owner account", async ({ page }) => {
   await page.route("**/api/auth/status", async route => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ connected: true, profile: { email: "owner@example.test" } }) });
