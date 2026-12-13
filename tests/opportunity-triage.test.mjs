@@ -67,7 +67,7 @@ test("source URL with embedded credentials is not accepted", () => {
  const r=assessOpportunity({...eligibleForReview,sourceUrl:"https://user:secret@market.example/listing/123"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source"));
 });
 
-test("unknown KYC, citizenship, country, and payout facts stay visible for human review", () => {
+test("unknown KYC, citizenship, and payout facts stay visible for human review", () => {
  const r=assessOpportunity({
   ...eligibleForReview,
   citizenshipAcceptance:"نامشخص",
