@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { buildTaskDeliverableArtifact } from "../supabase/functions/assistant-jobs-worker/task-deliverable-artifact.mjs";
 
 test("task deliverable artifact records a verifiable UTF-8 SHA-256 manifest", async () => {
@@ -29,4 +30,17 @@ test("task deliverable artifact rejects empty and oversized model output", async
   const oversized = await buildTaskDeliverableArtifact({ content: "x".repeat(100_001) });
   assert.equal(oversized.ok, false);
   assert.equal(oversized.reason, "task_output_exceeds_limit");
+});
+
+test("task artifact normalizes real CRLF line endings before hashing but preserves literal backslash sequences", async () => {
+  const crlf = await buildTaskDeliverableArtifact({ content: "first\r\nsecond" });
+  const normalized = "first\nsecond";
+  assert.equal(crlf.ok, true);
+  assert.equal(crlf.content, normalized);
+  assert.equal(crlf.metadata.sha256, createHash("sha256").update(normalized, "utf8").digest("hex"));
+
+  const literal = await buildTaskDeliverableArtifact({ content: "first\\r\\nsecond" });
+  assert.equal(literal.ok, true);
+  assert.equal(literal.content, "first\\r\\nsecond");
+  assert.equal(literal.metadata.sha256, createHash("sha256").update("first\\r\\nsecond", "utf8").digest("hex"));
 });
