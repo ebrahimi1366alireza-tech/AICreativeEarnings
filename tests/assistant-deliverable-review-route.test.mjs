@@ -44,3 +44,8 @@ test("task history exposes manual approval and revision controls only for genera
   assert.match(ui, /تأیید فقط مجوز تحویل دستی است/);
   assert.match(ui, /\/api\/assistants\/jobs\/\$\{encodeURIComponent\(runId\)\}\/review/);
 });
+
+test("review API hashes real CRLF-normalized text exactly like the artifact builder", () => {
+  assert.ok(route.includes(String.raw`content.replace(/\r\n/g, "\n")`));
+  assert.ok(!route.includes(String.raw`content.replace(/\\r\\n/g, "\\n")`));
+});
