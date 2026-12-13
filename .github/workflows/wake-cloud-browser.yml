@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: 24
 
-      - name: Syntax-check cloud browser recovery script
+      - name: Validate cloud browser recovery entrypoint syntax
         run: node --check scripts/wake-cloud-browser.mjs
 
       - name: Install Vercel Sandbox SDK
