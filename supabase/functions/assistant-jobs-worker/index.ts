@@ -261,6 +261,7 @@ Deno.serve(async (req: Request) => {
   }
 
   let completed = 0;
+  let pausedForHuman = 0;
   let failed = 0;
   for (const job of jobs || []) {
     try {
@@ -312,6 +313,32 @@ Deno.serve(async (req: Request) => {
 
       const result = await runAssistantPipeline(payload, { modelClient });
       if (!result?.ok) throw new Error(result?.error || "Assistant pipeline returned an invalid result");
+      if (result.humanCheckpoint) {
+        const checkpoint = result.humanCheckpoint;
+        const { data: handoffId, error: handoffError } = await admin.rpc("create_assistant_human_handoff", {
+          p_job_id: job.id,
+          p_action_type: checkpoint.actionType,
+          p_title: checkpoint.title,
+          p_description: checkpoint.description,
+          p_provider_url: checkpoint.providerUrl,
+          p_platform: checkpoint.platform || null,
+          p_opportunity_id: checkpoint.opportunityId || null,
+          p_expires_at: checkpoint.expiresAt || null
+        });
+        if (handoffError || typeof handoffId !== "string") {
+          throw new Error("Could not persist the assistant job's human checkpoint.");
+        }
+        const { data: pausedJob, error: pauseReadError } = await admin
+          .from("assistant_jobs")
+          .select("status")
+          .eq("id", job.id)
+          .maybeSingle();
+        if (pauseReadError || pausedJob?.status !== "paused_for_human") {
+          throw new Error("Human checkpoint was created but the assistant job did not enter the paused state.");
+        }
+        pausedForHuman++;
+        continue;
+      }
       const { error } = await admin.rpc("finish_assistant_job", {
         p_job_id: job.id,
         p_status: "review_required",
@@ -338,6 +365,7 @@ Deno.serve(async (req: Request) => {
     discoveryWarning: discoveryResult.warning,
     claimed: (jobs || []).length,
     completed,
+    pausedForHuman,
     failed,
     modelProviderStatus: modelClient.status
   });
