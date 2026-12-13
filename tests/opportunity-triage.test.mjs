@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { assessOpportunity, parseOpportunityEvidence } from "../lib/opportunity-triage.mjs";
-const evidence = Object.fromEntries(["country","citizenship","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,`https://official.example/${field}`]));
-const eligibleForReview = {sourceUrl:"https://market.example/listing/123",countryCheck:"مجاز بودن کشور تأیید شده",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
+const evidence = Object.fromEntries(["citizenship","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,`https://official.example/${field}`]));
+const eligibleForReview = {sourceUrl:"https://market.example/listing/123",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
 
 test("complete crypto evidence remains subject to human verification", () => {
  const r=assessOpportunity(eligibleForReview); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"crypto"); assert.equal(r.decision,"نیازمند راستی‌آزمایی انسانی لینک‌ها"); assert.equal(r.score,79); assert.ok(r.missingEvidence.includes("content_verification")); assert.equal(r.evidenceVerification,"not_verified");
@@ -19,8 +19,8 @@ test("other declared payout routes remain reviewable instead of being rejected b
 test("unknown payout remains unresolved", () => {
  const r=assessOpportunity({...eligibleForReview,payout:"نامشخص"}); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"unknown"); assert.ok(r.missingEvidence.includes("payout"));
 });
-test("missing country or citizenship proof remains review-required", () => {
- const r=assessOpportunity({...eligibleForReview,countryCheck:"هنوز بررسی نشده",evidenceByField:{...evidence,country:""}}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("country"));
+test("citizenship acceptance remains review-required until official evidence exists", () => {
+ const r=assessOpportunity({...eligibleForReview,citizenshipAcceptance:"نامشخص",evidenceByField:{...evidence,citizenship:""}}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("citizenship"));
 });
 test("a deposit is an automatic rejection", () => { const r=assessOpportunity({...eligibleForReview,deposit:"سپرده یا خرید اجباری دارد"}); assert.equal(r.status,"ineligible"); assert.equal(r.score,0); });
 test("passport KYC remains reviewable, not auto-approved", () => {
@@ -31,15 +31,15 @@ test("proof of address or tax information alone is not treated as an Iranian pas
  assert.equal(r.status,"review_required");
  assert.notEqual(r.status,"ineligible");
 });
-test("an explicitly required residence permit is rejected for this user", () => {
- const r=assessOpportunity({...eligibleForReview,kyc:"A valid Armenian residence permit is required"});
- assert.equal(r.status,"ineligible");
- assert.match(r.reason,/اجازه اقامت رسمی/);
+test("a local residence permit requirement does not disqualify or filter the opportunity", () => {
+ const r=assessOpportunity({...eligibleForReview,kyc:"A local residence permit is required"});
+ assert.equal(r.status,"review_required");
+ assert.notEqual(r.status,"ineligible");
 });
-test("an explicitly required local bank statement is rejected when no local bank account exists", () => {
+test("a local bank statement requirement remains a KYC detail, not an Armenia-based hard rejection", () => {
  const r=assessOpportunity({...eligibleForReview,kyc:"Local bank statement required"});
- assert.equal(r.status,"ineligible");
- assert.match(r.reason,/حساب یا صورت‌حساب بانکی محلی/);
+ assert.equal(r.status,"review_required");
+ assert.notEqual(r.status,"ineligible");
 });
 test("an explicit Iranian passport rejection is a hard stop", () => {
  const r=assessOpportunity({...eligibleForReview,kyc:"Iranian passports are not accepted"});
@@ -56,8 +56,8 @@ test("non-HTTPS evidence cannot satisfy a requirement", () => {
  const r=assessOpportunity({...eligibleForReview,evidenceByField:{...evidence,payout:"http://insecure.example/payout"}}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("payout"));
 });
 test("evidence parser accepts only known fields and HTTPS URLs", () => {
- const p=parseOpportunityEvidence(["country=https://official.example/country","provider=https://official.example/provider","withdrawalRoute=https://official.example/withdrawal","entryCost=https://official.example/entry-cost","payout=http://insecure.example/payout","unknown=https://official.example/unknown","kyc=https://official.example/kyc"].join("\n"));
- assert.deepEqual(Object.keys(p).sort(),["country","entryCost","kyc","provider","withdrawalRoute"]);
+ const p=parseOpportunityEvidence(["provider=https://official.example/provider","withdrawalRoute=https://official.example/withdrawal","entryCost=https://official.example/entry-cost","payout=http://insecure.example/payout","unknown=https://official.example/unknown","kyc=https://official.example/kyc"].join("\n"));
+ assert.deepEqual(Object.keys(p).sort(),["entryCost","kyc","provider","withdrawalRoute"]);
 });
 test("missing source URL cannot be treated as verified", () => { const r=assessOpportunity({...eligibleForReview,sourceUrl:""}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source")); });
 test("evidence URLs reject embedded credentials and local-only hosts", () => {
@@ -70,15 +70,13 @@ test("source URL with embedded credentials is not accepted", () => {
 test("unknown KYC, citizenship, country, and payout facts stay visible for human review", () => {
  const r=assessOpportunity({
   ...eligibleForReview,
-  countryCheck:"هنوز بررسی نشده",
   citizenshipAcceptance:"نامشخص",
   kyc:"نامشخص",
   payout:"نامشخص",
-  evidenceByField:{...evidence,country:"",citizenship:"",kyc:"",payout:""}
+  evidenceByField:{...evidence,citizenship:"",kyc:"",payout:""}
  });
  assert.equal(r.status,"review_required");
  assert.notEqual(r.status,"ineligible");
- assert.ok(r.missingEvidence.includes("country"));
  assert.ok(r.missingEvidence.includes("citizenship"));
  assert.ok(r.missingEvidence.includes("kyc"));
  assert.ok(r.missingEvidence.includes("payout"));
@@ -93,6 +91,7 @@ test("Armenian phone acceptance is checked separately from passport and KYC", ()
  const accepted = assessOpportunity({...eligibleForReview});
  assert.equal(accepted.status,"review_required");
  assert.ok(accepted.missingEvidence.includes("content_verification"));
- const rejected = assessOpportunity({...eligibleForReview,phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته نمی‌شود"});
- assert.equal(rejected.status,"ineligible");
+ const notAccepted = assessOpportunity({...eligibleForReview,phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته نمی‌شود"});
+ assert.equal(notAccepted.status,"review_required");
+ assert.ok(notAccepted.missingEvidence.includes("phoneVerification"));
 });
