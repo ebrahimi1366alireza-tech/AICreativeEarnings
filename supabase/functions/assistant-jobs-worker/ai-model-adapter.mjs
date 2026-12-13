@@ -18,7 +18,6 @@ function getRetryDelayMs(response, attempt, retryDelayMs) {
 function normalizeEndpoint(baseUrl) {
   let raw = String(baseUrl || "").trim();
   if (!raw) throw new Error("AI_MODEL_BASE_URL is required.");
-  // Accept a bare public host/path, but always force HTTPS. Explicit HTTP remains rejected.
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) raw = "https://" + raw;
   const url = new URL(raw);
   if (url.protocol !== "https:") throw new Error("AI_MODEL_BASE_URL must use HTTPS.");
@@ -54,6 +53,9 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
   const retryDelayMs = Number.isFinite(configuredRetryDelay)
     ? Math.min(3_000, Math.max(0, configuredRetryDelay))
     : DEFAULT_RETRY_DELAY_MS;
+  const sleep = typeof config.sleep === "function"
+    ? config.sleep
+    : (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const gatewayProviderOnly = Array.isArray(config.gatewayProviderOnly)
     ? [...new Set(config.gatewayProviderOnly.map((item) => String(item).trim()).filter((item) => /^[a-z0-9-]+$/.test(item)))]
     : [];
@@ -107,11 +109,11 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
           });
           if (!response.ok) {
             if (attempt < maxRetries && RETRYABLE_PROVIDER_STATUSES.has(response.status)) {
+              const delayMs = getRetryDelayMs(response, attempt, retryDelayMs);
               if (response.body) await response.body.cancel().catch(() => {});
-              await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
+              await sleep(delayMs);
               continue;
             }
-            // Provider error bodies may contain sensitive diagnostics. Keep only a safe status code.
             return { ok: false, skipped: false, reason: "provider_http_error", status: response.status };
           }
           const payload = await response.json();
@@ -122,7 +124,7 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
           return { ok: true, content: content.trim(), model };
         } catch (error) {
           if (attempt < maxRetries) {
-            await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
+            await sleep(retryDelayMs * (attempt + 1));
             continue;
           }
           return {
