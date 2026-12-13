@@ -46,11 +46,13 @@ test("all five assistant roles execute a supported text task in sequence after p
   assert.equal(result.assistantTeam.externalCalls, 5);
   assert.equal(result.execution.performed, true);
   assert.equal(result.execution.status, "draft_generated_needs_review");
-  assert.equal(result.stages.find(stage => stage.id === "creative_production").output.content, "Deliverable draft 2");
+  assert.equal(result.stages.find(stage => stage.id === "creative_production").output.content, "Deliverable draft 3");
+  assert.equal(result.stages.find(stage => stage.id === "creative_production").output.producerDraft, "Deliverable draft 2");
   assert.equal(result.stages.find(stage => stage.id === "quality_review").status, "task_quality_reviewed");
   assert.equal(result.stages.find(stage => stage.id === "delivery_preparation").status, "delivery_pack_prepared");
   assert.equal(result.project.externalActionsPerformed, false);
   assert.ok(requests[2].user.includes("draftForReview"));
+  assert.ok(requests[3].user.includes("reviewedDraft"));
 });
 
 test("worker pauses opportunity discovery unless the explicit discovery action is requested", () => {
