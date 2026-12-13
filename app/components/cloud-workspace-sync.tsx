@@ -19,6 +19,8 @@ type Workspace = {
 
 const OWNER_KEY = "creativeops-cloud-owner-v1";
 const RESTORE_BACKUP_KEY = "creativeops-cloud-restore-backup-v1";
+const RESTORE_BACKUP_INDEX_KEY = "creativeops-cloud-restore-backups-v1";
+type RestoreBackup = { key: string; account: string; exportedAt: string };
 const KEYS = {
   opportunities: "creativeops-opportunities-v1",
   assistantRuns: "creativeops-assistant-runs-v1",
@@ -69,6 +71,7 @@ type Props = { onReady?: () => void; onPending?: () => void };
 export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
   const [status, setStatus] = useState("همگام‌سازی ابری پس از ورود فعال می‌شود.");
   const [busy, setBusy] = useState(false);
+  const [restoreBackups, setRestoreBackups] = useState<RestoreBackup[]>([]);
   const [hasRestoreBackup, setHasRestoreBackup] = useState(false);
 
   useEffect(() => {
@@ -76,19 +79,33 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
     let stopped = false;
     let initialSyncComplete = false;
     let localChangedDuringSync = false;
-    setHasRestoreBackup(Boolean(localStorage.getItem(RESTORE_BACKUP_KEY)));
+    const indexedBackups = (() => {
+      try {
+        const value = JSON.parse(localStorage.getItem(RESTORE_BACKUP_INDEX_KEY) || "[]");
+        return Array.isArray(value) ? value.filter((item): item is RestoreBackup =>
+          Boolean(item && typeof item.key === "string" && typeof item.account === "string" && typeof item.exportedAt === "string")
+        ) : [];
+      } catch { return []; }
+    })();
+    setRestoreBackups(indexedBackups);
+    setHasRestoreBackup(Boolean(localStorage.getItem(RESTORE_BACKUP_KEY)) || indexedBackups.length > 0);
 
     function preserveLocalBeforeRestore(email: string) {
       const local = readLocal();
       const hasLocal = local.opportunities.length > 0 || (local.assistantRuns?.length ?? 0) > 0 || local.deliveries.length > 0 || local.income.length > 0 || (local.earningsAudit?.length ?? 0) > 0 || Boolean(local.wallet.address) || (local.kycRecords?.length ?? 0) > 0 || local.kycResidence !== "AM" || local.kycCitizenship !== "IR" || local.kycBankCountry !== "AM" || (local.socialTaskPreferences?.platforms.length ?? 0) > 0 || (local.socialTaskPreferences?.actions.length ?? 0) > 0;
       if (!hasLocal) return;
-      localStorage.setItem(RESTORE_BACKUP_KEY, JSON.stringify({
+      const exportedAt = new Date().toISOString();
+      const key = `${RESTORE_BACKUP_KEY}:${Date.now()}`;
+      localStorage.setItem(key, JSON.stringify({
         app: "AI Creative Earnings",
         schemaVersion: 1,
-        exportedAt: new Date().toISOString(),
+        exportedAt,
         account: email,
         ...local
       }));
+      const nextBackups = [...indexedBackups, { key, account: email, exportedAt }];
+      localStorage.setItem(RESTORE_BACKUP_INDEX_KEY, JSON.stringify(nextBackups));
+      setRestoreBackups(nextBackups);
       setHasRestoreBackup(true);
     }
 
@@ -140,8 +157,20 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
         const email = auth.profile.email.toLowerCase();
         const owner = localStorage.getItem(OWNER_KEY);
         if (owner && owner !== email) {
-          shouldBlock = true;
-          setStatus("این مرورگر قبلاً برای حساب دیگری استفاده شده است. برای جلوگیری از انتقال یا بازنویسی اطلاعات، همگام‌سازی متوقف شد؛ ابتدا از اطلاعات حساب قبلی پشتیبان بگیر و فضای محلی را جداگانه مدیریت کن.");
+          // Never leave the previous account's local workspace visible to the newly signed-in user.
+          preserveLocalBeforeRestore(owner);
+          Object.values(KEYS).forEach(key => localStorage.removeItem(key));
+          [
+            "creativeops-kyc-intelligence-v1",
+            "creativeops-kyc-residence-v2",
+            "creativeops-kyc-citizenship-v1",
+            "creativeops-kyc-bank-country-v1",
+            "creativeops-connections-v1"
+          ].forEach(key => localStorage.removeItem(key));
+          localStorage.removeItem(OWNER_KEY);
+          localStorage.removeItem("creativeops-cloud-version-v1");
+          setStatus("اطلاعات حساب قبلی جدا شد و پشتیبان آن در همین دستگاه نگهداری می‌شود؛ فضای حساب جدید در حال بارگذاری است.");
+          window.location.reload();
           return;
         }
         const response = await fetch("/api/workspace/sync", { cache: "no-store" });
@@ -237,14 +266,14 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
     };
   }, [onReady, onPending]);
 
-  function downloadRestoreBackup() {
-    const raw = localStorage.getItem(RESTORE_BACKUP_KEY);
+  function downloadRestoreBackup(key = RESTORE_BACKUP_KEY) {
+    const raw = localStorage.getItem(key);
     if (!raw) return;
     const blob = new Blob([raw], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `ai-creative-earnings-before-cloud-restore-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `ai-creative-earnings-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -255,7 +284,16 @@ export default function CloudWorkspaceSync({ onReady, onPending }: Props) {
     <div className="cloud-sync-note" role="status" aria-live="polite">
       <span>{status}</span>
       <div className="cloud-sync-actions">
-        {hasRestoreBackup && <button type="button" onClick={downloadRestoreBackup}>دانلود پشتیبان اطلاعات قبلی این دستگاه</button>}
+        {hasRestoreBackup && <div className="cloud-sync-backups">
+          {restoreBackups.map(backup => (
+            <button key={backup.key} type="button" onClick={() => downloadRestoreBackup(backup.key)}>
+              دانلود پشتیبان حساب قبلی ({backup.account})
+            </button>
+          ))}
+          {restoreBackups.length === 0 && <button type="button" onClick={() => downloadRestoreBackup()}>
+            دانلود پشتیبان اطلاعات قبلی این دستگاه
+          </button>}
+        </div>}
         <button type="button" onClick={() => window.dispatchEvent(new Event("creativeops-cloud-sync-requested"))} disabled={busy}>
           {busy ? "در حال بررسی..." : "همگام‌سازی اکنون"}
         </button>
