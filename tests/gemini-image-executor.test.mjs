@@ -26,7 +26,9 @@ test("Gemini image executor sends image modality request and validates returned 
   assert.deepEqual([...result.bytes], [...PNG]);
   assert.equal(request.options.headers["x-goog-api-key"], "test-secret");
   assert.equal(request.body.response_format.type, "image");
+  assert.equal(request.body.response_format.mime_type, "image/png");
   assert.equal(request.body.response_format.aspect_ratio, "16:9");
+  assert.equal(request.body.store, false);
   assert.match(request.url, /interactions$/);
 });
 
