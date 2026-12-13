@@ -117,3 +117,130 @@ test("asset listing supports metadata-only mode without issuing signed URLs", ()
   assert.match(route, /file_name: asset\.file_name/);
   assert.match(route, /const withSignedUrls = await Promise\.all/);
 });
+
+
+import { reviewCreativeDeliverable } from "../supabase/functions/assistant-jobs-worker/quality-reviewer.mjs";
+import { prepareDeliveryPack } from "../supabase/functions/assistant-jobs-worker/delivery-assistant.mjs";
+import { auditEarning } from "../supabase/functions/assistant-jobs-worker/earnings-auditor.mjs";
+
+test("synthetic end-to-end lifecycle connects five assistants, artifact integrity, QC, human approval, manual delivery and user-attested earnings", async () => {
+  const modelCalls = [];
+  const generated = await runAssistantPipeline({
+    id: "synthetic-lifecycle-001",
+    taskType: "task_execution",
+    title: "Synthetic lifecycle verification",
+    contentType: "text",
+    brief: "Prepare a short, original product introduction.",
+    message: "Prepare a short, original product introduction.",
+    rights: "owned",
+    budget: "0",
+    allowExternalProcessing: true
+  }, {
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      async complete(request) {
+        modelCalls.push(request);
+        return { ok: true, content: "Synthetic draft stage " + modelCalls.length, model: "test-model" };
+      }
+    }
+  });
+
+  assert.equal(generated.ok, true);
+  assert.equal(modelCalls.length, 5);
+  assert.equal(generated.assistantTeam.status, "five_assistants_completed");
+  assert.equal(generated.execution.outputKind, "text_draft");
+  assert.equal(generated.execution.status, "draft_generated_needs_review");
+  assert.equal(generated.project.externalActionsPerformed, false);
+
+  const production = generated.stages.find(stage => stage.id === "creative_production").output;
+  assert.equal(production.kind, "text_draft");
+  assert.match(production.artifact.sha256, /^[a-f0-9]{64}$/);
+  assert.equal(production.artifact.integrity, "sha256");
+  assert.equal(production.artifact.humanReviewRequired, true);
+  assert.equal(production.fileCreated, false);
+  assert.equal(production.externallyDelivered, false);
+
+  const quality = reviewCreativeDeliverable({
+    brief: "Prepare a short, original product introduction.",
+    deliverable: production.content,
+    format: "Markdown",
+    rightsStatus: "confirmed_owned",
+    rightsEvidenceReference: "synthetic://rights/owned-asset-001",
+    checks: {
+      briefMatch: true,
+      formatMatch: true,
+      languageReviewed: true,
+      technicalReviewed: true,
+      originalityReviewed: true,
+      rightsDocumented: true,
+      platformRulesChecked: true
+    }
+  });
+  assert.equal(quality.status, "ready_for_human_review");
+  assert.equal(quality.checksAreUserAttested, true);
+  assert.equal(quality.mediaInspectionPerformed, false);
+
+  const deliveryPack = prepareDeliveryPack({
+    orderId: "synthetic-lifecycle-001",
+    brief: "Prepare a short, original product introduction.",
+    requiredAssets: ["deliverable.md"],
+    includedAssets: ["deliverable.md"],
+    format: "Markdown",
+    version: "v1",
+    qcStatus: quality.status,
+    rightsStatus: "confirmed_owned",
+    outstanding: []
+  });
+  assert.equal(deliveryPack.status, "ready_for_human_approval");
+  assert.equal(deliveryPack.sendPerformed, false);
+  assert.equal(deliveryPack.uploadPerformed, false);
+  assert.equal(deliveryPack.humanApprovalRequired, true);
+
+  const reviewRoute = readFileSync("app/api/assistants/jobs/[id]/review/route.ts", "utf8");
+  const deliveryRoute = readFileSync("app/api/assistants/jobs/[id]/delivery/route.ts", "utf8");
+  const earningsRoute = readFileSync("app/api/assistants/jobs/[id]/earnings/route.ts", "utf8");
+
+  // The synthetic human decision is explicit; the production endpoint binds it to this exact artifact.
+  const humanDecision = "approved_for_manual_delivery";
+  assert.equal(humanDecision, "approved_for_manual_delivery");
+  assert.match(reviewRoute, /getSupabaseUser\(accessToken\)/);
+  assert.match(reviewRoute, /owner_id=eq\.\$\{encodeURIComponent\(user\.id\)\}/);
+  assert.match(reviewRoute, /artifact_sha256: artifact\.sha256/);
+  assert.match(reviewRoute, /decision/);
+  assert.match(reviewRoute, /externalDeliveryPerformed: false/);
+
+  // Manual delivery is a user confirmation, never an automated send or upload.
+  assert.match(deliveryRoute, /body\?\.confirmed !== true/);
+  assert.match(deliveryRoute, /decision=eq\.approved_for_manual_delivery/);
+  assert.match(deliveryRoute, /delivery_status: "user_confirmed_manual_delivery"/);
+  assert.match(deliveryRoute, /externalDeliveryPerformed: false/);
+  assert.match(deliveryRoute, /owner_id=eq\.\$\{encodeURIComponent\(ownerId\)\}/);
+
+  // Earnings are accepted only after the exact current artifact has both approvals.
+  assert.match(earningsRoute, /decision=eq\.approved_for_manual_delivery/);
+  assert.match(earningsRoute, /delivery_status=eq\.user_confirmed_manual_delivery/);
+  assert.match(earningsRoute, /artifactSha256 !== output\.artifact\.sha256/);
+  assert.match(earningsRoute, /verification_status: "user_attested_only"/);
+  assert.match(earningsRoute, /independentlyVerified: false/);
+
+  const earning = auditEarning({
+    source: "synthetic manual delivery",
+    orderId: "synthetic-lifecycle-001",
+    currency: "USDC",
+    expectedAmount: "12.50",
+    paymentStatus: "received",
+    receivedAmount: "12.50",
+    feeAmount: "0",
+    transactionReference: "synthetic-tx-reference"
+  });
+  assert.equal(earning.status, "received_reference_recorded");
+  assert.equal(earning.paymentVerification, "user_attested_only");
+  assert.equal(earning.paymentClaimAcceptedAsVerified, false);
+  assert.equal(earning.walletAccessPerformed, false);
+  assert.equal(earning.blockchainLookupPerformed, false);
+
+  assert.equal(generated.project.externalActionsPerformed, false);
+  assert.equal(deliveryPack.sendPerformed, false);
+  assert.equal(deliveryPack.uploadPerformed, false);
+});

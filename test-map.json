@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/assistant-lifecycle-route-integration\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-lifecycle-route-integration.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/assistant-jobs-worker/task-deliverable-artifact\\.mjs$",
       "tests": [
         "tests/task-deliverable-artifact.test.mjs"
@@ -17,13 +23,15 @@
     {
       "pattern": "^app/api/assistants/jobs/\\[id\\]/delivery/route\\.ts$",
       "tests": [
-        "tests/manual-delivery-earnings-ledger.test.mjs"
+        "tests/manual-delivery-earnings-ledger.test.mjs",
+        "tests/assistant-lifecycle-route-integration.test.mjs"
       ]
     },
     {
       "pattern": "^app/api/assistants/jobs/\\[id\\]/earnings/route\\.ts$",
       "tests": [
-        "tests/manual-delivery-earnings-ledger.test.mjs"
+        "tests/manual-delivery-earnings-ledger.test.mjs",
+        "tests/assistant-lifecycle-route-integration.test.mjs"
       ]
     },
     {
@@ -47,7 +55,8 @@
     {
       "pattern": "^app/api/assistants/jobs/\\[id\\]/review/route\\.ts$",
       "tests": [
-        "tests/assistant-deliverable-review-route.test.mjs"
+        "tests/assistant-deliverable-review-route.test.mjs",
+        "tests/assistant-lifecycle-route-integration.test.mjs"
       ]
     },
     {
