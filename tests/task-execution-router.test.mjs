@@ -98,7 +98,7 @@ test("text draft does not call provider without per-job consent", async () => {
 
 test("media task never pretends a text model generated an image", async () => {
   let calls = 0;
-  const modelClient = { status: "ready", async complete() { calls += 1; return { ok: true, content: "fake image" }; } };
+  const modelClient = { enabled: true, status: "ready", async complete() { calls += 1; return { ok: true, content: "fake image" }; } };
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Create poster", contentType: "image",
     brief: "A poster", rights: "owned", allowExternalProcessing: true
@@ -112,6 +112,7 @@ test("media task never pretends a text model generated an image", async () => {
 test("Persian phone and identity labels are removed before model processing", async () => {
   let prompt = "";
   const modelClient = {
+    enabled: true,
     status: "ready",
     async complete(args) {
       prompt = args.user;
@@ -139,6 +140,7 @@ test("Persian phone and identity labels are removed before model processing", as
 test("Persian identity and credential labels redact the full line including dotted values", async () => {
   let prompt = "";
   const modelClient = {
+    enabled: true,
     status: "ready",
     async complete(args) {
       prompt = args.user;
@@ -162,6 +164,7 @@ test("Persian identity and credential labels redact the full line including dott
 test("English credentials and recovery secrets are removed before model processing", async () => {
   let prompt = "";
   const modelClient = {
+    enabled: true,
     status: "ready",
     async complete(args) {
       prompt = args.user;
@@ -186,6 +189,7 @@ test("English credentials and recovery secrets are removed before model processi
 test("imported text attachment is combined with the brief and sanitized before model processing", async () => {
   let prompt = "";
   const modelClient = {
+    enabled: true,
     status: "ready",
     async complete(args) {
       prompt = args.user;
@@ -234,6 +238,7 @@ test("attached asset references are exposed without pretending file contents wer
 test("dataset labeling creates a reviewable text draft from imported data only with consent", async () => {
   let prompt = "";
   const modelClient = {
+    enabled: true,
     status: "ready",
     async complete(args) {
       prompt = args.user;
