@@ -1,3 +1,10 @@
+## Current eligibility-filter override (2026-12-13)
+
+- The user explicitly corrected the project filter: **IP country is not important and Armenia residence is not important**. Never use IP geolocation, Armenia residence, or absence of an Armenian residence permit to reject, rank down, or hide opportunities.
+- Continue to evaluate explicit Iranian-passport/nationality acceptance, applicable sanctions, KYC document requirements, phone verification as a separate field, direct payout route, minimum withdrawal, fees, and mandatory upfront costs.
+- Unknown Iranian-passport acceptance or ambiguous KYC remains `review_required`; do not infer passport rejection from an IP/country list or local residence-document requirement.
+- The current code branch `feat/five-assistant-task-execution-orchestration` updates the deterministic filters and starts routing supported text tasks through five sequential assistant roles. This is a branch-only change pending CI review; no production merge or Supabase deployment has occurred.
+
 ## Motor register addition — browser-based non-installable games (2026-12-13)
 
 - [REGISTERED / NOT IMPLEMENTED] Add a dedicated `Browser Game Automation` module to the existing AI Creative Earnings motor for browser-playable games that do not require installing an APK or native app.
