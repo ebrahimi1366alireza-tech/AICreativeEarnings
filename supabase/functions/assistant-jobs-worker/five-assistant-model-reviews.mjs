@@ -72,6 +72,8 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         sanctionsStatus: clean(input.sanctionsStatus || opportunity?.sanctionsStatus),
         sanctionsScope: clean(input.sanctionsScope || opportunity?.sanctionsScope),
         sanctionsEvidenceUrl: clean(input.evidenceByField?.sanctions || opportunity?.evidenceByField?.sanctions),
+        sanctionsEvidenceOfficial: input.sanctionsEvidenceOfficial === true || opportunity?.sanctionsEvidenceOfficial === true,
+        sanctionsEvidenceQuote: cleanFreeText(input.sanctionsEvidenceQuote || opportunity?.sanctionsEvidenceQuote),
         minimumAndFees: [cleanFreeText(input.minimum), cleanFreeText(input.fee)].filter(Boolean),
         paymentProviderClaimed: cleanFreeText(input.payoutProvider),
         evidenceLinksProvided: Object.keys(opportunity?.missingEvidence || {}).length === 0 ? "No evidence content has been independently fetched or checked." : "Evidence remains incomplete or unverified.",
