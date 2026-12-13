@@ -42,3 +42,22 @@ Configure these **separate Supabase Edge Function secrets** only after approving
 The probe hard-restricts routing to the `bedrock` provider. This is intentional: the current AI Gateway catalog lists other Ergo providers that do not advertise zero-data-retention, while Bedrock does. The probe is available only through the worker's authenticated diagnostics request with `testErgo: true`; it sends a synthetic `Reply with exactly OK` prompt and does not process queued opportunities. It does not alter Gemini secrets, model selection, consent rules, or scheduled jobs.
 
 The existing worker authentication secret is still required for diagnostics. Never send it, the Gateway API key, or any other secret in chat. Check Vercel AI Gateway's current model pricing and set an API-key spend cap before making the live request. A code-level or mock test is not proof of live provider connectivity.
+
+
+## Optional native image executor
+
+The worker can generate and privately store one Gemini image for an individual image task. This is disabled by default and is separate from the text-review model.
+
+Configure these server-side Edge Function secrets only after confirming the current model price and accepting possible API charges:
+
+- `AI_IMAGE_GENERATION_ENABLED=true`
+- `AI_IMAGE_MODEL_API_KEY=...` (optional; otherwise the existing `AI_MODEL_API_KEY` is reused)
+- `AI_IMAGE_MODEL_NAME=gemini-3.1-flash-image`
+
+The executor uses the Gemini Developer API Interactions endpoint with `store=false` and explicit inline PNG output, then validates the returned image bytes and MIME signature before storing the file in the private `client-deliverables` bucket. `store=false` prevents server-side interaction history retrieval; it does not change Google API data-use terms or project billing. It creates or reuses an owner-scoped production order and records the asset in `public.assets`. It never exposes a public URL. The job must have both the normal per-job external-processing consent and the separate one-job media-generation/budget approval from the task form. The image is saved as a private draft only; visual quality inspection, commercial-rights review, and any client delivery still require human review/approval.
+
+Diagnostics report whether the image executor is configured but do not generate an image. The executor is not called by scheduled opportunity discovery. Video, audio, transcription of binary media, and browser automation remain unconnected executor types.
+
+Official API reference: https://ai.google.dev/gemini-api/docs/get-started
+Official image-generation guide: https://ai.google.dev/gemini-api/docs/image-generation
+Official image pricing: https://ai.google.dev/gemini-api/docs/pricing

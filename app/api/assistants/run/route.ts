@@ -40,6 +40,8 @@ function cleanInput(value: unknown) {
     if (typeof field === "string") output[key] = field.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
   }
   if (typeof input.allowExternalProcessing === "boolean") output.allowExternalProcessing = input.allowExternalProcessing;
+  if (typeof input.mediaGenerationApproved === "boolean") output.mediaGenerationApproved = input.mediaGenerationApproved;
+  if (typeof input.budgetApproved === "boolean") output.budgetApproved = input.budgetApproved;
   if (input.humanCheckpoint !== undefined) {
     const checkpoint = input.humanCheckpoint;
     const allowedActions = new Set(["gmail_login_or_google_consent","phone_verification","passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof","captcha","legal_consent","permission_consent","final_confirmation","other_human_action"]);

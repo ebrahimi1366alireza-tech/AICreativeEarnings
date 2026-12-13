@@ -106,7 +106,7 @@ test("media task never pretends a text model generated an image", async () => {
   assert.equal(calls, 0);
   assert.equal(result.capability.canExecute, false);
   assert.equal(result.execution.outputKind, "none");
-  assert.equal(result.project.status, "waiting_for_executor");
+  assert.equal(result.project.status, "media_generation_consent_required");
 });
 
 test("Persian phone and identity labels are removed before model processing", async () => {
@@ -277,3 +277,49 @@ test("dataset labeling never calls the provider without per-job consent", async 
   assert.equal(result.execution.providerInvocationCount, 0);
 });
 
+
+test("image generation requires separate explicit media and budget approval", async () => {
+  let modelCalls = 0;
+  let imageCalls = 0;
+  const modelClient = { status: "ready", enabled: true, async complete() { modelCalls += 1; return { ok: true, content: "A clean poster prompt", model: "test-model" }; } };
+  const imageExecutor = { status: "ready", async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1,2,3]), mimeType: "image/png", model: "test-image-model" }; } };
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
+    rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true
+  }, { modelClient, imageExecutor, persistMedia: async () => ({ ok: true, assetId: "asset-1", orderId: "order-1", fileName: "poster.png", sha256: "a".repeat(64), generatedAt: "2026-12-13T00:00:00.000Z" }), ownerId: "owner-1" });
+  assert.equal(result.project.status, "media_budget_approval_required");
+  assert.equal(modelCalls, 0);
+  assert.equal(imageCalls, 0);
+});
+
+test("approved image task generates and persists a private image asset", async () => {
+  let modelCalls = 0;
+  let imageCalls = 0;
+  let persisted = null;
+  const modelClient = { status: "ready", enabled: true, async complete() { modelCalls += 1; return { ok: true, content: "A polished editorial poster prompt", model: "test-text-model" }; } };
+  const imageExecutor = { status: "ready", async generate(args) { imageCalls += 1; assert.match(args.prompt, /poster prompt/); return { ok: true, bytes: new Uint8Array([1,2,3,4]), mimeType: "image/png", model: "test-image-model" }; } };
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
+    rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true
+  }, {
+    modelClient,
+    imageExecutor,
+    ownerId: "owner-1",
+    persistMedia: async input => {
+      persisted = input;
+      return { ok: true, assetId: "asset-1", orderId: "order-1", fileName: "poster.png", sha256: "a".repeat(64), generatedAt: "2026-12-13T00:00:00.000Z" };
+    }
+  });
+  assert.equal(modelCalls, 5);
+  assert.equal(imageCalls, 1);
+  assert.equal(persisted.ownerId, "owner-1");
+  assert.equal(persisted.mimeType, "image/png");
+  assert.equal(result.execution.performed, true);
+  assert.equal(result.execution.outputKind, "image");
+  assert.equal(result.execution.generatedMedia.assetId, "asset-1");
+  assert.equal(result.capability.canExecute, true);
+  assert.equal(result.stages[2].output.mediaInspectionPerformed, false);
+  assert.equal(result.stages[2].output.humanReviewRequired, true);
+  assert.equal(result.stages[3].output.uploadPerformed, true);
+  assert.equal(result.stages[3].output.sendPerformed, false);
+});

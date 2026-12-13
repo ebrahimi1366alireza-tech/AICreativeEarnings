@@ -1,6 +1,7 @@
 import { runFiveAssistantReviews } from "./five-assistant-model-reviews.mjs";
 
 import { getTaskCapability } from "./task-capability-registry.mjs";
+import { buildTaskDeliverableArtifact } from "./task-deliverable-artifact.mjs";
 
 const REQUIRED_INPUTS = {
   image: ["brief"], video: ["brief"], audio: ["brief"], text: ["brief"],
@@ -64,7 +65,7 @@ function sanitizeTaskBrief(value) {
  * Routes a general task without passing it through opportunity eligibility.
  * This is a safe orchestration boundary, not a provider or browser executor.
  */
-export async function routeTaskExecution(input = {}, { modelClient } = {}) {
+export async function routeTaskExecution(input = {}, { modelClient, imageExecutor, persistMedia, ownerId } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind);
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
@@ -98,10 +99,12 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
   const humanApprovalActions = externalActions.filter((action) => HUMAN_ONLY_ACTIONS.has(String(action)));
 
   const draftCapableTypes = new Set(["text", "translation", "research", "survey", "data_labeling", "document", "coding"]);
+  const imageCapable = capability.id === "image";
   const draftCapable = draftCapableTypes.has(capability.id);
   const externalConsent = input.allowExternalProcessing === true;
   let providerStatus = modelClient?.status || "not_connected";
   let generatedDraft = null;
+  let generatedMedia = null;
   let providerInvocationCount = 0;
   let modelReviews = { status: externalConsent ? "not_started" : "consent_required", providerConfigured: Boolean(modelClient?.enabled), externalCalls: 0, reviews: [] };
   let executionStatus = "waiting_for_executor";
@@ -109,6 +112,10 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
   else if (rightsBlocked) executionStatus = "blocked_rights";
   else if (rightsReviewRequired) executionStatus = "awaiting_rights_review";
   else if (budgetApprovalRequired) executionStatus = "awaiting_budget_approval";
+  else if (imageCapable && input.mediaGenerationApproved !== true) executionStatus = "media_generation_consent_required";
+  else if (imageCapable && !externalConsent) executionStatus = "consent_required";
+  else if (imageCapable && input.budgetApproved !== true) executionStatus = "media_budget_approval_required";
+  else if (imageCapable && (!imageExecutor || imageExecutor.status !== "ready" || typeof persistMedia !== "function")) executionStatus = "provider_unavailable";
   else if (draftCapable && !externalConsent) executionStatus = "consent_required";
   else if (draftCapable && (!modelClient || modelClient.status !== "ready")) executionStatus = "provider_unavailable";
   else if (draftCapable && modelClient?.status === "ready") {
@@ -144,10 +151,93 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
       const finalContent = qualityReviewer?.status === "task_quality_reviewed" && typeof qualityReviewer.output === "string" && qualityReviewer.output.trim()
         ? qualityReviewer.output
         : producer.output;
-      generatedDraft = { kind: "text_draft", content: finalContent, producerDraft: producer.output, qualityReview: qualityReviewer?.output || null, model: producer.model || "configured_model", generatedAt: new Date().toISOString(), fileCreated: false, externallyDelivered: false };
-      executionStatus = "draft_generated_needs_review";
+      const artifact = await buildTaskDeliverableArtifact({
+        title: input.title || capability.label,
+        capability: capability.id,
+        content: finalContent,
+        model: producer.model || "configured_model"
+      });
+      if (artifact.ok) {
+        generatedDraft = {
+          kind: "text_draft",
+          content: artifact.content,
+          producerDraft: producer.output,
+          qualityReview: qualityReviewer?.output || null,
+          artifact: artifact.metadata,
+          model: artifact.metadata.model,
+          generatedAt: artifact.metadata.generatedAt,
+          fileCreated: false,
+          externallyDelivered: false
+        };
+        executionStatus = "draft_generated_needs_review";
+      } else {
+        executionStatus = artifact.reason;
+      }
     } else {
       executionStatus = producer?.error || "task_generation_failed";
+    }
+  } else if (imageCapable && imageExecutor?.status === "ready" && typeof persistMedia === "function") {
+    providerStatus = "ready";
+    const taskBrief = sanitizeTaskBrief([
+      inputValues.brief, inputValues.sourceText, inputValues.question, inputValues.taskInstructions
+    ].filter(nonEmpty).join("\n\n"));
+    modelReviews = await runFiveAssistantReviews({
+      input: {
+        ...input,
+        taskType: "task_execution",
+        contentType: "image",
+        taskCategory: "image",
+        message: taskBrief,
+        taskInstructions: "Write only a concise standalone image-generation prompt in English. Specify subject, composition, style, lighting, palette, and aspect ratio. Do not add commentary or claim the image already exists.",
+        allowExternalProcessing: true
+      },
+      production: { stages: ["Create a concrete visual concept and image-generation prompt."] },
+      quality: { status: "awaiting_media_review" },
+      delivery: { status: "awaiting_asset_pack" },
+      earnings: { status: "pending_payment_audit" },
+      opportunity: null,
+      modelClient
+    });
+    providerInvocationCount = modelReviews.externalCalls;
+    const producer = modelReviews.reviews.find(review => review.id === "creative_production");
+    const imagePrompt = typeof producer?.output === "string" && producer.output.trim()
+      ? producer.output.slice(0, 7000)
+      : taskBrief;
+    const image = await imageExecutor.generate({ prompt: imagePrompt, aspectRatio: input.aspectRatio || "1:1" });
+    providerInvocationCount += 1;
+    if (!image.ok) {
+      executionStatus = image.reason || "image_generation_failed";
+    } else {
+      const stored = await persistMedia({
+        ownerId,
+        title: input.title || capability.label,
+        orderId: input.orderId,
+        brief: taskBrief,
+        mimeType: image.mimeType,
+        bytes: image.bytes,
+        model: image.model,
+        capability: "image"
+      });
+      if (!stored?.ok) {
+        executionStatus = stored?.reason || "image_storage_failed";
+      } else {
+        generatedMedia = {
+          kind: "image",
+          assetId: stored.assetId,
+          orderId: stored.orderId,
+          fileName: stored.fileName,
+          mimeType: image.mimeType,
+          byteSize: image.bytes.byteLength,
+          sha256: stored.sha256,
+          model: image.model,
+          generatedAt: stored.generatedAt,
+          storage: "private_owner_scoped",
+          humanVisualReviewRequired: true,
+          mediaInspectionPerformed: false,
+          externallyDelivered: false
+        };
+        executionStatus = "media_generated_needs_human_review";
+      }
     }
   }
   let status = executionStatus;
@@ -155,9 +245,9 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
 
   const stages = [
     { id: "opportunity_triage", assistant: "Task Intake Assistant", status: missingInputs.length ? "needs_input" : "intake_validated", output: { capability: capability.id, missingInputs } },
-    { id: "creative_production", assistant: "Creative Producer", status: generatedDraft ? "draft_generated" : status, output: generatedDraft || { executionPerformed: false, providerRequired: true, capability: capability.id } },
-    { id: "quality_review", assistant: "Quality Reviewer", status: modelReviews.reviews.find(review => review.id === "quality_review")?.status || (generatedDraft ? "draft_needs_human_review" : "not_started_no_deliverable"), output: { contentPresent: Boolean(generatedDraft?.content), review: modelReviews.reviews.find(review => review.id === "quality_review")?.output || null, automatedFactCheckPerformed: false, humanReviewRequired: Boolean(generatedDraft), mediaInspectionPerformed: false } },
-    { id: "delivery_preparation", assistant: "Delivery Assistant", status: modelReviews.reviews.find(review => review.id === "delivery_preparation")?.status || (generatedDraft ? "draft_ready_no_upload" : "not_started_no_deliverable"), output: { package: modelReviews.reviews.find(review => review.id === "delivery_preparation")?.output || null, uploadPerformed: false, sendPerformed: false, fileCreated: false } },
+    { id: "creative_production", assistant: "Creative Producer", status: generatedMedia ? "media_generated" : generatedDraft ? "draft_generated" : status, output: generatedMedia || generatedDraft || { executionPerformed: false, providerRequired: true, capability: capability.id } },
+    { id: "quality_review", assistant: "Quality Reviewer", status: generatedMedia ? "media_needs_human_visual_review" : modelReviews.reviews.find(review => review.id === "quality_review")?.status || (generatedDraft ? "draft_needs_human_review" : "not_started_no_deliverable"), output: { contentPresent: Boolean(generatedDraft?.content), mediaAssetId: generatedMedia?.assetId || null, review: modelReviews.reviews.find(review => review.id === "quality_review")?.output || null, automatedFactCheckPerformed: false, humanReviewRequired: Boolean(generatedDraft || generatedMedia), mediaInspectionPerformed: false } },
+    { id: "delivery_preparation", assistant: "Delivery Assistant", status: generatedMedia ? "private_asset_saved_not_delivered" : modelReviews.reviews.find(review => review.id === "delivery_preparation")?.status || (generatedDraft ? "draft_ready_no_upload" : "not_started_no_deliverable"), output: { package: modelReviews.reviews.find(review => review.id === "delivery_preparation")?.output || null, assetId: generatedMedia?.assetId || null, uploadPerformed: Boolean(generatedMedia), sendPerformed: false, fileCreated: Boolean(generatedMedia) } },
     { id: "earnings_audit", assistant: "Earnings Auditor", status: modelReviews.reviews.find(review => review.id === "earnings_audit")?.status || "not_started_no_deliverable", output: { audit: modelReviews.reviews.find(review => review.id === "earnings_audit")?.output || null, paymentVerificationPerformed: false } }
   ];
 
@@ -178,8 +268,9 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
       inputs: capability.inputs,
       outputs: capability.outputs,
       providerStatus,
-      canExecute: false,
-      canGenerateTextDraft: Boolean(generatedDraft)
+      canExecute: Boolean(generatedMedia),
+      canGenerateTextDraft: Boolean(generatedDraft),
+      canGenerateImage: Boolean(generatedMedia)
     },
     attachedAssets: {
       count: Array.isArray(input.assetRefs) ? input.assetRefs.length : 0,
@@ -204,13 +295,14 @@ export async function routeTaskExecution(input = {}, { modelClient } = {}) {
     stages: stages.map(stage => ({ ...stage, modelReview: modelReviews.reviews.find(review => review.id === stage.id) || null })),
     assistantTeam: { status: modelReviews.status, completed: modelReviews.reviews.filter(review => ["task_output_generated","task_quality_reviewed","delivery_pack_prepared","advisory_generated"].includes(review.status)).length, externalCalls: modelReviews.externalCalls, reviews: modelReviews.reviews },
     execution: {
-      performed: Boolean(generatedDraft),
+      performed: Boolean(generatedDraft || generatedMedia),
       status: executionStatus,
       providerInvocationCount,
-      outputKind: generatedDraft ? "text_draft" : "none"
+      outputKind: generatedMedia ? "image" : generatedDraft ? "text_draft" : "none",
+      generatedMedia: generatedMedia || null
     },
-    eventLog: stages.map((stage) => ({ event: generatedDraft && stage.id === "creative_production" ? "task_draft_generated" : "task_stage_routed", stage: stage.id, status: stage.status })),
-    modelExecution: { status: generatedDraft ? modelReviews.status : executionStatus, consentGranted: externalConsent, providerStatus: modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? "five role-scoped requests received only the task type, target language, instructions, and sanitized brief; account, identity, and wallet fields were excluded" : "no external model processing" },
+    eventLog: stages.map((stage) => ({ event: generatedMedia && stage.id === "creative_production" ? "task_media_generated" : generatedDraft && stage.id === "creative_production" ? "task_draft_generated" : "task_stage_routed", stage: stage.id, status: stage.status })),
+    modelExecution: { status: generatedMedia ? "image_generated" : generatedDraft ? modelReviews.status : executionStatus, consentGranted: externalConsent, mediaGenerationApproved: input.mediaGenerationApproved === true, providerStatus: imageCapable ? imageExecutor?.status || "not_connected" : modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? (generatedMedia ? "The five role-scoped requests and one image-generation request received only the task type, sanitized brief, and generated prompt; account, identity, and wallet fields were excluded." : "five role-scoped requests received only the task type, target language, instructions, and sanitized brief; account, identity, and wallet fields were excluded") : "no external model processing" },
     limitations: [
       "این مسیر از ارزیابی فرصت درآمدی جداست و نوع تسک را به قابلیت متناظر هدایت می‌کند.",
       "برای تسک‌های متنی پشتیبانی‌شده، پنج نقش مدل به‌ترتیب ورودی را بررسی، خروجی را تولید، کیفیت را بازبینی، بسته تحویل را آماده و وضعیت درآمد را حسابرسی می‌کنند؛ این کار به رضایت جداگانه همان تسک نیاز دارد.",
