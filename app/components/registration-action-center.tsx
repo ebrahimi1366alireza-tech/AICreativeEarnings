@@ -14,6 +14,7 @@ type RegistrationAction = {
   kind: "email" | "phone" | "captcha" | "face" | "document" | "manual";
   createdAt: string;
   handoffId?: string;
+  assistantJobId?: string;
   formFields?: Array<{ label: string; value: string }>;
 };
 
@@ -79,6 +80,7 @@ async function copyPreparedText(value: string): Promise<boolean> {
 
 export type RegistrationActionRequest = {
   id?: string;
+  assistantJobId?: string;
   title: string;
   platform: string;
   reason: string;
@@ -136,7 +138,8 @@ export default function RegistrationActionCenter() {
         kind: ["email", "phone", "captcha", "face", "document", "manual"].includes(detail.kind || "")
           ? detail.kind as RegistrationAction["kind"] : "manual",
         createdAt: new Date().toISOString(),
-        formFields: safePreparedFields(detail.formFields)
+        formFields: safePreparedFields(detail.formFields),
+        assistantJobId: typeof detail.assistantJobId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(detail.assistantJobId) ? detail.assistantJobId : undefined
       };
       setActions((current) => {
         const next = [action, ...current.filter((item) => item.id !== action.id)];
@@ -152,7 +155,7 @@ export default function RegistrationActionCenter() {
          : "other_human_action";
       void fetch("/api/verification-handoffs", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ actionType, title: action.title, description: action.reason, providerUrl: action.url, platform: action.platform })
+        body: JSON.stringify({ actionType, title: action.title, description: action.reason, providerUrl: action.url, platform: action.platform, assistantJobId: action.assistantJobId })
       }).then(async (response) => {
         if (!response.ok) return;
         const data = await response.json();
@@ -178,11 +181,25 @@ export default function RegistrationActionCenter() {
 
   async function complete(id: string) {
     const action = actions.find((item) => item.id === id);
-    if (action?.handoffId) {
-      await fetch("/api/verification-handoffs/" + action.handoffId, {
-        method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "user_marked_complete" })
-      }).catch(() => undefined);
+    if (!action) return;
+    if (action.assistantJobId && !action.handoffId) {
+      setCopyNotice("ثبت مرحله در سرور کامل نشده است؛ تسک همچنان متوقف است.");
+      return;
+    }
+    if (action.handoffId) {
+      try {
+        const response = await fetch("/api/verification-handoffs/" + action.handoffId, {
+          method: "PATCH", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "user_marked_complete" })
+        });
+        if (!response.ok) {
+          setCopyNotice("ادامه تسک تأیید نشد؛ مرحله در فهرست باقی ماند.");
+          return;
+        }
+      } catch {
+        setCopyNotice("ارتباط برقرار نشد؛ مرحله در فهرست باقی ماند.");
+        return;
+      }
     }
     const next = actions.filter((item) => item.id !== id);
     persist(next);
@@ -231,13 +248,13 @@ export default function RegistrationActionCenter() {
                 <div><b>{field.label}</b><span>{field.value}</span></div>
                 <button type="button" onClick={() => void copyPreparedText(field.value).then((ok) => setCopyNotice(ok ? "«" + field.label + "» کپی شد." : "کپی خودکار در این دستگاه در دسترس نیست."))}>کپی</button>
               </div>)}
-              {copyNotice && <small role="status">{copyNotice}</small>}
             </section>}
             <button className="registration-action-open" type="button" disabled={opening} onClick={() => void openOfficialPage()}>{opening ? "در حال بازکردن..." : "بازکردن در Chrome گوشی و ادامه ثبت‌نام ↗"}</button>
             <div className="registration-action-buttons">
               <button type="button" onClick={() => complete(activeAction.id)}>انجام شد</button>
               <button type="button" onClick={() => setActiveId(null)}>بعداً</button>
             </div>
+            {copyNotice && <small role="status">{copyNotice}</small>}
             {actions.length > 1 && <p className="registration-action-remaining">همچنین {actions.length - 1} مرحله دیگر در انتظار است.</p>}
           </section>
         </div>

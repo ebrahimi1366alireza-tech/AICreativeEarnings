@@ -34,12 +34,37 @@ function cleanInput(value: unknown) {
     deliveryChannel: 120, version: 40, feeAmount: 40
   };
   const input = value as Record<string, unknown>;
-  const output: Record<string, string | boolean | string[]> = {};
+  const output: Record<string, string | boolean | string[] | Record<string, string>> = {};
   for (const [key, max] of Object.entries(allowed)) {
     const field = input[key];
     if (typeof field === "string") output[key] = field.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
   }
   if (typeof input.allowExternalProcessing === "boolean") output.allowExternalProcessing = input.allowExternalProcessing;
+  if (input.humanCheckpoint !== undefined) {
+    const checkpoint = input.humanCheckpoint;
+    const allowedActions = new Set(["gmail_login_or_google_consent","phone_verification","passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof","captcha","legal_consent","permission_consent","final_confirmation","other_human_action"]);
+    if (!checkpoint || typeof checkpoint !== "object" || Array.isArray(checkpoint)) return null;
+    const value = checkpoint as Record<string, unknown>;
+    let provider: URL;
+    try { provider = new URL(typeof value.providerUrl === "string" ? value.providerUrl : ""); } catch { return null; }
+    if (typeof value.actionType !== "string" || !allowedActions.has(value.actionType) ||
+        typeof value.title !== "string" || !value.title.trim() || value.title.length > 180 ||
+        typeof value.description !== "string" || value.description.length > 1000 ||
+        provider.protocol !== "https:" || !provider.hostname || provider.username || provider.password ||
+        (value.platform !== undefined && (typeof value.platform !== "string" || value.platform.length > 120)) ||
+        (value.opportunityId !== undefined && (typeof value.opportunityId !== "string" || value.opportunityId.length > 160)) ||
+        (value.expiresAt !== undefined && value.expiresAt !== null && (typeof value.expiresAt !== "string" || !Number.isFinite(Date.parse(value.expiresAt))))) return null;
+    const cleanCheckpoint: Record<string, string> = {
+      actionType: value.actionType,
+      title: value.title.trim(),
+      description: value.description,
+      providerUrl: provider.toString()
+    };
+    if (typeof value.platform === "string") cleanCheckpoint.platform = value.platform;
+    if (typeof value.opportunityId === "string") cleanCheckpoint.opportunityId = value.opportunityId;
+    if (typeof value.expiresAt === "string") cleanCheckpoint.expiresAt = value.expiresAt;
+    output.humanCheckpoint = cleanCheckpoint;
+  }
   if (Array.isArray(input.assetIds)) output.assetIds = [...new Set(input.assetIds.filter((id): id is string => typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)))].slice(0, 10);
   return output;
 }
@@ -80,7 +105,7 @@ export async function GET(request: NextRequest) {
   // Keep every database row intact; only the newest matching active run is shown.
   const seenBriefs = new Set<string>();
   const visibleRows = (Array.isArray(rows) ? rows : []).filter((row: any) => {
-    if (!["queued", "running", "review_required"].includes(row.status)) return true;
+    if (!["queued", "running", "review_required", "paused_for_human"].includes(row.status)) return true;
     const createdAt = new Date(row.created_at).getTime();
     if (!Number.isFinite(createdAt)) return true;
     const needsModelConsent =
