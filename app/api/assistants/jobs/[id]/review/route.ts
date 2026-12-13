@@ -1,0 +1,87 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSupabaseUser } from "@/lib/supabase-auth";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const ACCESS_COOKIE = "creativeops_supabase_access";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SHA256 = /^[a-f0-9]{64}$/;
+
+export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  if (request.headers.get("origin") && request.headers.get("origin") !== request.nextUrl.origin) {
+    return NextResponse.json({ error: "مبدأ درخواست معتبر نیست." }, { status: 403 });
+  }
+
+  const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
+  const user = await getSupabaseUser(accessToken);
+  if (!user || !accessToken) return NextResponse.json({ error: "ابتدا وارد حساب شو." }, { status: 401 });
+
+  const { id } = await context.params;
+  if (!UUID.test(id)) return NextResponse.json({ error: "شناسه تسک معتبر نیست." }, { status: 400 });
+
+  const body = await request.json().catch(() => null);
+  const decision = body?.decision;
+  if (!["approved_for_manual_delivery", "revision_requested"].includes(decision)) {
+    return NextResponse.json({ error: "تصمیم بازبینی معتبر نیست." }, { status: 400 });
+  }
+  const reviewerNotes = typeof body?.reviewerNotes === "string" ? body.reviewerNotes.trim().slice(0, 3000) : "";
+
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!base || !key) return NextResponse.json({ error: "اتصال پایگاه داده تنظیم نشده است." }, { status: 503 });
+  const headers = { apikey: key, Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" };
+
+  const jobResponse = await fetch(
+    `${base}/rest/v1/assistant_jobs?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(user.id)}&select=id,status,result&limit=1`,
+    { headers, cache: "no-store" }
+  );
+  if (!jobResponse.ok) return NextResponse.json({ error: "خواندن تسک انجام نشد." }, { status: 502 });
+  const jobs = await jobResponse.json().catch(() => null);
+  if (!Array.isArray(jobs) || !jobs.length) return NextResponse.json({ error: "تسک پیدا نشد." }, { status: 404 });
+  const job = jobs[0];
+  if (job.status !== "review_required" || job.result?.ok !== true) {
+    return NextResponse.json({ error: "این تسک در وضعیت بازبینی خروجی قابل تصمیم‌گیری نیست." }, { status: 409 });
+  }
+
+  const productionStage = Array.isArray(job.result.stages)
+    ? job.result.stages.find((stage: any) => stage?.id === "creative_production")
+    : null;
+  const output = productionStage?.output;
+  const artifact = output?.artifact;
+  if (output?.kind !== "text_draft" || typeof output?.content !== "string" || !output.content.trim() ||
+      !artifact || !SHA256.test(String(artifact.sha256 || ""))) {
+    return NextResponse.json({ error: "خروجی متنی معتبر و دارای اثرانگشت فایل پیدا نشد." }, { status: 409 });
+  }
+
+  const reviewResponse = await fetch(
+    `${base}/rest/v1/assistant_deliverable_reviews?on_conflict=owner_id,job_id`,
+    {
+      method: "POST",
+      headers: { ...headers, Prefer: "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify({
+        owner_id: user.id,
+        job_id: id,
+        decision,
+        artifact_sha256: artifact.sha256,
+        reviewer_notes: reviewerNotes
+      }),
+      cache: "no-store"
+    }
+  );
+  const reviews = await reviewResponse.json().catch(() => null);
+  if (!reviewResponse.ok || !Array.isArray(reviews) || !reviews[0]?.id) {
+    return NextResponse.json({ error: "ثبت تصمیم بازبینی انجام نشد. احتمالاً جدول بازبینی هنوز در پایگاه داده ساخته نشده است." }, { status: 503 });
+  }
+
+  return NextResponse.json({
+    ok: true,
+    review: reviews[0],
+    deliveryStatus: decision === "approved_for_manual_delivery" ? "approved_for_manual_delivery" : "revision_requested",
+    externalDeliveryPerformed: false,
+    earningsRecorded: false,
+    message: decision === "approved_for_manual_delivery"
+      ? "خروجی برای تحویل دستی تأیید شد؛ ارسال به مشتری هنوز انجام نشده است."
+      : "درخواست اصلاح ثبت شد؛ خروجی هنوز برای تحویل تأیید نشده است."
+  }, { headers: { "Cache-Control": "no-store" } });
+}
