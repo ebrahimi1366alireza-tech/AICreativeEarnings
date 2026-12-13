@@ -11,7 +11,7 @@ const CURRENCY = /^[A-Z0-9._-]{2,20}$/;
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max) : "";
 function decimalParts(value: string) {
   const [whole, fraction = ""] = value.split(".");
-  return [whole.replace(/^0+(?=\\d)/, ""), fraction.padEnd(18, "0")] as const;
+  return [whole.replace(/^0+/, "") || "0", fraction.padEnd(18, "0")] as const;
 }
 function compareDecimals(left: string, right: string) {
   const a = decimalParts(left), b = decimalParts(right);
