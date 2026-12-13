@@ -67,10 +67,11 @@ test("enforces aggregate character limit and reports truncation", async () => {
     ],
     download: async path => bytes(path.endsWith("one.txt") ? "abcdef" : "ghijkl")
   });
-  assert.equal(result.extractedCount, 1);
+  assert.equal(result.extractedCount, 2);
   assert.equal(result.attachments[0].status, "extracted");
-  assert.equal(result.attachments[1].status, "character_limit_reached");
+  assert.equal(result.attachments[1].status, "extracted_truncated");
   assert.match(result.sourceText, /abcdef/);
+  assert.match(result.sourceText, /g/);
   assert.doesNotMatch(result.sourceText, /ghijkl/);
 });
 
