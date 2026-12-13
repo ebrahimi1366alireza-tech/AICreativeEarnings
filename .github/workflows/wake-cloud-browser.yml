@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+  push:
+    branches:
+      - "test/cloud-browser-auto-wake"
+    paths:
+      - ".github/workflows/wake-cloud-browser.yml"
+      - "scripts/wake-cloud-browser.mjs"
   pull_request:
     paths:
       - "scripts/wake-cloud-browser.mjs"
