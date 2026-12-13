@@ -23,7 +23,7 @@ async function loadOwnedJob(base: string, h: Record<string, string>, ownerId: st
   const stage = Array.isArray(job.result?.stages) ? job.result.stages.find((entry: any) => entry?.id === "creative_production") : null;
   const output = stage?.output;
   const hash = typeof output?.content === "string"
-    ? createHash("sha256").update(output.content.replace(/\\r\\n/g, "\\n").trim(), "utf8").digest("hex")
+    ? createHash("sha256").update(output.content.replace(/\r\n/g, "\n").trim(), "utf8").digest("hex")
     : "";
   if (job.status !== "review_required" || job.result?.ok !== true || output?.kind !== "text_draft" ||
       typeof output.content !== "string" || !output.content.trim() || !SHA256.test(String(output.artifact?.sha256 || "")) ||
