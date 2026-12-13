@@ -205,7 +205,7 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
   const humanDecision = "approved_for_manual_delivery";
   assert.equal(humanDecision, "approved_for_manual_delivery");
   assert.match(reviewRoute, /getSupabaseUser\(accessToken\)/);
-  assert.match(reviewRoute, /owner_id=eq\\.\$\{encodeURIComponent\(user\.id\)\}/);
+  assert.match(reviewRoute, /owner_id=eq\.\$\{encodeURIComponent\(user\.id\)\}/);
   assert.match(reviewRoute, /artifact_sha256: artifact\.sha256/);
   assert.match(reviewRoute, /decision/);
   assert.match(reviewRoute, /externalDeliveryPerformed: false/);
