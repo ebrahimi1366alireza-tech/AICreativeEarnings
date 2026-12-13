@@ -19,6 +19,40 @@ test("assistant pipeline dispatches general tasks to the dedicated task router",
   assert.equal(result.execution.performed, false);
 });
 
+
+test("all five assistant roles execute a supported text task in sequence after per-job consent", async () => {
+  const requests = [];
+  const result = await runAssistantPipeline({
+    taskType: "task_execution",
+    title: "Write a short introduction",
+    contentType: "text",
+    message: "Write a short introduction for a travel guide.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, {
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      complete: async (request) => {
+        requests.push(request);
+        return { ok: true, content: "Deliverable draft " + requests.length, model: "test-model" };
+      }
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(requests.length, 5);
+  assert.equal(result.assistantTeam.status, "five_assistants_completed");
+  assert.equal(result.assistantTeam.completed, 5);
+  assert.equal(result.assistantTeam.externalCalls, 5);
+  assert.equal(result.execution.performed, true);
+  assert.equal(result.execution.status, "draft_generated_needs_review");
+  assert.equal(result.stages.find(stage => stage.id === "creative_production").output.content, "Deliverable draft 2");
+  assert.equal(result.stages.find(stage => stage.id === "quality_review").status, "task_quality_reviewed");
+  assert.equal(result.stages.find(stage => stage.id === "delivery_preparation").status, "delivery_pack_prepared");
+  assert.equal(result.project.externalActionsPerformed, false);
+  assert.ok(requests[2].user.includes("draftForReview"));
+});
+
 test("worker pauses opportunity discovery unless the explicit discovery action is requested", () => {
   const source = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   assert.match(source, /requestBody\?\.action === "discover_and_process"/);
