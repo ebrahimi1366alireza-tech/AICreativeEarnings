@@ -30,7 +30,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: "ارز، مبلغ یا وضعیت پرداخت معتبر نیست." }, { status: 400 });
   }
   const audited = auditEarning({ source: "manual delivery", currency, expectedAmount, paymentStatus, receivedAmount, feeAmount });
-  if (audited.missing.length || audited.status === "review_required") return NextResponse.json({ error: "مبلغ مورد انتظار یا دریافتی معتبر نیست، یا کارمزد از دریافتی بیشتر است." }, { status: 400 });
+  if (audited.missing.length || audited.status === "review_required" || (paymentStatus === "received" && !/[1-9]/.test(receivedAmount.replace(".", "")))) return NextResponse.json({ error: "مبلغ مورد انتظار یا دریافتی معتبر نیست، یا کارمزد از دریافتی بیشتر است." }, { status: 400 });
   const paymentDate = clean(body?.paymentDate, 10);
   if (paymentDate && !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)) return NextResponse.json({ error: "تاریخ پرداخت معتبر نیست." }, { status: 400 });
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
