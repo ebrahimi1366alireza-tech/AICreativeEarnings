@@ -62,3 +62,10 @@ test("task API accepts only structured HTTPS human checkpoints and worker pauses
   assert.match(migration, /auth\.role\(\) = 'service_role'/);
   assert.match(migration, /to authenticated, service_role/);
 });
+
+test("legacy handoffs remain completable if the additive RPC migration is not yet deployed", () => {
+  assert.match(patchRoute, /resumed\.status === 404/);
+  assert.match(patchRoute, /legacy handoffs are still marked complete/);
+  assert.match(patchRoute, /status: "user_marked_complete", user_completed_at:/);
+  assert.match(patchRoute, /resumed: resumedSameJob/);
+});
