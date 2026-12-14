@@ -36,3 +36,14 @@ A successful APK build proves that the debug package was compiled and uploaded. 
 3. For Android, capture emulator process state, cgroup OOM counters, logcat fatal traces, activity state, and the screenshot/content assertion result before changing pass criteria.
 4. Run authenticated end-to-end Supabase login and cross-device workspace-sync validation in a real browser session; repository notes still identify this as outstanding.
 5. Keep image/video/audio/browser executors and external-provider spend disabled until isolated tests and the corresponding per-job approvals are verified.
+
+## Repository reconciliation — 2026-12-14
+
+A second comparison against the current `main` branch found that several older PR branches had been superseded by later integrations already on `main`:
+
+- [#258](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/258) closed as superseded. The current main branch already contains the image executor, explicit `store: false`, separate per-job media/budget approval gates, private asset persistence, and corresponding tests. The old branch had diverged and was not merged.
+- [#234](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/234) closed as superseded. The automation policy and tests are already integrated on main in a later implementation.
+- [#240](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/240) closed as superseded. Main contains the shared provider-preflight classifier and tests, replacing the older inline 429/503 check.
+- [#237](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/237) remains open for review because it contains additional emulator host/OOM/crash diagnostics not yet present in the current main workflow. It must not be merged without reconciling its older smoke script with the newer main-branch no-network skip and advisory policy.
+
+The main-branch image executor explicitly sends `store: false`, and its unit test asserts that request field. No live image-generation request was made, and the executor remains disabled unless separately configured in Supabase.
