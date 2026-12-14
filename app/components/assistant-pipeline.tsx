@@ -49,6 +49,7 @@ export default function AssistantPipeline() {
   const [notice, setNotice] = useState("");
   const [aiConsent, setAiConsent] = useState(false);
   const [mediaGenerationApproved, setMediaGenerationApproved] = useState(false);
+  const [mediaBudgetApproved, setMediaBudgetApproved] = useState(false);
   const [aiAdvice, setAiAdvice] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiStatus, setAiStatus] = useState<"checking" | "ready" | "disabled" | "login_required" | "error">("checking");
@@ -125,10 +126,13 @@ export default function AssistantPipeline() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); setAiConsent(false); setMediaGenerationApproved(false); };
+  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); };
   async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
+    setAiConsent(false);
+    setMediaGenerationApproved(false);
+    setMediaBudgetApproved(false);
     if (file.size < 1 || file.size > 1024 * 1024) {
       setSourceAttachmentText("");
       setAiConsent(false);
@@ -328,7 +332,7 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: aiConsent, mediaGenerationApproved, budgetApproved: mediaGenerationApproved, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform } : undefined })
+        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: aiConsent, mediaGenerationApproved, budgetApproved: mediaBudgetApproved, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform } : undefined })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
@@ -355,6 +359,7 @@ export default function AssistantPipeline() {
       setSubmitting(false);
       setAiConsent(false);
       setMediaGenerationApproved(false);
+      setMediaBudgetApproved(false);
     }
   }
   return <section className="panel" id="assistant-pipeline">
@@ -402,7 +407,7 @@ export default function AssistantPipeline() {
         <input id="task-text-attachment" type="file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" onChange={importTaskTextAttachment} />
         <small>{sourceAttachmentText ? "متن فایل آماده و به درخواست پیوست شده است." : "فقط TXT، Markdown، CSV و JSON تا ۱۲ کیلوبایت. PDF و فایل‌های رسانه‌ای هنوز قابل استخراج نیستند."}</small>
         <small>متن فایل در صف ابری همین تسک ذخیره می‌شود. ارسال آن به مدل خارجی فقط با رضایت جداگانه انجام می‌شود؛ اطلاعات محرمانه وارد نکن.</small>
-        {sourceAttachmentText && <button type="button" onClick={() => { setSourceAttachmentText(""); setAiConsent(false); setNotice("متن فایل از این درخواست برداشته شد."); }}>حذف متن فایل از تسک</button>}
+        {sourceAttachmentText && <button type="button" onClick={() => { setSourceAttachmentText(""); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setNotice("متن فایل از این درخواست برداشته شد."); }}>حذف متن فایل از تسک</button>}
       </div>}
       {form.taskType === "task_execution" && form.contentType === "translation" && <input value={form.targetLanguage} onChange={e=>update("targetLanguage",e.target.value)} placeholder="زبان مقصد ترجمه" aria-label="زبان مقصد"/>}
       {form.taskType === "task_execution" && <div style={{display:"grid",gap:6}}>
@@ -448,10 +453,16 @@ export default function AssistantPipeline() {
         <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
         <span>رضایت می‌دهم نوع تسک، زبان مقصد، دستورهای لازم و بریف همین تسک پس از فیلتر الگوهای رایج ایمیل، شماره تماس و اطلاعات حساس به مدل خارجی ارسال شود. این فیلتر کامل و تضمینی نیست؛ گذرنامه، اطلاعات بانکی، رمز عبور، کلید خصوصی، عبارت بازیابی یا اطلاعات محرمانه را در بریف ننویس. ممکن است از اعتبار یا بودجه API استفاده شود؛ بدون این تأیید هیچ درخواست خارجی انجام نمی‌شود. این اجازه به معنی اجازه پرداخت، ثبت‌نام یا ارسال خروجی نیست.</span>
       </label>}
-      {form.taskType === "task_execution" && form.contentType === "image" && <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
-        <input type="checkbox" checked={mediaGenerationApproved} onChange={event=>setMediaGenerationApproved(event.target.checked)} />
-        <span>اجازه تولید واقعی تصویر با مدل Gemini و ذخیره فایل در فضای خصوصی حساب را می‌دهم. این کار ممکن است از اعتبار یا بودجه API مصرف کند، حتی اگر بودجه واردشده صفر باشد. این تأیید فقط برای همین درخواست است و به معنی تأیید تجاری بودن حقوق تصویر یا اجازه ارسال آن به مشتری نیست.</span>
-      </label>}
+      {form.taskType === "task_execution" && form.contentType === "image" && <>
+        <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
+          <input type="checkbox" checked={mediaGenerationApproved} onChange={event=>setMediaGenerationApproved(event.target.checked)} />
+          <span>اجازه تولید واقعی تصویر با مدل Gemini و ذخیره فایل در فضای خصوصی حساب را می‌دهم. این تأیید فقط برای همین درخواست است و به معنی تأیید تجاری بودن حقوق تصویر یا اجازه ارسال آن به مشتری نیست.</span>
+        </label>
+        <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
+          <input type="checkbox" checked={mediaBudgetApproved} onChange={event=>setMediaBudgetApproved(event.target.checked)} />
+          <span>بودجه یا هزینه احتمالی API برای تولید همین تصویر را جداگانه تأیید می‌کنم؛ حتی اگر بودجه واردشده صفر باشد، ممکن است ارائه‌دهنده هزینه دریافت کند.</span>
+        </label>
+      </>}
       {form.taskType !== "task_execution" && <>
       <strong>{form.taskType === "project_ops" ? "۴. کنترل هزینه و مجوزهای اجرا" : "۳. پیش‌نویس حساب درآمد"}</strong>
       <input value={form.currency} onChange={e=>update("currency",e.target.value)} placeholder="ارز مورد انتظار، اختیاری" aria-label="ارز"/>
