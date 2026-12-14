@@ -11,7 +11,7 @@ import { routeTaskExecution } from "./task-execution-router.mjs";
 
 const splitLines = (value) => String(value || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
 
-async function opportunityTriageOnlyResult(input, opportunity, modelClient) {
+async function opportunityTriageOnlyResult(input, opportunity, modelClient, checkpointOptions = {}) {
   const title = String(input.title || "").trim();
   const brief = [input.message, input.specifications].filter(Boolean).join("\n") || title;
   const production = buildCreativeProductionPlan({
@@ -56,7 +56,10 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient) {
   // The five model advisers run only when this specific job has explicit external-processing consent.
   // Their output is advisory only and cannot override deterministic eligibility, rights, QC or payment gates.
   const modelReviews = await runFiveAssistantReviews({
-    input, production, quality, delivery, earnings, opportunity, modelClient
+    input, production, quality, delivery, earnings, opportunity, modelClient,
+    resumeReviews: checkpointOptions.resumeCheckpoint?.resumeData?.modelReviews || [],
+    pendingAssistantId: checkpointOptions.resumeCheckpoint?.resumeData?.pendingAssistantId || null,
+    onCheckpoint: checkpointOptions.onCheckpoint
   });
   const modelReviewById = new Map(modelReviews.reviews.map(review => [review.id, review]));
   const stages = [
@@ -128,13 +131,14 @@ async function platformReviewOnlyResult(input) {
   };
 }
 
-export async function runAssistantPipeline(input = {}, { modelClient, imageExecutor, persistMedia, ownerId } = {}) {
+export async function runAssistantPipeline(input = {}, { modelClient, imageExecutor, persistMedia, ownerId, resumeCheckpoint = null, onCheckpoint } = {}) {
+  const checkpointOptions = { resumeCheckpoint, onCheckpoint };
   const title = String(input.title || "").trim();
   if (!title) return { ok: false, error: "عنوان پروژه الزامی است." };
   if (input.taskType === "project_ops") return runProjectOpsAssistant(input);
   if (input.taskType === "platform_review") return await platformReviewOnlyResult(input);
   if (input.taskType === "task_execution" || input.taskType === "creative_task" || input.taskType === "general_task") {
-    return await routeTaskExecution(input, { modelClient, imageExecutor, persistMedia, ownerId });
+    return await routeTaskExecution(input, { modelClient, imageExecutor, persistMedia, ownerId, ...checkpointOptions });
   }
 
   const evidenceByField = parseOpportunityEvidence(input.evidenceText || "");
@@ -148,7 +152,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, imageExecu
 
   // Discovered opportunity jobs are triage-only and must never call external models.
   if (input.taskType === "opportunity" || input.taskType === "opportunity_scan") {
-    return await opportunityTriageOnlyResult(input, opportunity, modelClient);
+    return await opportunityTriageOnlyResult(input, opportunity, modelClient, checkpointOptions);
   }
 
   const production = buildCreativeProductionPlan({
@@ -190,7 +194,10 @@ export async function runAssistantPipeline(input = {}, { modelClient, imageExecu
   // Each assistant receives a separate, privacy-filtered advisory request.
   // Model output can never override deterministic eligibility, QC, delivery, or payment gates.
   const modelReviews = await runFiveAssistantReviews({
-    input, production, quality, delivery, earnings, opportunity, modelClient
+    input, production, quality, delivery, earnings, opportunity, modelClient,
+    resumeReviews: resumeCheckpoint?.resumeData?.modelReviews || [],
+    pendingAssistantId: resumeCheckpoint?.resumeData?.pendingAssistantId || null,
+    onCheckpoint
   });
   const modelReviewById = new Map(modelReviews.reviews.map(review => [review.id, review]));
 
