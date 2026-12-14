@@ -1,5 +1,5 @@
 const VERSION = 1;
-const MAX_CHECKPOINT_BYTES = 12_000;
+const MAX_CHECKPOINT_BYTES = 24_000;
 const MAX_JSON_DEPTH = 16;
 const MAX_JSON_NODES = 2_000;
 const MAX_STRING_LENGTH = 4_000;
@@ -114,7 +114,7 @@ export function createAssistantCheckpoint(input = {}) {
     resumeData: cloneJson(resumeData)
   };
   const bytes = new TextEncoder().encode(JSON.stringify(checkpoint)).length;
-  if (bytes > MAX_CHECKPOINT_BYTES) throw new RangeError("Checkpoint exceeds the 12 KB storage limit.");
+  if (bytes > MAX_CHECKPOINT_BYTES) throw new RangeError("Checkpoint exceeds the 24 KB storage limit.");
   return deepFreeze(checkpoint);
 }
 
