@@ -36,27 +36,36 @@ const MODEL_DRAFT_TYPES = new Set(["text", "translation", "research", "survey", 
  */
 function readinessFor(capability, providers = {}) {
   if (MODEL_DRAFT_TYPES.has(capability.id)) {
-    const connected = providers.modelClient?.status === "ready";
+    const configured = providers.modelClient?.status === "ready";
+    const verified = providers.modelClient?.connectionVerified === true;
     return {
-      executionStatus: connected ? "provider_ready_requires_job_approval" : "provider_not_connected",
-      providerConnected: connected,
+      executionStatus: verified ? "provider_ready_requires_job_approval" : configured ? "provider_configured_unverified" : "provider_not_connected",
+      providerConfigured: configured,
+      providerConnectionVerified: verified,
+      providerConnected: verified,
       canExecute: false,
       outputMode: "text_draft"
     };
   }
   if (capability.id === "image") {
-    const providerConnected = providers.imageExecutor?.status === "ready";
+    const configured = providers.imageExecutor?.status === "ready";
+    const verified = providers.imageExecutor?.connectionVerified === true;
     const storageConnected = typeof providers.persistMedia === "function";
-    const ready = providerConnected && storageConnected;
+    const ready = verified && storageConnected;
     return {
-      executionStatus: ready ? "provider_ready_requires_job_approval" : providerConnected ? "storage_not_connected" : "provider_not_connected",
-      providerConnected,
+      executionStatus: ready ? "provider_ready_requires_job_approval" : configured && !verified ? "provider_configured_unverified" : verified && !storageConnected ? "storage_not_connected" : "provider_not_connected",
+      providerConfigured: configured,
+      providerConnectionVerified: verified,
+      providerConnected: verified,
+      storageConnected,
       canExecute: false,
       outputMode: "private_media_draft"
     };
   }
   return {
     executionStatus: "executor_not_connected",
+    providerConfigured: false,
+    providerConnectionVerified: false,
     providerConnected: false,
     canExecute: false,
     outputMode: "not_available"
