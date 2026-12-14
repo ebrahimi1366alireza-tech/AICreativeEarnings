@@ -75,12 +75,12 @@ export default function CreativeMediaGeneration() {
             if (saved && active) {
               setAsset({ file_name: saved.file_name, signedUrl: saved.signedUrl || null, sha256: saved.sha256 || null });
               pollDone.current = true;
-          setFinished(true);
               setFinished(true);
             }
           }
         } else if (["review_required", "failed", "paused_for_human"].includes(found.status)) {
           pollDone.current = true;
+          setFinished(true);
         }
       } catch (reason) {
         if (active) setError(reason instanceof Error ? reason.message : "بررسی وضعیت انجام نشد.");
