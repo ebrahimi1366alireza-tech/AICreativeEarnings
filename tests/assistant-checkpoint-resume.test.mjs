@@ -101,7 +101,7 @@ test("task execution restores a saved text draft without another provider reques
     rights: "owned"
   };
   const first = await routeTaskExecution(input, {
-    modelClient: { status: "ready", complete: async () => { calls++; return { ok: true, content: "Draft output", model: "test-model" }; } },
+    modelClient: { enabled: true, status: "ready", complete: async () => { calls++; return { ok: true, content: "Draft output", model: "test-model" }; } },
     onCheckpoint: async value => snapshots.push(value)
   });
   assert.ok(first.execution.providerInvocationCount > 0);
