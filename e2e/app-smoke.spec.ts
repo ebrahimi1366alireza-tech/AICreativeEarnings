@@ -89,7 +89,8 @@ test("assistant pipeline batch consent only authorizes the explicitly selected v
       canEnableModelConsent: true,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      result: { ok: true, stages: [], modelExecution: { status: "consent_required" } }
+      payload: { taskType: "task_execution" },
+      result: { ok: true, taskType: "task_execution", stages: [], modelExecution: { status: "consent_required" } }
     }] }) });
   });
 
