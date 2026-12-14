@@ -93,3 +93,16 @@ References for remediation:
 ### Production environment inventory follow-up
 
 A read-only inventory of the Vercel production project's visible environment-variable names (18 entries; zero hidden production entries) found no `AI_IMAGE_GENERATION_ENABLED`, `AI_IMAGE_MODEL_API_KEY`, `AI_MODEL_API_KEY`, or `AI_IMAGE_MODEL_NAME` variables. The Supabase Vault inventory contains only `assistant_worker_secret`; this Vault inventory is not a complete readout of Edge Function runtime secrets, so it does not prove that the worker has no separately configured runtime secret. No secret values were retrieved. Consequently, Vercel itself is not configured to run the app-side image executor directly, and Supabase Edge Function runtime configuration still needs a safe, non-secret readiness check before image execution can be declared ready.
+
+
+## Latest verification update — 2026-12-14 (commit c8bb57f)
+
+- Production deployment `dpl_EYACnCBJWCjA2iMqNmVhoJpGDH7G` is `READY`, targets production, and lists `https://ai-creative-earnings.vercel.app` as an alias for commit `c8bb57fc9f9c2e496d5d4a9e8fd7aadad27232c4`. Vercel reports no alias error.
+- GitHub run `49350887591` (opportunity triage tests): success.
+- GitHub run `49350887607` (unit/assistant pipeline tests, TypeScript, production build, Playwright browser E2E): success.
+- GitHub run `49350887547` (debug APK build/upload and Android emulator install/launch smoke test): success.
+- APK artifact `16792180482` downloaded and verified. ZIP SHA-256: `cb1a84330d1abfb8d44434295d263b437fb4ba4d3c567be71ef2dc7bc5e71858`. Extracted APK SHA-256: `8afef86f8b140f2a69d45275cbd5940bfbe2dbe7f816745846492ee71bfd1938`. This is a debug APK, not a signed release build.
+- Read-only Vercel production environment inventory returned 12 visible variable names and zero hidden production variables. None of `AI_IMAGE_GENERATION_ENABLED`, `AI_IMAGE_MODEL_API_KEY`, `AI_MODEL_API_KEY`, or `AI_IMAGE_MODEL_NAME` is present in that Vercel production inventory. Secret values were not requested or read.
+- Supabase lists `assistant-jobs-worker` as ACTIVE, version 64. The connected Supabase management tools do not expose a read-only inventory of Edge Function runtime secret names or a direct invoke action for the worker's non-billable diagnostics endpoint. Therefore runtime image-provider secret presence/readiness remains unknown; the Vault inventory is not a complete substitute.
+- Current read-only `assistant_jobs` counts are 410 `review_required` and 4 `failed`; there are no `queued` or `running` jobs. No opportunity discovery or task execution was started.
+- No provider connectivity probe, image generation, media upload, or credit-consuming request was performed. Image generation remains NOT VERIFIED in production. Release APK signing remains blocked until the owner configures a signing keystore and the four required GitHub secrets.
