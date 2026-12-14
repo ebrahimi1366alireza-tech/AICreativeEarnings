@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^app/components/assistant-pipeline\\.tsx$",
+      "tests": [
+        "tests/assistant-pipeline-media-approval.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/assistant-pipeline-media-approval\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-pipeline-media-approval.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/assistant-jobs-worker/automation-policy\\.mjs$",
       "tests": [
         "tests/automation-policy.test.mjs"
