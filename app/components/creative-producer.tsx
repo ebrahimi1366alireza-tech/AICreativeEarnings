@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { buildCreativeProductionPlan } from "../../lib/creative-producer.mjs";
+import CreativeMediaGeneration from "./creative-media-generation";
 
 export default function CreativeProducer() {
   const [contentType, setContentType] = useState("image");
@@ -258,6 +259,7 @@ export default function CreativeProducer() {
         <strong>چک‌لیست کیفیت و تحویل</strong><ul>{plan.quality.map(item => <li key={item}>{item}</li>)}</ul>
         <small>مشخصات ثبت‌شده: {specifications || "هنوز تعیین نشده"} · دارایی‌های موجود: {existingAssets || "هنوز تعیین نشده"}</small>
       </div>}
+      <CreativeMediaGeneration />
       <div className="discovery-assessment" style={{ marginTop: 14 }}>
         <strong>تولید پیش‌نویس تخصصی با دستیار هوش مصنوعی</strong>
         <p>این مرحله بریف متنی بالا را به سرویس مدل متصل‌شده می‌فرستد و می‌تواند از سهمیه آن استفاده کند. هیچ تصویر، ویدئو یا فایل نهایی در این مرحله ساخته نمی‌شود و هیچ هزینه‌ای برای ابزارهای تولید رسانه مجاز نیست.</p>
