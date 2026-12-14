@@ -269,7 +269,7 @@ export default function Home() {
     setLoaded(true);
   }, []);
   useEffect(() => {
-    if (!loaded || !cloudSyncReady) return;
+    if (OPPORTUNITY_WORKFLOW_PAUSED || !loaded || !cloudSyncReady) return;
     try {
       const marker = "creativeops-rollercoin-review-seeded-v1";
       if (localStorage.getItem(marker) === "1") return;
@@ -283,7 +283,7 @@ export default function Home() {
   }, [loaded, cloudSyncReady]);
 
   useEffect(() => {
-    if (!loaded || !cloudSyncReady) return;
+    if (OPPORTUNITY_WORKFLOW_PAUSED || !loaded || !cloudSyncReady) return;
     try {
       const marker = "creativeops-capsgame-review-seeded-v1";
       if (localStorage.getItem(marker) === "1") return;
@@ -297,7 +297,7 @@ export default function Home() {
   }, [loaded, cloudSyncReady]);
 
   useEffect(() => {
-    if (!loaded || !isOwner || !cloudSyncReady) return;
+    if (OPPORTUNITY_WORKFLOW_PAUSED || !loaded || !isOwner || !cloudSyncReady) return;
     let active = true;
     let busy = false;
     async function refreshAssistantOpportunities() {
