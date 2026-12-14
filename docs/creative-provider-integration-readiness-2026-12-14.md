@@ -6,7 +6,7 @@ This is a capability and integration-readiness check only. No media generation, 
 
 | Provider | What was verified | What it does not prove |
 |---|---|---|
-| Krea | The connected Krea tool exposes a public API model catalog for image, video, and audio. The catalog includes image models such as Flux, Ideogram, Krea, Nano Banana and Seedream; video models including Kling, Veo, Seedance, Wan and Runway; audio models including ElevenLabs TTS/music and Seed audio. | Catalog visibility does not prove the app has a Krea API key, sufficient workspace balance, commercial rights, or a configured webhook/storage lifecycle. No generation was submitted. |
+| Krea | The connected Krea tool exposes a public API model catalog for image, video, and audio. The catalog includes image models such as Flux, Ideogram, Krea, Nano Banana and Seedream; video models including Kling, Veo, Seedance, Wan and Runway; audio models including ElevenLabs TTS/music and Seed audio. Non-billable preflight checks for representative models Nano Banana 2 (image), Kling 4 (video), and ElevenLabs TTS (audio) each returned HTTP 402 plan_required, requiring the Basic plan in the connected workspace. | Catalog visibility does not prove the app has a Krea API key, sufficient workspace balance, commercial rights, or a configured webhook/storage lifecycle. The selected representative models are not available on the current Krea plan. No generation was submitted and no generation credits were charged. |
 | Runway | The connected Runway workspace authenticated successfully. Image models were available in that workspace. | The workspace returned no available video generation models at this check. ChatGPT's Runway connection is not an app-side API integration. No generation was submitted. |
 | ElevenLabs | Connected tool catalog includes voice generation, transcription and voice-list operations. | This does not establish that the app has an ElevenLabs API key or that a server-side adapter, billing guard, asset persistence, or preview/download flow exists. No audio was generated. |
 | Canva / CapCut / Adobe Express / Dreamina | Existing app links remain useful as external production tools. | A link is not OAuth, API access, an editor embed, or an automated export integration. |
@@ -23,7 +23,7 @@ This is a capability and integration-readiness check only. No media generation, 
 
 ## Blocking requirements
 
-- Krea: app-owned API credential and confirmation of the account's API billing/usage policy.
+- Krea: the three representative model preflights above require Basic on the connected workspace. Do not switch models or upgrade automatically. App integration also needs an app-owned API credential and confirmation of API billing/usage policy.
 - ElevenLabs: app-owned API credential and confirmation of the intended plan/usage limits.
 - Runway: do not build an app video path against the currently connected ChatGPT workspace; video generation was not available in its returned model catalog. Re-check only after the user supplies or connects an app-compatible provider credential/workspace.
 - Canva, CapCut, Adobe Express and Dreamina: use external handoff until a supported, authorized API/OAuth/export path is verified.
