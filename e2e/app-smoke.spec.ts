@@ -13,31 +13,20 @@ test("main navigation opens the opportunities workspace", async ({ page }) => {
   const workspace = page.locator("#opportunities");
   await expect(workspace).toBeVisible();
   await expect(workspace.getByRole("heading", { name: "فرصت‌های درآمدی" })).toBeVisible();
-  await expect(workspace.getByRole("textbox", { name: "عنوان فرصت" })).toBeVisible();
-  await expect(workspace.getByRole("textbox", { name: "پلتفرم" })).toBeVisible();
+  await expect(workspace.getByText("فرصت‌یابی موقتاً متوقف است")).toBeVisible();
+  await expect(workspace.locator("form")).toBeHidden();
 });
 
 
-test("manual opportunity creation, review status, and local persistence work", async ({ page }) => {
-  const title = "Playwright opportunity persistence check";
+test("opportunity creation and review controls remain disabled while the app is being completed", async ({ page }) => {
   await page.goto("/");
   await page.locator("button.nav-item").filter({ hasText: "فرصت‌ها" }).click();
-  const form = page.locator("#opportunities form");
-  await form.getByRole("textbox", { name: "عنوان فرصت" }).fill(title);
-  await form.getByRole("textbox", { name: "پلتفرم" }).fill("Playwright fixture");
-  await form.getByRole("textbox", { name: "مبلغ و پاداش" }).fill("25 USDC");
-  await form.getByRole("button", { name: "ثبت برای بررسی" }).click();
-
-  const card = page.locator("#opportunities .saved-opportunity").filter({ hasText: title });
-  await expect(card).toBeVisible();
-  await card.getByLabel("وضعیت بررسی فرصت").selectOption({ label: "در حال بررسی" });
-  await page.reload();
-  await page.locator("button.nav-item").filter({ hasText: "فرصت‌ها" }).click();
-  const restored = page.locator("#opportunities .saved-opportunity").filter({ hasText: title });
-  await expect(restored).toBeVisible();
-  await expect(restored.getByLabel("وضعیت بررسی فرصت")).toHaveValue("در حال بررسی");
+  const workspace = page.locator("#opportunities");
+  await expect(workspace.getByText("فرصت‌یابی موقتاً متوقف است")).toBeVisible();
+  await expect(workspace.locator("form")).toBeHidden();
+  await expect(workspace.getByRole("combobox", { name: "وضعیت بررسی فرصت" })).toHaveCount(0);
+  await expect(workspace.getByRole("button", { name: "حذف فرصت" })).toHaveCount(0);
 });
-
 test("platform catalog add button confirms and saves a lead to the opportunity radar", async ({ page }) => {
   await page.route("**/api/job-intelligence/status", async route => {
     await route.fulfill({
