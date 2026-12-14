@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^supabase/functions/assistant-jobs-worker/automation-policy\\.mjs$",
+      "tests": [
+        "tests/automation-policy.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/automation-policy\\.test\\.mjs$",
+      "tests": [
+        "tests/automation-policy.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/assistant-checkpoint-resume\\.test\\.mjs$",
       "tests": [
         "tests/assistant-checkpoint-resume.test.mjs"
