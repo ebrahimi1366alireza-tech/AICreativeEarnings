@@ -49,6 +49,7 @@ export function createGeminiImageExecutor(config = {}, fetchImpl = fetch) {
             headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
             body: JSON.stringify({
               model,
+              store: false,
               input: [{ type: "text", text: "Create one original image that fulfills this task. Return an actual image, not only a description.\\n\\n" + safePrompt }],
               response_format: { type: "image", aspect_ratio: aspectRatio }
             }),
