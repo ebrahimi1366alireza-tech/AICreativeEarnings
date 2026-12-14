@@ -52,7 +52,7 @@ test("rejects invalid identities, duplicate stages, and the current stage in com
 });
 
 test("rejects oversized checkpoints and unsupported object values", () => {
-  assert.throws(() => createAssistantCheckpoint({ ...base, resumeData: { first: "x".repeat(4_000), second: "x".repeat(4_000), third: "x".repeat(4_000) } }), /12 KB/);
+  assert.throws(() => createAssistantCheckpoint({ ...base, resumeData: { first: "x".repeat(4_000), second: "x".repeat(4_000), third: "x".repeat(4_000), fourth: "x".repeat(4_000), fifth: "x".repeat(4_000), sixth: "x".repeat(4_000), seventh: "x".repeat(4_000) } }), /24 KB/);
   assert.throws(() => createAssistantCheckpoint({ ...base, resumeData: { date: new Date() } }), /Unsupported value/);
 });
 
