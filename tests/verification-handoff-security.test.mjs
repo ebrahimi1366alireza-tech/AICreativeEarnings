@@ -6,6 +6,9 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const createRoute = read("../app/api/verification-handoffs/route.ts");
 const updateRoute = read("../app/api/verification-handoffs/[id]/route.ts");
 const migration = read("../supabase/migrations/202612140002_harden_human_handoff_owner_and_status.sql");
+const checkpointMigration = read("../supabase/migrations/202612140003_assistant_job_lease_checkpoint_cas.sql");
+const revokeResumeMigration = read("../supabase/migrations/202612140004_revoke_user_triggered_job_resume.sql");
+const currentHandoffMigration = read("../supabase/migrations/202612140005_bind_active_handoff_to_current_checkpoint.sql");
 
 test("handoff creation validates UUID and expiry before writing", () => {
   assert.match(createRoute, /const UUID = \/\^\[0-9a-f\]/);
@@ -38,4 +41,17 @@ test("database enforces same-owner job binding and blocks privileged statuses", 
   assert.match(migration, /revoke insert, update on public\.human_verification_handoffs from public, anon, authenticated/i);
   assert.match(migration, /grant insert \(owner_id, assistant_job_id, action_type, title, description, provider_url, platform, opportunity_id, status, expires_at\)/i);
   assert.match(migration, /grant update \(status, updated_at, user_completed_at\)/i);
+});
+
+test("a prior active handoff is expired when the job moves to a different checkpoint", () => {
+  assert.match(currentHandoffMigration, /checkpoint_key is distinct from v_checkpoint_key/i);
+  assert.match(currentHandoffMigration, /checkpoint_key = v_checkpoint_key/i);
+  assert.match(currentHandoffMigration, /status = 'expired'/i);
+  assert.match(currentHandoffMigration, /grant execute .* to service_role/i);
+  assert.match(currentHandoffMigration, /from public, anon, authenticated/i);
+});
+
+test("authenticated users cannot call the legacy resume RPC", () => {
+  assert.match(revokeResumeMigration, /revoke all on function public\.complete_assistant_human_handoff\(uuid\)/i);
+  assert.doesNotMatch(updateRoute, /complete_assistant_human_handoff/);
 });
