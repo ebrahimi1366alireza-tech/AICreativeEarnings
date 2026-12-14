@@ -51,6 +51,12 @@ fi
 adb shell am force-stop "$PACKAGE_ID" || true
 adb shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1 | tee "$RESULT_DIR/launch.txt"
 
+# Record the selected Android System WebView provider/version before page-render checks.
+timeout 10s adb shell dumpsys webviewupdate > "$RESULT_DIR/webview-provider.txt" 2>&1 || true
+timeout 10s adb shell pm list packages -f | grep -Ei 'webview|chrome' > "$RESULT_DIR/webview-packages.txt" 2>&1 || true
+timeout 10s adb shell dumpsys package com.google.android.webview > "$RESULT_DIR/webview-package-details.txt" 2>&1 || true
+timeout 10s adb shell dumpsys package com.android.webview > "$RESULT_DIR/aosp-webview-package-details.txt" 2>&1 || true
+
 APP_PID=""
 for attempt in $(seq 1 20); do
   APP_PID="$(timeout 6s adb shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r' | awk '{print $1}')" || true
@@ -80,6 +86,19 @@ done
 
 timeout 8s adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
 timeout 8s adb shell dumpsys activity activities > "$RESULT_DIR/activity-state.txt" 2>&1 || true
+
+# Attempt Chrome DevTools discovery for the running Capacitor WebView.
+# This is diagnostic only; some WebView builds disable remote debugging.
+if adb forward tcp:9222 "localabstract:webview_devtools_remote_$APP_PID" > "$RESULT_DIR/devtools-forward.txt" 2>&1; then
+  for attempt in 1 2 3 4 5; do
+    if curl --silent --show-error --max-time 4 http://127.0.0.1:9222/json/list -o "$RESULT_DIR/webview-devtools.json" 2> "$RESULT_DIR/devtools-curl.txt"; then
+      break
+    fi
+    sleep 2
+  done
+fi
+adb forward --remove tcp:9222 >/dev/null 2>&1 || true
+grep -Ei 'chromium|cr_(|webview|console|net::ERR|ERR_[A-Z_]+|SSL|onReceivedError|Capacitor' "$RESULT_DIR/android-logcat.txt" | tail -500 > "$RESULT_DIR/webview-logcat-filtered.txt" || true
 
 if [[ "$SCREEN_CAPTURED" -ne 1 ]]; then
   echo "Android screenshot unavailable after app launch; remote WebView connectivity/rendering was not established." >&2
