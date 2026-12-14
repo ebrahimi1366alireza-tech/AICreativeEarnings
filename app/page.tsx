@@ -24,7 +24,7 @@ import { mapAssistantRunToOpportunity } from "../lib/assistant-opportunity-map.m
 
 const workflow = [
   { number: "۰۱", title: "کشف فرصت‌ها", detail: "این بخش تا تکمیل و آزمون اپلیکیشن متوقف است؛ هیچ فید زنده یا صف فرصت‌یابی اجرا نمی‌شود.", state: "متوقف تا تکمیل اپ" },
-  { number: "۰۲", title: "غربالگری و تطبیق شرایط", detail: "دستیار آگهی‌های مرتبط را خودکار انتخاب می‌کند؛ وضعیت نامشخص KYC، کشور، پرداخت و هزینه را برچسب می‌زند. تأیید تک‌تک فرصت‌ها لازم نیست.", state: "انتخاب خودکار · اقدام نهایی فقط با اجازه کاربر" },
+  { number: "۰۲", title: "غربالگری و تطبیق شرایط", detail: "این مرحله نیز تا تکمیل اپلیکیشن متوقف است؛ هیچ فرصت تازه‌ای انتخاب یا وارد صف نمی‌شود.", state: "متوقف تا تکمیل اپ" },
   { number: "۰۳", title: "تولید محتوای خلاق", detail: "آماده‌سازی متن، موسیقی، تصویر و ویدئو با ابزارهای رایگان و مجاز و کنترل حقوق تجاری", state: "آماده اجرا با تأیید ابزار" },
   { number: "۰۴", title: "کنترل کیفیت", detail: "بازبینی محتوا، حقوق تجاری، قالب و تطبیق با شرح سفارش", state: "آماده بازبینی" },
   { number: "۰۵", title: "تحویل و درآمد", detail: "ثبت تحویل و درآمد واقعی پس از پرداخت؛ ارسال و دریافت خودکار فعال نیست", state: "ثبت دستی · پرداخت تأییدنشده" }
@@ -802,7 +802,7 @@ export default function Home() {
             <div><span className="eyebrow">INCOME MANAGER</span><h3>مدیریت یکپارچه درآمد</h3><p>درآمد هر مسیر جداگانه ثبت می‌شود؛ هر ارز یا دارایی با نماد خودش نگهداری می‌شود و مقادیر متفاوت بدون نرخ تبدیل تأییدشده با هم مخلوط نمی‌شوند.</p></div>
             <div className="income-manager-stats"><div><small>مسیرهای درآمدی</small><strong>۱۰</strong></div><div><small>درآمد تأییدشده</small><strong>{receivedSummary}</strong></div><div><small>هزینه ابزار</small><strong>ثبت نشده</strong></div></div>
           </div>
-          <p className="hub-footnote">فید زنده فعلی ۱۰ منبع عمومی دارد: LaborX، Subnano، Superteam Earn، Dealwork AI، Remotive، Himalayas، Remote OK، Taskmarket، Jobicy و We Work Remotely. فرصت‌های استخدامی از سفارش‌های فریلنسری و پروژه‌ای جدا دسته‌بندی می‌شوند؛ ۳۹ منبع دیگر فقط در کاتالوگ هستند و یک منبع به دلیل محدودیت قطعی رد شده است. برای نظرسنجی و داوری موسیقی هنوز همه زیرشاخه‌ها فید اختصاصی متصل ندارند. هیچ درآمدی تضمین‌شده نیست؛ ثبت‌نام، احراز هویت، ارسال سفارش و تأییدهای مالی فقط با تأیید کاربر انجام می‌شود.</p>
+          <p className="hub-footnote">اتصال منابع و فید زنده فعلاً غیرفعال است. فرصت‌های ذخیره‌شده قبلی فقط برای مشاهده باقی می‌مانند؛ هیچ ثبت‌نام، ارسال سفارش یا اقدام مالی انجام نمی‌شود.</p>
         </section></details>
 
         {activeTab === "opportunities" && <section className="panel" aria-live="polite"><span className="eyebrow">OPPORTUNITY RADAR · PAUSED</span><h2>فرصت‌یابی موقتاً متوقف است</h2><p className="hub-intro">طبق اولویت فعلی پروژه، جست‌وجوی زنده، صف ارزیابی دستیارها، ثبت‌نام و اقدام روی فرصت‌ها تا تکمیل، یکپارچه‌سازی و آزمون اپلیکیشن غیرفعال است. اطلاعات و فرصت‌های ذخیره‌شده قبلی حذف نمی‌شوند.</p></section>}
@@ -846,7 +846,7 @@ export default function Home() {
                 <select disabled aria-label="وضعیت بررسی فرصت" value={item.status} onChange={e => updateStatus(item.id, e.target.value)}>
                   <option>نیازمند بررسی</option><option>در حال بررسی</option><option>رد شد</option><option>درخواست ارسال شد</option><option>پذیرفته شد</option><option>تحویل شد</option><option>پرداخت شد</option>
                 </select>
-                <button type="button" className="remove-opportunity" onClick={() => removeOpportunity(item.id)} aria-label="حذف فرصت">×</button>
+                <button type="button" className="remove-opportunity" disabled onClick={() => removeOpportunity(item.id)} aria-label="حذف فرصت">×</button>
               </article>)}</div>}</div><div className="panel" id="production" hidden={activeTab !== "production"}><span className="eyebrow">CREATION DESK</span><h2>میز تولید و پیگیری تحویل</h2>
           <form className="opportunity-form" onSubmit={addDelivery}><input name="deliveryTitle" required placeholder="عنوان سفارش / نوع محتوا" aria-label="عنوان سفارش"/><input name="client" placeholder="مشتری یا پلتفرم" aria-label="مشتری"/><input name="due" type="date" aria-label="مهلت تحویل"/><button type="submit">+ ثبت سفارش تولید</button></form>
           {deliveries.length === 0 ? <div className="empty-state"><span>✧</span><strong>هنوز سفارش تولیدی ثبت نشده</strong><p>سفارش پذیرفته‌شده را دستی ثبت و تا تحویل پیگیری کن؛ اطلاعات پس از ورود و فعال‌بودن همگام‌سازی در فضای ابری نیز نگهداری می‌شود.</p></div> : <div className="saved-opportunities">{deliveries.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.title}</strong><p>{item.client}{item.due ? " · مهلت: "+item.due : ""}</p></div><select aria-label="وضعیت تحویل" value={item.status} onChange={e => setDeliveries(rows => rows.map(row => row.id === item.id ? {...row,status:e.target.value} : row))}><option>در حال آماده‌سازی</option><option>در انتظار بازبینی</option><option>آماده تحویل</option><option>تحویل شد</option><option>لغو شد</option></select><button type="button" className="remove-opportunity" onClick={() => setDeliveries(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف سفارش">×</button></article>)}</div>}
