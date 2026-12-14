@@ -7,6 +7,7 @@ import { auditEarning } from "./earnings-auditor.mjs";
 import { runFiveAssistantReviews } from "./five-assistant-model-reviews.mjs";
 import { runProjectOpsAssistant } from "./project-ops-assistant.mjs";
 import { assessPlatformReview } from "./platform-review-quality.mjs";
+import { evaluateAutomationPolicy } from "./automation-policy.mjs";
 import { routeTaskExecution } from "./task-execution-router.mjs";
 
 const splitLines = (value) => String(value || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
@@ -53,6 +54,14 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
   earnings.previewOnly = true;
   earnings.paymentClaimAcceptedAsVerified = false;
 
+  const automationPolicy = evaluateAutomationPolicy({
+    eligibilityStatus: opportunity.status,
+    evidenceVerification: opportunity.evidenceVerification,
+    missingEvidence: opportunity.missingEvidence,
+    mandatoryUpfrontCost: input.deposit === "سپرده یا خرید اجباری دارد" ? true : input.deposit === "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری" ? false : null,
+    costEvidenceVerified: opportunity.evidenceVerification === "verified"
+  });
+
   // The five model advisers run only when this specific job has explicit external-processing consent.
   // Their output is advisory only and cannot override deterministic eligibility, rights, QC or payment gates.
   const modelReviews = await runFiveAssistantReviews({
@@ -71,7 +80,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
   ].map(stage => ({ ...stage, modelReview: modelReviewById.get(stage.id) || null }));
 
   return {
-    ok: true, taskType: input.taskType,
+    ok: true, taskType: input.taskType, automationPolicy,
     project: {
       id: String(input.id || ""), title, createdAt: new Date().toISOString(),
       currentStage: "opportunity_triage", status: opportunity.status,
@@ -103,6 +112,13 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
 async function platformReviewOnlyResult(input) {
   const title = String(input.title || "").trim();
   const assessment = assessPlatformReview({ facts: input.platformReviewFacts || {} });
+  const automationPolicy = evaluateAutomationPolicy({
+    eligibilityStatus: assessment.status === "ineligible" ? "ineligible" : "review_required",
+    evidenceVerification: "not_verified",
+    missingEvidence: assessment.missingEvidence,
+    mandatoryUpfrontCost: assessment.hardStops?.mandatoryCost === true ? true : null,
+    costEvidenceVerified: false
+  });
   const stages = [
     { id: "opportunity_triage", assistant: "Opportunity Triage", status: assessment.status, output: assessment,
       handoff: "شرایط تابعیت، اقامت، IP، مدرک هویتی، ثبت‌نام، انجام کار و برداشت به‌صورت مستقل ارزیابی شدند." },
@@ -116,7 +132,7 @@ async function platformReviewOnlyResult(input) {
       output: { payoutProofValid: assessment.payoutProofValid }, handoff: "کیف پول داخلی از اثبات برداشت واقعی جدا نگه داشته شد." }
   ];
   return {
-    ok: true, taskType: "platform_review",
+    ok: true, taskType: "platform_review", automationPolicy,
     project: { id: String(input.id || ""), title, createdAt: new Date().toISOString(), currentStage: "opportunity_triage", status: assessment.status, externalActionsPerformed: false },
     stages,
     assessment,
