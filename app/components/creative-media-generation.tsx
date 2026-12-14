@@ -29,6 +29,7 @@ export default function CreativeMediaGeneration() {
   const [busy, setBusy] = useState(false);
   const [runId, setRunId] = useState("");
   const [run, setRun] = useState<Run | null>(null);
+  const [finished, setFinished] = useState(false);
   const [asset, setAsset] = useState<{ file_name: string; signedUrl: string | null; sha256: string | null } | null>(null);
   const [error, setError] = useState("");
   const pollLock = useRef(false);
@@ -74,6 +75,8 @@ export default function CreativeMediaGeneration() {
             if (saved && active) {
               setAsset({ file_name: saved.file_name, signedUrl: saved.signedUrl || null, sha256: saved.sha256 || null });
               pollDone.current = true;
+          setFinished(true);
+              setFinished(true);
             }
           }
         } else if (["review_required", "failed", "paused_for_human"].includes(found.status)) {
@@ -99,6 +102,7 @@ export default function CreativeMediaGeneration() {
     setBusy(true);
     setError("");
     setRun(null);
+    setFinished(false);
     setAsset(null);
     setRunId("");
     try {
@@ -154,7 +158,7 @@ export default function CreativeMediaGeneration() {
         {consentLoading ? <small>در حال بررسی مجوزهای پنج دستیار...</small> : allAssistantConsents
           ? <small>مجوزهای پنج دستیار فعال‌اند.</small>
           : <small role="alert">برای اجرای زنجیره، مجوز هر پنج دستیار باید از بخش دستیارها فعال باشد. این فرم مجوزهای حساب را تغییر نمی‌دهد.</small>}
-        <button type="submit" disabled={!approvalsReady || busy || consentLoading || !title.trim() || !brief.trim()}>
+        <button type="submit" disabled={!approvalsReady || busy || consentLoading || !title.trim() || !brief.trim() || Boolean(runId && !finished)}>
           {busy ? "در حال ثبت..." : "تأیید و ثبت تولید تصویر"}
         </button>
       </form>
