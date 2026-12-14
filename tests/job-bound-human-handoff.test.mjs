@@ -78,7 +78,10 @@ test("job-bound handoff stays visible after a user assertion until trusted verif
   assert.match(actionCenter, /تأیید رسمی انجام نشده و تسک همچنان متوقف است/);
 });
 
-test("paused opportunity work does not expose direct platform signup shortcuts", () => {
+test("paused opportunity work keeps registration actions fully dormant", () => {
+  assert.match(actionCenter, /REGISTRATION_ACTIONS_ENABLED = false/);
+  assert.match(actionCenter, /if \(!REGISTRATION_ACTIONS_ENABLED\) return;/);
+  assert.match(actionCenter, /if \(!REGISTRATION_ACTIONS_ENABLED\) return null;/);
   assert.doesNotMatch(actionCenter, /ثبت‌نام در پلتفرم‌های در صف بررسی/);
   assert.doesNotMatch(actionCenter, /بازکردن ثبت‌نام Taskmarket/);
   assert.doesNotMatch(actionCenter, /بازکردن ثبت‌نام Microworker\.app/);
