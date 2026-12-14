@@ -22,12 +22,14 @@ import RegistrationActionCenter from "./components/registration-action-center";
 import HumanVerificationCenter from "./components/human-verification-center";
 import { mapAssistantRunToOpportunity } from "../lib/assistant-opportunity-map.mjs";
 
+const OPPORTUNITY_WORKFLOW_PAUSED = true;
+
 const workflow = [
-  { number: "۰۱", title: "کشف فرصت‌ها", detail: "جست‌وجوی زنده در فیدهای عمومی جهانی؛ آگهی‌ها هنوز سفارش تأییدشده نیستند", state: "فعال · بررسی اولیه" },
-  { number: "۰۲", title: "غربالگری و تطبیق شرایط", detail: "دستیار آگهی‌های مرتبط را خودکار انتخاب می‌کند؛ وضعیت نامشخص KYC، کشور، پرداخت و هزینه را برچسب می‌زند. تأیید تک‌تک فرصت‌ها لازم نیست.", state: "انتخاب خودکار · اقدام نهایی فقط با اجازه کاربر" },
-  { number: "۰۳", title: "تولید محتوای خلاق", detail: "آماده‌سازی متن، موسیقی، تصویر و ویدئو با ابزارهای رایگان و مجاز و کنترل حقوق تجاری", state: "آماده اجرا با تأیید ابزار" },
-  { number: "۰۴", title: "کنترل کیفیت", detail: "بازبینی محتوا، حقوق تجاری، قالب و تطبیق با شرح سفارش", state: "آماده بازبینی" },
-  { number: "۰۵", title: "تحویل و درآمد", detail: "ثبت تحویل و درآمد واقعی پس از پرداخت؛ ارسال و دریافت خودکار فعال نیست", state: "ثبت دستی · پرداخت تأییدنشده" }
+  { number: "۰۱", title: "کشف فرصت‌ها", detail: "جست‌وجو و افزودن فرصت جدید تا تکمیل اپلیکیشن متوقف است؛ داده‌های ذخیره‌شده حفظ می‌شوند.", state: "متوقف موقت" },
+  { number: "۰۲", title: "غربالگری و تطبیق شرایط", detail: "ارزیابی، فیلتر دسته‌ای و بررسی پلتفرم‌ها تا اطلاع بعدی اجرا نمی‌شود.", state: "متوقف موقت" },
+  { number: "۰۳", title: "تولید محتوای خلاق", detail: "تکمیل ابزارها، اتصال امن ارائه‌دهندگان و آزمون زیرساخت تولید محتوا", state: "در حال تکمیل زیرساخت" },
+  { number: "۰۴", title: "کنترل کیفیت", detail: "آزمون فنی اپ، امنیت، مالکیت فایل‌ها و کنترل کیفیت خروجی‌ها", state: "در حال تکمیل زیرساخت" },
+  { number: "۰۵", title: "تحویل و درآمد", detail: "قابلیت‌های تحویل و ثبت درآمد حفظ می‌شوند؛ اقدام واقعی تا تکمیل اپ متوقف است", state: "غیرفعال تا اطلاع بعدی" }
 ];
 
 const tools = [
@@ -805,11 +807,11 @@ export default function Home() {
           <p className="hub-footnote">فید زنده فعلی ۱۰ منبع عمومی دارد: LaborX، Subnano، Superteam Earn، Dealwork AI، Remotive، Himalayas، Remote OK، Taskmarket، Jobicy و We Work Remotely. فرصت‌های استخدامی از سفارش‌های فریلنسری و پروژه‌ای جدا دسته‌بندی می‌شوند؛ ۳۹ منبع دیگر فقط در کاتالوگ هستند و یک منبع به دلیل محدودیت قطعی رد شده است. برای نظرسنجی و داوری موسیقی هنوز همه زیرشاخه‌ها فید اختصاصی متصل ندارند. هیچ درآمدی تضمین‌شده نیست؛ ثبت‌نام، احراز هویت، ارسال سفارش و تأییدهای مالی فقط با تأیید کاربر انجام می‌شود.</p>
         </section></details>
 
-        {loaded && <div hidden={activeTab !== "opportunities"}>{!cloudSyncReady && <p className="hub-footnote">تا پایان بررسی و همگام‌سازی فضای کار، جست‌وجوی خودکار متوقف می‌ماند تا فرصت‌های ذخیره‌شده بازنویسی نشوند. اگر این وضعیت ادامه داشت، بخش «حساب کاربری و همگام‌سازی ابری» را بررسی کن.</p>}<OpportunityBatchReview opportunities={opportunities} onUpdate={(reviewedRows) => setOpportunities(current => current.map(item => { const reviewed = reviewedRows.find(row => row.id === item.id); return reviewed ? { ...item, ...reviewed } : item; }))} /><OpportunityDiscovery enabled={loaded && cloudSyncReady} onAdd={(lead) => setOpportunities(current => upsertDiscoveredOpportunity(current, lead))} /></div>}
+        {loaded && <div hidden={activeTab !== "opportunities"}>{OPPORTUNITY_WORKFLOW_PAUSED ? <section className="panel" role="status"><strong>گردش‌کار فرصت‌های درآمدی موقتاً متوقف است.</strong><p className="hub-intro">تا تکمیل اپلیکیشن، هیچ جست‌وجو، افزودن فرصت، ارزیابی دسته‌ای یا بررسی پلتفرم اجرا نمی‌شود. فرصت‌های ذخیره‌شده حذف یا بازنویسی نمی‌شوند.</p></section> : <><OpportunityBatchReview opportunities={opportunities} onUpdate={(reviewedRows) => setOpportunities(current => current.map(item => { const reviewed = reviewedRows.find(row => row.id === item.id); return reviewed ? { ...item, ...reviewed } : item; }))} /><OpportunityDiscovery enabled={loaded && cloudSyncReady} onAdd={(lead) => setOpportunities(current => upsertDiscoveredOpportunity(current, lead))} /></>}</div>}
         <div hidden={activeTab !== "production"}><CreativeProducer /><QualityReviewer /><DeliveryAssistant /></div>
         <div hidden={activeTab !== "assistants"}><EarningsAuditor />{isOwner && adminMode && <><AssistantPipeline /><OrchestrationManager /></>}</div>
 
-        {isOwner && adminMode && activeTab === "opportunities" && <PlatformReviewCatalog
+        {!OPPORTUNITY_WORKFLOW_PAUSED && isOwner && adminMode && activeTab === "opportunities" && <PlatformReviewCatalog
           existingPlatforms={opportunities.map(item => item.platform)}
           onAdd={(lead) => setOpportunities(current => upsertDiscoveredOpportunity(current, lead))}
         />}
