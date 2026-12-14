@@ -139,7 +139,7 @@ export async function GET(request: NextRequest) {
   const runs = visibleRows.map((row: any) => ({
     id: row.id,
     title: row.title,
-    canEnableModelConsent: row.status === "review_required" && row.result?.ok === true && (row.result?.modelExecution?.status === "consent_required" || row.result?.modelExecution == null) && row.payload?.allowExternalProcessing !== true,
+    canEnableModelConsent: row.status === "review_required" && row.result?.ok === true && row.payload?.taskType === "task_execution" && row.result?.taskType === "task_execution" && (row.result?.modelExecution?.status === "consent_required" || row.result?.modelExecution == null) && row.payload?.allowExternalProcessing !== true,
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -337,6 +337,21 @@ export async function PATCH(request: NextRequest) {
   const skippedIds: string[] = [];
   try {
     for (const id of ids) {
+      // Only resume explicit production/task-execution jobs. Historical opportunity,
+      // platform-review, and unknown legacy jobs remain paused while discovery is disabled.
+      const jobResponse = await fetch(
+        `${base}/rest/v1/assistant_jobs?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(user.id)}&select=id,status,payload,result&limit=1`,
+        { headers: supabaseHeaders(accessToken, key), cache: "no-store" }
+      );
+      if (!jobResponse.ok) { skippedIds.push(id); continue; }
+      const ownedJobs = await jobResponse.json().catch(() => []);
+      const job = Array.isArray(ownedJobs) ? ownedJobs[0] : null;
+      if (!job || job.status !== "review_required" ||
+          job.payload?.taskType !== "task_execution" ||
+          job.result?.taskType !== "task_execution") {
+        skippedIds.push(id);
+        continue;
+      }
       const response = await fetch(`${base}/rest/v1/rpc/authorize_assistant_job_model_processing`, {
         method: "POST",
         headers: supabaseHeaders(accessToken, key),
