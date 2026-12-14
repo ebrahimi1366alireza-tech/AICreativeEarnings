@@ -72,3 +72,8 @@ test("task form can submit a human checkpoint and displays paused status", () =>
   assert.match(assistantPipelineUI, /item\.status === "paused_for_human"/);
   assert.match(assistantPipelineUI, /checkpointProviderUrl/);
 });
+
+test("job-bound handoff stays visible after a user assertion until trusted verification", () => {
+  assert.match(actionCenter, /result\?\.verified !== true/);
+  assert.match(actionCenter, /تأیید رسمی انجام نشده و تسک همچنان متوقف است/);
+});
