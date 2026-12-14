@@ -197,6 +197,19 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
 
+      - name: Verify merged APK permissions and package
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          if [ -z "$AAPT" ] || [ ! -x "$AAPT" ]; then
+            echo "Android aapt tool was not found" >&2
+            exit 1
+          fi
+          "$AAPT" dump permissions "$APK" | tee /tmp/apk-permissions.txt
+          grep -q 'android.permission.INTERNET' /tmp/apk-permissions.txt
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.aicreativeearnings.app'"
+          echo "Merged APK package and INTERNET permission verified."
+
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
