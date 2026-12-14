@@ -196,6 +196,11 @@ export default function RegistrationActionCenter() {
           setCopyNotice("ادامه تسک تأیید نشد؛ مرحله در فهرست باقی ماند.");
           return;
         }
+        const result = await response.json().catch(() => null);
+        if (action.assistantJobId && result?.verified !== true) {
+          setCopyNotice("اعلام کاربر ثبت شد؛ تأیید رسمی انجام نشده و تسک همچنان متوقف است.");
+          return;
+        }
       } catch {
         setCopyNotice("ارتباط برقرار نشد؛ مرحله در فهرست باقی ماند.");
         return;
