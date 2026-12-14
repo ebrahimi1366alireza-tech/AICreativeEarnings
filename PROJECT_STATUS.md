@@ -1,3 +1,13 @@
+## Continuation work completed (2026-12-15)
+
+- [VERIFIED] Android APK workflow run `49415430914` completed successfully for main commit `8a39467e6aaa0cdd6c84f407fdcc219fca50bc3b`; debug APK artifact `16820505781` was produced.
+- [VERIFIED] App quality workflow `49415431481` passed: test mapping, shell/Codespaces checks, assistant pipeline unit tests, TypeScript, production build, and Playwright browser E2E.
+- [VERIFIED] Opportunity triage workflow `49415431479` passed its tests, type-check and production build. This is a CI result only; discovery remains paused.
+- [VERIFIED] Emulator evidence artifact `16821115963` confirms APK installation succeeded. The hosted emulator had `Active default network: none`; smoke test correctly recorded SKIPPED, so no WebView render pass is claimed.
+- [DONE] Added a post-build check to `.github/workflows/android-apk.yml` that inspects the merged APK using Android `aapt`, requiring package `com.aicreativeearnings.app` and `android.permission.INTERNET`. This closes the gap where only the source manifest had previously been checked. Commit: `2d2c0bb44e318ee0e752ea8f026826acf5cd5f0d`; awaiting its CI result.
+- [VERIFIED] Re-audited the five-assistant runtime: five sequential deterministic roles with optional, separately consent-gated LLM advisory calls; no claim of five autonomous independent agents. External media generation, browser execution, file upload/delivery and payment verification remain unavailable or gated.
+- [SCOPE] No opportunity discovery, queue mutation, external model call, paid generation, account action, secret change, or Supabase deployment was performed.
+
 ## Current eligibility-filter override (2026-12-13)
 
 - The user explicitly corrected the project filter: **IP country is not important and Armenia residence is not important**. Never use IP geolocation, Armenia residence, or absence of an Armenian residence permit to reject, rank down, or hide opportunities.
