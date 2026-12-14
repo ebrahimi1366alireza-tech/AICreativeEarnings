@@ -38,28 +38,27 @@ test("manual opportunity creation, review status, and local persistence work", a
   await expect(restored.getByLabel("وضعیت بررسی فرصت")).toHaveValue("در حال بررسی");
 });
 
-test("platform catalog add button confirms and saves a lead to the opportunity radar", async ({ page }) => {
-  await page.route("**/api/job-intelligence/status", async route => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ authenticated: true, enabled: true })
-    });
+test("opportunity discovery, triage, and platform review stay paused", async ({ page }) => {
+  let discoveryRequests = 0;
+  let opportunityQueueWrites = 0;
+  await page.route("**/api/opportunities/discover", async route => {
+    discoveryRequests += 1;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ jobs: [] }) });
+  });
+  await page.route("**/api/assistants/run", async route => {
+    if (route.request().method() === "POST") opportunityQueueWrites += 1;
+    await route.continue();
   });
 
   await page.goto("/");
   await page.getByRole("button", { name: "پنل مدیریت" }).click();
   await page.locator("button.nav-item").filter({ hasText: "فرصت‌ها" }).click();
 
-  const catalog = page.locator("#platform-review-catalog");
-  await expect(catalog).toBeVisible();
-  const loopuman = catalog.locator(".saved-opportunity").filter({ hasText: "Loopuman" }).first();
-  await loopuman.getByRole("button", { name: "اضافه کردن به فرصت‌ها" }).click();
-
-  await expect(catalog.getByRole("status")).toContainText("Loopuman در فهرست فرصت‌ها ثبت شد.");
-  await expect(
-    page.locator("#opportunities .saved-opportunity").filter({ hasText: "بررسی فرصت‌های درآمدی در Loopuman" })
-  ).toBeVisible();
+  await expect(page.getByText("گردش‌کار فرصت‌های درآمدی موقتاً متوقف است.")).toBeVisible();
+  await expect(page.locator("#platform-review-catalog")).toHaveCount(0);
+  await page.waitForTimeout(500);
+  expect(discoveryRequests).toBe(0);
+  expect(opportunityQueueWrites).toBe(0);
 });
 
 test("assistant pipeline batch consent only authorizes the explicitly selected visible jobs", async ({ page }) => {
