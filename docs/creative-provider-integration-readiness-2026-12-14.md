@@ -53,3 +53,38 @@ The estimates are provider-workspace estimates only, not an app quote or guarant
 - Do not trigger a paid generation merely to test the integration. App-side API integration remains blocked until an app-owned credential and server-side billing/asset lifecycle are deliberately configured.
 - Keep video generation in manual handoff mode until a provider returns an available model and the app has an independently verified API path.
 - No image, speech, video, or music asset was generated during this check; no credits were charged.
+
+
+## App-side image execution code audit (2026-12-14, follow-up)
+
+A read-only inspection of the deployed `assistant-jobs-worker` source and the current `main` branch found that an app-side image execution path is already implemented in code; the earlier statement that the image executor was not connected to the app server was too broad and should be read as runtime readiness not yet verified.
+
+Verified source path:
+
+- `app/components/creative-media-generation.tsx` submits an authenticated `task_execution` / `image` job with separate per-job external-processing, media-generation, and budget approvals. The UI currently displays an estimated image budget of about USD 0.067 and does not auto-submit without all approvals and five persistent assistant grants.
+- `assistant-jobs-worker/index.ts` constructs `createGeminiImageExecutor` from server-side `AI_IMAGE_GENERATION_ENABLED`, `AI_IMAGE_MODEL_API_KEY` (fallback `AI_MODEL_API_KEY`), and `AI_IMAGE_MODEL_NAME` (default `gemini-3.1-flash-image`). It persists valid PNG/JPEG/WebP outputs into the private owner-scoped `client-deliverables` bucket and writes a SHA-256 asset record.
+- `task-execution-router.mjs` enforces the image brief, rights review, external-processing consent, explicit media-generation approval, budget approval, and provider readiness before calling the image executor. It returns a private draft requiring human visual review and does not deliver it externally.
+- The app component polls the durable job and retrieves the asset through the owner-authorized production-order asset endpoint.
+
+What remains unverified:
+
+- Current production values/presence of `AI_IMAGE_GENERATION_ENABLED`, `AI_IMAGE_MODEL_API_KEY`, and `AI_IMAGE_MODEL_NAME` were not read. No secret values were requested or exposed.
+- No non-billable runtime diagnostics response was available through the connected Supabase management actions in this check. The worker source being present is not proof that the production image executor reports `ready`.
+- No billable image generation, media upload, or credit charge was attempted. End-to-end production generation remains **NOT VERIFIED** until a non-billable diagnostics response confirms readiness and the user separately approves a real generation with its displayed estimate.
+
+## Current deployment and CI verification
+
+- Vercel production deployment `dpl_GmagLi56k88shzWZ28kSE54zCjn6` is `READY`, targets production, and serves the primary alias `https://ai-creative-earnings.vercel.app` from commit `e37024647851c9b50da24488e892997831d393d9`.
+- GitHub run `49315068429`: debug APK build/upload and Android emulator install/launch smoke test both succeeded.
+- GitHub run `49315068594`: test mapping, unit/assistant pipeline tests, TypeScript, production build, and browser end-to-end tests all succeeded.
+- GitHub run `49315068727`: opportunity triage tests, type-check, and production build succeeded.
+- These results verify the current commit and workflows, not a signed public-release APK. The generated APK is a debug build.
+
+## Supabase security-advisor follow-up
+
+The latest production security advisor check still reports six authenticated-executable `SECURITY DEFINER` social OAuth RPCs, `pg_net` installed in `public`, and leaked-password protection disabled. Read-only inspection of all six RPC definitions confirmed each checks `auth.uid()` and scopes data access or mutation to that owner. However, the RPCs are intentionally called by the app server with the signed-in user's access token, so simply revoking `authenticated` would break the current integration. A safe remediation needs a deliberate server-only RPC/service-role design, migration, and tests; no grants or auth settings were changed in this audit.
+
+References for remediation:
+- https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable
+- https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public
+- https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
