@@ -105,7 +105,7 @@ export default function CreativeMediaGeneration() {
           message: brief.trim(),
           specifications: `Aspect ratio: ${aspectRatio}. Output: one private 1K image draft.`,
           rights,
-          budget: "0.07 USD estimated image output; assistant review usage may vary",
+          budget: "0.07 USD",
           allowExternalProcessing: true,
           mediaGenerationApproved: true,
           budgetApproved: true
@@ -132,7 +132,7 @@ export default function CreativeMediaGeneration() {
       <p>این مسیر از صف عمومی فرصت‌ها جداست. بریف فقط برای اجرای همین سفارش به مدل‌های لازم ارسال می‌شود. خروجی در فضای خصوصی سفارش ذخیره می‌شود و پیش از تحویل باید انسانی بازبینی شود.</p>
       <form className="opportunity-form" onSubmit={submit}>
         <input required maxLength={180} value={title} onChange={event => setTitle(event.target.value)} placeholder="عنوان تصویر" aria-label="عنوان تصویر" />
-        <textarea required rows={3} maxLength={4000} value={brief} onChange={event => setBrief(event.target.value)} placeholder="شرح دقیق تصویر، سوژه، سبک، رنگ، ترکیب‌بندی و متن داخل تصویر" aria-label="شرح تصویر" />
+        <textarea required rows={3} maxLength={2000} value={brief} onChange={event => setBrief(event.target.value)} placeholder="شرح دقیق تصویر، سوژه، سبک، رنگ، ترکیب‌بندی و متن داخل تصویر" aria-label="شرح تصویر" />
         <select value={aspectRatio} onChange={event => setAspectRatio(event.target.value)} aria-label="نسبت تصویر">
           <option value="1:1">مربع 1:1</option><option value="16:9">افقی 16:9</option><option value="9:16">عمودی 9:16</option><option value="4:5">عمودی 4:5</option><option value="3:2">افقی 3:2</option>
         </select>
