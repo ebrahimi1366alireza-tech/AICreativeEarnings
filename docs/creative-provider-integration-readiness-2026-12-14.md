@@ -106,3 +106,14 @@ A read-only inventory of the Vercel production project's visible environment-var
 - Supabase lists `assistant-jobs-worker` as ACTIVE, version 64. The connected Supabase management tools do not expose a read-only inventory of Edge Function runtime secret names or a direct invoke action for the worker's non-billable diagnostics endpoint. Therefore runtime image-provider secret presence/readiness remains unknown; the Vault inventory is not a complete substitute.
 - Current read-only `assistant_jobs` counts are 410 `review_required` and 4 `failed`; there are no `queued` or `running` jobs. No opportunity discovery or task execution was started.
 - No provider connectivity probe, image generation, media upload, or credit-consuming request was performed. Image generation remains NOT VERIFIED in production. Release APK signing remains blocked until the owner configures a signing keystore and the four required GitHub secrets.
+
+
+## Final verification update — 2026-12-14 (commit ad939d6)
+
+- GitHub commit: `ad939d6360196592a0cbccdc20b3110bcdd6f34a`.
+- App quality checks run `49360612120`: success, including Playwright browser E2E.
+- Opportunity triage tests run `49360612209`: success. Opportunity discovery, review UI and background queue refresh remain paused by explicit project scope; this test run verifies the pause guard rather than enabling opportunity work.
+- Android build run `49360612172`: success, including emulator install/launch smoke test.
+- Production deployment `dpl_ACiyewMPHK3V9h7c6EmiLYRc5h9P`: `READY`, production target, primary alias `https://ai-creative-earnings.vercel.app`, commit matches `ad939d6`, no alias error.
+- Debug APK artifact `16795172074` (`ai-creative-earnings-android-debug`) downloaded and inspected. APK archive integrity check passed; file size 5,851,052 bytes; SHA-256 `7037c713ece288671fac4a4906176f4e8fa6f5e1bfc50d7e81c4fbfc844a393e`. This is a debug APK, not a signed release build.
+- No media generation, paid provider call, production secret change, opportunity discovery, registration, claim, or payout action was performed.
