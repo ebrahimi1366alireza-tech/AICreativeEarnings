@@ -51,7 +51,6 @@ test("opportunity discovery, triage, and platform review stay paused", async ({ 
   });
 
   await page.goto("/");
-  await page.getByRole("button", { name: "پنل مدیریت" }).click();
   await page.locator("button.nav-item").filter({ hasText: "فرصت‌ها" }).click();
 
   await expect(page.getByText("گردش‌کار فرصت‌های درآمدی موقتاً متوقف است.")).toBeVisible();
