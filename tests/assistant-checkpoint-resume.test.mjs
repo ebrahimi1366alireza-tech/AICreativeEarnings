@@ -105,9 +105,9 @@ test("task execution restores a saved text draft without another provider reques
     onCheckpoint: async value => snapshots.push(value)
   });
   assert.ok(first.execution.providerInvocationCount > 0);
-  assert.equal(snapshots.at(-1).stage, "task_execution_review");
+  assert.equal(snapshots.at(-1).stage, "earnings_audit");
   const resumed = await routeTaskExecution(input, {
-    modelClient: { status: "ready", complete: async () => { calls++; return { ok: true, content: "duplicate" }; } },
+    modelClient: { enabled: true, status: "ready", complete: async () => { calls++; return { ok: true, content: "duplicate" }; } },
     resumeCheckpoint: checkpoint("task_execution_review", ["task_execution_prepare"], snapshots.at(-1).resumeData),
     onCheckpoint: async value => snapshots.push(value)
   });
@@ -130,8 +130,8 @@ test("task execution does not repeat a provider request left in the pending stat
   };
   await assert.rejects(
     routeTaskExecution(input, {
-      modelClient: { status: "ready", complete: async () => { calls++; return { ok: true, content: "duplicate" }; } },
-      resumeCheckpoint: checkpoint("task_execution_prepare", [], { providerRequestPending: true })
+      modelClient: { enabled: true, status: "ready", complete: async () => { calls++; return { ok: true, content: "duplicate" }; } },
+      resumeCheckpoint: checkpoint("task_execution_prepare", [], { modelReviews: [], pendingAssistantId: "opportunity_triage" })
     }),
     error => error.name === "CheckpointNeedsHumanReview" && error.checkpointPauseRequired === true
   );
