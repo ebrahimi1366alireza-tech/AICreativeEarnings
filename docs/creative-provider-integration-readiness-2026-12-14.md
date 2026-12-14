@@ -88,3 +88,8 @@ References for remediation:
 - https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable
 - https://supabase.com/docs/guides/database/database-linter?lint=0014_extension_in_public
 - https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+
+
+### Production environment inventory follow-up
+
+A read-only inventory of the Vercel production project's visible environment-variable names (18 entries; zero hidden production entries) found no `AI_IMAGE_GENERATION_ENABLED`, `AI_IMAGE_MODEL_API_KEY`, `AI_MODEL_API_KEY`, or `AI_IMAGE_MODEL_NAME` variables. The Supabase Vault inventory contains only `assistant_worker_secret`; this Vault inventory is not a complete readout of Edge Function runtime secrets, so it does not prove that the worker has no separately configured runtime secret. No secret values were retrieved. Consequently, Vercel itself is not configured to run the app-side image executor directly, and Supabase Edge Function runtime configuration still needs a safe, non-secret readiness check before image execution can be declared ready.
