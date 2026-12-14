@@ -64,7 +64,8 @@ fi
 printf '%s\n' "$APP_PID" > "$RESULT_DIR/app-pid.txt"
 
 # Allow the hosted page, Next.js chunks, and client hydration to finish.
-sleep 25
+# Capture early: hosted Android emulators may disconnect after a short idle window.
+sleep 8
 SCREEN_CAPTURED=0
 for attempt in 1 2 3; do
   rm -f "$RESULT_DIR/android-home.png"
