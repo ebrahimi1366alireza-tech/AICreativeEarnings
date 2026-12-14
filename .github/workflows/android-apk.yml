@@ -173,6 +173,26 @@ jobs:
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
           PY
 
+      - name: Verify Android internet permission
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          android_name = "{http://schemas.android.com/apk/res/android}name"
+          permission = "android.permission.INTERNET"
+          declared = [node.get(android_name) for node in root.findall("uses-permission")]
+          if permission not in declared:
+              root.insert(0, ET.Element("uses-permission", {android_name: permission}))
+              tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          if permission not in [node.get(android_name) for node in ET.parse(manifest).getroot().findall("uses-permission")]:
+              raise SystemExit("INTERNET permission is missing from the Android manifest")
+          print("Android INTERNET permission is explicitly declared.")
+          PY
+
       - name: Build debug APK
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
@@ -223,7 +243,7 @@ jobs:
             /usr/local/lib/android/sdk/platforms/android-36
             /usr/local/lib/android/sdk/emulator
             /usr/local/lib/android/sdk/system-images/android-36/google_apis/x86_64
-          key: android-sdk-api34-${{ runner.os }}-v1
+          key: android-sdk-api36-${{ runner.os }}-v1
 
       - name: Preinstall Android SDK packages with retry
         shell: bash
@@ -246,7 +266,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: android-avd-pixel2-api34-${{ runner.os }}-v2
+          key: android-avd-pixel2-api36-${{ runner.os }}-v2
 
       - name: Verify production app responds before emulator launch
         run: |
