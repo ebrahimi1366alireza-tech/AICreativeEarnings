@@ -170,3 +170,21 @@ test("all five advisers receive the official platform-specific eligibility note"
   assert.ok(calls.every(call => call.user.includes("does not explicitly say Iranian citizenship alone")));
   assert.ok(calls.every(call => call.user.includes("نظرسنجی و تحقیقات بازار")));
 });
+
+test("pending earnings audit always includes a concrete evidence and reconciliation checklist", async () => {
+  const result = await runFiveAssistantReviews({
+    input,
+    earnings: { status: "pending_payment" },
+    modelClient: {
+      enabled: true,
+      async complete() { return { ok: true, content: "تحلیل کمکی آزمایشی", model: "test-model" }; }
+    }
+  });
+  const audit = result.reviews.find(review => review.id === "earnings_audit");
+  assert.equal(audit.status, "advisory_generated");
+  assert.match(audit.output, /مدارک لازم/);
+  assert.match(audit.output, /رسید|شواهد|تراکنش/);
+  assert.match(audit.output, /تطبیق/);
+  assert.match(audit.output, /در انتظار|معلق|تأیید نشده/);
+  assert.doesNotMatch(audit.output, /پرداخت دریافت شد|مبلغ تأیید شد/);
+});
