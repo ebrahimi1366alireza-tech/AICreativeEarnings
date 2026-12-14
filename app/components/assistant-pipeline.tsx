@@ -127,6 +127,9 @@ export default function AssistantPipeline() {
   async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
+    setAiConsent(false);
+    setMediaGenerationApproved(false);
+    setMediaBudgetApproved(false);
     const supported = /\\.(txt|md|csv|json)$/i.test(file.name) || ["text/plain", "text/markdown", "text/csv", "application/json"].includes(file.type);
     if (!supported) {
       setSourceAttachmentText("");
@@ -383,7 +386,7 @@ export default function AssistantPipeline() {
         <input id="task-text-attachment" type="file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" onChange={importTaskTextAttachment} />
         <small>{sourceAttachmentText ? "متن فایل آماده و به درخواست پیوست شده است." : "فقط TXT، Markdown، CSV و JSON تا ۱۲ کیلوبایت. PDF و فایل‌های رسانه‌ای هنوز قابل استخراج نیستند."}</small>
         <small>متن فایل در صف ابری همین تسک ذخیره می‌شود. ارسال آن به مدل خارجی فقط با رضایت جداگانه انجام می‌شود؛ اطلاعات محرمانه وارد نکن.</small>
-        {sourceAttachmentText && <button type="button" onClick={() => { setSourceAttachmentText(""); setAiConsent(false); setNotice("متن فایل از این درخواست برداشته شد."); }}>حذف متن فایل از تسک</button>}
+        {sourceAttachmentText && <button type="button" onClick={() => { setSourceAttachmentText(""); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setNotice("متن فایل از این درخواست برداشته شد."); }}>حذف متن فایل از تسک</button>}
       </div>}
       {form.taskType === "task_execution" && form.contentType === "translation" && <input value={form.targetLanguage} onChange={e=>update("targetLanguage",e.target.value)} placeholder="زبان مقصد ترجمه" aria-label="زبان مقصد"/>}
       {form.taskType === "task_execution" && <div style={{display:"grid",gap:6}}>
