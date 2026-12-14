@@ -1,3 +1,12 @@
+## Owner instruction — minimum completed work per continuation (2026-12-15)
+
+- On every owner message equivalent to «ادامه بده», continue implementation without an interim progress report.
+- Complete at least five distinct, concrete, verifiable project work items before sending a progress report. A check counts only when it produces a recorded result; do not inflate the count by splitting one trivial check into multiple labels.
+- Prefer code fixes, tests, integrations, security checks, build/release validation, and documented blockers. Run the relevant tests for code changes.
+- If fewer than five safe work items can be completed, continue with the next actionable work; do not claim the minimum was met.
+- Preserve existing project boundaries: no opportunity discovery/execution, external paid calls, secrets changes, or production-sensitive actions without the required explicit authorization.
+- Report only completed work and clearly label anything still pending or blocked.
+
 ## Continuation work completed (2026-12-15)
 
 - [VERIFIED] Android APK workflow run `49415430914` completed successfully for main commit `8a39467e6aaa0cdd6c84f407fdcc219fca50bc3b`; debug APK artifact `16820505781` was produced.
