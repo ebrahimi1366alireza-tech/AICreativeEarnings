@@ -220,9 +220,9 @@ jobs:
           path: |
             /usr/local/lib/android/sdk/build-tools/37.0.0
             /usr/local/lib/android/sdk/platform-tools
-            /usr/local/lib/android/sdk/platforms/android-34
+            /usr/local/lib/android/sdk/platforms/android-36
             /usr/local/lib/android/sdk/emulator
-            /usr/local/lib/android/sdk/system-images/android-34/google_apis/x86_64
+            /usr/local/lib/android/sdk/system-images/android-36/google_apis/x86_64
           key: android-sdk-api34-${{ runner.os }}-v1
 
       - name: Preinstall Android SDK packages with retry
@@ -231,11 +231,11 @@ jobs:
           set -eu
           yes | sdkmanager --licenses >/dev/null || true
           for attempt in 1 2 3; do
-            if sdkmanager --install 'build-tools;37.0.0' platform-tools 'platforms;android-34' emulator 'system-images;android-34;google_apis;x86_64' --channel=0; then
+            if sdkmanager --install 'build-tools;37.0.0' platform-tools 'platforms;android-36' emulator 'system-images;android-36;google_apis;x86_64' --channel=0; then
               exit 0
             fi
             echo "Android SDK package download failed on attempt $attempt; retrying"
-            rm -rf "$ANDROID_HOME/system-images/android-34/google_apis/x86_64" "$ANDROID_HOME/.temp"
+            rm -rf "$ANDROID_HOME/system-images/android-36/google_apis/x86_64" "$ANDROID_HOME/.temp"
             sleep 15
           done
           exit 1
@@ -259,7 +259,7 @@ jobs:
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 34
+          api-level: 36
           target: google_apis
           arch: x86_64
           profile: pixel_2
