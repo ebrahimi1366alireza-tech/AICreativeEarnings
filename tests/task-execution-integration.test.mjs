@@ -55,9 +55,10 @@ test("all five assistant roles execute a supported text task in sequence after p
   assert.ok(requests[3].user.includes("reviewedDraft"));
 });
 
-test("worker pauses opportunity discovery unless the explicit discovery action is requested", () => {
+test("worker hard-disables opportunity discovery even when an explicit action is supplied", () => {
   const source = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
-  assert.match(source, /requestBody\?\.action === "discover_and_process"/);
+  assert.match(source, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
+  assert.match(source, /OPPORTUNITY_DISCOVERY_ENABLED && requestBody\?\.action === "discover_and_process"/);
   assert.match(source, /Opportunity discovery is paused; existing task jobs only/);
 });
 
