@@ -19,6 +19,8 @@ type RegistrationAction = {
 
 const STORAGE_KEY = "creativeops-registration-actions-v1";
 const EVENT_NAME = "creativeops-registration-action-required";
+// All signup and registration handoffs stay dormant while opportunity work is paused.
+const REGISTRATION_ACTIONS_ENABLED = false;
 
 function readActions(): RegistrationAction[] {
   try {
@@ -118,6 +120,7 @@ export default function RegistrationActionCenter() {
   }, []);
 
   useEffect(() => {
+    if (!REGISTRATION_ACTIONS_ENABLED) return;
     const initial = readActions();
     setActions(initial);
     if (initial.length) setActiveId(initial[0].id);
@@ -226,6 +229,8 @@ export default function RegistrationActionCenter() {
       setOpening(false);
     }
   }
+
+  if (!REGISTRATION_ACTIONS_ENABLED) return null;
 
   return (
     <>
