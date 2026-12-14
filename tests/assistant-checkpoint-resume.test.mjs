@@ -88,6 +88,17 @@ test("an interrupted in-flight assistant request is paused rather than replayed"
   assert.equal(calls, 0);
 });
 
+test("an uncertain pending request stays paused even if provider access is later disabled", async () => {
+  await assert.rejects(
+    runFiveAssistantReviews({
+      input: { allowExternalProcessing: false },
+      modelClient: { enabled: false },
+      pendingAssistantId: "opportunity_triage"
+    }),
+    error => error.name === "CheckpointNeedsHumanReview" && error.checkpointPauseRequired === true
+  );
+});
+
 test("task execution restores a saved text draft without another provider request", async () => {
   let calls = 0;
   const snapshots = [];
