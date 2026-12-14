@@ -48,7 +48,7 @@ test("reports model-backed draft readiness without bypassing per-job approval", 
 });
 
 test("image readiness requires both a connected generator and private storage", () => {
-  const generatorOnly = getWorkerTaskCapability("image", { imageExecutor: { status: "ready" } });
+  const generatorOnly = getWorkerTaskCapability("image", { imageExecutor: { status: "ready", connectionVerified: true } });
   assert.equal(generatorOnly.executionStatus, "storage_not_connected");
   assert.equal(generatorOnly.providerConnected, true);
   assert.equal(generatorOnly.canExecute, false);
