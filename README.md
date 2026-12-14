@@ -258,3 +258,5 @@ See [the infrastructure follow-up audit](docs/infrastructure-follow-up-2026-12-1
 ## Runtime verification — 2026-12-13
 
 See [the runtime audit](docs/runtime-audit-2026-12-13.md) for the verified GitHub Actions, Android APK/emulator, cloud-browser recovery, assistant queue, Supabase security findings, and remaining authenticated workspace-sync limitation. The owner has paused new opportunity discovery and income-task execution; scheduled worker invocations remain in process-only mode until explicitly re-enabled.
+
+- Creative provider integration readiness (Krea, Runway, ElevenLabs, Canva, CapCut): [docs/creative-provider-integration-readiness-2026-12-14.md](docs/creative-provider-integration-readiness-2026-12-14.md)
