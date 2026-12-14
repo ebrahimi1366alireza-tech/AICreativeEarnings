@@ -34,7 +34,7 @@ begin
           )
           and coalesce(jsonb_typeof(checkpoint->'completedStages'), '') = 'array'
           and coalesce(jsonb_typeof(checkpoint->'resumeData'), '') = 'object'
-          and octet_length(checkpoint::text) <= 12000
+          and octet_length(checkpoint::text) <= 24000
         )
       ) not valid;
   end if;
@@ -173,7 +173,7 @@ begin
      )
      or coalesce(jsonb_typeof(p_checkpoint->'completedStages'), '') <> 'array'
      or coalesce(jsonb_typeof(p_checkpoint->'resumeData'), '') <> 'object'
-     or octet_length(p_checkpoint::text) > 12000 then
+     or octet_length(p_checkpoint::text) > 24000 then
     raise exception 'Invalid assistant checkpoint envelope';
   end if;
 
@@ -219,7 +219,7 @@ begin
      )
      or coalesce(jsonb_typeof(p_checkpoint->'completedStages'), '') <> 'array'
      or coalesce(jsonb_typeof(p_checkpoint->'resumeData'), '') <> 'object'
-     or octet_length(p_checkpoint::text) > 12000 then
+     or octet_length(p_checkpoint::text) > 24000 then
     raise exception 'Invalid assistant checkpoint envelope';
   end if;
 
