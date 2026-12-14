@@ -37,8 +37,10 @@ test("reports model-backed draft readiness without bypassing per-job approval", 
   const providers = { modelClient: { status: "ready" } };
   for (const id of ["text", "translation", "research", "survey", "data_labeling", "document", "coding"]) {
     const item = getTaskCapability(id, providers);
-    assert.equal(item.providerConnected, true, id);
-    assert.equal(item.executionStatus, "provider_ready_requires_job_approval", id);
+    assert.equal(item.providerConfigured, true, id);
+    assert.equal(item.providerConnectionVerified, false, id);
+    assert.equal(item.providerConnected, false, id);
+    assert.equal(item.executionStatus, "provider_configured_unverified", id);
     assert.equal(item.canExecute, false, id);
     assert.equal(item.outputMode, "text_draft", id);
     assert.equal(item.humanApprovalRequired, true, id);
@@ -55,8 +57,10 @@ test("image readiness requires both a connected generator and private storage", 
     imageExecutor: { status: "ready" },
     persistMedia: async () => ({ ok: true })
   });
-  assert.equal(ready.executionStatus, "provider_ready_requires_job_approval");
-  assert.equal(ready.providerConnected, true);
+  assert.equal(ready.executionStatus, "provider_configured_unverified");
+  assert.equal(ready.providerConfigured, true);
+  assert.equal(ready.providerConnectionVerified, false);
+  assert.equal(ready.providerConnected, false);
   assert.equal(ready.canExecute, false);
   assert.equal(ready.outputMode, "private_media_draft");
 });
@@ -72,4 +76,21 @@ test("worker registry leaves browser, video, audio and binary transcription disc
     assert.equal(item.canExecute, false, id);
     assert.equal(item.executionStatus, "executor_not_connected", id);
   }
+});
+
+test("only an explicit successful connection verification can report a provider as verified", () => {
+  const model = getTaskCapability("text", { modelClient: { status: "ready", connectionVerified: true } });
+  assert.equal(model.executionStatus, "provider_ready_requires_job_approval");
+  assert.equal(model.providerConfigured, true);
+  assert.equal(model.providerConnectionVerified, true);
+  assert.equal(model.providerConnected, true);
+  assert.equal(model.canExecute, false);
+
+  const image = getWorkerTaskCapability("image", {
+    imageExecutor: { status: "ready", connectionVerified: true },
+    persistMedia: async () => ({ ok: true })
+  });
+  assert.equal(image.executionStatus, "provider_ready_requires_job_approval");
+  assert.equal(image.providerConnectionVerified, true);
+  assert.equal(image.canExecute, false);
 });
