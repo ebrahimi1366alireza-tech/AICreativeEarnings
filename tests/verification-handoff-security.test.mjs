@@ -47,7 +47,7 @@ test("a prior active handoff is expired when the job moves to a different checkp
   assert.match(currentHandoffMigration, /checkpoint_key is distinct from v_checkpoint_key/i);
   assert.match(currentHandoffMigration, /checkpoint_key = v_checkpoint_key/i);
   assert.match(currentHandoffMigration, /status = 'expired'/i);
-  assert.match(currentHandoffMigration, /grant execute on function[\\s\\S]*to service_role/i);
+  assert.match(currentHandoffMigration, /grant execute on function[\s\S]*to service_role/i);
   assert.match(currentHandoffMigration, /from public, anon, authenticated/i);
 });
 
