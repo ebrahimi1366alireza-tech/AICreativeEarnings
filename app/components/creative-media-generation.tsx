@@ -32,6 +32,7 @@ export default function CreativeMediaGeneration() {
   const [asset, setAsset] = useState<{ file_name: string; signedUrl: string | null; sha256: string | null } | null>(null);
   const [error, setError] = useState("");
   const pollLock = useRef(false);
+  const pollDone = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -53,8 +54,9 @@ export default function CreativeMediaGeneration() {
   useEffect(() => {
     if (!runId) return;
     let active = true;
+    pollDone.current = false;
     const poll = async () => {
-      if (pollLock.current) return;
+      if (pollLock.current || pollDone.current) return;
       pollLock.current = true;
       try {
         const response = await fetch("/api/assistants/run", { cache: "no-store" });
@@ -69,8 +71,13 @@ export default function CreativeMediaGeneration() {
           const filesData = await filesResponse.json().catch(() => ({}));
           if (filesResponse.ok && Array.isArray(filesData.assets)) {
             const saved = filesData.assets.find((item: any) => item.id === media.assetId);
-            if (saved && active) setAsset({ file_name: saved.file_name, signedUrl: saved.signedUrl || null, sha256: saved.sha256 || null });
+            if (saved && active) {
+              setAsset({ file_name: saved.file_name, signedUrl: saved.signedUrl || null, sha256: saved.sha256 || null });
+              pollDone.current = true;
+            }
           }
+        } else if (["review_required", "failed", "paused_for_human"].includes(found.status)) {
+          pollDone.current = true;
         }
       } catch (reason) {
         if (active) setError(reason instanceof Error ? reason.message : "بررسی وضعیت انجام نشد.");
