@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Browser } from "@capacitor/browser";
 import { Capacitor } from "@capacitor/core";
-import freelancerProfile from "../../browser-agent/profiles/freelancer-ai-content-creator.json";
 
 type RegistrationAction = {
   id: string;
@@ -265,37 +264,7 @@ export default function RegistrationActionCenter() {
         </div>
       )}
 
-      <div className="registration-notification-settings">
-        <strong>ثبت‌نام در پلتفرم‌های در صف بررسی</strong>
-        <p>اگر دستیار نتواند حسابی را به‌جای تو ایجاد کند، از اینجا سایت رسمی را باز کن. ثبت‌نام به‌تنهایی به معنی تأیید شرایط یا تضمین درآمد نیست؛ تا تأیید مسیر برداشت، هیچ پولی واریز نکن.</p>
-        <button type="button" onClick={() => requestRegistrationAction({
-          title: "ساخت حساب کاربری در Taskmarket",
-          platform: "Taskmarket",
-          reason: "سایت رسمی را باز کن و در صورت تمایل حساب/کیف پول را متصل کن. ثبت هویت روی Base طبق مستندات رسمی رایگان است. هیچ USDC واریز نکن، هیچ اقدام پولی را امضا نکن و قبل از انجام تسک، شرایط برداشت و پذیرش هویتت را بررسی کن.",
-          url: "https://taskmarket.dev/",
-          kind: "manual"
-        })}>بازکردن ثبت‌نام Taskmarket ↗</button>
-        <button type="button" onClick={() => requestRegistrationAction({
-          title: "ساخت حساب کاربری در Microworker.app",
-          platform: "Microworker.app",
-          reason: "ثبت‌نام رایگان را در سایت رسمی انجام بده. پذیرش پاسپورت ایرانی و امکان برداشت برای حساب تو هنوز تأیید نشده است؛ هیچ هزینه، اشتراک یا واریزی پرداخت نکن و پیش از شروع کار، گزینه برداشت مستقیم کریپتو را بررسی کن.",
-          url: "https://microworker.app/",
-          kind: "manual"
-        })}>بازکردن ثبت‌نام Microworker.app ↗</button>
-        <button type="button" onClick={() => requestRegistrationAction({
-          title: "تکمیل پروفایل Freelancer",
-          platform: "Freelancer",
-          reason: "صفحه رسمی Freelancer را باز کن. متن‌های آماده را در بخش Profile وارد و پیش از ذخیره نهایی خودت بازبینی کن.",
-          url: "https://www.freelancer.com/",
-          kind: "manual",
-          formFields: [
-            { label: "Professional headline", value: freelancerProfile.headline },
-            { label: "Profile summary", value: freelancerProfile.summary },
-            { label: "Skills", value: freelancerProfile.skills.join(", ") }
-          ]
-        })}>آماده‌سازی متن پروفایل Freelancer</button>
-        <span>اعلان این مرحله پس از ثبت امن آن در مرکز تأیید انسانی، فقط از یک مسیر ارسال می‌شود.</span>
-      </div>
+
     </>
   );
 }
