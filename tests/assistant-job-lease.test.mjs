@@ -37,7 +37,7 @@ test("checkpoint persistence and human pause are owner- and lease-scoped", () =>
   assert.match(migration, /owner_id = p_owner_id/i);
   assert.match(migration, /status = 'paused_for_human'/i);
   assert.match(migration, /checkpoint_key = p_checkpoint->>'checkpointKey'/i);
-  assert.match(migration, /octet_length\(p_checkpoint::text\) > 12000/i);
+  assert.match(migration, /octet_length\(p_checkpoint::text\) > 24000/i);
   assert.match(migration, /set search_path = pg_catalog, public/i);
   assert.match(migration, /jsonb_typeof\(p_checkpoint->'completedStages'\)/i);
 });
