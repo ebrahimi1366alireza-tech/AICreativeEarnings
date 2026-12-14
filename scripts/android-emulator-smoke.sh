@@ -100,6 +100,44 @@ fi
 adb forward --remove tcp:9222 >/dev/null 2>&1 || true
 grep -Ei 'chromium|cr_(|webview|console|net::ERR|ERR_[A-Z_]+|SSL|onReceivedError|Capacitor' "$RESULT_DIR/android-logcat.txt" | tail -500 > "$RESULT_DIR/webview-logcat-filtered.txt" || true
 
+# Require an actual remote page target, not merely a live Android activity or WebView process.
+python3 - "$RESULT_DIR/webview-devtools.json" "$HOST" "$RESULT_DIR/webview-page.txt" <<'PY'
+import json
+import sys
+
+path, host, evidence_path = sys.argv[1:]
+try:
+    targets = json.load(open(path, encoding="utf-8"))
+except Exception as exc:
+    raise SystemExit(f"Chrome DevTools did not return a readable WebView target list: {exc}")
+pages = [item for item in targets if item.get("type") == "page" and item.get("url", "").startswith(f"https://{host}/") and item.get("title")]
+if not pages:
+    raise SystemExit(f"No loaded WebView page target found for https://{host}/")
+page = pages[0]
+with open(evidence_path, "w", encoding="utf-8") as evidence:
+    evidence.write(f"title={page['title']}\\nurl={page['url']}\\n")
+print(f"Remote WebView page target verified: {page['title']} ({page['url']})")
+PY
+
+# A nonblank screenshot can still be an Android system ANR dialog. Inspect the UI tree
+# so a system overlay cannot accidentally satisfy the visual smoke test.
+timeout 15s adb shell uiautomator dump /sdcard/creativeops-window.xml > "$RESULT_DIR/ui-dump-command.txt" 2>&1
+timeout 10s adb pull /sdcard/creativeops-window.xml "$RESULT_DIR/ui-hierarchy.xml" >/dev/null
+python3 - "$RESULT_DIR/ui-hierarchy.xml" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+labels = " ".join(
+    " ".join((node.attrib.get("text", ""), node.attrib.get("content-desc", "")))
+    for node in root.iter("node")
+).lower()
+blocked = ("isn't responding", "is not responding", "application not responding", "close app")
+if any(marker in labels for marker in blocked):
+    raise SystemExit("Android system ANR dialog is visible; this is not a successful app UI render.")
+print("Android UI hierarchy contains no system ANR dialog.")
+PY
+
 if [[ "$SCREEN_CAPTURED" -ne 1 ]]; then
   echo "Android screenshot unavailable after app launch; remote WebView connectivity/rendering was not established." >&2
   exit 1
