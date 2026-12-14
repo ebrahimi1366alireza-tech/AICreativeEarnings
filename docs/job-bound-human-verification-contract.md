@@ -5,7 +5,7 @@ Status: implemented in source on `reconcile/job-bound-checkpoint-main`; producti
 ## Durable checkpoint
 
 - Each checkpoint is versioned and bound to one job UUID, owner UUID, and opaque checkpoint key.
-- Checkpoint stages are allowlisted and ordered. Recursive validation rejects secret-like field names and bounds JSON depth, node count, arrays, object keys, string lengths, and serialized size (12 KB).
+- Checkpoint stages are allowlisted and ordered. Recursive validation rejects secret-like field names and bounds JSON depth, node count, arrays, object keys, string lengths, and serialized size (24 KB).
 - The worker claims jobs with a unique lease token. Checkpoint writes, pause, quarantine, and completion use lease-token compare-and-set RPCs so stale workers cannot overwrite a newer lease.
 - Five assistant model reviews persist a pending marker before a provider request and a bounded result after it. Completed reviews are restored without another provider call.
 - If a provider request is left in an uncertain pending state, the job is paused for human review rather than replayed automatically.
