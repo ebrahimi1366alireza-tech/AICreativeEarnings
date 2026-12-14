@@ -46,6 +46,7 @@ export default function AssistantPipeline() {
   const [notice, setNotice] = useState("");
   const [aiConsent, setAiConsent] = useState(false);
   const [mediaGenerationApproved, setMediaGenerationApproved] = useState(false);
+  const [mediaBudgetApproved, setMediaBudgetApproved] = useState(false);
   const [aiAdvice, setAiAdvice] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiStatus, setAiStatus] = useState<"checking" | "ready" | "disabled" | "login_required" | "error">("checking");
@@ -122,7 +123,7 @@ export default function AssistantPipeline() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); setAiConsent(false); setMediaGenerationApproved(false); };
+  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); };
   async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -307,7 +308,7 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: aiConsent, mediaGenerationApproved, budgetApproved: mediaGenerationApproved, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform } : undefined })
+        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: aiConsent, mediaGenerationApproved, budgetApproved: mediaBudgetApproved, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform } : undefined })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
@@ -334,6 +335,7 @@ export default function AssistantPipeline() {
       setSubmitting(false);
       setAiConsent(false);
       setMediaGenerationApproved(false);
+      setMediaBudgetApproved(false);
     }
   }
   return <section className="panel" id="assistant-pipeline">
@@ -429,7 +431,11 @@ export default function AssistantPipeline() {
       </label>}
       {form.taskType === "task_execution" && form.contentType === "image" && <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
         <input type="checkbox" checked={mediaGenerationApproved} onChange={event=>setMediaGenerationApproved(event.target.checked)} />
-        <span>اجازه تولید واقعی تصویر با مدل Gemini و ذخیره فایل در فضای خصوصی حساب را می‌دهم. این کار ممکن است از اعتبار یا بودجه API مصرف کند، حتی اگر بودجه واردشده صفر باشد. این تأیید فقط برای همین درخواست است و به معنی تأیید تجاری بودن حقوق تصویر یا اجازه ارسال آن به مشتری نیست.</span>
+        <span>اجازه تولید واقعی تصویر با مدل Gemini و ذخیره فایل در فضای خصوصی حساب را می‌دهم. این تأیید فقط برای همین درخواست است و به معنی تأیید تجاری بودن حقوق تصویر یا اجازه ارسال آن به مشتری نیست.</span>
+      </label>}
+      {form.taskType === "task_execution" && form.contentType === "image" && <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
+        <input type="checkbox" checked={mediaBudgetApproved} onChange={event=>setMediaBudgetApproved(event.target.checked)} />
+        <span>بودجه یا هزینه احتمالی API برای تولید همین تصویر را جداگانه تأیید می‌کنم؛ حتی اگر مبلغ بودجه صفر باشد، ممکن است ارائه‌دهنده هزینه دریافت کند.</span>
       </label>}
       {form.taskType !== "task_execution" && <>
       <strong>{form.taskType === "project_ops" ? "۴. کنترل هزینه و مجوزهای اجرا" : "۳. پیش‌نویس حساب درآمد"}</strong>
