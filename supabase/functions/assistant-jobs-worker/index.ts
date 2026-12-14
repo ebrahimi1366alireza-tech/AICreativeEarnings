@@ -264,9 +264,10 @@ Deno.serve(async (req: Request) => {
     return Response.json({ ok: true, diagnostics });
   }
 
-  // Owner priority mode: never discover or enqueue new opportunities during ordinary worker runs.
-  // Discovery requires a separate, explicit action so task-execution work cannot be displaced.
-  const discoveryResult = requestBody?.action === "discover_and_process"
+  // Opportunity discovery is intentionally hard-disabled until the owner explicitly resumes it.
+  // The action field is ignored even if supplied by a caller or a scheduled invocation.
+  const OPPORTUNITY_DISCOVERY_ENABLED = false;
+  const discoveryResult = OPPORTUNITY_DISCOVERY_ENABLED && requestBody?.action === "discover_and_process"
     ? await enqueueNewOpportunities()
     : { queued: 0, warning: "Opportunity discovery is paused; existing task jobs only." };
   const { data: jobs, error: claimError } = await admin.rpc("claim_assistant_jobs_with_lease", { p_limit: 1 });
