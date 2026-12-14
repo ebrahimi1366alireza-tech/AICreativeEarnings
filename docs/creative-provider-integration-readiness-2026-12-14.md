@@ -34,3 +34,22 @@ This is a capability and integration-readiness check only. No media generation, 
 - No provider generation or billable request was made.
 - Opportunity discovery, registrations, task claims and withdrawals remain paused.
 - This report is not evidence that image/video/audio generation works end-to-end in production.
+
+## Additional connected ElevenLabs workspace check (2026-12-14)
+
+A separate non-billable capability check was run through the connected ElevenLabs creative workspace after the initial readiness review:
+
+| Capability | Workspace evidence | Estimate-only result | App integration status |
+|---|---|---:|---|
+| Image generation | Image-generation node type is available. The workspace catalog includes Gemini 3.1 Flash Image, GPT Image, Flux, Seedream, Krea, Recraft and other models. | Gemini 3.1 Flash Image, one 1K-style draft request: 406.02 credits / $0.040602 estimated. No generation submitted and no credits charged. | Not connected to the app server. |
+| Text-to-speech | TTS node type is available with ElevenLabs Multilingual v2, Turbo, Flash, v3 and v4. A voice search returned usable English social/ad voices. | One short English narration sample using Multilingual v2: 123 credits / $0.0123 estimated. No speech generated and no credits charged. | Not connected to the app server. |
+| Video generation | The connected workspace node-type catalog returned a video-generation node type but an empty available-model list. | No supported model could be selected for a valid estimate. | Not available through this connected workspace at this check. |
+
+The estimates are provider-workspace estimates only, not an app quote or guaranteed final charge. They do not prove that app-owned credentials, server-side authorization, spend limits, private storage, or production callbacks are configured. Do not copy connector credentials into production or treat this as app-side readiness.
+
+### Updated integration decision
+
+- The connected ElevenLabs workspace can be used for user-directed image and speech creation, subject to the user's explicit generation approval and the displayed estimate.
+- Do not trigger a paid generation merely to test the integration. App-side API integration remains blocked until an app-owned credential and server-side billing/asset lifecycle are deliberately configured.
+- Keep video generation in manual handoff mode until a provider returns an available model and the app has an independently verified API path.
+- No image, speech, video, or music asset was generated during this check; no credits were charged.
