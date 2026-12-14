@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "@supabase/supabase-js";
 import { runAssistantPipeline } from "./assistant-pipeline.mjs";
 import { normalizeHumanCheckpoint } from "./task-execution-router.mjs";
+import { createAssistantCheckpoint, validateAssistantCheckpoint } from "./job-checkpoint.mjs";
 import { createAssistantModelClient } from "./ai-model-adapter.mjs";
 import { createGeminiImageExecutor } from "./gemini-image-executor.mjs";
 import { REQUIRED_ASSISTANT_CONSENTS, shouldAllowExternalProcessing } from "./assistant-consent.mjs";
@@ -268,7 +269,7 @@ Deno.serve(async (req: Request) => {
   const discoveryResult = requestBody?.action === "discover_and_process"
     ? await enqueueNewOpportunities()
     : { queued: 0, warning: "Opportunity discovery is paused; existing task jobs only." };
-  const { data: jobs, error: claimError } = await admin.rpc("claim_assistant_jobs", { p_limit: 1 });
+  const { data: jobs, error: claimError } = await admin.rpc("claim_assistant_jobs_with_lease", { p_limit: 1 });
   if (claimError) {
     return Response.json({
       error: "Could not claim assistant jobs",
@@ -281,6 +282,41 @@ Deno.serve(async (req: Request) => {
   let pausedForHuman = 0;
   let failed = 0;
   for (const job of jobs || []) {
+    const leaseToken = typeof job.lease_token === "string" ? job.lease_token : null;
+    if (!leaseToken) {
+      console.error("Claimed assistant job has no lease token; leaving it for safe recovery.", job.id);
+      failed++;
+      continue;
+    }
+    let latestCheckpoint: any = job.checkpoint || null;
+    let resumeCheckpoint: any = null;
+    if (latestCheckpoint) {
+      const validation = validateAssistantCheckpoint(latestCheckpoint, {
+        jobId: job.id, ownerId: job.owner_id, checkpointKey: job.checkpoint_key
+      });
+      if (!validation.ok) {
+        await admin.rpc("quarantine_assistant_job_checkpoint", {
+          p_job_id: job.id, p_owner_id: job.owner_id, p_lease_token: leaseToken,
+          p_error: "Persisted assistant checkpoint failed validation: " + validation.reason
+        });
+        failed++;
+        continue;
+      }
+      resumeCheckpoint = validation.checkpoint;
+    }
+    const onCheckpoint = async ({ stage, completedStages, resumeData }: any) => {
+      const checkpoint = createAssistantCheckpoint({
+        jobId: job.id, ownerId: job.owner_id, checkpointKey: crypto.randomUUID(),
+        stage, completedStages, resumeData
+      });
+      const { data, error } = await admin.rpc("save_assistant_job_checkpoint", {
+        p_job_id: job.id, p_owner_id: job.owner_id,
+        p_lease_token: leaseToken, p_checkpoint: checkpoint
+      });
+      if (error || data !== true) throw error || new Error("Checkpoint save lost its lease.");
+      latestCheckpoint = checkpoint;
+      resumeCheckpoint = checkpoint;
+    };
     try {
       const { data: consentRows, error: consentError } = await admin
         .from("assistant_consents")
@@ -350,26 +386,27 @@ Deno.serve(async (req: Request) => {
         throw new Error("The requested human checkpoint failed validation.");
       }
       if (checkpoint) {
+        const pauseCheckpoint = createAssistantCheckpoint({
+          jobId: job.id, ownerId: job.owner_id, checkpointKey: crypto.randomUUID(),
+          stage: "task_execution_prepare", completedStages: [],
+          resumeData: { humanActionRequired: true, actionType: checkpoint.actionType }
+        });
+        const paused = await admin.rpc("pause_assistant_job_for_human", {
+          p_job_id: job.id, p_owner_id: job.owner_id,
+          p_lease_token: leaseToken, p_checkpoint: pauseCheckpoint
+        });
+        if (paused.error || paused.data !== true) {
+          throw paused.error || new Error("Could not atomically pause the job for human action.");
+        }
+        latestCheckpoint = pauseCheckpoint;
         const { data: handoffId, error: handoffError } = await admin.rpc("create_assistant_human_handoff", {
-          p_job_id: job.id,
-          p_action_type: checkpoint.actionType,
-          p_title: checkpoint.title,
-          p_description: checkpoint.description,
-          p_provider_url: checkpoint.providerUrl,
-          p_platform: checkpoint.platform || null,
-          p_opportunity_id: checkpoint.opportunityId || null,
-          p_expires_at: checkpoint.expiresAt || null
+          p_job_id: job.id, p_action_type: checkpoint.actionType,
+          p_title: checkpoint.title, p_description: checkpoint.description,
+          p_provider_url: checkpoint.providerUrl, p_platform: checkpoint.platform || null,
+          p_opportunity_id: checkpoint.opportunityId || null, p_expires_at: checkpoint.expiresAt || null
         });
         if (handoffError || typeof handoffId !== "string") {
-          throw new Error("Could not persist the assistant job's human checkpoint.");
-        }
-        const { data: pausedJob, error: pauseReadError } = await admin
-          .from("assistant_jobs")
-          .select("status")
-          .eq("id", job.id)
-          .maybeSingle();
-        if (pauseReadError || pausedJob?.status !== "paused_for_human") {
-          throw new Error("Human checkpoint was created but the assistant job did not enter the paused state.");
+          throw new Error("Job was paused, but its human handoff could not be persisted.");
         }
         pausedForHuman++;
         continue;
@@ -379,25 +416,45 @@ Deno.serve(async (req: Request) => {
         modelClient,
         imageExecutor,
         persistMedia: persistGeneratedMedia,
-        ownerId: job.owner_id
+        ownerId: job.owner_id,
+        resumeCheckpoint,
+        onCheckpoint
       });
       if (!result?.ok) throw new Error(result?.error || "Assistant pipeline returned an invalid result");
-      const { error } = await admin.rpc("finish_assistant_job", {
-        p_job_id: job.id,
-        p_status: "review_required",
-        p_result: result,
-        p_error: null
+      const { error } = await admin.rpc("finish_assistant_job_with_lease", {
+        p_job_id: job.id, p_lease_token: leaseToken,
+        p_status: "review_required", p_result: result, p_error: null
       });
       if (error) throw error;
       completed++;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown assistant worker error";
-      await admin.rpc("finish_assistant_job", {
-        p_job_id: job.id,
-        p_status: "failed",
-        p_result: null,
-        p_error: message.slice(0, 1800)
+      if ((error as any)?.checkpointPauseRequired === true) {
+        if (latestCheckpoint) {
+          const paused = await admin.rpc("pause_assistant_job_for_human", {
+            p_job_id: job.id, p_owner_id: job.owner_id,
+            p_lease_token: leaseToken, p_checkpoint: latestCheckpoint
+          });
+          if (paused.error || paused.data !== true) {
+            await admin.rpc("quarantine_assistant_job_checkpoint", {
+              p_job_id: job.id, p_owner_id: job.owner_id, p_lease_token: leaseToken,
+              p_error: message.slice(0, 1000)
+            });
+          }
+        } else {
+          await admin.rpc("quarantine_assistant_job_checkpoint", {
+            p_job_id: job.id, p_owner_id: job.owner_id, p_lease_token: leaseToken,
+            p_error: message.slice(0, 1000)
+          });
+        }
+        failed++;
+        continue;
+      }
+      const { error: finishError } = await admin.rpc("finish_assistant_job_with_lease", {
+        p_job_id: job.id, p_lease_token: leaseToken,
+        p_status: "failed", p_result: null, p_error: message.slice(0, 1800)
       });
+      if (finishError) console.warn("Job failure was not recorded because the lease was no longer current.", job.id);
       failed++;
     }
   }

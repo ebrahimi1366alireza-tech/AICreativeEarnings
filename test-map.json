@@ -3,6 +3,66 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/assistant-checkpoint-resume\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-checkpoint-resume.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/verification-handoff-security\\.test\\.mjs$",
+      "tests": [
+        "tests/verification-handoff-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/assistant-job-lease\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-job-lease.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/job-checkpoint\\.test\\.mjs$",
+      "tests": [
+        "tests/job-checkpoint.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/job-checkpoint\\.mjs$",
+      "tests": [
+        "tests/job-checkpoint.test.mjs",
+        "tests/assistant-checkpoint-resume.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/202612140005_bind_active_handoff_to_current_checkpoint\\.sql$",
+      "tests": [
+        "tests/verification-handoff-security.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/202612140004_revoke_user_triggered_job_resume\\.sql$",
+      "tests": [
+        "tests/verification-handoff-security.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/202612140003_assistant_job_lease_checkpoint_cas\\.sql$",
+      "tests": [
+        "tests/assistant-job-lease.test.mjs",
+        "tests/assistant-checkpoint-resume.test.mjs",
+        "tests/verification-handoff-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/202612140002_harden_human_handoff_owner_and_status\\.sql$",
+      "tests": [
+        "tests/verification-handoff-security.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/client-deliverables-text-mime.test\\.mjs$",
       "tests": [
         "tests/client-deliverables-text-mime.test.mjs"
@@ -148,13 +208,15 @@
       "tests": [
         "tests/job-bound-human-handoff.test.mjs",
         "tests/verification-push.test.mjs",
-        "e2e/app-smoke.spec.ts"
+        "e2e/app-smoke.spec.ts",
+        "tests/verification-handoff-security.test.mjs"
       ]
     },
     {
       "pattern": "^app/api/verification-handoffs/\\[id\\]/route\\.ts$",
       "tests": [
-        "tests/job-bound-human-handoff.test.mjs"
+        "tests/job-bound-human-handoff.test.mjs",
+        "tests/verification-handoff-security.test.mjs"
       ]
     },
     {
@@ -234,21 +296,25 @@
       "pattern": "^supabase/functions/assistant-jobs-worker/task-execution-router\\.mjs$",
       "tests": [
         "tests/task-execution-router.test.mjs",
-        "tests/job-bound-human-handoff.test.mjs"
+        "tests/job-bound-human-handoff.test.mjs",
+        "tests/assistant-checkpoint-resume.test.mjs"
       ]
     },
     {
       "pattern": "^supabase/functions/assistant-jobs-worker/assistant-pipeline\\.mjs$",
       "tests": [
         "tests/task-execution-integration.test.mjs",
-        "tests/assistant-pipeline.test.mjs"
+        "tests/assistant-pipeline.test.mjs",
+        "tests/assistant-checkpoint-resume.test.mjs"
       ]
     },
     {
       "pattern": "^supabase/functions/assistant-jobs-worker/index\\.ts$",
       "tests": [
         "tests/task-execution-integration.test.mjs",
-        "tests/job-bound-human-handoff.test.mjs"
+        "tests/job-bound-human-handoff.test.mjs",
+        "tests/assistant-job-lease.test.mjs",
+        "tests/assistant-checkpoint-resume.test.mjs"
       ]
     },
     {
@@ -298,7 +364,8 @@
     {
       "pattern": "^supabase/functions/assistant-jobs-worker/five-assistant-model-reviews\\.mjs$",
       "tests": [
-        "tests/five-assistant-model-reviews.test.mjs"
+        "tests/five-assistant-model-reviews.test.mjs",
+        "tests/assistant-checkpoint-resume.test.mjs"
       ]
     },
     {
@@ -323,7 +390,8 @@
       "pattern": "^app/api/verification-handoffs/route\\.ts$",
       "tests": [
         "e2e/app-smoke.spec.ts",
-        "tests/verification-push.test.mjs"
+        "tests/verification-push.test.mjs",
+        "tests/verification-handoff-security.test.mjs"
       ]
     },
     {

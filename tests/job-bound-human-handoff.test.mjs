@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
-const migration = read("../supabase/migrations/202612130001_job_bound_human_checkpoint_resume.sql");
+const legacyMigration = read("../supabase/migrations/202612130001_job_bound_human_checkpoint_resume.sql");
+const handoffMigration = read("../supabase/migrations/202612140002_harden_human_handoff_owner_and_status.sql");
+const checkpointMigration = read("../supabase/migrations/202612140003_assistant_job_lease_checkpoint_cas.sql");
+const revokeMigration = read("../supabase/migrations/202612140004_revoke_user_triggered_job_resume.sql");
 const createRoute = read("../app/api/verification-handoffs/route.ts");
 const patchRoute = read("../app/api/verification-handoffs/[id]/route.ts");
 const actionCenter = read("../app/components/registration-action-center.tsx");
@@ -12,39 +15,50 @@ const taskRouter = read("../supabase/functions/assistant-jobs-worker/task-execut
 const worker = read("../supabase/functions/assistant-jobs-worker/index.ts");
 const assistantPipelineUI = read("../app/components/assistant-pipeline.tsx");
 
-test("job-bound handoffs pause only the authenticated owner's existing assistant job", () => {
-  assert.match(migration, /assistant_job_id uuid\s+references public\.assistant_jobs\(id\) on delete set null/);
-  assert.match(migration, /where id = p_job_id and owner_id = v_owner\s+for update/i);
-  assert.match(migration, /status in \('queued','running','review_required'\)/);
-  assert.match(migration, /set status = 'paused_for_human', locked_at = null/);
-  assert.match(migration, /assistant_jobs_status_check/);
-  assert.match(migration, /'paused_for_human'/);
-  assert.match(createRoute, /rpc\/create_assistant_human_handoff/);
-  assert.match(createRoute, /assistantJobId/);
+test("job-bound handoffs require the same owner and the exact paused checkpoint", () => {
+  assert.match(legacyMigration, /assistant_job_id uuid/);
+  assert.match(handoffMigration, /foreign key \(owner_id, assistant_job_id\)/i);
+  assert.match(handoffMigration, /references public\.assistant_jobs\(owner_id, id\)/i);
+  assert.match(checkpointMigration, /bind_handoff_to_paused_checkpoint/);
+  assert.match(checkpointMigration, /job_checkpoint_key is null/i);
+  assert.match(createRoute, /owner_id=eq\.\$\{encodeURIComponent\(session\.user\.id\)\}/);
+  assert.match(createRoute, /checkpoint_key/);
+  assert.match(worker, /pause_assistant_job_for_human/);
+  assert.match(worker, /create_assistant_human_handoff/);
 });
 
-test("user completion assertion resumes the same paused job once and never marks it verified", () => {
-  assert.match(migration, /function public\.complete_assistant_human_handoff/);
-  assert.match(migration, /set status = 'queued', locked_at = null, next_attempt_at = now\(\)/);
-  assert.match(migration, /payload = payload - 'humanCheckpoint'/);
-  assert.match(migration, /status = 'paused_for_human'/);
-  assert.match(migration, /set status = 'user_marked_complete'/);
-  assert.match(migration, /user_completed_at = now\(\)/);
-  assert.match(patchRoute, /rpc\/complete_assistant_human_handoff/);
+test("a user completion assertion never resumes or verifies an assistant job", () => {
+  assert.match(legacyMigration, /function public\.complete_assistant_human_handoff/);
+  assert.match(revokeMigration, /revoke all on function public\.complete_assistant_human_handoff\(uuid\)/i);
+  assert.doesNotMatch(patchRoute, /complete_assistant_human_handoff/);
+  assert.match(patchRoute, /user_marked_complete/);
   assert.match(patchRoute, /verified: false/);
-  assert.doesNotMatch(migration, /set status = 'verified'/);
+  assert.doesNotMatch(patchRoute, /resumed: true/);
 });
 
-test("expired, repeated, and unauthenticated completions cannot resume jobs", () => {
-  assert.match(migration, /auth\.uid\(\) is null/);
-  assert.match(migration, /v_handoff\.status = 'user_marked_complete' then return jsonb_build_object\('completed', false, 'resumed', false\)/);
-  assert.match(migration, /v_handoff\.expires_at <= now\(\)/);
-  assert.match(migration, /v_handoff\.status not in \('pending_user','notified','opened'\)/);
-  assert.match(migration, /revoke all on function public\.complete_assistant_human_handoff/);
-  assert.match(migration, /grant execute on function public\.complete_assistant_human_handoff\(uuid\) to authenticated/);
+test("lease-token RPCs fence stale workers and persist bounded checkpoint envelopes", () => {
+  assert.match(checkpointMigration, /claim_assistant_jobs_with_lease/);
+  assert.match(checkpointMigration, /finish_assistant_job_with_lease/);
+  assert.match(checkpointMigration, /p_lease_token/);
+  assert.match(checkpointMigration, /save_assistant_job_checkpoint/);
+  assert.match(checkpointMigration, /pause_assistant_job_for_human/);
+  assert.match(worker, /claim_assistant_jobs_with_lease/);
+  assert.match(worker, /finish_assistant_job_with_lease/);
+  assert.match(worker, /validateAssistantCheckpoint/);
+  assert.match(worker, /save_assistant_job_checkpoint/);
 });
 
-test("registration action keeps a linked job paused if checkpoint persistence or resume fails", () => {
+test("task API accepts structured HTTPS checkpoints and worker pauses atomically", () => {
+  assert.match(assistantRunRoute, /input\.humanCheckpoint !== undefined/);
+  assert.match(assistantRunRoute, /provider\.protocol !== "https:"/);
+  assert.match(taskRouter, /function normalizeHumanCheckpoint/);
+  assert.match(worker, /normalizeHumanCheckpoint\(payload\.humanCheckpoint\)/);
+  assert.match(worker, /createAssistantCheckpoint/);
+  assert.match(worker, /pause_assistant_job_for_human/);
+  assert.ok(worker.indexOf("normalizeHumanCheckpoint(payload.humanCheckpoint)") < worker.indexOf("runAssistantPipeline(payload"));
+});
+
+test("registration action center retains a handoff if persistence or completion fails", () => {
   assert.match(actionCenter, /assistantJobId\?: string/);
   assert.match(actionCenter, /assistantJobId: action\.assistantJobId/);
   assert.match(actionCenter, /action\.assistantJobId && !action\.handoffId/);
@@ -52,30 +66,14 @@ test("registration action keeps a linked job paused if checkpoint persistence or
   assert.match(actionCenter, /مرحله در فهرست باقی ماند/);
 });
 
-test("task API accepts only structured HTTPS human checkpoints and worker pauses the same job", () => {
-  assert.match(assistantRunRoute, /input\.humanCheckpoint !== undefined/);
-  assert.match(assistantRunRoute, /provider\.protocol !== "https:"/);
-  assert.match(taskRouter, /function normalizeHumanCheckpoint/);
-  assert.match(taskRouter, /humanCheckpoint,/);
-  assert.match(worker, /normalizeHumanCheckpoint\(payload\.humanCheckpoint\)/);
-  assert.match(worker, /rpc\("create_assistant_human_handoff"/);
-  assert.match(worker, /status !== "paused_for_human"/);
-  assert.ok(worker.indexOf("normalizeHumanCheckpoint(payload.humanCheckpoint)") < worker.indexOf("runAssistantPipeline(payload"));
-  assert.match(worker, /pausedForHuman\+\+/);
-  assert.match(migration, /auth\.role\(\) = 'service_role'/);
-  assert.match(migration, /to authenticated, service_role/);
-});
-
-test("legacy handoffs remain completable if the additive RPC migration is not yet deployed", () => {
-  assert.match(patchRoute, /resumed\.status === 404/);
-  assert.match(patchRoute, /legacy handoffs are still marked complete/);
-  assert.match(patchRoute, /status: "user_marked_complete", user_completed_at:/);
-  assert.match(patchRoute, /resumed: resumedSameJob/);
-});
-
 test("task form can submit a human checkpoint and displays paused status", () => {
   assert.match(assistantPipelineUI, /مرحله انسانی لازم برای ادامه تسک/);
   assert.match(assistantPipelineUI, /humanCheckpoint: form\.taskType === "task_execution"/);
   assert.match(assistantPipelineUI, /item\.status === "paused_for_human"/);
   assert.match(assistantPipelineUI, /checkpointProviderUrl/);
+});
+
+test("job-bound handoff stays visible after a user assertion until trusted verification", () => {
+  assert.match(actionCenter, /result\?\.verified !== true/);
+  assert.match(actionCenter, /تأیید رسمی انجام نشده و تسک همچنان متوقف است/);
 });

@@ -65,7 +65,7 @@ function sanitizeTaskBrief(value) {
  * Routes a general task without passing it through opportunity eligibility.
  * This is a safe orchestration boundary, not a provider or browser executor.
  */
-export async function routeTaskExecution(input = {}, { modelClient, imageExecutor, persistMedia, ownerId } = {}) {
+export async function routeTaskExecution(input = {}, { modelClient, imageExecutor, persistMedia, ownerId, resumeCheckpoint = null, onCheckpoint } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
@@ -142,7 +142,10 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
       delivery: { status: "awaiting_delivery_pack" },
       earnings: { status: "pending_payment_audit" },
       opportunity: null,
-      modelClient
+      modelClient,
+      resumeReviews: resumeCheckpoint?.resumeData?.modelReviews || [],
+      pendingAssistantId: resumeCheckpoint?.resumeData?.pendingAssistantId || null,
+      onCheckpoint
     });
     providerInvocationCount = modelReviews.externalCalls;
     const producer = modelReviews.reviews.find(review => review.id === "creative_production");

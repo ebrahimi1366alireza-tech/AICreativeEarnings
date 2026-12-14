@@ -179,17 +179,42 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
   };
 }
 
-export async function runFiveAssistantReviews({ input = {}, production, quality, delivery, earnings, opportunity, modelClient } = {}) {
+function checkpointReview(review) {
+  return {
+    id: review.id,
+    assistant: review.assistant,
+    status: review.status,
+    model: review.model || null,
+    output: typeof review.output === "string" ? review.output.slice(0, 1_400) : null,
+    error: review.error ? String(review.error).slice(0, 120) : null,
+    providerStatus: typeof review.providerStatus === "number" ? review.providerStatus : null,
+    attempts: 1,
+    verified: false,
+    externalActionPerformed: false
+  };
+}
+
+export async function runFiveAssistantReviews({
+  input = {}, production, quality, delivery, earnings, opportunity, modelClient,
+  resumeReviews = [], pendingAssistantId = null, onCheckpoint
+} = {}) {
   const reviews = [];
+  if (pendingAssistantId) {
+    const error = new Error("A provider request was interrupted after it was marked pending. Automatic replay is blocked to avoid duplicate provider work.");
+    error.name = "CheckpointNeedsHumanReview";
+    error.checkpointPauseRequired = true;
+    throw error;
+  }
+  const restoredReviews = new Map(resumeReviews.map(review => [review?.id, review]).filter(([id]) => typeof id === "string"));
   if (!modelClient?.enabled) {
     return {
       status: "disabled",
       providerConfigured: false,
       externalCalls: 0,
       privacy: "Only non-sensitive task fields are eligible for model transmission; sensitive identity and financial identifiers are excluded.",
-      reviews: ROLES.map(role => ({
-        id: role.id, assistant: role.assistant, status: "model_disabled", verified: false, output: null
-      }))
+      reviews: ROLES.map(role => restoredReviews.has(role.id)
+        ? checkpointReview(restoredReviews.get(role.id))
+        : { id: role.id, assistant: role.assistant, status: "model_disabled", verified: false, output: null })
     };
   }
   if (input.allowExternalProcessing !== true) {
@@ -198,14 +223,33 @@ export async function runFiveAssistantReviews({ input = {}, production, quality,
       providerConfigured: true,
       externalCalls: 0,
       privacy: "No external model request was made because explicit per-job consent was not provided. Deterministic in-app stages continue independently.",
-      reviews: ROLES.map(role => ({
-        id: role.id, assistant: role.assistant, status: "skipped_consent", verified: false, output: null
-      }))
+      reviews: ROLES.map(role => restoredReviews.has(role.id)
+        ? checkpointReview(restoredReviews.get(role.id))
+        : { id: role.id, assistant: role.assistant, status: "skipped_consent", verified: false, output: null })
     };
   }
 
   let externalCalls = 0;
   for (const role of ROLES) {
+    const savedReview = resumeReviews.find(review => review?.id === role.id);
+    if (savedReview) {
+      reviews.push(checkpointReview(savedReview));
+      continue;
+    }
+    if (pendingAssistantId === role.id) {
+      const error = new Error("A provider request was interrupted after it was marked pending. Automatic replay is blocked to avoid duplicate provider work.");
+      error.name = "CheckpointNeedsHumanReview";
+      error.checkpointPauseRequired = true;
+      throw error;
+    }
+    const completedStages = ROLES.slice(0, ROLES.findIndex(item => item.id === role.id)).map(item => item.id);
+    if (onCheckpoint) {
+      await onCheckpoint({
+        stage: role.id,
+        completedStages,
+        resumeData: { modelReviews: reviews.map(checkpointReview), pendingAssistantId: role.id }
+      });
+    }
     const prior = Object.fromEntries(reviews.map(review => [review.id, review.output]));
     const roleProduction = role.id === "quality_review" ? { ...production, draftForReview: prior.creative_production || "" } : role.id === "delivery_preparation" ? { ...production, draftForDelivery: prior.quality_review || prior.creative_production || "" } : production;
     const roleQuality = role.id === "delivery_preparation" ? { ...quality, assistantReview: prior.quality_review || "" } : quality;
@@ -238,7 +282,7 @@ export async function runFiveAssistantReviews({ input = {}, production, quality,
       : "";
     const output = response.ok ? String(modelOutput || "").trimEnd() + earningsAuditSupplement : null;
 
-    reviews.push({
+    const review = {
       id: role.id,
       assistant: role.assistant,
       status: response.ok ? (input.taskType === "task_execution" && role.id === "creative_production" ? "task_output_generated" : input.taskType === "task_execution" && role.id === "quality_review" ? "task_quality_reviewed" : input.taskType === "task_execution" && role.id === "delivery_preparation" ? "delivery_pack_prepared" : "advisory_generated") : response.skipped ? "model_skipped" : "model_error",
@@ -250,7 +294,15 @@ export async function runFiveAssistantReviews({ input = {}, production, quality,
       attempts,
       verified: false,
       externalActionPerformed: false
-    });
+    };
+    reviews.push(review);
+    if (onCheckpoint) {
+      await onCheckpoint({
+        stage: role.id,
+        completedStages,
+        resumeData: { modelReviews: reviews.map(checkpointReview), pendingAssistantId: null }
+      });
+    }
   }
   const successCount = reviews.filter(review => ["advisory_generated", "task_output_generated", "task_quality_reviewed", "delivery_pack_prepared"].includes(review.status)).length;
   return {

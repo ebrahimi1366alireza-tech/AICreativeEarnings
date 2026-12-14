@@ -24,7 +24,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Provider-backed quality checks require an explicit repository-variable opt-in.
+  # PR pushes must not silently consume model API quota.
   live-model-review:
+    if: vars.LIVE_ASSISTANT_QUALITY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

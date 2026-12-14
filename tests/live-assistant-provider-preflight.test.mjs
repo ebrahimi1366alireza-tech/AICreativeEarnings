@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { classifyProviderPreflight } from "../scripts/live-assistant-provider-preflight.mjs";
 
 test("skips all five assistant calls when provider preflight is rate limited", () => {
@@ -26,4 +27,9 @@ test("fails closed for other provider errors", () => {
       action: "fail", reason: "provider_preflight_failed", providerStatus: status
     });
   }
+});
+
+test("live provider quality workflow requires an explicit repository opt-in", () => {
+  const workflow = readFileSync(".github/workflows/live-assistant-quality.yml", "utf8");
+  assert.match(workflow, /if: vars\.LIVE_ASSISTANT_QUALITY_ENABLED == 'true'/);
 });
