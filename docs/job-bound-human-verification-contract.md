@@ -1,6 +1,6 @@
 # Job-bound human verification and checkpoint contract
 
-Status: implemented in source on `reconcile/job-bound-checkpoint-main`; production database and Edge Function remain unchanged.
+Status: source implementation is merged and its four hardening/checkpoint migrations are present in the linked production Supabase migration history. Read-only verification on 2026-12-14 confirmed the checkpoint constraint and owner/job foreign key are validated, and the worker-only checkpoint RPCs are executable only by `service_role`. This does not establish a live pause-to-verified-resume test.
 
 ## Durable checkpoint
 
@@ -16,23 +16,27 @@ Status: implemented in source on `reconcile/job-bound-checkpoint-main`; producti
 - A handoff is bound to the same owner, job, and exact checkpoint key. A database composite foreign key and trigger enforce owner/job/checkpoint consistency.
 - A handoff from an older checkpoint is expired before a new active handoff is created.
 - Authenticated clients can create their own pending handoffs and update only user-operated states. They cannot set provider verification states or server-owned timestamps.
-- `user_marked_complete` is only a user assertion. The app API no longer calls the legacy resume RPC, and migration `202612140004` revokes authenticated execution of that RPC.
-- The worker-only handoff creation RPC is restricted to `service_role`.
+- `user_marked_complete` is only a user assertion. The app API does not call the legacy resume RPC, and authenticated execution of that RPC is revoked.
+- The worker-only handoff creation RPC and checkpoint/lease RPCs are restricted to `service_role`.
 
-## Explicitly not implemented
+## Production verification (read-only, 2026-12-14)
+
+- Supabase migration history contains the four corresponding migrations: `harden_human_handoff_owner_and_status`, `assistant_job_lease_checkpoint_cas`, `revoke_user_triggered_job_resume`, and `bind_active_handoff_to_current_checkpoint`.
+- `assistant_jobs_checkpoint_envelope_check` and `human_verification_handoffs_owner_job_fkey` both exist and are validated.
+- `claim_assistant_jobs_with_lease`, `save_assistant_job_checkpoint`, and `pause_assistant_job_for_human` are `SECURITY DEFINER` functions whose observed ACL grants execution to `postgres` and `service_role`, not authenticated clients.
+- The live queue currently contains 410 `review_required` jobs and 4 `failed` jobs; no `paused_for_human` or active job-bound handoff was present in the status snapshot. These counts are point-in-time operational data, not proof of a successful handoff.
+- Supabase security advisors still report six authenticated-executable SECURITY DEFINER social-OAuth RPCs, `pg_net` installed in the public schema, and leaked-password protection disabled. These are separate findings and have not been changed here.
+
+## Explicitly not implemented / not verified
 
 1. Trusted provider callback signature validation and provider-side evidence verification.
 2. Atomic one-time verified handoff consumption and resume after trusted verification.
 3. Human reauthorization for interrupted provider requests with unknown outcomes.
 4. Live PostgreSQL integration/race tests with two separate owner identities.
+5. A live end-to-end job pause -> trusted provider verification -> same-job resume test.
 
-Until those gates exist, a user assertion must not resume a paused job. No CAPTCHA, KYC, login, payment, wallet signature, or external submission is automated.
+Until those gates exist, a user assertion must not resume a paused job. No CAPTCHA, KYC, login, payment, wallet signature, or external submission is automated. Do not infer a verified provider outcome from a handoff being opened or marked complete.
 
-## Source migrations
+## Scope
 
-- `202612140002_harden_human_handoff_owner_and_status.sql`
-- `202612140003_assistant_job_lease_checkpoint_cas.sql`
-- `202612140004_revoke_user_triggered_job_resume.sql`
-- `202612140005_bind_active_handoff_to_current_checkpoint.sql`
-
-These files are source-only. They have not been applied to the production database. No Edge Function deploy, production worker invocation, secret change, schedule change, or paid provider request was performed as part of this work.
+The migration history and schema checks above were inspected read-only. No production row, schema, Edge Function, worker schedule, secret, or deployment was changed during this verification.
