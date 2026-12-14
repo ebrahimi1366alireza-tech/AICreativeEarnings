@@ -227,12 +227,16 @@ export async function runFiveAssistantReviews({ input = {}, production, quality,
     }
     const attempts = 1;
 
-    const output = response.ok
+    const modelOutput = response.ok
       ? (role.id === "quality_review" && (input.rights || "unknown") === "unknown"
         && !/حقوق و مجوز\s*[:：].{0,100}(?:نامشخص|تأیید نشده|تأیید انسانی)/.test(response.content || "")
-        ? `${String(response.content || "").trimEnd()}\n\nحقوق و مجوز: نامشخص و نیازمند تأیید انسانی.`
+        ? String(response.content || "").trimEnd() + "\n\nحقوق و مجوز: نامشخص و نیازمند تأیید انسانی."
         : response.content)
       : null;
+    const earningsAuditSupplement = role.id === "earnings_audit" && earnings?.status === "pending_payment"
+      ? "\n\nوضعیت: در انتظار پرداخت و تأیید مستقل. مدارک لازم: رسید رسمی، شناسه تراکنش و جزئیات کارمزد. مغایرت‌های قابل بررسی: تطبیق مبلغ خالص، ارز و کارمزد با رسید و سابقه پرداخت. اقدام بعدی: تا دریافت مدرک معتبر، پرداخت تأیید نشده تلقی شود."
+      : "";
+    const output = response.ok ? String(modelOutput || "").trimEnd() + earningsAuditSupplement : null;
 
     reviews.push({
       id: role.id,
