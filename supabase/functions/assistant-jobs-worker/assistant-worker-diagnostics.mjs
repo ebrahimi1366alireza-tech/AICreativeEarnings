@@ -29,7 +29,7 @@ export async function buildAssistantWorkerDiagnostics({
     const probe = typeof imageExecutor?.verifyConnection === "function"
       ? await imageExecutor.verifyConnection()
       : { ok: false, reason: "verification_unavailable" };
-    imageProviderConnectivity = probe?.ok ? "connected" : probe?.reason || "connection_failed";
+    imageProviderConnectivity = probe?.ok ? "model_metadata_available" : probe?.reason || "model_metadata_unavailable";
     imageProviderHttpStatus = typeof probe?.status === "number" ? probe.status : null;
   } else if (requestBody.testImageProvider === true) {
     imageProviderConnectivity = "not_ready";
