@@ -1415,3 +1415,16 @@ This section corrects the interpretation of the user's instruction. The items be
 - [CARRIED FORWARD] Official Instagram/Facebook/YouTube/TikTok API roadmap from the 2026-12-13 audit remains the latest documented research; no new policy check or account connection was performed. No OAuth, token collection, posting, or scheduling occurred.
 - [NEXT] Keep the earning stream paused until explicit owner reactivation. Continue resolving production provider verification and same-job resume evidence; separately pursue signed release APK and physical-device validation. Social integrations remain a staged design only.
 - [SCOPE] Only this status document was updated. No code, configuration, secrets, Supabase, production deployment, account, or queue was changed.
+
+
+## Live Supabase security recheck — 2026-12-15 12:19 Asia/Yerevan
+
+- [VERIFIED — PROJECT HEALTH] Supabase project `hkbyijbvkymwnsgyoqmm` is `ACTIVE_HEALTHY` on PostgreSQL 17.12.
+- [VERIFIED — ADVISOR] Security, performance, and health checks completed. Performance and health returned no warning-level findings. Security returned no critical findings; warning-level findings remain leaked-password protection disabled, six authenticated-executable social OAuth `SECURITY DEFINER` RPCs, and `pg_net` in `public`.
+- [VERIFIED — RPC ACLS] Live catalog query reconfirmed all six OAuth RPCs have `search_path=public, pg_temp`, are `SECURITY DEFINER`, grant no EXECUTE to `anon`, and grant EXECUTE to `authenticated`. Function definitions contain `auth.uid()` and owner-scope checks. This matches the documented owner-authenticated server-route contract; the advisor warning is not evidence of anonymous access.
+- [VERIFIED — TABLE ACCESS] Both `social_connections` and `social_oauth_attempts` have RLS enabled. Direct SELECT/INSERT/UPDATE privileges for `authenticated` are absent; direct SELECT for `anon` is absent. OAuth operations remain mediated by the guarded RPCs.
+- [VERIFIED — EXTENSION DEPENDENCY] `pg_net` version 0.20.4 remains installed in `public`. Repository migrations use `net.http_post` for the scheduled assistant worker. Do not move the extension without checking schema-qualified references and a reviewed migration.
+- [KNOWN LIMITATION] Leaked-password protection remains disabled. Existing audit records this as unavailable on the current Free plan; enabling it requires a plan/settings decision, not a code-only fix.
+- [NOT VERIFIED] A live second-user isolation test remains unavailable because the production project snapshot has only one Auth user and no social connection/OAuth-attempt rows. No OAuth provider was connected.
+- [SCOPE] Read-only audit only. No database grants, extension schema, Auth setting, secret, Edge Function, deployment, queue, or account was changed. Opportunity discovery and income-task execution remain paused.
+- [NEXT] Keep the current owner-guarded RPC contract intact. Prioritize a controlled two-user isolation test when a second test account is available, then revisit server-only RPC architecture as a separately reviewed migration. Do not suppress or mislabel the advisor warnings.
