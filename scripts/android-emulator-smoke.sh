@@ -113,7 +113,6 @@ if adb forward tcp:9222 "localabstract:webview_devtools_remote_$APP_PID" > "$RES
     sleep 2
   done
 fi
-adb forward --remove tcp:9222 >/dev/null 2>&1 || true
 grep -Ei 'chromium|cr_|webview|console|net::ERR|ERR_[A-Z_]+|SSL|onReceivedError|Capacitor' "$RESULT_DIR/android-logcat.txt" | tail -500 > "$RESULT_DIR/webview-logcat-filtered.txt" || true
 
 # Require an actual remote page target, not merely a live Android activity or WebView process.
@@ -136,6 +135,8 @@ print(f"Remote WebView page target verified: {page['title']} ({page['url']})")
 PY
 # Capture live DOM state, JS exceptions, console output, and failed resources.
 node scripts/android-webview-inspect.mjs "$RESULT_DIR/webview-devtools.json" "$RESULT_DIR/webview-runtime-diagnostics.json"
+# Keep the ADB tunnel alive until the Node DevTools client has finished.
+adb forward --remove tcp:9222 >/dev/null 2>&1 || true
 
 # A nonblank screenshot can still be an Android system ANR dialog. Inspect the UI tree
 # so a system overlay cannot accidentally satisfy the visual smoke test.
