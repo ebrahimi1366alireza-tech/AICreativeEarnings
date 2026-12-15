@@ -428,6 +428,7 @@ export default function Home() {
   }
   function addOpportunity(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (OPPORTUNITY_WORKFLOW_PAUSED) return;
     const form = new FormData(event.currentTarget);
     const title = String(form.get("title") || "").trim();
     if (!title) return;
@@ -436,9 +437,11 @@ export default function Home() {
     event.currentTarget.reset();
   }
   function updateStatus(id: string, status: string) {
+    if (OPPORTUNITY_WORKFLOW_PAUSED) return;
     setOpportunities(current => current.map(item => item.id === id ? { ...item, status } : item));
   }
   function removeOpportunity(id: string) {
+    if (OPPORTUNITY_WORKFLOW_PAUSED) return;
     setOpportunities(current => current.filter(item => item.id !== id));
   }
 
@@ -816,7 +819,7 @@ export default function Home() {
           onAdd={(lead) => setOpportunities(current => upsertDiscoveredOpportunity(current, lead))}
         />}
 
-        {isOwner && adminMode && activeTab === "opportunities" && <section className="panel vetted-opportunities" id="verified-opportunities">
+        {!OPPORTUNITY_WORKFLOW_PAUSED && isOwner && adminMode && activeTab === "opportunities" && <section className="panel vetted-opportunities" id="verified-opportunities">
           <div className="panel-head"><div><span className="eyebrow">PAYMENT EVIDENCE</span><h2>نمونه پلتفرم‌های دارای مستندات رسمی پرداخت</h2></div><span className="free-tag">بدون سپرده اولیه</span></div>
           <p className="hub-intro">این نمونه‌ها فرصت قطعی یا درآمد تضمین‌شده نیستند؛ فقط برخی شرایط پرداخت و کارمزدشان در منبع رسمی مستند شده است. مسیرهای فیات و رمزارزی بدون اولویت و بر اساس دسترسی واقعی کشور، احراز هویت، هزینه و امکان برداشت بررسی می‌شوند.</p>
           <div className="lead-grid">
@@ -826,7 +829,7 @@ export default function Home() {
           <p className="hub-footnote">هیچ روش پرداختی از پیش برتری یا ممنوعیت عمومی ندارد؛ PayPal، Payoneer، Wise، کارت و برداشت بانکی هم مانند رمزارز فقط پس از بررسی دسترسی کشور، KYC، مالکیت حساب، کارمزد و حداقل برداشت ارزیابی می‌شوند. هیچ Deposit، خرید یا اشتراک اجباری پذیرفته نیست و هیچ محدودیت کشوری را با VPN یا اطلاعات نادرست دور نمی‌زنیم.</p>
         </section>}
 
-        <section className="bottom-grid" hidden={activeTab !== "opportunities" && activeTab !== "production"}><div className="panel" id="opportunities" hidden={activeTab !== "opportunities"}><span className="eyebrow">OPPORTUNITY RADAR</span><h2>فرصت‌های درآمدی</h2><form onSubmit={addOpportunity} className="opportunity-form">
+        <section className="bottom-grid" hidden={activeTab !== "opportunities" && activeTab !== "production"}><div className="panel" id="opportunities" hidden={activeTab !== "opportunities"}><span className="eyebrow">OPPORTUNITY RADAR</span><h2>فرصت‌های درآمدی</h2><form hidden={OPPORTUNITY_WORKFLOW_PAUSED} onSubmit={addOpportunity} className="opportunity-form">
               <input name="title" required placeholder="عنوان فرصت / سفارش" aria-label="عنوان فرصت"/>
               <input name="platform" placeholder="نام پلتفرم / کارفرما" aria-label="پلتفرم"/>
               <input name="pay" placeholder="مبلغ و واحد پاداش" aria-label="مبلغ و پاداش"/>
@@ -845,10 +848,10 @@ export default function Home() {
             {opportunities.length === 0 ? <div className="empty-state"><span>⌕</span><strong>هنوز فرصتی ثبت نشده</strong><p>فرصت‌ها را دستی ثبت کن؛ این فهرست به‌معنی تأیید اعتبار یا پرداخت نیست؛ پس از ورود، اطلاعات فضای کاری طبق وضعیت همگام‌سازی حساب در فضای ابری نیز ذخیره می‌شود.</p></div> :
               <div className="saved-opportunities">{opportunities.map(item => <article className="saved-opportunity" key={item.id}>
                 <div><strong>{item.title}</strong><p>{item.platform} · {item.pay}</p><p className="opportunity-meta">{item.stream || "مسیر نامشخص"} · کشور: {item.country || "نامشخص"} · برداشت: {item.payout || "نامشخص"} · ارائه‌دهنده: {item.payoutProvider || "نامشخص"} · مسیر: {item.withdrawalRoute || "نامشخص"} · شبکه: {item.network || "نامشخص"}</p><p className="opportunity-meta">حداقل برداشت: {item.minimum || "نامشخص"} · کارمزد: {item.fee || "نامشخص"} · احراز هویت: {item.kyc || "نامشخص"}</p>{item.stream === "نوشتن و مقاله" && <p className="opportunity-meta">نوع متن: {item.writingType || "نامشخص"} · زبان: {item.contentLanguage || "نامشخص"} · حجم: {item.wordCount || "نامشخص"} · مهلت: {item.deadline || "نامشخص"} · سئو: {item.seoRequired || "نامشخص"} · حقوق تجاری: {item.commercialRights || "نامشخص"}</p>}{item.proofUrl ? <a href={item.proofUrl} target="_blank" rel="noreferrer">مشاهده منبع رسمی ↗</a> : <small>لینک منبع رسمی ثبت نشده</small>}</div>
-                <select aria-label="وضعیت بررسی فرصت" value={item.status} onChange={e => updateStatus(item.id, e.target.value)}>
+                <select disabled={OPPORTUNITY_WORKFLOW_PAUSED} aria-label="وضعیت بررسی فرصت" value={item.status} onChange={e => updateStatus(item.id, e.target.value)}>
                   <option>نیازمند بررسی</option><option>در حال بررسی</option><option>رد شد</option><option>درخواست ارسال شد</option><option>پذیرفته شد</option><option>تحویل شد</option><option>پرداخت شد</option>
                 </select>
-                <button type="button" className="remove-opportunity" onClick={() => removeOpportunity(item.id)} aria-label="حذف فرصت">×</button>
+                <button type="button" className="remove-opportunity" disabled={OPPORTUNITY_WORKFLOW_PAUSED} onClick={() => removeOpportunity(item.id)} aria-label="حذف فرصت">×</button>
               </article>)}</div>}</div><div className="panel" id="production" hidden={activeTab !== "production"}><span className="eyebrow">CREATION DESK</span><h2>میز تولید و پیگیری تحویل</h2>
           <form className="opportunity-form" onSubmit={addDelivery}><input name="deliveryTitle" required placeholder="عنوان سفارش / نوع محتوا" aria-label="عنوان سفارش"/><input name="client" placeholder="مشتری یا پلتفرم" aria-label="مشتری"/><input name="due" type="date" aria-label="مهلت تحویل"/><button type="submit">+ ثبت سفارش تولید</button></form>
           {deliveries.length === 0 ? <div className="empty-state"><span>✧</span><strong>هنوز سفارش تولیدی ثبت نشده</strong><p>سفارش پذیرفته‌شده را دستی ثبت و تا تحویل پیگیری کن؛ اطلاعات پس از ورود و فعال‌بودن همگام‌سازی در فضای ابری نیز نگهداری می‌شود.</p></div> : <div className="saved-opportunities">{deliveries.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.title}</strong><p>{item.client}{item.due ? " · مهلت: "+item.due : ""}</p></div><select aria-label="وضعیت تحویل" value={item.status} onChange={e => setDeliveries(rows => rows.map(row => row.id === item.id ? {...row,status:e.target.value} : row))}><option>در حال آماده‌سازی</option><option>در انتظار بازبینی</option><option>آماده تحویل</option><option>تحویل شد</option><option>لغو شد</option></select><button type="button" className="remove-opportunity" onClick={() => setDeliveries(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف سفارش">×</button></article>)}</div>}
