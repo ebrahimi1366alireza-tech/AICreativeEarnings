@@ -1446,3 +1446,17 @@ This section corrects the interpretation of the user's instruction. The items be
 - [NOT VERIFIED] A live second-user isolation test remains unavailable because the production project snapshot has only one Auth user and no social connection/OAuth-attempt rows. No OAuth provider was connected.
 - [SCOPE] Read-only audit only. No database grants, extension schema, Auth setting, secret, Edge Function, deployment, queue, or account was changed. Opportunity discovery and income-task execution remain paused.
 - [NEXT] Keep the current owner-guarded RPC contract intact. Prioritize a controlled two-user isolation test when a second test account is available, then revisit server-only RPC architecture as a separately reviewed migration. Do not suppress or mislabel the advisor warnings.
+
+
+## Motor continuation — verified CI, APK, emulator and production state (2026-12-15 19:45 Asia/Yerevan)
+
+- [VERIFIED — SOURCE HEAD] Main HEAD checked as `807dfa90e8bb93eda7db45d26c450de5e4e30b1e`.
+- [VERIFIED — APP QUALITY] GitHub Actions run `49571451457` completed successfully on that exact HEAD. Test mapping, shell/Codespaces checks, assistant pipeline unit tests, TypeScript, production build, Playwright browser E2E, and evidence upload all passed. Evidence artifact: `16893724104`.
+- [VERIFIED — ANDROID APK] APK build run `49571451426` completed successfully on the same HEAD. Manifest INTERNET permission check, merged APK package/permission verification, and artifact upload passed. Debug APK artifact `16894314865`, 5,288,909 bytes, SHA-256 artifact digest `3b43a5fe9199419b5e148747a7e4e9a92d10fdbffc13e1663a68abb8ebfd0736`; it is a debug build, not a signed release APK.
+- [VERIFIED — EMULATOR] Android emulator smoke run `49571775112` and job `152638955307` completed successfully. The workflow verified production app availability, installed/launched the APK, ran the emulator WebView smoke step, and uploaded evidence artifact `16896028173` (2,753,155 bytes). This is a CI-hosted emulator result, not a physical-device test.
+- [VERIFIED — PRODUCTION WEB] Vercel production deployment `dpl_APW1iWoFnga25JjnNpFzerjakogK` is READY for exact HEAD `807dfa90e8bb93eda7db45d26c450de5e4e30b1e`.
+- [VERIFIED — SUPABASE WORKER] Supabase `assistant-jobs-worker` remains ACTIVE at version 66, with the expected worker bundle hash `01797d041f105458eaadc7fc0e59ed410d5e7e7128b73afb8c34f861cc350eb8`. No redeploy was needed.
+- [OPEN — REAL MODEL CONNECTIVITY] Production diagnostics code distinguishes configured credentials from a verified provider connection. The current recorded production state is configured/ready but provider connectivity remains `not_tested`. A live model probe was not run because it may consume provider quota or incur cost; no provider response or successful real assistant completion is claimed.
+- [OPEN — CREATIVE OUTPUT] Image generation remains disabled; video/audio are text-only preproduction plans, not rendered media files. A real generated asset, private storage round-trip, and human-reviewed delivery have not been demonstrated.
+- [OPEN — RELEASE / DEVICE] Signed release APK and physical Android phone test remain outstanding. The current artifact is a debug APK.
+- [SCOPE] Opportunity discovery, registrations, paid-task execution, wallet/payout actions, queue mutations, external provider calls, and production secrets/settings were not changed. Opportunity discovery remains paused until the owner resumes it after infrastructure readiness.
