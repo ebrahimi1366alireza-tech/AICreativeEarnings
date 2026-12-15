@@ -117,3 +117,13 @@ A read-only inventory of the Vercel production project's visible environment-var
 - Production deployment `dpl_ACiyewMPHK3V9h7c6EmiLYRc5h9P`: `READY`, production target, primary alias `https://ai-creative-earnings.vercel.app`, commit matches `ad939d6`, no alias error.
 - Debug APK artifact `16795172074` (`ai-creative-earnings-android-debug`) downloaded and inspected. APK archive integrity check passed; file size 5,851,052 bytes; SHA-256 `7037c713ece288671fac4a4906176f4e8fa6f5e1bfc50d7e81c4fbfc844a393e`. This is a debug APK, not a signed release build.
 - No media generation, paid provider call, production secret change, opportunity discovery, registration, claim, or payout action was performed.
+
+## Image execution hardening follow-up — 2026-12-15
+
+- The Production Studio now sends the selected aspect ratio as a dedicated job field; the authenticated API allowlists supported ratios and the image executor applies a safe 1:1 fallback for unsupported values.
+- The worker no longer requires a pre-existing connectionVerified flag that the image executor could never set. A live image request is still impossible unless the image provider is configured/enabled, all five saved assistant grants remain active, and the specific job has external-processing, media-generation, and budget approvals. Configuration is NOT reported as a verified connection; the first approved generation attempt is the live test and may fail.
+- The image assistant sequence now persists each role checkpoint. Immediately before the potentially billable image submission, it persists an imageGenerationPending checkpoint. If the worker is interrupted at that point, a resumed job is held for human review instead of automatically resubmitting a possibly billable request.
+- After a generated image is stored, its private asset metadata is checkpointed. If the worker is interrupted after storage but before final job completion, the retry restores the saved asset reference instead of generating or uploading a duplicate.
+- Automated tests cover aspect-ratio propagation, first-attempt execution behind explicit approvals, checkpoint persistence, ambiguous-request no-replay, and stored-asset recovery.
+- These are code-level and mocked tests only. No live image request, provider connectivity probe, paid generation, production secret change, or Supabase deployment was performed. Production image generation remains unverified until the runtime is configured and a user explicitly approves a specific generation and its displayed cost.
+
