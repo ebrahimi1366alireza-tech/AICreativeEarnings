@@ -327,6 +327,7 @@ test("approved image task generates and persists a private image asset", async (
   let modelCalls = 0;
   let imageCalls = 0;
   let persisted = null;
+  let checkpointCalls = 0;
   const modelClient = { status: "ready", connectionVerified: true, enabled: true, async complete() { modelCalls += 1; return { ok: true, content: "A polished editorial poster prompt", model: "test-text-model" }; } };
   const imageExecutor = { status: "ready", connectionVerified: true, async generate(args) { imageCalls += 1; assert.match(args.prompt, /poster prompt/); assert.equal(args.aspectRatio, "16:9"); return { ok: true, bytes: new Uint8Array([1,2,3,4]), mimeType: "image/png", model: "test-image-model" }; } };
   const result = await routeTaskExecution({
@@ -336,12 +337,14 @@ test("approved image task generates and persists a private image asset", async (
     modelClient,
     imageExecutor,
     ownerId: "owner-1",
+    onCheckpoint: async () => { checkpointCalls += 1; },
     persistMedia: async input => {
       persisted = input;
       return { ok: true, assetId: "asset-1", orderId: "order-1", fileName: "poster.png", sha256: "a".repeat(64), generatedAt: "2026-12-13T00:00:00.000Z" };
     }
   });
   assert.equal(modelCalls, 5);
+  assert.ok(checkpointCalls >= 10);
   assert.equal(imageCalls, 1);
   assert.equal(persisted.ownerId, "owner-1");
   assert.equal(persisted.mimeType, "image/png");
