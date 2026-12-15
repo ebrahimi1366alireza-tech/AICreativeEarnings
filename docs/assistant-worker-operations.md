@@ -42,3 +42,10 @@ All model outputs are advisory. They cannot override deterministic eligibility, 
 - tests/assistant-consent.test.mjs verifies the dual-consent rule and fail-closed behavior.
 - tests/five-assistant-model-reviews.test.mjs verifies that absent per-job consent makes zero model calls.
 - tests/ai-model-adapter.test.mjs verifies HTTPS normalization, private-host rejection, and provider error handling.
+
+
+## Queue outcome counters
+
+- `completed` counts jobs saved to `review_required`.
+- `pausedForHuman` counts jobs only after the lease-scoped pause RPC confirms durable `paused_for_human` state, including interrupted provider requests that must not be replayed automatically.
+- `failed` counts jobs whose checkpoint could not be safely paused and was sent to quarantine, or whose processing failed outside the human-pause path. A pause confirmation failure is never reported as a successful human pause.
