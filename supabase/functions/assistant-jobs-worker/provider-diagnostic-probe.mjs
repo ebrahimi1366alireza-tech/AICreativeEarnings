@@ -3,14 +3,10 @@ export async function runProviderDiagnosticProbe({ testProvider = false, provide
   let providerHttpStatus = null;
 
   if (testProvider && providerReady) {
-    if (!modelClient || typeof modelClient.complete !== "function") {
-      providerConnectivity = "client_unavailable";
+    if (!modelClient || typeof modelClient.verifyConnection !== "function") {
+      providerConnectivity = "verification_unavailable";
     } else {
-      const probe = await modelClient.complete({
-        system: "Reply with exactly OK. This is a connectivity check. Do not include any other text.",
-        user: "Connectivity check. Reply with exactly OK.",
-        maxTokens: 100
-      });
+      const probe = await modelClient.verifyConnection();
       providerConnectivity = probe?.ok ? "connected" : probe?.reason || "connection_failed";
       providerHttpStatus = typeof probe?.status === "number" ? probe.status : null;
     }
@@ -18,8 +14,8 @@ export async function runProviderDiagnosticProbe({ testProvider = false, provide
     providerConnectivity = "not_ready";
   }
 
-  // Keep legacy response fields for existing diagnostics consumers, but never
-  // make a second billable request to a provider-native endpoint.
+  // This is a read-only model-catalog request. It does not submit a prompt
+  // or consume generation tokens/credits.
   return {
     providerConnectivity,
     providerHttpStatus,
