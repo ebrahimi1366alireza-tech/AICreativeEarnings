@@ -115,9 +115,9 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
   else if (imageCapable && input.mediaGenerationApproved !== true) executionStatus = "media_generation_consent_required";
   else if (imageCapable && !externalConsent) executionStatus = "consent_required";
   else if (imageCapable && input.budgetApproved !== true) executionStatus = "media_budget_approval_required";
-  else if (imageCapable && (!imageExecutor || imageExecutor.status !== "ready" || typeof persistMedia !== "function")) executionStatus = "provider_unavailable";
+  else if (imageCapable && (!imageExecutor || imageExecutor.status !== "ready" || imageExecutor.connectionVerified !== true || typeof persistMedia !== "function")) executionStatus = "provider_unavailable";
   else if (draftCapable && !externalConsent) executionStatus = "consent_required";
-  else if (draftCapable && (!modelClient || modelClient.status !== "ready")) executionStatus = "provider_unavailable";
+  else if (draftCapable && (!modelClient || modelClient.status !== "ready" || modelClient.connectionVerified !== true)) executionStatus = "provider_unavailable";
   else if (draftCapable && modelClient?.status === "ready") {
     providerStatus = "ready";
     const taskBrief = sanitizeTaskBrief([
@@ -179,7 +179,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     } else {
       executionStatus = producer?.error || "task_generation_failed";
     }
-  } else if (imageCapable && imageExecutor?.status === "ready" && typeof persistMedia === "function") {
+  } else if (imageCapable && imageExecutor?.status === "ready" && imageExecutor.connectionVerified === true && typeof persistMedia === "function") {
     providerStatus = "ready";
     const taskBrief = sanitizeTaskBrief([
       inputValues.brief, inputValues.sourceText, inputValues.question, inputValues.taskInstructions
