@@ -1,3 +1,9 @@
+## Security follow-up — 2026-12-15
+
+- [VERIFIED] Supabase security checks complete: six social OAuth RPCs remain callable by `authenticated` and use `SECURITY DEFINER`, but each currently rejects a null `auth.uid()`, scopes reads/writes by `owner_id = auth.uid()`, and pins `search_path` to `public, pg_temp`. These checks reduce cross-account exposure but do not eliminate the advisor warning or replace a full adversarial review.
+- [OPEN] Supabase still reports leaked-password protection disabled, six authenticated-executable SECURITY DEFINER RPCs, and `pg_net` installed in `public`. Health checks returned no issues.
+- [SAFETY] No grants, function definitions, extension schema, auth settings, or production migrations were changed. Revoking authenticated execution immediately would break the current signed-in OAuth RPC path; a safe server-only replacement requires a designed migration and account-isolation regression tests.
+
 ## Latest continuation check — 2026-12-15 (commit 3ba0d2c)
 
 - [VERIFIED] Main branch is `3ba0d2ce935c5c33c45b8e3db0d37e3d66354b1f`. Quality checks run `49568346967`, opportunity-triage guard tests run `49568346977`, and Android APK build run `49568347140` all completed successfully.
