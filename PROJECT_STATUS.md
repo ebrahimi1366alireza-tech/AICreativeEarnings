@@ -1,3 +1,13 @@
+## Continuation verification — 2026-12-15 (commit 9ba72b3)
+
+- [VERIFIED] App quality checks run `49424359287` completed successfully.
+- [VERIFIED] Opportunity triage run `49424359283` completed successfully: triage tests, TypeScript check, and production build all passed. This does not resume opportunity discovery.
+- [VERIFIED] Android build run `49424359240` completed successfully. Both source-manifest INTERNET verification and merged APK package/permission verification passed; APK artifact `16826120774` was uploaded.
+- [VERIFIED] APK artifact downloaded and inspected locally: ZIP contains `app-debug.apk` (5,851,052 bytes); package archive contains 11 DEX files and native libraries for arm64-v8a, armeabi-v7a, x86 and x86_64. SHA-256: `b795d3ba6e81015dbd54498667f0ea0b786cc744b04fd0749e8b1d1a57ae16bd`.
+- [VERIFIED] Emulator artifact `16824474846` confirms ADB device availability, successful APK installation, and notification permission grant. However, connectivity evidence still reports `Active default network: none`; the smoke status is explicitly `SKIPPED`. No remote WebView rendering or ANR-overlay regression pass is established by this run.
+- [DONE] Hardened `scripts/android-emulator-smoke.sh` to require a real Chrome DevTools page target for the production host and reject Android system ANR dialogs. Commit: `9ba72b35f80c84397dbbdf1e58507b3940dbebf7`. The workflow executed, but its emulator networking limitation caused the render-specific checks to be skipped before this new branch could be exercised.
+- [SCOPE] No opportunity search/registration/execution, queue mutation, external model call, paid media generation, secret modification, or production deployment was performed.
+
 ## Owner instruction — minimum completed work per continuation (2026-12-15)
 
 - On every owner message equivalent to «ادامه بده», continue implementation without an interim progress report.
