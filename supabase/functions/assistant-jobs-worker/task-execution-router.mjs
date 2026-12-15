@@ -115,7 +115,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
   else if (imageCapable && input.mediaGenerationApproved !== true) executionStatus = "media_generation_consent_required";
   else if (imageCapable && !externalConsent) executionStatus = "consent_required";
   else if (imageCapable && input.budgetApproved !== true) executionStatus = "media_budget_approval_required";
-  else if (imageCapable && (!imageExecutor || imageExecutor.status !== "ready" || imageExecutor.connectionVerified !== true || typeof persistMedia !== "function")) executionStatus = "provider_unavailable";
+  else if (imageCapable && (!imageExecutor || imageExecutor.status !== "ready" || typeof persistMedia !== "function")) executionStatus = "provider_unavailable";
   else if (draftCapable && !externalConsent) executionStatus = "consent_required";
   else if (draftCapable && (!modelClient || modelClient.status !== "ready" || modelClient.connectionVerified !== true)) executionStatus = "provider_unavailable";
   else if (draftCapable && modelClient?.status === "ready") {
