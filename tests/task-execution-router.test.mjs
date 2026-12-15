@@ -329,6 +329,7 @@ test("approved image task generates and persists a private image asset", async (
   let imageCalls = 0;
   let persisted = null;
   let checkpointCalls = 0;
+  let lastCheckpoint = null;
   const modelClient = { status: "ready", connectionVerified: true, enabled: true, async complete() { modelCalls += 1; return { ok: true, content: "A polished editorial poster prompt", model: "test-text-model" }; } };
   const imageExecutor = { status: "ready", connectionVerified: true, async generate(args) { imageCalls += 1; assert.match(args.prompt, /poster prompt/); assert.equal(args.aspectRatio, "16:9"); return { ok: true, bytes: new Uint8Array([1,2,3,4]), mimeType: "image/png", model: "test-image-model" }; } };
   const result = await routeTaskExecution({
@@ -338,14 +339,17 @@ test("approved image task generates and persists a private image asset", async (
     modelClient,
     imageExecutor,
     ownerId: "owner-1",
-    onCheckpoint: async () => { checkpointCalls += 1; },
+    onCheckpoint: async checkpoint => { checkpointCalls += 1; lastCheckpoint = checkpoint; },
     persistMedia: async input => {
       persisted = input;
       return { ok: true, assetId: "asset-1", orderId: "order-1", fileName: "poster.png", sha256: "a".repeat(64), generatedAt: "2026-12-13T00:00:00.000Z" };
     }
   });
   assert.equal(modelCalls, 5);
-  assert.ok(checkpointCalls >= 10);
+  assert.ok(checkpointCalls >= 12);
+  assert.equal(lastCheckpoint.stage, "task_execution_review");
+  assert.equal(lastCheckpoint.resumeData.imageGenerationPending, false);
+  assert.equal(lastCheckpoint.resumeData.generatedMedia.assetId, "asset-1");
   assert.equal(imageCalls, 1);
   assert.equal(persisted.ownerId, "owner-1");
   assert.equal(persisted.mimeType, "image/png");
@@ -394,4 +398,42 @@ test("ambiguous interrupted image submission is not automatically billed a secon
   assert.equal(imageCalls, 0);
   assert.equal(result.execution.performed, false);
   assert.equal(result.execution.status, "image_generation_outcome_unknown_requires_human_review");
+});
+
+test("saved private image asset is recovered after worker interruption without regenerating", async () => {
+  let modelCalls = 0;
+  let imageCalls = 0;
+  const generatedMedia = {
+    kind: "image", assetId: "asset-1", orderId: "order-1", fileName: "poster.png",
+    mimeType: "image/png", byteSize: 1024, sha256: "a".repeat(64), model: "test-image-model",
+    generatedAt: "2026-12-15T00:00:00.000Z", storage: "private_owner_scoped",
+    humanVisualReviewRequired: true, mediaInspectionPerformed: false, externallyDelivered: false
+  };
+  const checkpoint = createAssistantCheckpoint({
+    jobId: "11111111-1111-4111-8111-111111111111",
+    ownerId: "22222222-2222-4222-8222-222222222222",
+    checkpointKey: "image-saved-checkpoint-01",
+    stage: "task_execution_review",
+    completedStages: ["opportunity_triage", "creative_production", "quality_review", "delivery_preparation", "earnings_audit", "task_execution_prepare"],
+    resumeData: {
+      imageGenerationPending: false,
+      generatedMedia,
+      modelReviews: [
+        "opportunity_triage", "creative_production", "quality_review", "delivery_preparation", "earnings_audit"
+      ].map(id => ({ id, status: "advisory_generated", output: "reviewed" }))
+    }
+  });
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
+    rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true
+  }, {
+    resumeCheckpoint: checkpoint,
+    modelClient: { enabled: true, status: "ready", connectionVerified: true, async complete() { modelCalls += 1; return { ok: true, content: "unexpected" }; } },
+    imageExecutor: { status: "ready", async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1]), mimeType: "image/png" }; } },
+    persistMedia: async () => ({ ok: false, reason: "must_not_upload_twice" })
+  });
+  assert.equal(modelCalls, 0);
+  assert.equal(imageCalls, 0);
+  assert.equal(result.execution.performed, true);
+  assert.equal(result.execution.generatedMedia.assetId, "asset-1");
 });
