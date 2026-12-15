@@ -1,13 +1,16 @@
-## Motor continuation audit — 2026-12-15
+## Motor continuation audit — 2026-12-15 (latest production verification)
 
-- [VERIFIED] Rechecked the current five-assistant task router and its capability registry. Provider configuration is not treated as a verified connection or per-job permission; readiness remains advisory and execution requires separate gates.
-- [VERIFIED] Rechecked the text-task execution path: missing inputs, prohibited/unclear rights, nonzero unapproved budget, missing per-job external-processing consent, and unavailable model provider each prevent provider execution.
-- [VERIFIED] Rechecked the five-role model-review boundary: role-specific payloads omit sensitive identity, account, wallet, order, client, and exact payment fields; free-text sanitization is applied before provider calls. This is pattern-based protection, not a guarantee that every sensitive detail is detected.
-- [VERIFIED] Rechecked media execution gates: image generation requires explicit media-generation approval, per-job external-processing consent, budget approval, a ready image executor, and private storage. Generated media remains pending human visual review and is not externally delivered.
-- [VERIFIED] Rechecked the task capability registry: text-draft readiness is distinct from executor readiness; video, audio, transcription, design, browser, and software-QA capabilities remain marked unavailable until real executors are connected. No fake file or completed browser task is claimed.
-- [VERIFIED] Rechecked human-action controls and checkpoint tests: identity, wallet, payment, purchase, contract acceptance, and external submission are surfaced as human-only actions; interrupted in-flight provider requests pause for human review rather than being replayed automatically.
-- [IN_PROGRESS] CI for the Android network-retry change is still running: opportunity triage `49436555736`, app quality `49436555803`, and Android APK build `49436555830`. No pass is claimed until each run completes.
-- [SCOPE] No opportunity discovery, registration, queue mutation, external model call, paid media generation, account action, secret modification, or production deployment was performed.
+- [DONE] Removed the stale worker-v64 UI guard. Video and audio task execution are now selectable for **text-only preproduction plans**; the form explicitly says no actual video/audio file is generated. Commit on main: `89f086fcb63c3324777931b3da71f484a6a25ac5`.
+- [VERIFIED] Unit and assistant-pipeline tests: 530 passed, 0 failed, 0 skipped. TypeScript and production build passed.
+- [VERIFIED] Browser E2E: 27 passed. This includes account-isolation checks, paused opportunity workflow, mobile drawer/bottom navigation, and five 3D navigation icons with WebGL available.
+- [VERIFIED] Android debug APK artifact `16891799648` was built from the same main commit. Package `com.aicreativeearnings.app` and INTERNET permission checks passed. Extracted APK: 5,851,052 bytes; SHA-256 `389be4a38ab76f8a6f746c0a3ba0937675e9ea546e4c93b930a0a25a3ffc10fb`.
+- [VERIFIED] Android emulator run `49566291233`: APK installation and launch succeeded; the remote production WebView rendered from `https://ai-creative-earnings.vercel.app/`, loaded 10 JavaScript chunks and 2 CSS files over HTTPS, with no failed resources or JavaScript exceptions. This is an emulator smoke test, not a physical-device test.
+- [VERIFIED] Vercel production deployment `dpl_4cPV4HVVKKFspPj7nTzFZcAiHEUi` is READY, aliases the primary production URL, and serves commit `89f086fcb63c3324777931b3da71f484a6a25ac5`.
+- [VERIFIED] Supabase `assistant-jobs-worker` is ACTIVE at version 66. The 14:45 UTC scheduled invocation returned HTTP 200 with 0 claimed, 0 completed, 0 paused, and 0 failed jobs; opportunity discovery remained paused.
+- [VERIFIED] A non-billable worker diagnostics request returned HTTP 200: `AI_ASSISTANTS_ENABLED=true`, text-model key/model/base URL configured, `providerReady=true`, but provider connectivity remains `not_tested`. All five assistant consent grants are present.
+- [VERIFIED] Image executor runtime: `AI_IMAGE_GENERATION_ENABLED=false`; image key and model are configured, but the executor reports `disabled`. Ergo is also disabled.
+- [SCOPE] No billable model connectivity test, paid image generation, actual video/audio file generation, opportunity discovery, registration, task claim, queue mutation, external account action, or secret change was performed. The 410 `review_required` jobs are existing opportunity/review records; there are no queued or running jobs. The four failed jobs are explicitly out-of-scope triage closures, not worker execution failures.
+- [LIMITATION] Text-only video/audio preproduction is enabled; actual media-file generation remains unavailable. Image generation remains disabled until separately approved. Provider connectivity has not been tested with a live model request.
 
 ## Continuation verification — 2026-12-15 (commit 8f1e254)
 
