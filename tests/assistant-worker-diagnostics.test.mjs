@@ -21,7 +21,7 @@ test("diagnostics returns every provider field without making calls by default",
   assert.equal(ergoCalls, 0);
 });
 
-test("primary provider diagnostic makes one model request and no native duplicate", async () => {
+test("primary provider diagnostic makes one non-generative catalog request and no duplicate", async () => {
   let calls = 0;
   const diagnostics = await buildAssistantWorkerDiagnostics({
     env: envFrom({
