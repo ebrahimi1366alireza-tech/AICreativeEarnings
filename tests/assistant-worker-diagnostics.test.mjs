@@ -1,3 +1,24 @@
+test("image provider connectivity is probed only on explicit non-billable diagnostics request", async () => {
+  let probes = 0;
+  const base = {
+    env: envFrom({
+      AI_IMAGE_GENERATION_ENABLED: "true",
+      AI_IMAGE_MODEL_API_KEY: "secret",
+      AI_IMAGE_MODEL_NAME: "gemini-3.1-flash-image"
+    }),
+    modelClient: { status: "disabled" },
+    imageExecutor: { status: "ready", async verifyConnection() { probes += 1; return { ok: true, status: 200, modelAvailable: true }; } },
+    ergoModelClient: { status: "disabled" }
+  };
+  const untouched = await buildAssistantWorkerDiagnostics(base);
+  assert.equal(untouched.imageProviderConnectivity, "not_tested");
+  assert.equal(probes, 0);
+  const tested = await buildAssistantWorkerDiagnostics({ ...base, requestBody: { testImageProvider: true } });
+  assert.equal(tested.imageProviderConnectivity, "connected");
+  assert.equal(tested.imageProviderHttpStatus, 200);
+  assert.equal(probes, 1);
+});
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildAssistantWorkerDiagnostics } from "../supabase/functions/assistant-jobs-worker/assistant-worker-diagnostics.mjs";
@@ -10,7 +31,7 @@ test("diagnostics returns every provider field without making calls by default",
   const diagnostics = await buildAssistantWorkerDiagnostics({
     env: envFrom(),
     modelClient: { status: "disabled", async complete() { primaryCalls += 1; return { ok: true }; } },
-    imageExecutor: { status: "disabled" },
+    imageExecutor: { status: "disabled", async verifyConnection() { throw new Error("must not probe by default"); } },
     ergoModelClient: { status: "disabled", async complete() { ergoCalls += 1; return { ok: true }; } }
   });
   assert.equal(diagnostics.providerConnectivity, "not_tested");
