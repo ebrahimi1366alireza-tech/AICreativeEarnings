@@ -28,23 +28,33 @@ adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false >
 adb shell svc wifi enable >/dev/null 2>&1 || true
 adb shell svc data enable >/dev/null 2>&1 || true
 
-# ICMP echo requests can be blocked by hosted emulator networking even when HTTPS works.
-# Do not use ping as a pass/fail gate. The actual remote WebView render below is the
-# end-to-end connectivity check; keep diagnostics as evidence when it fails.
-timeout 8s adb shell dumpsys connectivity > "$RESULT_DIR/connectivity.txt" 2>&1 || true
+# Hosted emulators can report no default network briefly while Android brings
+# up its virtual Wi-Fi/mobile interfaces. Poll instead of treating one early
+# connectivity snapshot as final. ICMP is deliberately not used as a gate.
+NETWORK_READY=0
+for attempt in $(seq 1 12); do
+  timeout 8s adb shell dumpsys connectivity > "$RESULT_DIR/connectivity-attempt-$attempt.txt" 2>&1 || true
+  cp "$RESULT_DIR/connectivity-attempt-$attempt.txt" "$RESULT_DIR/connectivity.txt"
+  if ! grep -Eq 'Active default network: none|No default network' "$RESULT_DIR/connectivity.txt"; then
+    NETWORK_READY=1
+    printf 'active_default_network_detected_on_attempt=%s\n' "$attempt" > "$RESULT_DIR/network-readiness.txt"
+    break
+  fi
+  sleep 5
+done
 timeout 8s adb shell ip route > "$RESULT_DIR/ip-route.txt" 2>&1 || true
 timeout 8s adb shell getprop | grep -i dns > "$RESULT_DIR/dns-properties.txt" 2>&1 || true
 
-# GitHub-hosted emulator instances can have no active virtual network at all.
-# In that infrastructure state, a remote Capacitor WebView cannot resolve its
-# production host. Record an explicit skip instead of misreporting an app defect.
-if grep -Eq 'Active default network: none|No default network' "$RESULT_DIR/connectivity.txt"; then
+# If the runner never exposes a default network, preserve the complete retry
+# evidence and skip only the remote-render portion. This is not a passing test.
+if [[ "$NETWORK_READY" -ne 1 ]]; then
   cat > "$RESULT_DIR/smoke-status.txt" <<'EOF'
-SKIPPED: Android emulator has no active default network.
+SKIPPED: Android emulator had no active default network after 12 checks (up to 60 seconds).
 The APK was installed, but remote WebView rendering cannot be evaluated in this runner.
+See connectivity-attempt-*.txt, ip-route.txt, and dns-properties.txt for diagnostics.
 This is infrastructure-unavailable evidence, not a passing UI-render test.
 EOF
-  echo "Android emulator has no active default network; remote WebView smoke test skipped (not passed)."
+  echo "Android emulator still has no active default network after retry window; remote WebView smoke test skipped (not passed)."
   exit 0
 fi
 
