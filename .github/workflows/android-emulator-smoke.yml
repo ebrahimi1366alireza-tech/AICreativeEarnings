@@ -19,7 +19,6 @@ jobs:
   android-ui-smoke:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     name: Android emulator install/launch smoke test (advisory)
-    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
