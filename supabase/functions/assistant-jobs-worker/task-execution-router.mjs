@@ -194,8 +194,30 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     }
     }
   } else if (imageCapable && imageExecutor?.status === "ready" && typeof persistMedia === "function") {
-    providerStatus = "ready";
-    const taskBrief = sanitizeTaskBrief([
+    const resumedGeneratedMedia =
+      resumeCheckpoint?.stage === "task_execution_review" &&
+      resumeCheckpoint?.resumeData?.imageGenerationPending === false &&
+      resumeCheckpoint?.resumeData?.generatedMedia &&
+      typeof resumeCheckpoint.resumeData.generatedMedia.assetId === "string"
+        ? resumeCheckpoint.resumeData.generatedMedia
+        : null;
+    const imageGenerationOutcomeUnknown =
+      resumeCheckpoint?.stage === "task_execution_review" &&
+      resumeCheckpoint?.resumeData?.imageGenerationPending === true;
+    const needsImageSubmission = !resumedGeneratedMedia && !imageGenerationOutcomeUnknown;
+    const imageProviderVerification = !needsImageSubmission || imageExecutor.connectionVerified === true
+      ? { ok: true }
+      : await imageExecutor.verifyConnection?.();
+    if (needsImageSubmission && !imageProviderVerification?.ok && imageExecutor.connectionVerified !== true) {
+      executionStatus = "provider_unavailable";
+    } else {
+      if (needsImageSubmission) {
+        capability.providerConnectionVerified = true;
+        capability.providerConnected = true;
+        capability.executionStatus = "provider_ready_requires_job_approval";
+      }
+      providerStatus = "ready";
+      const taskBrief = sanitizeTaskBrief([
       inputValues.brief, inputValues.sourceText, inputValues.question, inputValues.taskInstructions
     ].filter(nonEmpty).join("\n\n"));
     modelReviews = await runFiveAssistantReviews({
@@ -223,16 +245,6 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     const imagePrompt = typeof producer?.output === "string" && producer.output.trim()
       ? producer.output.slice(0, 7000)
       : taskBrief;
-    const resumedGeneratedMedia =
-      resumeCheckpoint?.stage === "task_execution_review" &&
-      resumeCheckpoint?.resumeData?.imageGenerationPending === false &&
-      resumeCheckpoint?.resumeData?.generatedMedia &&
-      typeof resumeCheckpoint.resumeData.generatedMedia.assetId === "string"
-        ? resumeCheckpoint.resumeData.generatedMedia
-        : null;
-    const imageGenerationOutcomeUnknown =
-      resumeCheckpoint?.stage === "task_execution_review" &&
-      resumeCheckpoint?.resumeData?.imageGenerationPending === true;
     if (resumedGeneratedMedia) {
       generatedMedia = resumedGeneratedMedia;
       executionStatus = "media_generated_needs_human_review";
@@ -299,6 +311,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
           executionStatus = "media_generated_needs_human_review";
         }
       }
+    }
     }
   }
   let status = executionStatus;
