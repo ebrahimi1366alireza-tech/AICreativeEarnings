@@ -18,10 +18,10 @@ permissions:
   contents: read
 
 concurrency:
-  # Each commit gets its own group so an advisory emulator smoke test cannot queue
-  # the next installable APK build for the same branch.
-  group: android-apk-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # The emulator smoke test is a separate workflow now. Keep only the newest APK
+  # build for a branch active so concurrent Gradle downloads do not trigger Maven 429s.
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-apk:
@@ -195,9 +195,37 @@ jobs:
           print("Android INTERNET permission is explicitly declared.")
           PY
 
-      - name: Build debug APK
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Build debug APK with Maven Central rate-limit retry
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          set +e
+          for attempt in 1 2 3; do
+            log="/tmp/gradle-build-attempt-${attempt}.log"
+            ./gradlew --no-daemon --max-workers=2 assembleDebug 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+            if ! grep -q "status code 429" "$log"; then
+              exit "$status"
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Maven Central rate limit detected; retrying Gradle in ${delay}s (attempt ${attempt}/3)."
+              sleep "$delay"
+            fi
+          done
+          exit 1
 
       - name: Verify merged APK permissions and package
         run: |
