@@ -113,6 +113,7 @@ export default function CreativeMediaGeneration() {
           title: title.trim(),
           taskType: "task_execution",
           contentType: "image",
+          aspectRatio,
           message: brief.trim(),
           specifications: `Aspect ratio: ${aspectRatio}. Output: one private 1K image draft.`,
           rights,
