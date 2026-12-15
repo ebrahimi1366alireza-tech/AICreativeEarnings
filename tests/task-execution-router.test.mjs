@@ -63,7 +63,7 @@ test("text draft is generated only with per-job consent and a ready provider", a
   let calls = 0;
   const modelClient = {
     enabled: true,
-    status: "ready",
+    status: "ready", connectionVerified: true,
     async complete(args) {
       calls += 1;
       assert.match(args.user, /translation/);
@@ -85,9 +85,21 @@ test("text draft is generated only with per-job consent and a ready provider", a
   assert.equal(result.stages[3].output.fileCreated, false);
 });
 
-test("text draft does not call provider without per-job consent", async () => {
+test("configured but unverified text provider is blocked before any model call", async () => {
   let calls = 0;
   const modelClient = { enabled: true, status: "ready", async complete() { calls += 1; return { ok: true, content: "unexpected" }; } };
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Write article", contentType: "text", brief: "Write a short intro",
+    rights: "owned", allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(calls, 0);
+  assert.equal(result.project.status, "provider_unavailable");
+  assert.equal(result.execution.providerInvocationCount, 0);
+});
+
+test("text draft does not call provider without per-job consent", async () => {
+  let calls = 0;
+  const modelClient = { enabled: true, status: "ready", connectionVerified: true, async complete() { calls += 1; return { ok: true, content: "unexpected" }; } };
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Write article", contentType: "text", brief: "Write a short intro", rights: "owned"
   }, { modelClient });
@@ -98,7 +110,7 @@ test("text draft does not call provider without per-job consent", async () => {
 
 test("media task never pretends a text model generated an image", async () => {
   let calls = 0;
-  const modelClient = { enabled: true, status: "ready", async complete() { calls += 1; return { ok: true, content: "fake image" }; } };
+  const modelClient = { enabled: true, status: "ready", connectionVerified: true, async complete() { calls += 1; return { ok: true, content: "fake image" }; } };
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Create poster", contentType: "image",
     brief: "A poster", rights: "owned", allowExternalProcessing: true
@@ -113,7 +125,7 @@ test("Persian phone and identity labels are removed before model processing", as
   let prompt = "";
   const modelClient = {
     enabled: true,
-    status: "ready",
+    status: "ready", connectionVerified: true,
     async complete(args) {
       prompt = args.user;
       return { ok: true, content: "ترجمه آماده شد", model: "test-model" };
@@ -141,7 +153,7 @@ test("Persian identity and credential labels redact the full line including dott
   let prompt = "";
   const modelClient = {
     enabled: true,
-    status: "ready",
+    status: "ready", connectionVerified: true,
     async complete(args) {
       prompt = args.user;
       return { ok: true, content: "Draft ready", model: "test-model" };
@@ -165,7 +177,7 @@ test("English credentials and recovery secrets are removed before model processi
   let prompt = "";
   const modelClient = {
     enabled: true,
-    status: "ready",
+    status: "ready", connectionVerified: true,
     async complete(args) {
       prompt = args.user;
       return { ok: true, content: "Draft ready", model: "test-model" };
@@ -190,7 +202,7 @@ test("imported text attachment is combined with the brief and sanitized before m
   let prompt = "";
   const modelClient = {
     enabled: true,
-    status: "ready",
+    status: "ready", connectionVerified: true,
     async complete(args) {
       prompt = args.user;
       return { ok: true, content: "خلاصه آماده شد", model: "test-model" };
@@ -239,7 +251,7 @@ test("dataset labeling creates a reviewable text draft from imported data only w
   let prompt = "";
   const modelClient = {
     enabled: true,
-    status: "ready",
+    status: "ready", connectionVerified: true,
     async complete(args) {
       prompt = args.user;
       return { ok: true, content: '[{"row":1,"label":"positive"}]', model: "test-model" };
@@ -264,7 +276,7 @@ test("dataset labeling creates a reviewable text draft from imported data only w
 
 test("dataset labeling never calls the provider without per-job consent", async () => {
   let calls = 0;
-  const modelClient = { status: "ready", async complete() { calls += 1; return { ok: true, content: "unexpected" }; } };
+  const modelClient = { status: "ready", connectionVerified: true, async complete() { calls += 1; return { ok: true, content: "unexpected" }; } };
   const result = await routeTaskExecution({
     taskType: "task_execution",
     title: "Label dataset",
@@ -281,8 +293,8 @@ test("dataset labeling never calls the provider without per-job consent", async 
 test("image generation requires separate explicit media and budget approval", async () => {
   let modelCalls = 0;
   let imageCalls = 0;
-  const modelClient = { status: "ready", enabled: true, async complete() { modelCalls += 1; return { ok: true, content: "A clean poster prompt", model: "test-model" }; } };
-  const imageExecutor = { status: "ready", async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1,2,3]), mimeType: "image/png", model: "test-image-model" }; } };
+  const modelClient = { status: "ready", connectionVerified: true, enabled: true, async complete() { modelCalls += 1; return { ok: true, content: "A clean poster prompt", model: "test-model" }; } };
+  const imageExecutor = { status: "ready", connectionVerified: true, async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1,2,3]), mimeType: "image/png", model: "test-image-model" }; } };
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
     rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true
@@ -292,12 +304,26 @@ test("image generation requires separate explicit media and budget approval", as
   assert.equal(imageCalls, 0);
 });
 
+test("configured but unverified image executor is blocked before model or image calls", async () => {
+  let modelCalls = 0;
+  let imageCalls = 0;
+  const modelClient = { status: "ready", connectionVerified: true, async complete() { modelCalls += 1; return { ok: true, content: "prompt" }; } };
+  const imageExecutor = { status: "ready", async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1]), mimeType: "image/png" }; } };
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
+    rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true
+  }, { modelClient, imageExecutor, persistMedia: async () => ({ ok: true }) });
+  assert.equal(modelCalls, 0);
+  assert.equal(imageCalls, 0);
+  assert.equal(result.project.status, "provider_unavailable");
+});
+
 test("approved image task generates and persists a private image asset", async () => {
   let modelCalls = 0;
   let imageCalls = 0;
   let persisted = null;
-  const modelClient = { status: "ready", enabled: true, async complete() { modelCalls += 1; return { ok: true, content: "A polished editorial poster prompt", model: "test-text-model" }; } };
-  const imageExecutor = { status: "ready", async generate(args) { imageCalls += 1; assert.match(args.prompt, /poster prompt/); return { ok: true, bytes: new Uint8Array([1,2,3,4]), mimeType: "image/png", model: "test-image-model" }; } };
+  const modelClient = { status: "ready", connectionVerified: true, enabled: true, async complete() { modelCalls += 1; return { ok: true, content: "A polished editorial poster prompt", model: "test-text-model" }; } };
+  const imageExecutor = { status: "ready", connectionVerified: true, async generate(args) { imageCalls += 1; assert.match(args.prompt, /poster prompt/); return { ok: true, bytes: new Uint8Array([1,2,3,4]), mimeType: "image/png", model: "test-image-model" }; } };
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
     rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true
