@@ -135,6 +135,13 @@ print(f"Remote WebView page target verified: {page['title']} ({page['url']})")
 PY
 # Capture live DOM state, JS exceptions, console output, and failed resources.
 node scripts/android-webview-inspect.mjs "$RESULT_DIR/webview-devtools.json" "$RESULT_DIR/webview-runtime-diagnostics.json"
+# Capture the native display again after CDP has confirmed the page compositor painted.
+sleep 2
+if timeout 8s adb exec-out screencap -p > "$RESULT_DIR/android-home-after-cdp.png" 2> "$RESULT_DIR/screenshot-after-cdp-command.txt"; then
+  if file "$RESULT_DIR/android-home-after-cdp.png" | grep -q "PNG image data"; then
+    cp "$RESULT_DIR/android-home-after-cdp.png" "$RESULT_DIR/android-home.png"
+  fi
+fi
 # Keep the ADB tunnel alive until the Node DevTools client has finished.
 adb forward --remove tcp:9222 >/dev/null 2>&1 || true
 
