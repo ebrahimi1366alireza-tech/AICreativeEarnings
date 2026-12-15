@@ -27,13 +27,53 @@ export function createGeminiImageExecutor(config = {}, fetchImpl = fetch) {
   const model = String(config.model || DEFAULT_IMAGE_MODEL).trim();
   const timeoutMs = Math.min(180_000, Math.max(10_000, Number(config.timeoutMs) || 120_000));
   const ready = enabled && Boolean(apiKey) && /^gemini-[a-z0-9.-]+$/i.test(model);
+  const modelName = model.replace(/^models\//i, "");
+  let connectionVerified = false;
 
   return {
     enabled,
     status: !enabled ? "disabled" : ready ? "ready" : "not_configured",
     model,
+    get connectionVerified() { return connectionVerified; },
+    async verifyConnection() {
+      if (!ready) {
+        connectionVerified = false;
+        return { ok: false, skipped: true, reason: !enabled ? "disabled" : "image_provider_not_configured" };
+      }
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), Math.min(timeoutMs, 10_000));
+      try {
+        const response = await fetchImpl(
+          "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelName),
+          {
+            method: "GET",
+            headers: { "x-goog-api-key": apiKey },
+            redirect: "error",
+            signal: controller.signal
+          }
+        );
+        if (!response.ok) {
+          connectionVerified = false;
+          return { ok: false, reason: "image_provider_probe_http_error", status: response.status };
+        }
+        const payload = await response.json();
+        const returnedName = String(payload?.name || "").replace(/^models\//i, "");
+        if (returnedName !== modelName) {
+          connectionVerified = false;
+          return { ok: false, reason: "image_provider_model_mismatch", status: response.status };
+        }
+        connectionVerified = true;
+        return { ok: true, status: response.status, modelAvailable: true };
+      } catch (error) {
+        connectionVerified = false;
+        return { ok: false, reason: error?.name === "AbortError" ? "image_provider_probe_timeout" : "image_provider_probe_failed" };
+      } finally {
+        clearTimeout(timeout);
+      }
+    },
     async generate({ prompt, aspectRatio = "1:1" } = {}) {
       if (!ready) return { ok: false, reason: "image_provider_not_ready" };
+      if (!connectionVerified) return { ok: false, reason: "image_provider_not_verified" };
       const safePrompt = String(prompt || "").trim().slice(0, 7000);
       if (!safePrompt) return { ok: false, reason: "image_prompt_empty" };
       if (!["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "4:5", "5:4"].includes(aspectRatio)) {
