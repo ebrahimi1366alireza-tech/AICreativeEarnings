@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { routeTaskExecution } from "../supabase/functions/assistant-jobs-worker/task-execution-router.mjs";
+import { createAssistantCheckpoint } from "../supabase/functions/assistant-jobs-worker/job-checkpoint.mjs";
 
 test("general task routes to its own capability instead of opportunity triage", async () => {
   const result = await routeTaskExecution({ taskType: "task_execution", title: "Translate product page", contentType: "translation", sourceText: "Hello", targetLanguage: "Persian", rights: "owned" });
@@ -356,4 +357,41 @@ test("approved image task generates and persists a private image asset", async (
   assert.equal(result.stages[2].output.humanReviewRequired, true);
   assert.equal(result.stages[3].output.uploadPerformed, true);
   assert.equal(result.stages[3].output.sendPerformed, false);
+});
+
+test("ambiguous interrupted image submission is not automatically billed a second time", async () => {
+  let modelCalls = 0;
+  let imageCalls = 0;
+  const roles = [
+    ["opportunity_triage", "advisory_generated"],
+    ["creative_production", "advisory_generated"],
+    ["quality_review", "advisory_generated"],
+    ["delivery_preparation", "advisory_generated"],
+    ["earnings_audit", "advisory_generated"]
+  ];
+  const checkpoint = createAssistantCheckpoint({
+    jobId: "11111111-1111-4111-8111-111111111111",
+    ownerId: "22222222-2222-4222-8222-222222222222",
+    checkpointKey: "image-pending-checkpoint-01",
+    stage: "task_execution_review",
+    completedStages: ["opportunity_triage", "creative_production", "quality_review", "delivery_preparation", "earnings_audit", "task_execution_prepare"],
+    resumeData: {
+      imageGenerationPending: true,
+      imagePrompt: "A poster prompt",
+      modelReviews: roles.map(([id, status]) => ({ id, status, output: "reviewed" }))
+    }
+  });
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
+    rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true
+  }, {
+    resumeCheckpoint: checkpoint,
+    modelClient: { enabled: true, status: "ready", connectionVerified: true, async complete() { modelCalls += 1; return { ok: true, content: "unexpected" }; } },
+    imageExecutor: { status: "ready", async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1]), mimeType: "image/png" }; } },
+    persistMedia: async () => ({ ok: true })
+  });
+  assert.equal(modelCalls, 0);
+  assert.equal(imageCalls, 0);
+  assert.equal(result.execution.performed, false);
+  assert.equal(result.execution.status, "image_generation_outcome_unknown_requires_human_review");
 });
