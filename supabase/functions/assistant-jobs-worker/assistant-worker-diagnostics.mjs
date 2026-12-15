@@ -23,6 +23,17 @@ export async function buildAssistantWorkerDiagnostics({
   const imageModelConfigured = configured(read("AI_IMAGE_MODEL_NAME", "gemini-3.1-flash-image"));
   const imageProviderReady = imageEnabledConfigured && imageApiKeyConfigured &&
     imageModelConfigured && imageExecutor?.status === "ready";
+  let imageProviderConnectivity = "not_tested";
+  let imageProviderHttpStatus = null;
+  if (requestBody.testImageProvider === true && imageProviderReady) {
+    const probe = typeof imageExecutor?.verifyConnection === "function"
+      ? await imageExecutor.verifyConnection()
+      : { ok: false, reason: "verification_unavailable" };
+    imageProviderConnectivity = probe?.ok ? "connected" : probe?.reason || "connection_failed";
+    imageProviderHttpStatus = typeof probe?.status === "number" ? probe.status : null;
+  } else if (requestBody.testImageProvider === true) {
+    imageProviderConnectivity = "not_ready";
+  }
 
   const ergoEnabledConfigured = read("ERGO_ASSISTANT_ENABLED") === "true";
   const ergoApiKeyConfigured = configured(read("ERGO_MODEL_API_KEY"));
@@ -66,6 +77,8 @@ export async function buildAssistantWorkerDiagnostics({
     AI_IMAGE_MODEL_NAME: imageModelConfigured,
     imageProviderReady,
     imageProviderStatus: imageExecutor?.status || "unavailable",
+    imageProviderConnectivity,
+    imageProviderHttpStatus,
     ERGO_ASSISTANT_ENABLED: ergoEnabledConfigured,
     ERGO_MODEL_API_KEY: ergoApiKeyConfigured,
     ERGO_MODEL_NAME: read("ERGO_MODEL_NAME", "amazon/ergo-1.0"),
