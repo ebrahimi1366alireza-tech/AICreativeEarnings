@@ -118,3 +118,24 @@ test("client image readiness distinguishes missing private storage from provider
   assert.equal(configuredWithStorage.storageConnected, true);
   assert.equal(configuredWithStorage.canExecute, false);
 });
+
+test("client and worker capability registries expose matching execution gates", () => {
+  const providerCases = [
+    {},
+    { modelClient: { status: "ready" } },
+    { modelClient: { status: "ready", connectionVerified: true } },
+    { imageExecutor: { status: "ready" } },
+    { imageExecutor: { status: "ready", connectionVerified: true } },
+    { imageExecutor: { status: "ready" }, persistMedia: async () => ({ ok: true }) },
+    { imageExecutor: { status: "ready", connectionVerified: true }, persistMedia: async () => ({ ok: true }) }
+  ];
+  for (const providers of providerCases) {
+    for (const id of ["image", "video", "audio", "text", "translation", "research", "survey", "data_labeling", "document", "design", "software_qa", "browser_task", "coding"]) {
+      const client = getTaskCapability(id, providers);
+      const worker = getWorkerTaskCapability(id, providers);
+      for (const field of ["executionStatus", "providerConfigured", "providerConnectionVerified", "providerConnected", "canExecute", "outputMode"]) {
+        assert.equal(client[field], worker[field], `${id} ${field}`);
+      }
+    }
+  }
+});
