@@ -1,3 +1,12 @@
+## Continuation verification — 2026-12-15 (commit 8f1e254)
+
+- [DONE] Re-read the current Android workflow, Capacitor config, package scripts, emulator smoke script, and project status before changing anything.
+- [VERIFIED] Capacitor uses the production HTTPS host by default, restricts navigation to the configured host, and the Android build checks the merged APK for the expected package ID and INTERNET permission.
+- [VERIFIED] The latest available app-quality and Android build runs (49436352479, 49436352425) were still in progress at the time of this check; the opportunity-triage run (49436352328) had completed successfully. These in-progress runs are not reported as passes.
+- [DONE] Updated the Android emulator smoke script to poll Android connectivity for up to 12 checks (up to 60 seconds) before classifying the hosted runner as network-unavailable. Each connectivity snapshot, route table, and DNS properties are retained as evidence. If no default network appears, only the remote-render check is explicitly skipped; APK installation is not misreported as a UI pass. Commit: 8f1e25418881b0e8273ba26639a1936be16c49e3.
+- [VERIFIED] Re-fetched the updated script from main and confirmed the retry logic is present in the committed file.
+- [SCOPE] No opportunity search/registration/execution, queue mutation, external model call, paid media generation, secret modification, account action, or production deployment was performed.
+
 ## Continuation verification — 2026-12-15 (commit 9ba72b3)
 
 - [VERIFIED] App quality checks run `49424359287` completed successfully.
