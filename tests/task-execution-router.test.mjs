@@ -437,3 +437,41 @@ test("saved private image asset is recovered after worker interruption without r
   assert.equal(result.execution.performed, true);
   assert.equal(result.execution.generatedMedia.assetId, "asset-1");
 });
+
+test("video and audio tasks produce clearly labeled text preproduction plans, never fake media", async () => {
+  for (const [contentType, expectedInstruction, output] of [
+    ["video", /استوری‌بورد صحنه‌به‌صحنه/, "Storyboard plan"],
+    ["audio", /ساختار زمانی/, "Audio production plan"]
+  ]) {
+    let calls = 0;
+    const modelClient = {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete(args) {
+        calls += 1;
+        assert.match(args.user, expectedInstruction);
+        return { ok: true, content: output, model: "test-model" };
+      }
+    };
+    const result = await routeTaskExecution({
+      taskType: "task_execution",
+      title: contentType === "video" ? "Short promo video" : "Podcast intro",
+      contentType,
+      brief: contentType === "video" ? "Plan a 20 second product video" : "Plan a 10 second audio intro",
+      rights: "owned",
+      allowExternalProcessing: true
+    }, { modelClient });
+
+    assert.equal(calls, 5, contentType);
+    assert.equal(result.execution.performed, true, contentType);
+    assert.equal(result.execution.outputKind, "text_draft", contentType);
+    assert.equal(result.execution.generatedMedia, null, contentType);
+    assert.equal(result.capability.outputMode, "production_plan_draft", contentType);
+    assert.equal(result.capability.outputs[0], "production_plan", contentType);
+    assert.equal(result.stages[1].output.content, output, contentType);
+    assert.equal(result.stages[2].output.humanReviewRequired, true, contentType);
+    assert.equal(result.stages[3].output.fileCreated, false, contentType);
+  }
+});
+
