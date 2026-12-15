@@ -127,3 +127,12 @@ A read-only inventory of the Vercel production project's visible environment-var
 - Automated tests cover aspect-ratio propagation, first-attempt execution behind explicit approvals, checkpoint persistence, ambiguous-request no-replay, and stored-asset recovery.
 - These are code-level and mocked tests only. No live image request, provider connectivity probe, paid generation, production secret change, or Supabase deployment was performed. Production image generation remains unverified until the runtime is configured and a user explicitly approves a specific generation and its displayed cost.
 
+
+
+## Image provider preflight hardening — 2026-12-15
+
+- The Gemini image adapter now exposes a non-billable `GET /v1beta/models/{model}` verification step using the server-side API key. It records connection verification only when the exact configured model is returned.
+- Direct image generation is blocked until that preflight succeeds. The task router performs the probe before any assistant model calls or billable image submission for a new image job.
+- If a worker resumes an already stored image asset or an ambiguous in-flight submission, it does not repeat the provider probe or generation request; stored assets are restored and ambiguous outcomes remain held for human review.
+- The worker diagnostics action reports image-provider connectivity only when explicitly requested with `testImageProvider: true`. Default diagnostics remain read-only and make no provider calls.
+- Unit tests cover disabled-by-default diagnostics, successful and failed image preflight, direct generation blocking before verification, and router fail-closed behavior. No production secret was read, changed, or deployed; no billable image generation was submitted.
