@@ -100,3 +100,21 @@ test("only an explicit successful connection verification can report a provider 
   assert.equal(image.providerConnectionVerified, true);
   assert.equal(image.canExecute, false);
 });
+
+test("client image readiness distinguishes missing private storage from provider verification", () => {
+  const configuredWithoutStorage = getTaskCapability("image", {
+    imageExecutor: { status: "ready" }
+  });
+  assert.equal(configuredWithoutStorage.executionStatus, "storage_not_connected");
+  assert.equal(configuredWithoutStorage.providerConfigured, true);
+  assert.equal(configuredWithoutStorage.providerConnectionVerified, false);
+  assert.equal(configuredWithoutStorage.canExecute, false);
+
+  const configuredWithStorage = getTaskCapability("image", {
+    imageExecutor: { status: "ready" },
+    persistMedia: async () => ({ ok: true })
+  });
+  assert.equal(configuredWithStorage.executionStatus, "provider_configured_unverified");
+  assert.equal(configuredWithStorage.storageConnected, true);
+  assert.equal(configuredWithStorage.canExecute, false);
+});
