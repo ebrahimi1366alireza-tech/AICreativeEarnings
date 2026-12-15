@@ -77,7 +77,7 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
     if (parsed.hostname.toLowerCase() === "generativelanguage.googleapis.com") {
       return { url: "https://generativelanguage.googleapis.com/v1beta/models", headers: { "x-goog-api-key": apiKey } };
     }
-    parsed.pathname = parsed.pathname.replace(/\\/chat\\/completions$/i, "/models");
+    parsed.pathname = parsed.pathname.replace(/\/chat\/completions$/i, "/models");
     return { url: parsed.toString(), headers: { authorization: `Bearer ${apiKey}` } };
   })();
 
@@ -104,7 +104,7 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
         }
         const payload = await response.json();
         const listed = Array.isArray(payload?.models) ? payload.models : Array.isArray(payload?.data) ? payload.data : [];
-        const modelIds = listed.map(item => String(item?.name || item?.id || "").replace(/^models\\//, "").trim()).filter(Boolean);
+        const modelIds = listed.map(item => String(item?.name || item?.id || "").replace(/^models\//, "").trim()).filter(Boolean);
         if (!modelIds.includes(model)) {
           connectionVerified = false;
           return { ok: false, reason: "configured_model_not_listed", status: response.status };
