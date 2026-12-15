@@ -100,7 +100,7 @@ for attempt in 1 2 3; do
   sleep 3
 done
 
-timeout 8s adb logcat -d -v time -b all > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
+timeout 8s adb logcat -d -v time -b main -b system -b crash -t 2000 > "$RESULT_DIR/android-logcat.txt" 2>&1 || true
 timeout 8s adb shell dumpsys activity activities > "$RESULT_DIR/activity-state.txt" 2>&1 || true
 
 # Attempt Chrome DevTools discovery for the running Capacitor WebView.
