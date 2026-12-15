@@ -159,3 +159,12 @@ test("worker restores checkpoints and safely pauses interrupted provider request
   assert.match(migration, /create or replace function public\.quarantine_assistant_job_checkpoint/i);
   assert.match(migration, /grant execute on function public\.quarantine_assistant_job_checkpoint\(uuid, uuid, uuid, text\) to service_role/i);
 });
+
+
+test("worker response counts an interrupted request as paused only after the pause RPC confirms it", () => {
+  const branch = worker.slice(worker.indexOf('if ((error as any)?.checkpointPauseRequired === true)'), worker.indexOf('const { error: finishError'));
+  assert.match(branch, /safelyPaused = !paused\.error && paused\.data === true/);
+  assert.match(branch, /if \(safelyPaused\)[\s\S]*pausedForHuman\+\+/);
+  assert.match(branch, /else[\s\S]*quarantine_assistant_job_checkpoint[\s\S]*failed\+\+/);
+  assert.doesNotMatch(branch, /safelyPaused\)[\s\S]*failed\+\+/);
+});
