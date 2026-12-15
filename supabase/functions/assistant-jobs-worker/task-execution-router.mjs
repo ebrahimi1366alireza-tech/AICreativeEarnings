@@ -209,40 +209,60 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     const imagePrompt = typeof producer?.output === "string" && producer.output.trim()
       ? producer.output.slice(0, 7000)
       : taskBrief;
-    const image = await imageExecutor.generate({ prompt: imagePrompt, aspectRatio: input.aspectRatio || "1:1" });
-    providerInvocationCount += 1;
-    if (!image.ok) {
-      executionStatus = image.reason || "image_generation_failed";
+    const imageGenerationOutcomeUnknown =
+      resumeCheckpoint?.stage === "task_execution_review" &&
+      resumeCheckpoint?.resumeData?.imageGenerationPending === true;
+    if (imageGenerationOutcomeUnknown) {
+      // The previous worker may have submitted a billable image request before interruption.
+      // Never replay an ambiguous provider submission automatically.
+      executionStatus = "image_generation_outcome_unknown_requires_human_review";
     } else {
-      const stored = await persistMedia({
-        ownerId,
-        title: input.title || capability.label,
-        orderId: input.orderId,
-        brief: taskBrief,
-        mimeType: image.mimeType,
-        bytes: image.bytes,
-        model: image.model,
-        capability: "image"
-      });
-      if (!stored?.ok) {
-        executionStatus = stored?.reason || "image_storage_failed";
+      if (onCheckpoint) {
+        await onCheckpoint({
+          stage: "task_execution_review",
+          completedStages: ["opportunity_triage", "creative_production", "quality_review", "delivery_preparation", "earnings_audit", "task_execution_prepare"],
+          resumeData: {
+            modelReviews: modelReviews.reviews,
+            imageGenerationPending: true,
+            imagePrompt
+          }
+        });
+      }
+      const image = await imageExecutor.generate({ prompt: imagePrompt, aspectRatio: input.aspectRatio || "1:1" });
+      providerInvocationCount += 1;
+      if (!image.ok) {
+        executionStatus = image.reason || "image_generation_failed";
       } else {
-        generatedMedia = {
-          kind: "image",
-          assetId: stored.assetId,
-          orderId: stored.orderId,
-          fileName: stored.fileName,
+        const stored = await persistMedia({
+          ownerId,
+          title: input.title || capability.label,
+          orderId: input.orderId,
+          brief: taskBrief,
           mimeType: image.mimeType,
-          byteSize: image.bytes.byteLength,
-          sha256: stored.sha256,
+          bytes: image.bytes,
           model: image.model,
-          generatedAt: stored.generatedAt,
-          storage: "private_owner_scoped",
-          humanVisualReviewRequired: true,
-          mediaInspectionPerformed: false,
-          externallyDelivered: false
-        };
-        executionStatus = "media_generated_needs_human_review";
+          capability: "image"
+        });
+        if (!stored?.ok) {
+          executionStatus = stored?.reason || "image_storage_failed";
+        } else {
+          generatedMedia = {
+            kind: "image",
+            assetId: stored.assetId,
+            orderId: stored.orderId,
+            fileName: stored.fileName,
+            mimeType: image.mimeType,
+            byteSize: image.bytes.byteLength,
+            sha256: stored.sha256,
+            model: image.model,
+            generatedAt: stored.generatedAt,
+            storage: "private_owner_scoped",
+            humanVisualReviewRequired: true,
+            mediaInspectionPerformed: false,
+            externallyDelivered: false
+          };
+          executionStatus = "media_generated_needs_human_review";
+        }
       }
     }
   }
