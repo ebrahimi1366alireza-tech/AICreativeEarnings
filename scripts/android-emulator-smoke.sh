@@ -53,12 +53,12 @@ timeout 8s adb shell getprop | grep -i dns > "$RESULT_DIR/dns-properties.txt" 2>
 # evidence and skip only the remote-render portion. This is not a passing test.
 if [[ "$NETWORK_READY" -ne 1 ]]; then
   cat > "$RESULT_DIR/smoke-status.txt" <<'EOF'
-SKIPPED: Android emulator had no active default network after 12 checks (up to 60 seconds).
+SKIPPED: Android emulator had no internet-validated default network after 12 checks (up to 60 seconds).
 The APK was installed, but remote WebView rendering cannot be evaluated in this runner.
 See connectivity-attempt-*.txt, ip-route.txt, and dns-properties.txt for diagnostics.
 This is infrastructure-unavailable evidence, not a passing UI-render test.
 EOF
-  echo "Android emulator still has no active default network after retry window; remote WebView smoke test skipped (not passed)."
+  echo "Android emulator default network was not internet-validated after retry window; remote WebView smoke test skipped (not passed)."
   exit 0
 fi
 
