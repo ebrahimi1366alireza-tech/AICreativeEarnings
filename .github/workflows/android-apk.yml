@@ -233,6 +233,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node.js for WebView diagnostics
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax-check WebView diagnostics
+        run: node --check scripts/android-webview-inspect.mjs
+
       - name: Download debug APK
         uses: actions/download-artifact@v4
         with:
