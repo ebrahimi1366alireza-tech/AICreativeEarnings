@@ -35,14 +35,14 @@ test("catalog never claims a job can execute before per-job approvals", () => {
 
 test("reports model-backed draft readiness without bypassing per-job approval", () => {
   const providers = { modelClient: { status: "ready" } };
-  for (const id of ["text", "translation", "research", "survey", "data_labeling", "document", "coding"]) {
+  for (const id of ["video", "audio", "text", "translation", "research", "survey", "data_labeling", "document", "coding"]) {
     const item = getTaskCapability(id, providers);
     assert.equal(item.providerConfigured, true, id);
     assert.equal(item.providerConnectionVerified, false, id);
     assert.equal(item.providerConnected, false, id);
     assert.equal(item.executionStatus, "provider_configured_unverified", id);
     assert.equal(item.canExecute, false, id);
-    assert.equal(item.outputMode, "text_draft", id);
+    assert.equal(item.outputMode, ["video", "audio"].includes(id) ? "production_plan_draft" : "text_draft", id);
     assert.equal(item.humanApprovalRequired, true, id);
   }
 });
@@ -71,8 +71,19 @@ test("image readiness requires both a configured generator and private storage, 
   assert.equal(ready.outputMode, "private_media_draft");
 });
 
+test("video and audio model routes create production plans, not media files", () => {
+  for (const id of ["video", "audio"]) {
+    const item = getTaskCapability(id, { modelClient: { status: "ready", connectionVerified: true } });
+    assert.equal(item.executionStatus, "provider_ready_requires_job_approval", id);
+    assert.equal(item.outputMode, "production_plan_draft", id);
+    assert.deepEqual(item.outputs, ["production_plan"], id);
+    assert.equal(item.canExecute, false, id);
+    assert.equal(item.humanApprovalRequired, true, id);
+  }
+});
+
 test("worker registry leaves browser, video, audio and binary transcription disconnected", () => {
-  for (const id of ["browser_task", "video", "audio", "transcription", "software_qa", "design"]) {
+  for (const id of ["browser_task", "transcription", "software_qa", "design"]) {
     const item = getWorkerTaskCapability(id, {
       modelClient: { status: "ready" },
       imageExecutor: { status: "ready" },
