@@ -125,8 +125,13 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     if (!providerVerification?.ok && modelClient.connectionVerified !== true) {
       executionStatus = "provider_unavailable";
     } else {
-    providerStatus = "ready";
-    const taskBrief = sanitizeTaskBrief([
+      if (modelClient.connectionVerified === true) {
+        capability.providerConnectionVerified = true;
+        capability.providerConnected = true;
+        capability.executionStatus = "provider_ready_requires_job_approval";
+      }
+      providerStatus = "ready";
+      const taskBrief = sanitizeTaskBrief([
       inputValues.brief, inputValues.sourceText, inputValues.question, inputValues.surveySpecification,
       inputValues.datasetReference, inputValues.labelingRules, inputValues.testCases, inputValues.taskInstructions,
       inputValues.requirements, inputValues.sourceAssetOrBrief
