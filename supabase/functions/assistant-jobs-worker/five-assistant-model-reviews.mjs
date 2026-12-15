@@ -4,6 +4,22 @@ function clean(value) {
   return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, MAX_FIELD);
 }
 
+function safePublicUrl(value) {
+  const raw = clean(value);
+  if (!raw) return "";
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return "[URL omitted]";
+    url.username = "";
+    url.password = "";
+    url.search = "";
+    url.hash = "";
+    return url.toString();
+  } catch {
+    return "[URL omitted]";
+  }
+}
+
 function cleanFreeText(value) {
   return clean(value)
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email omitted]")
@@ -66,12 +82,12 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
     case "opportunity_triage":
       return {
         platform: clean(input.platform),
-        publicOpportunityUrl: clean(input.sourceUrl),
+        publicOpportunityUrl: safePublicUrl(input.sourceUrl),
         payoutMethodsClaimed: cleanFreeText(input.payout),
         entryCostPolicy: cleanFreeText(input.deposit),
         sanctionsStatus: clean(input.sanctionsStatus || opportunity?.sanctionsStatus),
         sanctionsScope: clean(input.sanctionsScope || opportunity?.sanctionsScope),
-        sanctionsEvidenceUrl: clean(input.evidenceByField?.sanctions || opportunity?.evidenceByField?.sanctions),
+        sanctionsEvidenceUrl: safePublicUrl(input.evidenceByField?.sanctions || opportunity?.evidenceByField?.sanctions),
         sanctionsEvidenceOfficial: input.sanctionsEvidenceOfficial === true || opportunity?.sanctionsEvidenceOfficial === true,
         sanctionsEvidenceQuote: cleanFreeText(input.sanctionsEvidenceQuote || opportunity?.sanctionsEvidenceQuote),
         minimumAndFees: [cleanFreeText(input.minimum), cleanFreeText(input.fee)].filter(Boolean),
