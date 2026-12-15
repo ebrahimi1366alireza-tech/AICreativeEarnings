@@ -1,3 +1,20 @@
+test("image generation fails closed when non-billable provider preflight fails", async () => {
+  let modelCalls = 0;
+  let imageCalls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
+    rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true
+  }, {
+    modelClient: { enabled: true, status: "ready", connectionVerified: true, async complete() { modelCalls += 1; return { ok: true, content: "prompt" }; } },
+    imageExecutor: { status: "ready", async verifyConnection() { return { ok: false, reason: "image_provider_probe_http_error", status: 403 }; }, async generate() { imageCalls += 1; return { ok: true }; } },
+    persistMedia: async () => ({ ok: true })
+  });
+  assert.equal(result.project.status, "provider_unavailable");
+  assert.equal(result.execution.performed, false);
+  assert.equal(modelCalls, 0);
+  assert.equal(imageCalls, 0);
+});
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import { routeTaskExecution } from "../supabase/functions/assistant-jobs-worker/task-execution-router.mjs";
@@ -354,11 +371,12 @@ test("image generation requires separate explicit media and budget approval", as
   assert.equal(imageCalls, 0);
 });
 
-test("explicitly approved image job may make the first live provider request without claiming prior verification", async () => {
+test("approved image generation requires a successful non-billable provider preflight", async () => {
   let modelCalls = 0;
   let imageCalls = 0;
+  let imageProbes = 0;
   const modelClient = { enabled: true, status: "ready", connectionVerified: true, async complete() { modelCalls += 1; return { ok: true, content: "prompt" }; } };
-  const imageExecutor = { status: "ready", async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1]), mimeType: "image/png", model: "test-image-model" }; } };
+  const imageExecutor = { status: "ready", async verifyConnection() { imageProbes += 1; return { ok: true, status: 200 }; }, async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1]), mimeType: "image/png", model: "test-image-model" }; } };
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
     rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true
@@ -366,6 +384,7 @@ test("explicitly approved image job may make the first live provider request wit
     modelClient, imageExecutor,
     persistMedia: async () => ({ ok: true, assetId: "asset-1", orderId: "order-1", fileName: "poster.png", sha256: "a".repeat(64), generatedAt: "2026-12-13T00:00:00.000Z" })
   });
+  assert.equal(imageProbes, 1);
   assert.equal(modelCalls, 5);
   assert.equal(imageCalls, 1);
   assert.equal(result.project.status, "media_generated_needs_human_review");
