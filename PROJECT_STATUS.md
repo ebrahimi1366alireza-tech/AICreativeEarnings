@@ -1,3 +1,14 @@
+## Motor continuation audit — 2026-12-15
+
+- [VERIFIED] Rechecked the current five-assistant task router and its capability registry. Provider configuration is not treated as a verified connection or per-job permission; readiness remains advisory and execution requires separate gates.
+- [VERIFIED] Rechecked the text-task execution path: missing inputs, prohibited/unclear rights, nonzero unapproved budget, missing per-job external-processing consent, and unavailable model provider each prevent provider execution.
+- [VERIFIED] Rechecked the five-role model-review boundary: role-specific payloads omit sensitive identity, account, wallet, order, client, and exact payment fields; free-text sanitization is applied before provider calls. This is pattern-based protection, not a guarantee that every sensitive detail is detected.
+- [VERIFIED] Rechecked media execution gates: image generation requires explicit media-generation approval, per-job external-processing consent, budget approval, a ready image executor, and private storage. Generated media remains pending human visual review and is not externally delivered.
+- [VERIFIED] Rechecked the task capability registry: text-draft readiness is distinct from executor readiness; video, audio, transcription, design, browser, and software-QA capabilities remain marked unavailable until real executors are connected. No fake file or completed browser task is claimed.
+- [VERIFIED] Rechecked human-action controls and checkpoint tests: identity, wallet, payment, purchase, contract acceptance, and external submission are surfaced as human-only actions; interrupted in-flight provider requests pause for human review rather than being replayed automatically.
+- [IN_PROGRESS] CI for the Android network-retry change is still running: opportunity triage `49436555736`, app quality `49436555803`, and Android APK build `49436555830`. No pass is claimed until each run completes.
+- [SCOPE] No opportunity discovery, registration, queue mutation, external model call, paid media generation, account action, secret modification, or production deployment was performed.
+
 ## Continuation verification — 2026-12-15 (commit 8f1e254)
 
 - [DONE] Re-read the current Android workflow, Capacitor config, package scripts, emulator smoke script, and project status before changing anything.
