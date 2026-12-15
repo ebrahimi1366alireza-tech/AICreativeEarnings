@@ -27,7 +27,7 @@ export function createGeminiImageExecutor(config = {}, fetchImpl = fetch) {
   const model = String(config.model || DEFAULT_IMAGE_MODEL).trim();
   const timeoutMs = Math.min(180_000, Math.max(10_000, Number(config.timeoutMs) || 120_000));
   const ready = enabled && Boolean(apiKey) && /^gemini-[a-z0-9.-]+$/i.test(model);
-  const modelName = model.replace(/^models\\//i, "");
+  const modelName = model.replace(/^models\//i, "");
   let connectionVerified = false;
 
   return {
@@ -57,7 +57,7 @@ export function createGeminiImageExecutor(config = {}, fetchImpl = fetch) {
           return { ok: false, reason: "image_provider_probe_http_error", status: response.status };
         }
         const payload = await response.json();
-        const returnedName = String(payload?.name || "").replace(/^models\\//i, "");
+        const returnedName = String(payload?.name || "").replace(/^models\//i, "");
         if (returnedName !== modelName) {
           connectionVerified = false;
           return { ok: false, reason: "image_provider_model_mismatch", status: response.status };
