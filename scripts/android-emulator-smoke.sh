@@ -32,18 +32,20 @@ adb shell svc data enable >/dev/null 2>&1 || true
 # up its virtual Wi-Fi/mobile interfaces. Poll instead of treating one early
 # connectivity snapshot as final. ICMP is deliberately not used as a gate.
 NETWORK_READY=0
+NETWORK_VALIDATED=0
 for attempt in $(seq 1 12); do
   timeout 8s adb shell dumpsys connectivity > "$RESULT_DIR/connectivity-attempt-$attempt.txt" 2>&1 || true
   cp "$RESULT_DIR/connectivity-attempt-$attempt.txt" "$RESULT_DIR/connectivity.txt"
-  # A default network can exist without upstream internet. Require VALIDATED
-  # on the actual default NetworkAgentInfo before testing remote rendering.
   DEFAULT_NETWORK_ID="$(sed -n 's/^Active default network: \([0-9][0-9]*\)$/\1/p' "$RESULT_DIR/connectivity.txt")"
-  if [[ -n "$DEFAULT_NETWORK_ID" ]] && grep -F "NetworkAgentInfo{network{$DEFAULT_NETWORK_ID}" "$RESULT_DIR/connectivity.txt" | grep -q 'VALIDATED'; then
+  if [[ -n "$DEFAULT_NETWORK_ID" ]]; then
     NETWORK_READY=1
-    printf 'validated_default_network_detected_on_attempt=%s\n' "$attempt" > "$RESULT_DIR/network-readiness.txt"
+    if grep -F "NetworkAgentInfo{network{$DEFAULT_NETWORK_ID}" "$RESULT_DIR/connectivity.txt" | grep -q 'VALIDATED'; then
+      NETWORK_VALIDATED=1
+    fi
+    printf 'active_default_network=%s\ninternet_validated=%s\nattempt=%s\n' "$DEFAULT_NETWORK_ID" "$NETWORK_VALIDATED" "$attempt" > "$RESULT_DIR/network-readiness.txt"
     break
   fi
-  printf 'attempt=%s default_network_not_validated\n' "$attempt" > "$RESULT_DIR/network-readiness.txt"
+  printf 'attempt=%s no_active_default_network\n' "$attempt" > "$RESULT_DIR/network-readiness.txt"
   sleep 5
 done
 timeout 8s adb shell ip route > "$RESULT_DIR/ip-route.txt" 2>&1 || true
@@ -53,12 +55,12 @@ timeout 8s adb shell getprop | grep -i dns > "$RESULT_DIR/dns-properties.txt" 2>
 # evidence and skip only the remote-render portion. This is not a passing test.
 if [[ "$NETWORK_READY" -ne 1 ]]; then
   cat > "$RESULT_DIR/smoke-status.txt" <<'EOF'
-SKIPPED: Android emulator had no internet-validated default network after 12 checks (up to 60 seconds).
+SKIPPED: Android emulator had no active default network after 12 checks (up to 60 seconds).
 The APK was installed, but remote WebView rendering cannot be evaluated in this runner.
 See connectivity-attempt-*.txt, ip-route.txt, and dns-properties.txt for diagnostics.
 This is infrastructure-unavailable evidence, not a passing UI-render test.
 EOF
-  echo "Android emulator default network was not internet-validated after retry window; remote WebView smoke test skipped (not passed)."
+  echo "Android emulator had no active default network after retry window; remote WebView smoke test skipped (not passed)."
   exit 0
 fi
 
