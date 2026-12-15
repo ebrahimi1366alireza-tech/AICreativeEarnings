@@ -136,3 +136,8 @@ A read-only inventory of the Vercel production project's visible environment-var
 - If a worker resumes an already stored image asset or an ambiguous in-flight submission, it does not repeat the provider probe or generation request; stored assets are restored and ambiguous outcomes remain held for human review.
 - The worker diagnostics action reports image-provider connectivity only when explicitly requested with `testImageProvider: true`. Default diagnostics remain read-only and make no provider calls.
 - Unit tests cover disabled-by-default diagnostics, successful and failed image preflight, direct generation blocking before verification, and router fail-closed behavior. No production secret was read, changed, or deployed; no billable image generation was submitted.
+
+
+### Scope of the image metadata preflight
+
+The `GET /v1beta/models/{model}` check proves only that the API key can retrieve metadata for the exact model name. It does **not** prove inference entitlement, project policy approval, available quota, billing status, or that the subsequent Interactions image request will succeed. A 200 metadata response must never be presented as a guarantee of generation access or a free generation. The only definitive generation result is the separately approved generation request itself; the router still records and handles provider rejection without automatic replay.
