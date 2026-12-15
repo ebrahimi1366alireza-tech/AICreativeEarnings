@@ -179,7 +179,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     } else {
       executionStatus = producer?.error || "task_generation_failed";
     }
-  } else if (imageCapable && imageExecutor?.status === "ready" && imageExecutor.connectionVerified === true && typeof persistMedia === "function") {
+  } else if (imageCapable && imageExecutor?.status === "ready" && typeof persistMedia === "function") {
     providerStatus = "ready";
     const taskBrief = sanitizeTaskBrief([
       inputValues.brief, inputValues.sourceText, inputValues.question, inputValues.taskInstructions
