@@ -308,7 +308,7 @@ test("image generation requires separate explicit media and budget approval", as
 test("explicitly approved image job may make the first live provider request without claiming prior verification", async () => {
   let modelCalls = 0;
   let imageCalls = 0;
-  const modelClient = { status: "ready", connectionVerified: true, async complete() { modelCalls += 1; return { ok: true, content: "prompt" }; } };
+  const modelClient = { enabled: true, status: "ready", connectionVerified: true, async complete() { modelCalls += 1; return { ok: true, content: "prompt" }; } };
   const imageExecutor = { status: "ready", async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1]), mimeType: "image/png", model: "test-image-model" }; } };
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
