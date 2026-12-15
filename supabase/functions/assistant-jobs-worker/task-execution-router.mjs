@@ -209,10 +209,20 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     const imagePrompt = typeof producer?.output === "string" && producer.output.trim()
       ? producer.output.slice(0, 7000)
       : taskBrief;
+    const resumedGeneratedMedia =
+      resumeCheckpoint?.stage === "task_execution_review" &&
+      resumeCheckpoint?.resumeData?.imageGenerationPending === false &&
+      resumeCheckpoint?.resumeData?.generatedMedia &&
+      typeof resumeCheckpoint.resumeData.generatedMedia.assetId === "string"
+        ? resumeCheckpoint.resumeData.generatedMedia
+        : null;
     const imageGenerationOutcomeUnknown =
       resumeCheckpoint?.stage === "task_execution_review" &&
       resumeCheckpoint?.resumeData?.imageGenerationPending === true;
-    if (imageGenerationOutcomeUnknown) {
+    if (resumedGeneratedMedia) {
+      generatedMedia = resumedGeneratedMedia;
+      executionStatus = "media_generated_needs_human_review";
+    } else if (imageGenerationOutcomeUnknown) {
       // The previous worker may have submitted a billable image request before interruption.
       // Never replay an ambiguous provider submission automatically.
       executionStatus = "image_generation_outcome_unknown_requires_human_review";
@@ -261,6 +271,17 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
             mediaInspectionPerformed: false,
             externallyDelivered: false
           };
+          if (onCheckpoint) {
+            await onCheckpoint({
+              stage: "task_execution_review",
+              completedStages: ["opportunity_triage", "creative_production", "quality_review", "delivery_preparation", "earnings_audit", "task_execution_prepare"],
+              resumeData: {
+                modelReviews: modelReviews.reviews,
+                imageGenerationPending: false,
+                generatedMedia
+              }
+            });
+          }
           executionStatus = "media_generated_needs_human_review";
         }
       }
