@@ -98,7 +98,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
   const externalActions = Array.isArray(input.externalActions) ? input.externalActions : [];
   const humanApprovalActions = externalActions.filter((action) => HUMAN_ONLY_ACTIONS.has(String(action)));
 
-  const draftCapableTypes = new Set(["text", "translation", "research", "survey", "data_labeling", "document", "coding"]);
+  const draftCapableTypes = new Set(["video", "audio", "text", "translation", "research", "survey", "data_labeling", "document", "coding"]);
   const imageCapable = capability.id === "image";
   const draftCapable = draftCapableTypes.has(capability.id);
   const externalConsent = input.allowExternalProcessing === true;
@@ -127,6 +127,8 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     ].filter((value, index, values) => nonEmpty(value) && values.indexOf(value) === index).join("\n\n"));
     const language = String(input.targetLanguage || "زبان درخواست‌دهنده").trim().slice(0, 100);
     const taskInstructions = {
+      video: "پیش‌تولید متنی ویدئو را آماده کن: ایده مرکزی، سناریوی زمان‌بندی‌شده، استوری‌بورد صحنه‌به‌صحنه، حرکت دوربین، نور، طراحی بصری، متن گویندگی، موسیقی و افکت پیشنهادی، نسبت تصویر و تنظیمات خروجی. فقط طرح و دستور تولید بده؛ ادعا نکن فایل ویدئویی ساخته‌ای.",
+      audio: "پیش‌تولید متنی صدا را آماده کن: هدف و حس قطعه، ساختار زمانی، تمپو و سازبندی پیشنهادی، طراحی صدا و افکت‌ها، متن گویندگی در صورت نیاز، میکس و مستر پیشنهادی و مشخصات خروجی. متن ترانه یا بازآفرینی اثر دارای حق نشر ارائه نکن. فقط طرح تولید بده؛ ادعا نکن فایل صوتی ساخته‌ای.",
       text: "متن نهایی مورد درخواست را تولید کن.",
       translation: "متن ورودی را کامل و دقیق به زبان مقصد ترجمه کن.",
       research: "پاسخ تحلیلی ساختارمند بده؛ ادعای جست‌وجوی زنده نکن.",
