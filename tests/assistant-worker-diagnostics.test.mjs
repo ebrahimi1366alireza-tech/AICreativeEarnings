@@ -30,7 +30,7 @@ test("primary provider diagnostic makes one model request and no native duplicat
       AI_MODEL_NAME: "gemini-3.1-flash-lite",
       AI_MODEL_BASE_URL: "https://generativelanguage.googleapis.com/v1beta/openai"
     }),
-    modelClient: { status: "ready", async complete() { calls += 1; return { ok: true, content: "OK" }; } },
+    modelClient: { status: "ready", async verifyConnection() { calls += 1; return { ok: true, status: 200, modelAvailable: true }; }, async complete() { throw new Error("diagnostics must not generate text"); } },
     imageExecutor: { status: "disabled" },
     ergoModelClient: { status: "disabled", async complete() { throw new Error("must not call"); } },
     requestBody: { testProvider: true }
