@@ -35,11 +35,15 @@ NETWORK_READY=0
 for attempt in $(seq 1 12); do
   timeout 8s adb shell dumpsys connectivity > "$RESULT_DIR/connectivity-attempt-$attempt.txt" 2>&1 || true
   cp "$RESULT_DIR/connectivity-attempt-$attempt.txt" "$RESULT_DIR/connectivity.txt"
-  if ! grep -Eq 'Active default network: none|No default network' "$RESULT_DIR/connectivity.txt"; then
+  # A default network can exist without upstream internet. Require VALIDATED
+  # on the actual default NetworkAgentInfo before testing remote rendering.
+  DEFAULT_NETWORK_ID="$(sed -n 's/^Active default network: \\([0-9][0-9]*\\)$/\\1/p' "$RESULT_DIR/connectivity.txt")"
+  if [[ -n "$DEFAULT_NETWORK_ID" ]] && grep -F "NetworkAgentInfo{network{$DEFAULT_NETWORK_ID}" "$RESULT_DIR/connectivity.txt" | grep -q 'VALIDATED'; then
     NETWORK_READY=1
-    printf 'active_default_network_detected_on_attempt=%s\n' "$attempt" > "$RESULT_DIR/network-readiness.txt"
+    printf 'validated_default_network_detected_on_attempt=%s\\n' "$attempt" > "$RESULT_DIR/network-readiness.txt"
     break
   fi
+  printf 'attempt=%s default_network_not_validated\\n' "$attempt" > "$RESULT_DIR/network-readiness.txt"
   sleep 5
 done
 timeout 8s adb shell ip route > "$RESULT_DIR/ip-route.txt" 2>&1 || true
@@ -108,7 +112,7 @@ if adb forward tcp:9222 "localabstract:webview_devtools_remote_$APP_PID" > "$RES
   done
 fi
 adb forward --remove tcp:9222 >/dev/null 2>&1 || true
-grep -Ei 'chromium|cr_(|webview|console|net::ERR|ERR_[A-Z_]+|SSL|onReceivedError|Capacitor' "$RESULT_DIR/android-logcat.txt" | tail -500 > "$RESULT_DIR/webview-logcat-filtered.txt" || true
+grep -Ei 'chromium|cr_|webview|console|net::ERR|ERR_[A-Z_]+|SSL|onReceivedError|Capacitor' "$RESULT_DIR/android-logcat.txt" | tail -500 > "$RESULT_DIR/webview-logcat-filtered.txt" || true
 
 # Require an actual remote page target, not merely a live Android activity or WebView process.
 python3 - "$RESULT_DIR/webview-devtools.json" "$HOST" "$RESULT_DIR/webview-page.txt" <<'PY'
