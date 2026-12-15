@@ -27,11 +27,13 @@ const deadline = Date.now() + 30 * 60 * 1000;
 const apiUrl = `https://api.github.com/repos/${repository}/commits/${sha}/check-runs?per_page=100`;
 
 while (Date.now() < deadline) {
-  const response = await fetch(apiUrl, {
+  const response = await fetch(`${apiUrl}&cacheBust=${Date.now()}`, {
     headers: {
       accept: "application/vnd.github+json",
       "user-agent": "ai-creative-earnings-vercel-release-gate",
       "x-github-api-version": "2022-11-28",
+      "cache-control": "no-cache, no-store, max-age=0",
+      pragma: "no-cache",
     },
     cache: "no-store",
   });
