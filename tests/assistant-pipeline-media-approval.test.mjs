@@ -17,3 +17,9 @@ test("changing the task and submitting it resets both one-request approvals", ()
   assert.match(component, /setMediaGenerationApproved\(false\); setMediaBudgetApproved\(false\)/);
   assert.match(component, /setMediaGenerationApproved\(false\);\s*setMediaBudgetApproved\(false\);\s*\}\s*\}/);
 });
+
+test("video and audio task execution is blocked until the matching worker version is released", () => {
+  assert.match(component, /form\.taskType === "task_execution" && \["video", "audio"\]\.includes\(form\.contentType\)/);
+  assert.match(component, /در انتظار انتشار worker/);
+  assert.match(component, /هیچ کاری به صف ارسال نشد/);
+});
