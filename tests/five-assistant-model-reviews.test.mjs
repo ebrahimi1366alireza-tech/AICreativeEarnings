@@ -206,7 +206,7 @@ test("redacts credentials, query parameters, and fragments from URLs sent to ass
       }
     }
   });
-  const triagePayload = JSON.parse(calls[0]);
+  const triagePayload = JSON.parse(calls[0].slice(calls[0].indexOf("\n\n") + 2));
   assert.equal(triagePayload.publicOpportunityUrl, "https://market.example/opportunity");
   assert.equal(triagePayload.sanctionsEvidenceUrl, "https://official.example/policy");
   assert.doesNotMatch(calls.join("\\n"), /private-user|private-pass|private-token|owner%40example|private-fragment|secret-evidence|internal-note/);
@@ -224,7 +224,7 @@ test("omits non-web and malformed source URLs from assistant payloads", async ()
       }
     }
   });
-  const triagePayload = JSON.parse(calls[0]);
+  const triagePayload = JSON.parse(calls[0].slice(calls[0].indexOf("\n\n") + 2));
   assert.equal(triagePayload.publicOpportunityUrl, "[URL omitted]");
   assert.equal(triagePayload.sanctionsEvidenceUrl, "[URL omitted]");
 });
