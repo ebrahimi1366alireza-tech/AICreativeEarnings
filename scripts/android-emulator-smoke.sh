@@ -187,6 +187,11 @@ if mean >= 245 or deviation < 1.5:
     raise SystemExit("Android WebView viewport is blank; app UI did not render.")
 PY
 
+if [[ "$NETWORK_VALIDATED" -ne 1 ]]; then
+  echo "Android WebView rendered, but the emulator default network was not internet-validated; smoke result is inconclusive." >&2
+  exit 1
+fi
+
 if grep -Eqi 'Uncaught (TypeError|ReferenceError)|FATAL EXCEPTION' "$RESULT_DIR/android-logcat.txt"; then
   echo "Android logcat contains a JavaScript or native fatal error." >&2
   grep -Ei 'Uncaught (TypeError|ReferenceError)|FATAL EXCEPTION' "$RESULT_DIR/android-logcat.txt" | tail -30 >&2
