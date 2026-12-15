@@ -1389,3 +1389,14 @@ This section corrects the interpretation of the user's instruction. The items be
 - [SECURITY FINDINGS — OPEN] Supabase advisor still reports six authenticated-executable SECURITY DEFINER social-OAuth RPCs (owner checks were previously inspected), `pg_net` in public schema, and leaked-password protection disabled. These were not modified in this audit.
 - [SCOPE] No opportunity discovery, registration, task claim/performance, payout, wallet action, provider generation, production secret change, deployment, or schema mutation was performed. The audit was read-only apart from this documentation update.
 - [NEXT] Continue app completion with non-billable provider diagnostics, then an explicitly approved single image-generation smoke test with strict budget guard and private-asset verification. Continue trusted provider callback evidence and live multi-owner race tests for job-bound resume. Keep opportunity discovery and paid-task execution paused. Physical-phone test and signed release APK remain separate gates.
+
+
+## Provider execution verification gate — 2026-12-15
+
+- [DONE] Closed the readiness mismatch in the task router: text-model and image-executor calls now require `connectionVerified === true`, not merely a configured `status: "ready"`.
+- [DONE] Added regression coverage proving an unverified text provider cannot receive any of the five assistant requests, even when per-job external-processing consent is present.
+- [DONE] Added regression coverage proving an unverified image executor cannot trigger either a model prompt call or image-generation call, even when media and budget approvals are present.
+- [VERIFIED] Existing positive-path test doubles explicitly declare a verified connection; consent, rights, budget, and human-review gates remain separate.
+- [IN_PROGRESS] CI for commits `9fd7bc4` and `324050b` is running. Current run IDs: triage `49437491801`, app quality `49437492131`, Android APK `49437491913`, and filter validation `49437491916`. No pass is claimed until completed.
+- [BLOCKED] Earlier Android APK run `49436856543` was cancelled by a subsequent push; it did not produce a verified APK result. Emulator WebView rendering remains unverified.
+- [SCOPE] Opportunity discovery and queue execution remain paused. No provider call, paid generation, account action, secret change, or production deployment was performed.
