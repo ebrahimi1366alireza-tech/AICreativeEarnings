@@ -19,9 +19,11 @@ concurrency:
 
 jobs:
   inspect-and-propose:
+    # Live Gemini maintenance calls are opt-in; never spend API quota by default.
     if: >-
-      github.event_name != 'workflow_run' ||
-      github.event.workflow_run.conclusion == 'failure'
+      vars.AUTONOMOUS_MAINTENANCE_ENABLED == 'true' &&
+      (github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
