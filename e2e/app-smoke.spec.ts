@@ -13,29 +13,29 @@ test("main navigation opens the opportunities workspace", async ({ page }) => {
   const workspace = page.locator("#opportunities");
   await expect(workspace).toBeVisible();
   await expect(workspace.getByRole("heading", { name: "فرصت‌های درآمدی" })).toBeVisible();
-  await expect(workspace.getByRole("textbox", { name: "عنوان فرصت" })).toBeVisible();
-  await expect(workspace.getByRole("textbox", { name: "پلتفرم" })).toBeVisible();
+  await expect(page.getByText("گردش‌کار فرصت‌های درآمدی موقتاً متوقف است.")).toBeVisible();
+  await expect(workspace.locator("form")).toBeHidden();
 });
 
 
-test("manual opportunity creation, review status, and local persistence work", async ({ page }) => {
-  const title = "Playwright opportunity persistence check";
+test("saved opportunities remain visible but cannot be created, edited, or deleted while paused", async ({ page }) => {
+  const title = "Saved opportunity read-only fixture";
+  await page.addInitScript(({ title }) => {
+    localStorage.setItem("creativeops-opportunities-v1", JSON.stringify([{
+      id: "saved-opportunity-fixture", title, platform: "Fixture", pay: "10 USDC",
+      status: "نیازمند بررسی", stream: "نوشتن و مقاله", country: "نامشخص",
+      payout: "نامشخص", payoutProvider: "نامشخص", withdrawalRoute: "نامشخص",
+      network: "نامشخص", minimum: "نامشخص", fee: "نامشخص", kyc: "نامشخص"
+    }]));
+  }, { title });
   await page.goto("/");
   await page.locator("button.nav-item").filter({ hasText: "فرصت‌ها" }).click();
-  const form = page.locator("#opportunities form");
-  await form.getByRole("textbox", { name: "عنوان فرصت" }).fill(title);
-  await form.getByRole("textbox", { name: "پلتفرم" }).fill("Playwright fixture");
-  await form.getByRole("textbox", { name: "مبلغ و پاداش" }).fill("25 USDC");
-  await form.getByRole("button", { name: "ثبت برای بررسی" }).click();
-
-  const card = page.locator("#opportunities .saved-opportunity").filter({ hasText: title });
+  const workspace = page.locator("#opportunities");
+  await expect(workspace.locator("form")).toBeHidden();
+  const card = workspace.locator(".saved-opportunity").filter({ hasText: title });
   await expect(card).toBeVisible();
-  await card.getByLabel("وضعیت بررسی فرصت").selectOption({ label: "در حال بررسی" });
-  await page.reload();
-  await page.locator("button.nav-item").filter({ hasText: "فرصت‌ها" }).click();
-  const restored = page.locator("#opportunities .saved-opportunity").filter({ hasText: title });
-  await expect(restored).toBeVisible();
-  await expect(restored.getByLabel("وضعیت بررسی فرصت")).toHaveValue("در حال بررسی");
+  await expect(card.getByLabel("وضعیت بررسی فرصت")).toBeDisabled();
+  await expect(card.getByRole("button", { name: "حذف فرصت" })).toBeDisabled();
 });
 
 test("opportunity discovery, triage, and platform review stay paused", async ({ page }) => {
@@ -55,6 +55,8 @@ test("opportunity discovery, triage, and platform review stay paused", async ({ 
 
   await expect(page.getByText("گردش‌کار فرصت‌های درآمدی موقتاً متوقف است.")).toBeVisible();
   await expect(page.locator("#platform-review-catalog")).toHaveCount(0);
+  await expect(page.locator("#verified-opportunities")).toHaveCount(0);
+  await expect(page.locator("#opportunities form")).toBeHidden();
   await page.waitForTimeout(500);
   expect(discoveryRequests).toBe(0);
   expect(opportunityQueueWrites).toBe(0);
