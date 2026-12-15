@@ -1,3 +1,12 @@
+## Latest continuation check — 2026-12-15 (commit 3ba0d2c)
+
+- [VERIFIED] Main branch is `3ba0d2ce935c5c33c45b8e3db0d37e3d66354b1f`. Quality checks run `49568346967`, opportunity-triage guard tests run `49568346977`, and Android APK build run `49568347140` all completed successfully.
+- [VERIFIED] Latest installable debug APK artifact: `16895306033`, 5,288,903 bytes, not expired at verification time. It targets the production web app and is not a signed release APK.
+- [VERIFIED] Android emulator smoke run `49568680781` completed successfully. Its steps confirm the exact APK source was checked out, production app availability was checked, the APK was installed/launched, and evidence artifact `16894662343` was uploaded. This is an emulator test, not a physical-device test.
+- [VERIFIED] Vercel production deployment `dpl_Ls2k3ytG8ApoWF6he5Go7cKBgn1Y` is READY for the same commit and is the newest successful production deployment listed.
+- [BLOCKED] A signed release APK workflow already exists at `.github/workflows/android-release.yml`. It requires owner-provided GitHub secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`, plus the Firebase config secret. No signing key was generated, uploaded, or changed; the debug APK remains the current distributable test build.
+- [SCOPE] No paid media generation, provider connectivity request, production secret change, opportunity discovery, task claim, registration, or payout action was performed.
+
 ## Motor continuation audit — 2026-12-15 (latest production verification)
 
 - [DONE] Removed the stale worker-v64 UI guard. Video and audio task execution are now selectable for **text-only preproduction plans**; the form explicitly says no actual video/audio file is generated. Commit on main: `89f086fcb63c3324777931b3da71f484a6a25ac5`.
