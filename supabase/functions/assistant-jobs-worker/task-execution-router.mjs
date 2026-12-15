@@ -199,7 +199,10 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
       delivery: { status: "awaiting_asset_pack" },
       earnings: { status: "pending_payment_audit" },
       opportunity: null,
-      modelClient
+      modelClient,
+      resumeReviews: resumeCheckpoint?.resumeData?.modelReviews || [],
+      pendingAssistantId: resumeCheckpoint?.resumeData?.pendingAssistantId || null,
+      onCheckpoint
     });
     providerInvocationCount = modelReviews.externalCalls;
     const producer = modelReviews.reviews.find(review => review.id === "creative_production");
