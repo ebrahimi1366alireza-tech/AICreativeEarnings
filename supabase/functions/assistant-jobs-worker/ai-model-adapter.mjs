@@ -96,6 +96,7 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
         const response = await fetchImpl(modelsEndpoint.url, {
           method: "GET",
           headers: modelsEndpoint.headers,
+          redirect: "error",
           signal: controller.signal
         });
         if (!response.ok) {
