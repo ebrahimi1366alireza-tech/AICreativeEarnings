@@ -316,6 +316,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
       label: capability.label,
       inputs: capability.inputs,
       outputs: capability.outputs,
+      outputMode: capability.outputMode,
       providerStatus,
       canExecute: Boolean(generatedMedia),
       canGenerateTextDraft: Boolean(generatedDraft),
