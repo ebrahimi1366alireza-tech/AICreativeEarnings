@@ -98,6 +98,55 @@ test("configured but unverified text provider is blocked before any model call",
   assert.equal(result.execution.providerInvocationCount, 0);
 });
 
+test("text execution verifies the provider with a non-generative probe before model calls", async () => {
+  let verified = false;
+  let probes = 0;
+  let calls = 0;
+  const modelClient = {
+    enabled: true,
+    status: "ready",
+    get connectionVerified() { return verified; },
+    async verifyConnection() {
+      probes += 1;
+      verified = true;
+      return { ok: true, status: 200, modelAvailable: true };
+    },
+    async complete() {
+      calls += 1;
+      return { ok: true, content: "Draft ready", model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Write article", contentType: "text", brief: "Write a short intro",
+    rights: "owned", allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(probes, 1);
+  assert.equal(calls, 5);
+  assert.equal(result.execution.performed, true);
+  assert.equal(result.capability.providerConnectionVerified, true);
+  assert.equal(result.capability.executionStatus, "provider_ready_requires_job_approval");
+});
+
+test("text execution stops after a failed non-generative provider verification", async () => {
+  let probes = 0;
+  let calls = 0;
+  const modelClient = {
+    enabled: true,
+    status: "ready",
+    connectionVerified: false,
+    async verifyConnection() { probes += 1; return { ok: false, reason: "provider_probe_http_error", status: 401 }; },
+    async complete() { calls += 1; return { ok: true, content: "must not run" }; }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Write article", contentType: "text", brief: "Write a short intro",
+    rights: "owned", allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(probes, 1);
+  assert.equal(calls, 0);
+  assert.equal(result.project.status, "provider_unavailable");
+  assert.equal(result.execution.providerInvocationCount, 0);
+});
+
 test("text draft does not call provider without per-job consent", async () => {
   let calls = 0;
   const modelClient = { enabled: true, status: "ready", connectionVerified: true, async complete() { calls += 1; return { ok: true, content: "unexpected" }; } };
