@@ -323,10 +323,10 @@ test("approved image task generates and persists a private image asset", async (
   let imageCalls = 0;
   let persisted = null;
   const modelClient = { status: "ready", connectionVerified: true, enabled: true, async complete() { modelCalls += 1; return { ok: true, content: "A polished editorial poster prompt", model: "test-text-model" }; } };
-  const imageExecutor = { status: "ready", connectionVerified: true, async generate(args) { imageCalls += 1; assert.match(args.prompt, /poster prompt/); return { ok: true, bytes: new Uint8Array([1,2,3,4]), mimeType: "image/png", model: "test-image-model" }; } };
+  const imageExecutor = { status: "ready", connectionVerified: true, async generate(args) { imageCalls += 1; assert.match(args.prompt, /poster prompt/); assert.equal(args.aspectRatio, "16:9"); return { ok: true, bytes: new Uint8Array([1,2,3,4]), mimeType: "image/png", model: "test-image-model" }; } };
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
-    rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true
+    rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true, aspectRatio: "16:9"
   }, {
     modelClient,
     imageExecutor,
