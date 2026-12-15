@@ -1,3 +1,16 @@
+test("Gemini image preflight rejects a response for a different model", async () => {
+  let posts = 0;
+  const executor = createGeminiImageExecutor({ enabled: true, apiKey: "test", model: "gemini-3.1-flash-image" }, async (_url, options) => {
+    if (options.method === "POST") posts += 1;
+    return new Response(JSON.stringify({ name: "models/some-other-model" }), { status: 200 });
+  });
+  const result = await executor.verifyConnection();
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "image_provider_model_mismatch");
+  assert.equal(executor.connectionVerified, false);
+  assert.equal(posts, 0);
+});
+
 test("Gemini image executor refuses generation until the non-billable model probe succeeds", async () => {
   let posts = 0;
   const executor = createGeminiImageExecutor({ enabled: true, apiKey: "test", model: "gemini-3.1-flash-image" }, async (_url, options) => {
