@@ -29,7 +29,7 @@ function cleanInput(value: unknown) {
     payout: 500, payoutProvider: 180, withdrawalRoute: 500, deposit: 300, paymentAsset: 80, network: 100, minimum: 120, fee: 120,
     kyc: 300, phoneVerification: 180, evidenceText: 5000, contentType: 40, targetLanguage: 100, sourceText: 8000, brief: 4000, platform: 120, product: 180,
     audience: 300, message: 2000, specifications: 2000, existingAssets: 1000,
-    requiredAssets: 1000, includedAssets: 1000, rights: 40, rightsEvidenceReference: 1000,
+    requiredAssets: 1000, includedAssets: 1000, rights: 40, rightsEvidenceReference: 1000, aspectRatio: 10,
     budget: 40, currency: 20, expectedAmount: 40, orderId: 120, clientName: 120,
     deliveryChannel: 120, version: 40, feeAmount: 40
   };
@@ -39,6 +39,7 @@ function cleanInput(value: unknown) {
     const field = input[key];
     if (typeof field === "string") output[key] = field.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
   }
+  if (typeof input.aspectRatio === "string" && ["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "4:5", "5:4"].includes(input.aspectRatio)) output.aspectRatio = input.aspectRatio;
   if (typeof input.allowExternalProcessing === "boolean") output.allowExternalProcessing = input.allowExternalProcessing;
   if (typeof input.mediaGenerationApproved === "boolean") output.mediaGenerationApproved = input.mediaGenerationApproved;
   if (typeof input.budgetApproved === "boolean") output.budgetApproved = input.budgetApproved;
