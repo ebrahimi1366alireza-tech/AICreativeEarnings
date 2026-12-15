@@ -18,8 +18,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-apk-${{ github.ref }}
-  # Do not cancel an active APK build because a follow-up documentation commit lands.
+  # Each commit gets its own group so an advisory emulator smoke test cannot queue
+  # the next installable APK build for the same branch.
+  group: android-apk-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
