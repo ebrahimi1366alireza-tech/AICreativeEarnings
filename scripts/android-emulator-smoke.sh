@@ -196,8 +196,40 @@ if mean >= 245 or deviation < 1.5:
 PY
 
 if [[ "$NETWORK_VALIDATED" -ne 1 ]]; then
-  echo "Android WebView rendered, but the emulator default network was not internet-validated; smoke result is inconclusive." >&2
-  exit 1
+  # Android may omit the system VALIDATED capability even after successful HTTPS
+  # page and asset requests. Accept only direct WebView evidence of remote content.
+  python3 - "$RESULT_DIR/webview-runtime-diagnostics.json" "$HOST" <<'PY'
+import json
+import sys
+
+path, host = sys.argv[1:]
+data = json.load(open(path, encoding="utf-8"))
+doc = data.get("document") or {}
+resources = doc.get("resources") or []
+remote_chunks = [
+    item for item in resources
+    if "/_next/static/chunks/" in item.get("name", "")
+    and item.get("transferSize", 0) > 0
+]
+remote_css = [
+    item for item in resources
+    if "/_next/static/css/" in item.get("name", "")
+    and item.get("transferSize", 0) > 0
+]
+valid = (
+    doc.get("readyState") == "complete"
+    and doc.get("href", "").startswith(f"https://{host}/")
+    and len(doc.get("bodyText", "")) > 100
+    and doc.get("bodySize", {}).get("width", 0) > 0
+    and doc.get("bodySize", {}).get("height", 0) > 0
+    and remote_chunks and remote_css
+    and not data.get("exceptions")
+    and not data.get("networkFailures")
+)
+if not valid:
+    raise SystemExit("Android system network is unvalidated and direct WebView HTTPS resource evidence is insufficient.")
+print(f"Android system network lacks VALIDATED, but WebView loaded the remote page, {len(remote_chunks)} JS chunks and {len(remote_css)} CSS files over HTTPS without failed resources.")
+PY
 fi
 
 if grep -Eqi 'Uncaught (TypeError|ReferenceError)|FATAL EXCEPTION' "$RESULT_DIR/android-logcat.txt"; then
