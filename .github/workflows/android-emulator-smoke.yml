@@ -10,6 +10,11 @@ permissions:
   actions: read
   contents: read
 
+# Keep only the newest advisory emulator run for the default branch.
+concurrency:
+  group: android-emulator-smoke-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
 jobs:
   android-ui-smoke:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
@@ -71,8 +76,8 @@ jobs:
           force-avd-creation: true
           emulator-boot-timeout: 600
           cores: 2
-          ram-size: 3072M
-          heap-size: 256M
+          ram-size: 2048M
+          heap-size: 192M
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none -netdelay none -netspeed full -dns-server 8.8.8.8,1.1.1.1
           disable-animations: true
