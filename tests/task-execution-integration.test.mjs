@@ -33,6 +33,7 @@ test("all five assistant roles execute a supported text task in sequence after p
     modelClient: {
       enabled: true,
       status: "ready",
+      connectionVerified: true,
       complete: async (request) => {
         requests.push(request);
         return { ok: true, content: "Deliverable draft " + requests.length, model: "test-model" };
@@ -140,6 +141,7 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
     modelClient: {
       enabled: true,
       status: "ready",
+      connectionVerified: true,
       async complete(request) {
         modelCalls.push(request);
         return { ok: true, content: "Synthetic draft stage " + modelCalls.length, model: "test-model" };
