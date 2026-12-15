@@ -71,18 +71,23 @@ export default function CreativeMediaGeneration() {
         setRun(found);
         const media = found.result?.execution?.generatedMedia;
         if (media?.orderId) {
-          const filesResponse = await fetch(`/api/production-orders/${encodeURIComponent(media.orderId)}/assets`, { cache: "no-store" });
-          const filesData = await filesResponse.json().catch(() => ({}));
-          if (filesResponse.ok && Array.isArray(filesData.assets)) {
-            const saved = filesData.assets.find((item: any) => item.id === media.assetId);
-            if (saved && active) {
-              setAsset({ file_name: saved.file_name, signedUrl: saved.signedUrl || null, sha256: saved.sha256 || null });
-              pollDone.current = true;
-              setFinished(true);
+          try {
+            const filesResponse = await fetch(`/api/production-orders/${encodeURIComponent(media.orderId)}/assets`, { cache: "no-store" });
+            const filesData = await filesResponse.json().catch(() => ({}));
+            if (filesResponse.ok && Array.isArray(filesData.assets)) {
+              const saved = filesData.assets.find((item: any) => item.id === media.assetId);
+              if (saved && active) {
+                setAsset({ file_name: saved.file_name, signedUrl: saved.signedUrl || null, sha256: saved.sha256 || null });
+                pollDone.current = true;
+                setFinished(true);
+              } else {
+                assetLookupAttempts.current += 1;
+              }
             } else {
               assetLookupAttempts.current += 1;
             }
-          } else {
+          } catch {
+            // A transient private-asset API/network error also consumes one bounded retry.
             assetLookupAttempts.current += 1;
           }
         }
