@@ -32,3 +32,12 @@ test("creative image form never starts opportunity discovery", () => {
   assert.doesNotMatch(component, /opportunities\/discover/);
   assert.doesNotMatch(component, /discover_and_process/);
 });
+
+
+test("terminal image jobs retry private asset lookup briefly before stopping", () => {
+  assert.match(component, /assetLookupAttempts = useRef\(0\)/);
+  assert.match(component, /assetLookupAttempts\.current = 0/);
+  assert.match(component, /assetLookupAttempts\.current < 6/);
+  assert.match(component, /اجرای تولید پایان یافته، اما فایل خصوصی/);
+  assert.match(component, /waitingForAsset = Boolean\(media\?\.orderId && media\?\.assetId\)/);
+});
