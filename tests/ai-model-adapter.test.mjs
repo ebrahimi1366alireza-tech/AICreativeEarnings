@@ -204,3 +204,80 @@ test("caps provider Retry-After delays to avoid unbounded worker stalls", async 
   assert.equal(result.status, 429);
   assert.deepEqual(delays, [30_000]);
 });
+
+
+test("Gemini connection verification uses a non-generative native model catalog request", async () => {
+  let captured;
+  const client = createAssistantModelClient({
+    enabled: true,
+    apiKey: "server-secret",
+    model: "gemini-3.1-flash-lite",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai"
+  }, async (url, options) => {
+    captured = { url: String(url), options };
+    return new Response(JSON.stringify({
+      models: [
+        { name: "models/gemini-3.1-flash-lite" },
+        { name: "models/gemini-3.1-pro" }
+      ]
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  assert.equal(client.connectionVerified, false);
+  const result = await client.verifyConnection();
+  assert.deepEqual(result, { ok: true, status: 200, modelAvailable: true });
+  assert.equal(client.connectionVerified, true);
+  assert.equal(captured.url, "https://generativelanguage.googleapis.com/v1beta/models");
+  assert.equal(captured.options.method, "GET");
+  assert.equal(captured.options.headers["x-goog-api-key"], "server-secret");
+  assert.equal(captured.options.body, undefined);
+});
+
+test("generic OpenAI-compatible provider verification uses GET /models and bearer auth", async () => {
+  let captured;
+  const client = createAssistantModelClient({
+    enabled: true,
+    apiKey: "server-secret",
+    model: "free-model",
+    baseUrl: "https://api.example/v1"
+  }, async (url, options) => {
+    captured = { url: String(url), options };
+    return new Response(JSON.stringify({ data: [{ id: "free-model" }] }), { status: 200 });
+  });
+  const result = await client.verifyConnection();
+  assert.equal(result.ok, true);
+  assert.equal(client.connectionVerified, true);
+  assert.equal(captured.url, "https://api.example/v1/models");
+  assert.equal(captured.options.method, "GET");
+  assert.equal(captured.options.headers.authorization, "Bearer server-secret");
+});
+
+test("provider verification fails closed when the configured model is not listed", async () => {
+  const client = createAssistantModelClient({
+    enabled: true,
+    apiKey: "server-secret",
+    model: "missing-model",
+    baseUrl: "https://api.example/v1"
+  }, async () => new Response(JSON.stringify({ data: [{ id: "another-model" }] }), { status: 200 }));
+  const result = await client.verifyConnection();
+  assert.deepEqual(result, { ok: false, reason: "configured_model_not_listed", status: 200 });
+  assert.equal(client.connectionVerified, false);
+});
+
+test("provider verification does not submit generation requests or retry catalog failures", async () => {
+  let calls = 0;
+  const client = createAssistantModelClient({
+    enabled: true,
+    apiKey: "server-secret",
+    model: "free-model",
+    baseUrl: "https://api.example/v1",
+    maxRetries: 2
+  }, async (_url, options) => {
+    calls += 1;
+    assert.equal(options.method, "GET");
+    return new Response("private provider detail", { status: 503 });
+  });
+  const result = await client.verifyConnection();
+  assert.deepEqual(result, { ok: false, reason: "provider_probe_http_error", status: 503 });
+  assert.equal(calls, 1);
+  assert.equal(client.connectionVerified, false);
+});
