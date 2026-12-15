@@ -39,7 +39,7 @@ test("Gemini image executor sends image modality request and validates returned 
   const executor = createGeminiImageExecutor({
     enabled: true, apiKey: "test-secret", model: "gemini-3.1-flash-image"
   }, async (url, options) => {
-    request = { url, options, body: JSON.parse(options.body) };
+    request = { url, options, body: options.method === "POST" ? JSON.parse(options.body) : null };
     if (options.method === "GET") {
       return new Response(JSON.stringify({ name: "models/gemini-3.1-flash-image" }), { status: 200 });
     }
