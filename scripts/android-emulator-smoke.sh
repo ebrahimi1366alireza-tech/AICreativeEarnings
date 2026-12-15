@@ -146,9 +146,28 @@ fi
 adb forward --remove tcp:9222 >/dev/null 2>&1 || true
 
 # A nonblank screenshot can still be an Android system ANR dialog. Inspect the UI tree
-# so a system overlay cannot accidentally satisfy the visual smoke test.
-timeout 15s adb shell uiautomator dump /sdcard/creativeops-window.xml > "$RESULT_DIR/ui-dump-command.txt" 2>&1
-timeout 10s adb pull /sdcard/creativeops-window.xml "$RESULT_DIR/ui-hierarchy.xml" >/dev/null
+# so a system overlay cannot accidentally satisfy the visual smoke test. uiautomator
+# occasionally returns success before the remote XML is actually written; retry the
+# dump/pull as one bounded operation instead of failing on the first missing file.
+UI_DUMP_READY=0
+for attempt in 1 2 3; do
+  rm -f "$RESULT_DIR/ui-hierarchy.xml"
+  timeout 8s adb shell rm -f /sdcard/creativeops-window.xml >/dev/null 2>&1 || true
+  if timeout 15s adb shell uiautomator dump /sdcard/creativeops-window.xml > "$RESULT_DIR/ui-dump-attempt-$attempt.txt" 2>&1 &&
+     timeout 10s adb pull /sdcard/creativeops-window.xml "$RESULT_DIR/ui-hierarchy.xml" > "$RESULT_DIR/ui-pull-attempt-$attempt.txt" 2>&1 &&
+     test -s "$RESULT_DIR/ui-hierarchy.xml"; then
+    cp "$RESULT_DIR/ui-dump-attempt-$attempt.txt" "$RESULT_DIR/ui-dump-command.txt"
+    cp "$RESULT_DIR/ui-pull-attempt-$attempt.txt" "$RESULT_DIR/ui-pull-command.txt"
+    UI_DUMP_READY=1
+    break
+  fi
+  sleep 2
+done
+if [[ "$UI_DUMP_READY" -ne 1 ]]; then
+  echo "Android UI hierarchy could not be captured after three bounded attempts." >&2
+  cat "$RESULT_DIR/ui-dump-attempt-3.txt" "$RESULT_DIR/ui-pull-attempt-3.txt" >&2 || true
+  exit 1
+fi
 python3 - "$RESULT_DIR/ui-hierarchy.xml" <<'PY'
 import sys
 import xml.etree.ElementTree as ET
