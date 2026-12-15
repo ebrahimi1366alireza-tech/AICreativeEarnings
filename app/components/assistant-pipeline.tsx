@@ -322,6 +322,10 @@ export default function AssistantPipeline() {
 
   async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (form.taskType === "task_execution" && ["video", "audio"].includes(form.contentType)) {
+      setNotice("اجرای طرح متنی ویدئو/صدا تا انتشار نسخه جدید worker غیرفعال است؛ هیچ کاری به صف ارسال نشد.");
+      return;
+    }
     if (submitLock.current) return;
     submitLock.current = true;
     setSubmitting(true);
@@ -397,8 +401,8 @@ export default function AssistantPipeline() {
       <textarea rows={3} value={form.evidenceText} onChange={e=>update("evidenceText",e.target.value)} placeholder={"مدارک رسمی، هر خط به شکل field=https://...\nمثال: country=https://example.com/country"} aria-label="مدارک رسمی"/>
       </>}
       <strong>{form.taskType === "project_ops" ? "۳. محدودیت‌ها و اطلاعات تکمیلی (اختیاری)" : form.taskType === "task_execution" ? "۳. نوع و شرح تسک" : "۲. بریف تولید محتوا"}</strong>
-      <select value={form.contentType} onChange={e=>update("contentType",e.target.value)} aria-label="نوع تسک">{form.taskType === "task_execution" ? <><option value="image">تولید تصویر</option><option value="video">طرح تولید ویدئو (سناریو و استوری‌بورد)</option><option value="audio">طرح تولید صدا و موسیقی</option><option value="text">مقاله و متن</option><option value="translation">ترجمه</option><option value="transcription">تبدیل صوت و ویدئو به متن</option><option value="research">تحقیق</option><option value="survey">نظرسنجی</option><option value="data_labeling">برچسب‌گذاری داده</option><option value="document">ساخت و تبدیل سند</option><option value="design">طراحی گرافیک</option><option value="software_qa">تست وب‌سایت، اپ و بازی</option><option value="browser_task">کار مرورگری و فرم‌ها</option><option value="coding">برنامه‌نویسی</option></> : <><option value="image">تصویر</option><option value="video">ویدئو</option><option value="audio">صوت</option><option value="text">متن</option></>}</select>
-      {form.taskType === "task_execution" && ["video", "audio"].includes(form.contentType) && <small>فعلاً پنج دستیار طرح متنی پیش‌تولید می‌سازند؛ فایل صوتی یا ویدئویی واقعی تا اتصال ارائه‌دهنده و تأیید جداگانه ساخته نمی‌شود.</small>}
+      <select value={form.contentType} onChange={e=>update("contentType",e.target.value)} aria-label="نوع تسک">{form.taskType === "task_execution" ? <><option value="image">تولید تصویر</option><option value="video" disabled>طرح تولید ویدئو (در انتظار انتشار worker)</option><option value="audio" disabled>طرح تولید صدا و موسیقی (در انتظار انتشار worker)</option><option value="text">مقاله و متن</option><option value="translation">ترجمه</option><option value="transcription">تبدیل صوت و ویدئو به متن</option><option value="research">تحقیق</option><option value="survey">نظرسنجی</option><option value="data_labeling">برچسب‌گذاری داده</option><option value="document">ساخت و تبدیل سند</option><option value="design">طراحی گرافیک</option><option value="software_qa">تست وب‌سایت، اپ و بازی</option><option value="browser_task">کار مرورگری و فرم‌ها</option><option value="coding">برنامه‌نویسی</option></> : <><option value="image">تصویر</option><option value="video">ویدئو</option><option value="audio">صوت</option><option value="text">متن</option></>}</select>
+      {form.taskType === "task_execution" && ["video", "audio"].includes(form.contentType) && <small>کد و آزمون طرح پیش‌تولید آماده است، اما worker فعال هنوز نسخه ۶۴ است؛ تا انتشار نسخه جدید، این دو نوع تسک ثبت نمی‌شوند. طرح ویدئو و صدا در مسیر تولید محتوای عادی در دسترس است.</small>}
       <input value={form.platform} onChange={e=>update("platform",e.target.value)} placeholder={form.taskType === "task_execution" ? "نشانی یا پلتفرم هدف، برای تست و مرورگر" : "پلتفرم مقصد"} aria-label="پلتفرم مقصد" required={form.taskType === "opportunity" || (form.taskType === "task_execution" && form.contentType === "software_qa")}/>
       <input value={form.product} onChange={e=>update("product",e.target.value)} placeholder="محصول یا خدمت" aria-label="محصول" required={form.taskType === "opportunity"}/>
       <input value={form.audience} onChange={e=>update("audience",e.target.value)} placeholder="مخاطب هدف" aria-label="مخاطب" required={form.taskType === "opportunity"}/>
