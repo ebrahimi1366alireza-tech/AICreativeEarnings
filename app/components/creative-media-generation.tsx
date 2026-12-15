@@ -78,7 +78,10 @@ export default function CreativeMediaGeneration() {
               setFinished(true);
             }
           }
-        } else if (["review_required", "failed", "paused_for_human"].includes(found.status)) {
+        }
+        // A terminal job must stop polling even when its private asset lookup is
+        // temporarily unavailable; otherwise completed jobs can poll forever.
+        if (!pollDone.current && ["review_required", "failed", "paused_for_human"].includes(found.status)) {
           pollDone.current = true;
           setFinished(true);
         }
