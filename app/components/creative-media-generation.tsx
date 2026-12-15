@@ -35,6 +35,7 @@ export default function CreativeMediaGeneration() {
   const [error, setError] = useState("");
   const pollLock = useRef(false);
   const pollDone = useRef(false);
+  const assetLookupAttempts = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -57,6 +58,7 @@ export default function CreativeMediaGeneration() {
     if (!runId) return;
     let active = true;
     pollDone.current = false;
+    assetLookupAttempts.current = 0;
     const poll = async () => {
       if (pollLock.current || pollDone.current) return;
       pollLock.current = true;
@@ -69,20 +71,34 @@ export default function CreativeMediaGeneration() {
         setRun(found);
         const media = found.result?.execution?.generatedMedia;
         if (media?.orderId) {
-          const filesResponse = await fetch(`/api/production-orders/${encodeURIComponent(media.orderId)}/assets`, { cache: "no-store" });
-          const filesData = await filesResponse.json().catch(() => ({}));
-          if (filesResponse.ok && Array.isArray(filesData.assets)) {
-            const saved = filesData.assets.find((item: any) => item.id === media.assetId);
-            if (saved && active) {
-              setAsset({ file_name: saved.file_name, signedUrl: saved.signedUrl || null, sha256: saved.sha256 || null });
-              pollDone.current = true;
-              setFinished(true);
+          try {
+            const filesResponse = await fetch(`/api/production-orders/${encodeURIComponent(media.orderId)}/assets`, { cache: "no-store" });
+            const filesData = await filesResponse.json().catch(() => ({}));
+            if (filesResponse.ok && Array.isArray(filesData.assets)) {
+              const saved = filesData.assets.find((item: any) => item.id === media.assetId);
+              if (saved && active) {
+                setAsset({ file_name: saved.file_name, signedUrl: saved.signedUrl || null, sha256: saved.sha256 || null });
+                pollDone.current = true;
+                setFinished(true);
+              } else {
+                assetLookupAttempts.current += 1;
+              }
+            } else {
+              assetLookupAttempts.current += 1;
             }
+          } catch {
+            // A transient private-asset API/network error also consumes one bounded retry.
+            assetLookupAttempts.current += 1;
           }
         }
-        // A terminal job must stop polling even when its private asset lookup is
-        // temporarily unavailable; otherwise completed jobs can poll forever.
+        // A terminal job can finish before its private asset becomes visible.
+        // Retry that lookup for at most six polls (30 seconds), then stop cleanly.
         if (!pollDone.current && isTerminalCreativeJobStatus(found.status)) {
+          const waitingForAsset = Boolean(media?.orderId && media?.assetId);
+          if (waitingForAsset && assetLookupAttempts.current < 6) return;
+          if (waitingForAsset) {
+            setError("اجرای تولید پایان یافته، اما فایل خصوصی پس از چند تلاش هنوز در دسترس نیست. شناسه سفارش را برای بازیابی نگه دار.");
+          }
           pollDone.current = true;
           setFinished(true);
         }
