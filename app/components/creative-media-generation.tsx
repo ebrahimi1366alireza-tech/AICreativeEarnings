@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isTerminalCreativeJobStatus } from "../../lib/creative-job-status.mjs";
 
 type Run = {
   id: string;
@@ -81,7 +82,7 @@ export default function CreativeMediaGeneration() {
         }
         // A terminal job must stop polling even when its private asset lookup is
         // temporarily unavailable; otherwise completed jobs can poll forever.
-        if (!pollDone.current && ["review_required", "failed", "paused_for_human"].includes(found.status)) {
+        if (!pollDone.current && isTerminalCreativeJobStatus(found.status)) {
           pollDone.current = true;
           setFinished(true);
         }
