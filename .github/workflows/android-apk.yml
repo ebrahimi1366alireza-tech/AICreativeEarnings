@@ -19,7 +19,8 @@ permissions:
 
 concurrency:
   group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  # Do not cancel an active APK build because a follow-up documentation commit lands.
+  cancel-in-progress: false
 
 jobs:
   build-apk:
