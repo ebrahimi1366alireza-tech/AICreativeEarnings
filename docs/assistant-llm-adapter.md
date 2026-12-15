@@ -9,7 +9,7 @@ Both the authenticated Next.js advice endpoint and the Supabase queue worker now
 
 For backward compatibility, the Next.js endpoint and queue worker also accept the legacy aliases `AI_ASSISTANT_BASE_URL`, `AI_ASSISTANT_API_KEY`, and `AI_ASSISTANT_MODEL`. When both are present, the canonical `AI_MODEL_*` value wins. Never put keys in client-side variables or commit them to Git.
 
-The worker diagnostics report only whether each setting is present, not its value. A connectivity probe performs a real external model request and may consume provider quota; it must remain a separate, explicitly approved test. Deterministic assistant stages continue to run without model credentials. Model output is advisory only and cannot override eligibility, rights, quality, delivery, or earnings gates.
+The worker diagnostics report only whether each setting is present, not its value. The primary provider connectivity check uses a read-only `GET /models` catalog request (or Gemini's native `GET /v1beta/models`) to validate authentication and the configured model ID; it does not submit a prompt or consume generation tokens. A successful catalog check does not guarantee available quota or a zero-cost generation. Actual model calls remain separate and require the individual job's explicit external-processing consent, including the visible warning that API usage may consume credits or budget. The isolated Ergo `testErgo` probe still sends a prompt and may consume provider usage. Deterministic assistant stages continue to run without model credentials. Model output is advisory only and cannot override eligibility, rights, quality, delivery, or earnings gates.
 
 ## Privacy and consent
 
