@@ -164,7 +164,9 @@ test("worker restores checkpoints and safely pauses interrupted provider request
 test("worker response counts an interrupted request as paused only after the pause RPC confirms it", () => {
   const branch = worker.slice(worker.indexOf('if ((error as any)?.checkpointPauseRequired === true)'), worker.indexOf('const { error: finishError'));
   assert.match(branch, /safelyPaused = !paused\.error && paused\.data === true/);
-  assert.match(branch, /if \(safelyPaused\)[\s\S]*pausedForHuman\+\+/);
-  assert.match(branch, /else[\s\S]*quarantine_assistant_job_checkpoint[\s\S]*failed\+\+/);
-  assert.doesNotMatch(branch, /safelyPaused\)[\s\S]*failed\+\+/);
+  const successBranch = branch.split("} else {")[0];
+  const failureBranch = branch.split("} else {")[1];
+  assert.match(successBranch, /pausedForHuman\+\+/);
+  assert.doesNotMatch(successBranch, /failed\+\+/);
+  assert.match(failureBranch, /quarantine_assistant_job_checkpoint[\s\S]*failed\+\+/);
 });
