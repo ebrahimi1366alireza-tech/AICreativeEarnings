@@ -12,7 +12,7 @@ permissions:
 
 # Keep only the newest advisory emulator run for the default branch.
 concurrency:
-  group: android-emulator-smoke-${{ github.event.workflow_run.head_branch }}
+  group: android-emulator-smoke-${{ github.event.workflow_run.head_branch }}-${{ github.event.workflow_run.conclusion }}
   cancel-in-progress: true
 
 jobs:
