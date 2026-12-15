@@ -13,7 +13,7 @@ test("main navigation opens the opportunities workspace", async ({ page }) => {
   const workspace = page.locator("#opportunities");
   await expect(workspace).toBeVisible();
   await expect(workspace.getByRole("heading", { name: "فرصت‌های درآمدی" })).toBeVisible();
-  await expect(workspace.getByText("ثبت فرصت جدید و تغییر وضعیت اجرایی تا تکمیل اپلیکیشن غیرفعال است.")).toBeVisible();
+  await expect(page.getByText("گردش‌کار فرصت‌های درآمدی موقتاً متوقف است.")).toBeVisible();
   await expect(workspace.locator("form")).toBeHidden();
 });
 
