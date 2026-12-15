@@ -132,6 +132,8 @@ with open(evidence_path, "w", encoding="utf-8") as evidence:
     evidence.write(f"title={page['title']}\nurl={page['url']}\n")
 print(f"Remote WebView page target verified: {page['title']} ({page['url']})")
 PY
+# Capture live DOM state, JS exceptions, console output, and failed resources.
+node scripts/android-webview-inspect.mjs "$RESULT_DIR/webview-devtools.json" "$RESULT_DIR/webview-runtime-diagnostics.json"
 
 # A nonblank screenshot can still be an Android system ANR dialog. Inspect the UI tree
 # so a system overlay cannot accidentally satisfy the visual smoke test.
