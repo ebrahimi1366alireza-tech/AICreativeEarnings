@@ -14,7 +14,7 @@ test("image provider connectivity is probed only on explicit non-billable diagno
   assert.equal(untouched.imageProviderConnectivity, "not_tested");
   assert.equal(probes, 0);
   const tested = await buildAssistantWorkerDiagnostics({ ...base, requestBody: { testImageProvider: true } });
-  assert.equal(tested.imageProviderConnectivity, "connected");
+  assert.equal(tested.imageProviderConnectivity, "model_metadata_available");
   assert.equal(tested.imageProviderHttpStatus, 200);
   assert.equal(probes, 1);
 });
