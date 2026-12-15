@@ -431,24 +431,24 @@ Deno.serve(async (req: Request) => {
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown assistant worker error";
       if ((error as any)?.checkpointPauseRequired === true) {
+        let safelyPaused = false;
         if (latestCheckpoint) {
           const paused = await admin.rpc("pause_assistant_job_for_human", {
             p_job_id: job.id, p_owner_id: job.owner_id,
             p_lease_token: leaseToken, p_checkpoint: latestCheckpoint
           });
-          if (paused.error || paused.data !== true) {
-            await admin.rpc("quarantine_assistant_job_checkpoint", {
-              p_job_id: job.id, p_owner_id: job.owner_id, p_lease_token: leaseToken,
-              p_error: message.slice(0, 1000)
-            });
-          }
+          safelyPaused = !paused.error && paused.data === true;
+        }
+        if (safelyPaused) {
+          // The job is now durably paused for human review, not failed.
+          pausedForHuman++;
         } else {
           await admin.rpc("quarantine_assistant_job_checkpoint", {
             p_job_id: job.id, p_owner_id: job.owner_id, p_lease_token: leaseToken,
             p_error: message.slice(0, 1000)
           });
+          failed++;
         }
-        failed++;
         continue;
       }
       const { error: finishError } = await admin.rpc("finish_assistant_job_with_lease", {
