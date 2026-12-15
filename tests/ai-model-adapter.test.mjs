@@ -228,6 +228,7 @@ test("Gemini connection verification uses a non-generative native model catalog 
   assert.equal(client.connectionVerified, true);
   assert.equal(captured.url, "https://generativelanguage.googleapis.com/v1beta/models");
   assert.equal(captured.options.method, "GET");
+  assert.equal(captured.options.redirect, "error");
   assert.equal(captured.options.headers["x-goog-api-key"], "server-secret");
   assert.equal(captured.options.body, undefined);
 });
