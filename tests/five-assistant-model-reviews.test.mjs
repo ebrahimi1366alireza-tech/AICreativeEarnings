@@ -188,3 +188,43 @@ test("pending earnings audit always includes a concrete evidence and reconciliat
   assert.match(audit.output, /در انتظار|معلق|تأیید نشده/);
   assert.doesNotMatch(audit.output, /پرداخت دریافت شد|مبلغ تأیید شد/);
 });
+
+test("redacts credentials, query parameters, and fragments from URLs sent to assistant models", async () => {
+  const calls = [];
+  await runFiveAssistantReviews({
+    input: {
+      ...input,
+      sourceUrl: "https://private-user:private-pass@market.example/opportunity?token=private-token&email=owner%40example.test#private-fragment",
+      evidenceByField: { sanctions: "https://official.example/policy?access_token=secret-evidence#internal-note" }
+    },
+    opportunity: { missingEvidence: ["source"], evidenceByField: { sanctions: "https://official.example/policy?access_token=secret-evidence#internal-note" } },
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        calls.push(request.user);
+        return { ok: true, content: "بررسی آزمایشی" };
+      }
+    }
+  });
+  const triagePayload = JSON.parse(calls[0]);
+  assert.equal(triagePayload.publicOpportunityUrl, "https://market.example/opportunity");
+  assert.equal(triagePayload.sanctionsEvidenceUrl, "https://official.example/policy");
+  assert.doesNotMatch(calls.join("\\n"), /private-user|private-pass|private-token|owner%40example|private-fragment|secret-evidence|internal-note/);
+});
+
+test("omits non-web and malformed source URLs from assistant payloads", async () => {
+  const calls = [];
+  await runFiveAssistantReviews({
+    input: { ...input, sourceUrl: "javascript:alert(1)", evidenceByField: { sanctions: "not a url" } },
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        calls.push(request.user);
+        return { ok: true, content: "بررسی آزمایشی" };
+      }
+    }
+  });
+  const triagePayload = JSON.parse(calls[0]);
+  assert.equal(triagePayload.publicOpportunityUrl, "[URL omitted]");
+  assert.equal(triagePayload.sanctionsEvidenceUrl, "[URL omitted]");
+});
