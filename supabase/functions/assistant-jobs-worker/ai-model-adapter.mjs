@@ -70,9 +70,54 @@ export function createAssistantModelClient(config = {}, fetchImpl = fetch) {
     }
   }
 
+  let connectionVerified = false;
+  const modelsEndpoint = (() => {
+    if (!endpoint) return null;
+    const parsed = new URL(endpoint);
+    if (parsed.hostname.toLowerCase() === "generativelanguage.googleapis.com") {
+      return { url: "https://generativelanguage.googleapis.com/v1beta/models", headers: { "x-goog-api-key": apiKey } };
+    }
+    parsed.pathname = parsed.pathname.replace(/\\/chat\\/completions$/i, "/models");
+    return { url: parsed.toString(), headers: { authorization: `Bearer ${apiKey}` } };
+  })();
+
   return {
     enabled: enabled && !configurationError,
     status: !enabled ? "disabled" : configurationError ? "not_configured" : "ready",
+    get connectionVerified() { return connectionVerified; },
+    async verifyConnection() {
+      if (!enabled || configurationError || !modelsEndpoint) {
+        connectionVerified = false;
+        return { ok: false, skipped: true, reason: !enabled ? "disabled" : configurationError || "invalid_model_endpoint" };
+      }
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), Math.min(timeoutMs, 10_000));
+      try {
+        const response = await fetchImpl(modelsEndpoint.url, {
+          method: "GET",
+          headers: modelsEndpoint.headers,
+          signal: controller.signal
+        });
+        if (!response.ok) {
+          connectionVerified = false;
+          return { ok: false, reason: "provider_probe_http_error", status: response.status };
+        }
+        const payload = await response.json();
+        const listed = Array.isArray(payload?.models) ? payload.models : Array.isArray(payload?.data) ? payload.data : [];
+        const modelIds = listed.map(item => String(item?.name || item?.id || "").replace(/^models\\//, "").trim()).filter(Boolean);
+        if (!modelIds.includes(model)) {
+          connectionVerified = false;
+          return { ok: false, reason: "configured_model_not_listed", status: response.status };
+        }
+        connectionVerified = true;
+        return { ok: true, status: response.status, modelAvailable: true };
+      } catch (error) {
+        connectionVerified = false;
+        return { ok: false, reason: error?.name === "AbortError" ? "provider_probe_timeout" : "provider_probe_failed" };
+      } finally {
+        clearTimeout(timeout);
+      }
+    },
     reason: !enabled ? "AI_ASSISTANTS_ENABLED is not true." : configurationError,
     async complete({ system, user, maxTokens = 900 } = {}) {
       if (!enabled || configurationError) {
