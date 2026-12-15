@@ -304,18 +304,23 @@ test("image generation requires separate explicit media and budget approval", as
   assert.equal(imageCalls, 0);
 });
 
-test("configured but unverified image executor is blocked before model or image calls", async () => {
+test("explicitly approved image job may make the first live provider request without claiming prior verification", async () => {
   let modelCalls = 0;
   let imageCalls = 0;
   const modelClient = { status: "ready", connectionVerified: true, async complete() { modelCalls += 1; return { ok: true, content: "prompt" }; } };
-  const imageExecutor = { status: "ready", async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1]), mimeType: "image/png" }; } };
+  const imageExecutor = { status: "ready", async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1]), mimeType: "image/png", model: "test-image-model" }; } };
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
     rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true
-  }, { modelClient, imageExecutor, persistMedia: async () => ({ ok: true }) });
-  assert.equal(modelCalls, 0);
-  assert.equal(imageCalls, 0);
-  assert.equal(result.project.status, "provider_unavailable");
+  }, {
+    modelClient, imageExecutor,
+    persistMedia: async () => ({ ok: true, assetId: "asset-1", orderId: "order-1", fileName: "poster.png", sha256: "a".repeat(64), generatedAt: "2026-12-13T00:00:00.000Z" })
+  });
+  assert.equal(modelCalls, 5);
+  assert.equal(imageCalls, 1);
+  assert.equal(result.project.status, "media_generated_needs_human_review");
+  assert.equal(result.execution.performed, true);
+  assert.equal(result.execution.generatedMedia.humanVisualReviewRequired, true);
 });
 
 test("approved image task generates and persists a private image asset", async () => {
