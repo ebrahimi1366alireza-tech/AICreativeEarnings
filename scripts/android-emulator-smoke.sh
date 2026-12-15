@@ -37,13 +37,13 @@ for attempt in $(seq 1 12); do
   cp "$RESULT_DIR/connectivity-attempt-$attempt.txt" "$RESULT_DIR/connectivity.txt"
   # A default network can exist without upstream internet. Require VALIDATED
   # on the actual default NetworkAgentInfo before testing remote rendering.
-  DEFAULT_NETWORK_ID="$(sed -n 's/^Active default network: \\([0-9][0-9]*\\)$/\\1/p' "$RESULT_DIR/connectivity.txt")"
+  DEFAULT_NETWORK_ID="$(sed -n 's/^Active default network: \([0-9][0-9]*\)$/\1/p' "$RESULT_DIR/connectivity.txt")"
   if [[ -n "$DEFAULT_NETWORK_ID" ]] && grep -F "NetworkAgentInfo{network{$DEFAULT_NETWORK_ID}" "$RESULT_DIR/connectivity.txt" | grep -q 'VALIDATED'; then
     NETWORK_READY=1
-    printf 'validated_default_network_detected_on_attempt=%s\\n' "$attempt" > "$RESULT_DIR/network-readiness.txt"
+    printf 'validated_default_network_detected_on_attempt=%s\n' "$attempt" > "$RESULT_DIR/network-readiness.txt"
     break
   fi
-  printf 'attempt=%s default_network_not_validated\\n' "$attempt" > "$RESULT_DIR/network-readiness.txt"
+  printf 'attempt=%s default_network_not_validated\n' "$attempt" > "$RESULT_DIR/network-readiness.txt"
   sleep 5
 done
 timeout 8s adb shell ip route > "$RESULT_DIR/ip-route.txt" 2>&1 || true
@@ -129,7 +129,7 @@ if not pages:
     raise SystemExit(f"No loaded WebView page target found for https://{host}/")
 page = pages[0]
 with open(evidence_path, "w", encoding="utf-8") as evidence:
-    evidence.write(f"title={page['title']}\\nurl={page['url']}\\n")
+    evidence.write(f"title={page['title']}\nurl={page['url']}\n")
 print(f"Remote WebView page target verified: {page['title']} ({page['url']})")
 PY
 
