@@ -6,7 +6,7 @@ values (
   'assistant-task-artifacts',
   false,
   409600,
-  array['text/markdown', 'text/markdown; charset=utf-8', 'text/plain']
+  array['text/markdown']
 )
 on conflict (id) do update set
   public = false,
