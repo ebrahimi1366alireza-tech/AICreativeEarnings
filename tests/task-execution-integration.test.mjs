@@ -38,7 +38,10 @@ test("all five assistant roles execute a supported text task in sequence after p
         requests.push(request);
         return { ok: true, content: "Deliverable draft " + requests.length, model: "test-model" };
       }
-    }
+    },
+    persistTextArtifact: async ({ metadata }) => ({
+      ok: true, bucket: "assistant-task-artifacts", path: "test/artifact.md", sha256: metadata.sha256
+    })
   });
   assert.equal(result.ok, true);
   assert.equal(requests.length, 5);
@@ -129,7 +132,7 @@ import { auditEarning } from "../supabase/functions/assistant-jobs-worker/earnin
 test("synthetic end-to-end lifecycle connects five assistants, artifact integrity, QC, human approval, manual delivery and user-attested earnings", async () => {
   const modelCalls = [];
   const generated = await runAssistantPipeline({
-    id: "synthetic-lifecycle-001",
+    id: "00000000-0000-4000-8000-000000000001",
     taskType: "task_execution",
     title: "Synthetic lifecycle verification",
     contentType: "text",
@@ -147,7 +150,13 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
         modelCalls.push(request);
         return { ok: true, content: "Synthetic draft stage " + modelCalls.length, model: "test-model" };
       }
-    }
+    },
+    persistTextArtifact: async ({ ownerId, jobId, metadata }) => ({
+      ok: true,
+      bucket: "assistant-task-artifacts",
+      path: `${ownerId || "test-owner"}/${jobId}/${metadata.sha256}.md`,
+      sha256: metadata.sha256
+    })
   });
 
   assert.equal(generated.ok, true);
@@ -162,7 +171,10 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
   assert.match(production.artifact.sha256, /^[a-f0-9]{64}$/);
   assert.equal(production.artifact.integrity, "sha256");
   assert.equal(production.artifact.humanReviewRequired, true);
-  assert.equal(production.fileCreated, false);
+  assert.equal(production.fileCreated, true);
+  assert.equal(production.artifact.storedInProjectAssets, true);
+  assert.equal(production.artifact.storageBucket, "assistant-task-artifacts");
+  assert.match(production.artifact.storagePath, /00000000-0000-4000-8000-000000000001\/.+\.md$/);
   assert.equal(production.externallyDelivered, false);
 
   const quality = reviewCreativeDeliverable({
