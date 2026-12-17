@@ -9,6 +9,12 @@ security definer
 set search_path = pg_catalog, public
 as $$
 begin
+  if tg_op = 'UPDATE' and (new.owner_id <> old.owner_id or new.job_id <> old.job_id) then
+    raise exception using
+      errcode = '23514',
+      message = 'Review ownership and job binding are immutable.';
+  end if;
+
   perform pg_advisory_xact_lock(
     hashtextextended(new.owner_id::text || ':' || new.job_id::text, 0)
   );
