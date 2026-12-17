@@ -43,6 +43,9 @@ export interface EarningsSummary {
   expected: number;
   received: number;
   pending: number;
+  expectedExact: string;
+  receivedExact: string;
+  pendingExact: string;
   mismatches: number;
   records: number;
 }

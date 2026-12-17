@@ -14,7 +14,10 @@ const labels: Record<string, string> = {
   received_reference_recorded: "دریافت ثبت‌شده با مرجع",
   received_unreferenced: "دریافت ثبت‌شده بدون مرجع"
 };
-const formatMoney = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 8 });
+const formatMoney = (value: string) => {
+  const [whole, fraction = ""] = value.split(".");
+  return BigInt(whole || "0").toLocaleString("en-US") + (fraction ? `.${fraction}` : "");
+};
 
 export default function EarningsAuditor() {
   const [records, setRecords] = useState<AuditRecord[]>([]);
@@ -106,9 +109,9 @@ export default function EarningsAuditor() {
         <strong>خلاصه به تفکیک دارایی</strong>
         <div className="earnings-summary-grid">{summaries.map(item => <div className="earnings-summary-card" key={item.currency}>
           <strong>{item.currency}</strong>
-          <span>مورد انتظار: {formatMoney(item.expected)}</span>
-          <span>ثبت‌شده به‌عنوان دریافتی: {formatMoney(item.received)}</span>
-          <span>معلق: {formatMoney(item.pending)}</span>
+          <span>مورد انتظار: {formatMoney(item.expectedExact)}</span>
+          <span>ثبت‌شده به‌عنوان دریافتی: {formatMoney(item.receivedExact)}</span>
+          <span>معلق: {formatMoney(item.pendingExact)}</span>
           <span>مغایرت‌ها: {item.mismatches} · رکوردها: {item.records}</span>
         </div>)}</div>
       </div>}
