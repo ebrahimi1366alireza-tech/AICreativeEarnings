@@ -1,7 +1,7 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export async function persistPrivateTaskArtifact({ admin, ownerId, jobId, content, metadata } = {}) {
-  if (!admin || !UUID.test(String(ownerId || "")) || !UUID.test(String(jobId || "")) ||
+export async function persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken, content, metadata } = {}) {
+  if (!admin || !UUID.test(String(ownerId || "")) || !UUID.test(String(jobId || "")) || !UUID.test(String(leaseToken || "")) ||
       typeof content !== "string" || !content.trim() || content.length > 100_000 ||
       metadata?.mediaType !== "text/markdown; charset=utf-8" ||
       typeof metadata?.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(metadata.sha256)) {
@@ -9,8 +9,8 @@ export async function persistPrivateTaskArtifact({ admin, ownerId, jobId, conten
   }
 
   const { data: job, error: jobError } = await admin.from("assistant_jobs")
-    .select("id,owner_id").eq("id", jobId).eq("owner_id", ownerId).maybeSingle();
-  if (jobError || !job?.id || job.owner_id !== ownerId) {
+    .select("id,owner_id,status,lease_token").eq("id", jobId).eq("owner_id", ownerId).eq("lease_token", leaseToken).maybeSingle();
+  if (jobError || !job?.id || job.owner_id !== ownerId || job.status !== "running" || job.lease_token !== leaseToken) {
     return { ok: false, reason: "task_artifact_owner_check_failed" };
   }
 
