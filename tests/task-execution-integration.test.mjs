@@ -254,7 +254,7 @@ test("coding task repository context is collected by the UI and forwarded by the
   const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
   const api = readFileSync("app/api/assistants/run/route.ts", "utf8");
   assert.match(ui, /repoContext: ""/);
-  assert.match(ui, /form\.contentType === "coding"[\\s\\S]*?value=\\{form\.repoContext\\}/);
+  assert.match(ui, /form\.contentType === "coding"[\s\S]*?value=\{form\.repoContext\}/);
   assert.match(api, /repoContext: 4000/);
   assert.match(router, /repositoryOrFiles: input\.repositoryOrFiles \|\| input\.repository \|\| input\.repoContext/);
 });
