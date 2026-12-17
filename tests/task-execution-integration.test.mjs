@@ -68,6 +68,9 @@ test("private text task artifact storage is owner-bound and read-only to authent
   assert.match(worker, /persistGeneratedTextArtifact/);
   assert.match(worker, /requireTextArtifactPersistence: true/);
   assert.match(storage, /\.eq\("id", jobId\)\.eq\("owner_id", ownerId\)/);
+  assert.match(storage, /\.eq\("lease_token", leaseToken\)/);
+  assert.match(storage, /job\.status !== "running"/);
+  assert.match(worker, /leaseToken\n\s*\}\),/);
   assert.match(storage, /actualHash !== metadata\.sha256/);
   assert.match(storage, /assistant-task-artifacts/);
   assert.match(storage, /upsert: true/);
