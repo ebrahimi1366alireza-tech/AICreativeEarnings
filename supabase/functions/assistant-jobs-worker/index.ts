@@ -124,7 +124,7 @@ async function persistGeneratedMedia(input: {
   return { ok: true, assetId: asset.id, orderId: resolvedOrderId, fileName, sha256, generatedAt };
 }
 
-async function persistGeneratedTextArtifact(input: { ownerId: string; jobId: string; content: string; metadata: Record<string, unknown> }) {
+async function persistGeneratedTextArtifact(input: { ownerId: string; jobId: string; leaseToken: string; content: string; metadata: Record<string, unknown> }) {
   return persistPrivateTaskArtifact({ admin, ...input });
 }
 
@@ -425,7 +425,8 @@ Deno.serve(async (req: Request) => {
         persistTextArtifact: (artifact) => persistGeneratedTextArtifact({
           ...artifact,
           ownerId: job.owner_id,
-          jobId: job.id
+          jobId: job.id,
+          leaseToken
         }),
         requireTextArtifactPersistence: true,
         ownerId: job.owner_id,
