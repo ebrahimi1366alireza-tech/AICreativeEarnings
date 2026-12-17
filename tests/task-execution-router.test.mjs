@@ -506,6 +506,30 @@ test("saved private image asset is recovered after worker interruption without r
   assert.equal(result.execution.generatedMedia.assetId, "asset-1");
 });
 
+test("production text execution fails closed when private artifact persistence is required but unavailable", async () => {
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Persistence required",
+    contentType: "text",
+    message: "Write a short product description.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, {
+    requireTextArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete() { return { ok: true, content: "Draft requiring storage", model: "test-model" }; }
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.execution.performed, false);
+  assert.equal(result.execution.status, "task_artifact_storage_unavailable");
+  assert.equal(result.execution.outputKind, "none");
+  assert.equal(result.stages.find(stage => stage.id === "creative_production").output.kind, undefined);
+});
+
 test("video and audio tasks produce clearly labeled text preproduction plans, never fake media", async () => {
   for (const [contentType, expectedInstruction, output] of [
     ["video", /استوری‌بورد صحنه‌به‌صحنه/, "Storyboard plan"],
