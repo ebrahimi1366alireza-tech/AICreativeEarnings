@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^lib/earnings-auditor\\\\.d\\\\.mts$",
+      "tests": [
+        "tests/earnings-auditor.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/assistant-jobs-worker/earnings-auditor\\\\.mjs$",
       "tests": [
         "tests/earnings-auditor.test.mjs"
