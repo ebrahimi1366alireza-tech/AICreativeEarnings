@@ -65,7 +65,7 @@ function sanitizeTaskBrief(value) {
  * Routes a general task without passing it through opportunity eligibility.
  * This is a safe orchestration boundary, not a provider or browser executor.
  */
-export async function routeTaskExecution(input = {}, { modelClient, imageExecutor, persistMedia, persistTextArtifact, ownerId, resumeCheckpoint = null, onCheckpoint } = {}) {
+export async function routeTaskExecution(input = {}, { modelClient, imageExecutor, persistMedia, persistTextArtifact, requireTextArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
@@ -203,6 +203,21 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
         } else {
           executionStatus = stored?.reason || "task_artifact_storage_failed";
         }
+      } else if (artifact.ok && !requireTextArtifactPersistence) {
+        // Direct library/test callers may still inspect an in-memory draft.
+        // The production worker sets requireTextArtifactPersistence=true.
+        generatedDraft = {
+          kind: "text_draft",
+          content: artifact.content,
+          producerDraft: producer.output,
+          qualityReview: qualityReviewer?.output || null,
+          artifact: artifact.metadata,
+          model: artifact.metadata.model,
+          generatedAt: artifact.metadata.generatedAt,
+          fileCreated: false,
+          externallyDelivered: false
+        };
+        executionStatus = "draft_generated_needs_review";
       } else {
         executionStatus = artifact.ok ? "task_artifact_storage_unavailable" : artifact.reason;
       }
