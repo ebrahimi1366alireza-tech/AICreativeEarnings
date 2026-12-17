@@ -135,7 +135,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
       const taskBrief = sanitizeTaskBrief([
       inputValues.brief, inputValues.sourceText, inputValues.question, inputValues.surveySpecification,
       inputValues.datasetReference, inputValues.labelingRules, inputValues.testCases, inputValues.taskInstructions,
-      inputValues.requirements, inputValues.sourceAssetOrBrief
+      inputValues.requirements, inputValues.repositoryOrFiles, inputValues.sourceAssetOrBrief
     ].filter((value, index, values) => nonEmpty(value) && values.indexOf(value) === index).join("\n\n"));
     const language = String(input.targetLanguage || "زبان درخواست‌دهنده").trim().slice(0, 100);
     const taskInstructions = {
