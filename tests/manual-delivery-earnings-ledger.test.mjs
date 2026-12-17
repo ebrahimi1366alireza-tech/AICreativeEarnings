@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const migration = read("../supabase/migrations/202612130003_assistant_manual_delivery_earnings.sql");
 const deliveryRoute = read("../app/api/assistants/jobs/[id]/delivery/route.ts");
+const reviewRoute = read("../app/api/assistants/jobs/[id]/review/route.ts");
 const earningsRoute = read("../app/api/assistants/jobs/[id]/earnings/route.ts");
 const ui = read("../app/components/manual-delivery-ledger.tsx");
 const pipeline = read("../app/components/assistant-pipeline.tsx");
@@ -53,3 +54,6 @@ test("manual delivery and earnings UI is connected to task history and does not 
   assert.match(ui, /هیچ پیامی ارسال یا فایلی بارگذاری نمی‌شود/);
   assert.match(ui, /کیف پول یا بلاکچین بررسی نمی‌شود/);
 });
+  assert.match(reviewRoute, /assistant_manual_deliveries\?owner_id=eq/);
+  assert.match(reviewRoute, /پس از ثبت تحویل دستی، تغییر تصمیم بازبینی مجاز نیست/);
+  assert.match(reviewRoute, /status: 409/);
