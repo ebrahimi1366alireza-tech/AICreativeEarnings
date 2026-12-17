@@ -539,7 +539,8 @@ test("video and audio tasks produce clearly labeled text preproduction plans, ne
     assert.equal(result.capability.outputs[0], "production_plan", contentType);
     assert.equal(result.stages[1].output.content, output, contentType);
     assert.equal(result.stages[2].output.humanReviewRequired, true, contentType);
-    assert.equal(result.stages[3].output.fileCreated, false, contentType);
+    assert.equal(result.stages[3].output.fileCreated, true, contentType);
+    assert.equal(result.stages[3].output.privateStorageUploadPerformed, true, contentType);
   }
 });
 
