@@ -23,7 +23,10 @@ test("extracts only an actual generated text deliverable", () => {
     generatedAt: "2026-12-13T00:00:00.000Z",
     qualityReviewed: true,
     externallyDelivered: false,
-    fileCreated: false
+    fileCreated: false,
+    storageBucket: null,
+    storagePath: null,
+    storedInProjectAssets: false
   });
 });
 
