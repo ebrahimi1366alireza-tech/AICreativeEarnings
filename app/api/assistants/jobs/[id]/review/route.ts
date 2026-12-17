@@ -58,6 +58,23 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: "خروجی متنی معتبر و دارای اثرانگشت فایل پیدا نشد." }, { status: 409 });
   }
 
+  // Defense in depth while the database race-guard migration is pending deployment.
+  // Once a manual delivery exists, never allow the review decision to be changed.
+  const deliveryLockResponse = await fetch(
+    `${base}/rest/v1/assistant_manual_deliveries?owner_id=eq.${encodeURIComponent(user.id)}&job_id=eq.${encodeURIComponent(id)}&select=id&limit=1`,
+    { headers, cache: "no-store" }
+  );
+  if (!deliveryLockResponse.ok) {
+    return NextResponse.json({ error: "وضعیت تحویل قابل بررسی نیست؛ تغییر تصمیم بازبینی مسدود شد." }, { status: 503 });
+  }
+  const existingDeliveries = await deliveryLockResponse.json().catch(() => null);
+  if (!Array.isArray(existingDeliveries)) {
+    return NextResponse.json({ error: "پاسخ وضعیت تحویل معتبر نیست؛ تغییر تصمیم بازبینی مسدود شد." }, { status: 503 });
+  }
+  if (existingDeliveries.length > 0) {
+    return NextResponse.json({ error: "پس از ثبت تحویل دستی، تغییر تصمیم بازبینی مجاز نیست." }, { status: 409 });
+  }
+
   const reviewResponse = await fetch(
     `${base}/rest/v1/assistant_deliverable_reviews?on_conflict=owner_id,job_id`,
     {

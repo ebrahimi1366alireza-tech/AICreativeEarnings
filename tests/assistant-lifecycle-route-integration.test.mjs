@@ -59,6 +59,7 @@ function request(body = {}, { origin = null, accessToken = token } = {}) {
 
 function mockSupabase({ approved = true, delivered = true, artifact = job } = {}) {
   const calls = [];
+  let deliveryExists = delivered;
   const review = { id: "review-001", decision: approved ? "approved_for_manual_delivery" : "revision_requested", artifact_sha256: sha };
   const delivery = { id: "delivery-001", delivery_status: "user_confirmed_manual_delivery", artifact_sha256: sha };
   const ledger = { id: "earning-001", verification_status: "user_attested_only" };
@@ -68,8 +69,8 @@ function mockSupabase({ approved = true, delivered = true, artifact = job } = {}
     if (String(url).includes("/assistant_jobs?")) return response([artifact]);
     if (String(url).includes("/assistant_deliverable_reviews") && method === "POST") return response([review]);
     if (String(url).includes("/assistant_deliverable_reviews?")) return response(approved ? [review] : []);
-    if (String(url).includes("/assistant_manual_deliveries?")) return response(delivered ? [delivery] : []);
-    if (String(url).includes("/assistant_manual_deliveries") && method === "POST") return response([delivery]);
+    if (String(url).includes("/assistant_manual_deliveries?")) return response(deliveryExists ? [delivery] : []);
+    if (String(url).includes("/assistant_manual_deliveries") && method === "POST") { deliveryExists = true; return response([delivery]); }
     if (String(url).includes("/assistant_earnings_ledger") && method === "POST") return response([ledger]);
     throw new Error("Unexpected synthetic Supabase request: " + method + " " + url);
   };
@@ -84,7 +85,7 @@ test("real review, manual-delivery and earnings route handlers complete the owne
   const previousFetch = globalThis.fetch;
   const previousUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const previousKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  const mock = mockSupabase();
+  const mock = mockSupabase({ delivered: false });
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://synthetic.supabase.invalid";
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "synthetic-publishable-key";
   globalThis.fetch = mock.fetchImpl;
@@ -103,6 +104,9 @@ test("real review, manual-delivery and earnings route handlers complete the owne
     assert.equal(delivered.status, 200);
     assert.equal(delivered.body.userConfirmedManualDelivery, true);
     assert.equal(delivered.body.externalDeliveryPerformed, false);
+
+    const reviewAfterDelivery = await reviewRoute.POST(request({ decision: "revision_requested" }), context);
+    assert.equal(reviewAfterDelivery.status, 409);
 
     const earned = await earningsRoute.POST(request({
       currency: "USDC", expectedAmount: "12.50", receivedAmount: "12.50",
