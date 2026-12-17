@@ -523,7 +523,8 @@ test("production text execution fails closed when private artifact persistence i
       async complete() { return { ok: true, content: "Draft requiring storage", model: "test-model" }; }
     }
   });
-  assert.equal(result.ok, true);
+  assert.equal(result.ok, false);
+  assert.match(result.error, /Required private text artifact was not persisted/);
   assert.equal(result.execution.performed, false);
   assert.equal(result.execution.status, "task_artifact_storage_unavailable");
   assert.equal(result.execution.outputKind, "none");
