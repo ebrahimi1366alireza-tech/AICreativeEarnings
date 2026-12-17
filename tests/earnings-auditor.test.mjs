@@ -82,6 +82,17 @@ test("decimal arithmetic preserves token precision", () => {
   assert.equal(result.netReceivedAmount, "0.123456789012345678");
 });
 
+test("earnings summary keeps exact token precision and large totals without floating-point loss", () => {
+  const records = [
+    auditEarning({ ...base, expectedAmount: "9007199254740993.123456789012345678", receivedAmount: "9007199254740994.123456789012345678", feeAmount: "1" }),
+    auditEarning({ ...base, orderId: "JOB-45", expectedAmount: "0.000000000000000001", receivedAmount: "0.000000000000000001", feeAmount: "0" })
+  ];
+  const summary = summarizeEarnings(records).find(item => item.currency === "USDT");
+  assert.equal(summary.expectedExact, "9007199254740993.123456789012345679");
+  assert.equal(summary.receivedExact, "9007199254740993.123456789012345679");
+  assert.equal(summary.pendingExact, "0");
+});
+
 test("no wallet, blockchain, or external-message action is performed", () => {
   const result = auditEarning(base);
   assert.equal(result.walletAccessPerformed, false);
