@@ -569,3 +569,53 @@ test("coding tasks require repository context and pass it into the assistant rev
   assert.equal(calls, 5);
   assert.ok(prompts.every(prompt => prompt.includes("owner/repository")));
 });
+
+
+test("text-capable task categories all produce review-gated drafts after per-job consent", async () => {
+  const cases = [
+    { contentType: "text", message: "Write a product introduction." },
+    { contentType: "translation", sourceText: "Hello world", targetLanguage: "Persian" },
+    { contentType: "research", question: "Explain the topic using supplied context." },
+    { contentType: "survey", surveySpecification: "Create a customer feedback questionnaire." },
+    { contentType: "data_labeling", datasetReference: "attached-dataset.csv", labelingRules: "Classify sentiment." },
+    { contentType: "document", sourceAssetOrBrief: "Create a structured project brief." },
+    { contentType: "coding", requirements: "Write a pure function", repoContext: "owner/repository" }
+  ];
+
+  for (const task of cases) {
+    const requests = [];
+    const result = await routeTaskExecution({
+      taskType: "task_execution",
+      title: "Capability matrix: " + task.contentType,
+      ...task,
+      rights: "owned",
+      budget: "0",
+      allowExternalProcessing: true
+    }, {
+      modelClient: {
+        enabled: true,
+        status: "ready",
+        connectionVerified: true,
+        async complete(request) {
+          requests.push(request);
+          return { ok: true, content: `Draft ${requests.length} for ${task.contentType}`, model: "test-model" };
+        }
+      }
+    });
+
+    assert.equal(result.ok, true, task.contentType);
+    assert.equal(result.capability.id, task.contentType);
+    assert.equal(result.execution.performed, true, task.contentType);
+    assert.equal(result.execution.status, "draft_generated_needs_review", task.contentType);
+    assert.equal(result.execution.outputKind, "text_draft", task.contentType);
+    assert.equal(requests.length, 5, task.contentType);
+    assert.equal(result.assistantTeam.status, "five_assistants_completed", task.contentType);
+    assert.equal(result.assistantTeam.completed, 5, task.contentType);
+    assert.equal(result.project.externalActionsPerformed, false, task.contentType);
+
+    const production = result.stages.find(stage => stage.id === "creative_production").output;
+    assert.equal(production.kind, "text_draft", task.contentType);
+    assert.match(production.artifact.sha256, /^[a-f0-9]{64}$/, task.contentType);
+    assert.equal(production.externallyDelivered, false, task.contentType);
+  }
+});
