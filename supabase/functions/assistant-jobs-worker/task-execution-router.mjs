@@ -357,8 +357,13 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     { id: "earnings_audit", assistant: "Earnings Auditor", status: modelReviews.reviews.find(review => review.id === "earnings_audit")?.status || "not_started_no_deliverable", output: { audit: modelReviews.reviews.find(review => review.id === "earnings_audit")?.output || null, paymentVerificationPerformed: false } }
   ];
 
+  // A production worker must never complete a text job into review_required without a persisted artifact.
+  // Keep in-memory drafts available to non-production callers, but fail closed when persistence is mandatory.
+  const requiredTextArtifactMissing = requireTextArtifactPersistence && draftCapable && !generatedDraft;
+
   return {
-    ok: true,
+    ok: !requiredTextArtifactMissing,
+    ...(requiredTextArtifactMissing ? { error: `Required private text artifact was not persisted: ${executionStatus}` } : {}),
     taskType: "task_execution",
     project: {
       id: String(input.id || ""),
