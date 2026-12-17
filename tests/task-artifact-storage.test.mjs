@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { persistPrivateTaskArtifact } from "../supabase/functions/assistant-jobs-worker/task-artifact-storage.mjs";
+
+const ownerId = "00000000-0000-4000-8000-000000000001";
+const jobId = "00000000-0000-4000-8000-000000000002";
+const content = "# Private task output\n\nمتن آزمایشی";
+const sha256 = createHash("sha256").update(content, "utf8").digest("hex");
+const metadata = { mediaType: "text/markdown; charset=utf-8", sha256 };
+
+function fakeAdmin({ job = { id: jobId, owner_id: ownerId }, jobError = null, uploadError = null } = {}) {
+  const uploads = [];
+  const admin = {
+    from(table) {
+      assert.equal(table, "assistant_jobs");
+      const filters = {};
+      const query = {
+        select() { return query; },
+        eq(key, value) { filters[key] = value; return query; },
+        async maybeSingle() {
+          if (jobError) return { data: null, error: jobError };
+          if (!job || job.id !== filters.id || job.owner_id !== filters.owner_id) return { data: null, error: null };
+          return { data: job, error: null };
+        }
+      };
+      return query;
+    },
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, "assistant-task-artifacts");
+        return {
+          async upload(path, bytes, options) {
+            uploads.push({ path, bytes: new Uint8Array(bytes), options });
+            return { error: uploadError };
+          }
+        };
+      }
+    }
+  };
+  return { admin, uploads };
+}
+
+test("persists a verified text artifact under the exact owner/job/hash path", async () => {
+  const { admin, uploads } = fakeAdmin();
+  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, content, metadata });
+  assert.deepEqual(result, {
+    ok: true,
+    bucket: "assistant-task-artifacts",
+    path: `${ownerId}/${jobId}/${sha256}.md`,
+    sha256
+  });
+  assert.equal(uploads.length, 1);
+  assert.equal(new TextDecoder().decode(uploads[0].bytes), content);
+  assert.deepEqual(uploads[0].options, { contentType: "text/markdown", upsert: true, cacheControl: "0" });
+});
+
+test("rejects a job not owned by the requesting user before storage upload", async () => {
+  const { admin, uploads } = fakeAdmin({ job: { id: jobId, owner_id: "00000000-0000-4000-8000-000000000099" } });
+  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, content, metadata });
+  assert.deepEqual(result, { ok: false, reason: "task_artifact_owner_check_failed" });
+  assert.equal(uploads.length, 0);
+});
+
+test("rejects a corrupted hash before storage upload", async () => {
+  const { admin, uploads } = fakeAdmin();
+  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, content, metadata: { ...metadata, sha256: "0".repeat(64) } });
+  assert.deepEqual(result, { ok: false, reason: "task_artifact_integrity_check_failed" });
+  assert.equal(uploads.length, 0);
+});
+
+test("fails closed when storage upload fails", async () => {
+  const { admin, uploads } = fakeAdmin({ uploadError: new Error("storage unavailable") });
+  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, content, metadata });
+  assert.deepEqual(result, { ok: false, reason: "task_artifact_storage_failed" });
+  assert.equal(uploads.length, 1);
+});
+
+test("rejects malformed owner or job identifiers and oversized content", async () => {
+  const { admin, uploads } = fakeAdmin();
+  assert.equal((await persistPrivateTaskArtifact({ admin, ownerId: "not-a-uuid", jobId, content, metadata })).reason, "task_artifact_payload_invalid");
+  assert.equal((await persistPrivateTaskArtifact({ admin, ownerId, jobId: "not-a-uuid", content, metadata })).reason, "task_artifact_payload_invalid");
+  assert.equal((await persistPrivateTaskArtifact({ admin, ownerId, jobId, content: "x".repeat(100_001), metadata })).reason, "task_artifact_payload_invalid");
+  assert.equal(uploads.length, 0);
+});
