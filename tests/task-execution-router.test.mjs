@@ -529,7 +529,7 @@ test("video and audio tasks produce clearly labeled text preproduction plans, ne
       brief: contentType === "video" ? "Plan a 20 second product video" : "Plan a 10 second audio intro",
       rights: "owned",
       allowExternalProcessing: true
-    }, { modelClient });
+    }, { modelClient, persistTextArtifact: async ({ metadata }) => ({ ok: true, bucket: "assistant-task-artifacts", path: "test/artifact.md", sha256: metadata.sha256 }), });
 
     assert.equal(calls, 5, contentType);
     assert.equal(result.execution.performed, true, contentType);
@@ -563,7 +563,7 @@ test("coding tasks require repository context and pass it into the assistant rev
     taskType: "task_execution", title: "Fix a bug", contentType: "coding",
     requirements: "Fix the login validation bug.", repositoryOrFiles: "owner/repository",
     rights: "owned", allowExternalProcessing: true
-  }, { modelClient });
+  }, { modelClient, persistTextArtifact: async ({ metadata }) => ({ ok: true, bucket: "assistant-task-artifacts", path: "test/artifact.md", sha256: metadata.sha256 }), });
   assert.equal(ready.project.status, "draft_generated_needs_review");
   assert.equal(ready.execution.performed, true);
   assert.equal(calls, 5);
@@ -600,7 +600,8 @@ test("text-capable task categories all produce review-gated drafts after per-job
           requests.push(request);
           return { ok: true, content: `Draft ${requests.length} for ${task.contentType}`, model: "test-model" };
         }
-      }
+      },
+      persistTextArtifact: async ({ metadata }) => ({ ok: true, bucket: "assistant-task-artifacts", path: "test/artifact.md", sha256: metadata.sha256 }),
     });
 
     assert.equal(result.ok, true, task.contentType);
