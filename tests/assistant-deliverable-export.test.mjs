@@ -9,7 +9,8 @@ const validResult = {
   stages: [
     { id: "creative_production", output: {
       kind: "text_draft", content: "  متن نهایی  ", model: "gemini-test",
-      generatedAt: "2026-12-13T00:00:00.000Z", fileCreated: false, externallyDelivered: false
+      generatedAt: "2026-12-13T00:00:00.000Z", fileCreated: false, externallyDelivered: false,
+      artifact: { sha256: "2d41505b632c2954cf496530aa8e798bb590824e048be32003bc6d5b419f2711" }
     } },
     { id: "quality_review", status: "task_quality_reviewed" }
   ]
@@ -35,4 +36,17 @@ test("rejects opportunity previews, non-text work, and missing drafts", () => {
 test("produces a safe ASCII attachment filename", () => {
   assert.equal(safeDeliverableFileName("My task / final"), "My-task-final.md");
   assert.equal(safeDeliverableFileName(""), "task-deliverable.md");
+});
+
+
+test("rejects missing or mismatched artifact integrity hashes", () => {
+  const output = validResult.stages[0].output;
+  assert.equal(extractGeneratedTextDeliverable({
+    ...validResult,
+    stages: [{ id: "creative_production", output: { ...output, artifact: undefined } }]
+  }), null);
+  assert.equal(extractGeneratedTextDeliverable({
+    ...validResult,
+    stages: [{ id: "creative_production", output: { ...output, artifact: { sha256: "0".repeat(64) } } }]
+  }), null);
 });
