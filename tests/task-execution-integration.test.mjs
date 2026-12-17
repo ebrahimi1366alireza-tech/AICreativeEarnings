@@ -59,6 +59,57 @@ test("all five assistant roles execute a supported text task in sequence after p
   assert.ok(requests[3].user.includes("reviewedDraft"));
 });
 
+test("production text execution fails closed when the private artifact persistence callback is missing", async () => {
+  const result = await runAssistantPipeline({
+    taskType: "task_execution",
+    title: "Persisted text output is mandatory",
+    contentType: "text",
+    message: "Write a short, original paragraph.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, {
+    requireTextArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      complete: async () => ({ ok: true, content: "Generated but not persisted", model: "test-model" })
+    }
+  });
+
+  assert.equal(result.ok, false);
+  assert.match(result.error, /Required private text artifact was not persisted/);
+  assert.equal(result.execution.performed, false);
+  assert.equal(result.execution.outputKind, "none");
+  assert.equal(result.execution.status, "task_artifact_storage_unavailable");
+});
+
+test("production text execution fails closed when private artifact storage rejects the generated draft", async () => {
+  const result = await runAssistantPipeline({
+    taskType: "task_execution",
+    title: "Storage rejection is not reviewable",
+    contentType: "text",
+    message: "Write a short, original paragraph.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, {
+    requireTextArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      complete: async () => ({ ok: true, content: "Generated but storage rejected it", model: "test-model" })
+    },
+    persistTextArtifact: async () => ({ ok: false, reason: "task_artifact_storage_failed" })
+  });
+
+  assert.equal(result.ok, false);
+  assert.match(result.error, /task_artifact_storage_failed/);
+  assert.equal(result.execution.performed, false);
+  assert.equal(result.execution.outputKind, "none");
+  assert.equal(result.execution.status, "task_artifact_storage_failed");
+});
+
 test("private text task artifact storage is owner-bound and read-only to authenticated clients", () => {
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   const migration = readFileSync("supabase/migrations/20261217000200_private_assistant_task_artifacts.sql", "utf8");
