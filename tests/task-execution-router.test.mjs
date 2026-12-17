@@ -543,3 +543,26 @@ test("video and audio tasks produce clearly labeled text preproduction plans, ne
   }
 });
 
+
+
+test("coding tasks require a repository or source files before execution", async () => {
+  let calls = 0;
+  const modelClient = { enabled: true, status: "ready", connectionVerified: true, async complete() { calls += 1; return { ok: true, content: "unexpected" }; } };
+  const missing = await routeTaskExecution({
+    taskType: "task_execution", title: "Fix a bug", contentType: "coding",
+    requirements: "Fix the login validation bug.", rights: "owned", allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(missing.project.status, "needs_input");
+  assert.deepEqual(missing.missingInputs, ["repositoryOrFiles"]);
+  assert.equal(missing.execution.performed, false);
+  assert.equal(missing.execution.providerInvocationCount, 0);
+  assert.equal(calls, 0);
+
+  const ready = await routeTaskExecution({
+    taskType: "task_execution", title: "Fix a bug", contentType: "coding",
+    requirements: "Fix the login validation bug.", repositoryOrFiles: "owner/repository",
+    rights: "owned", allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(ready.project.status, "draft_generated_needs_review");
+  assert.equal(ready.execution.performed, true);
+});
