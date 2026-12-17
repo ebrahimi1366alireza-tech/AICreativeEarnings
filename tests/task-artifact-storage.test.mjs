@@ -58,7 +58,7 @@ test("persists a verified text artifact under the exact owner/job/hash path", as
 
 test("rejects a job not owned by the requesting user before storage upload", async () => {
   const { admin, uploads } = fakeAdmin({ job: { id: jobId, owner_id: "00000000-0000-4000-8000-000000000099" } });
-  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, content, metadata });
+  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken, content, metadata });
   assert.deepEqual(result, { ok: false, reason: "task_artifact_owner_check_failed" });
   assert.equal(uploads.length, 0);
 });
@@ -93,6 +93,7 @@ test("rejects malformed owner or job identifiers and oversized content", async (
   const { admin, uploads } = fakeAdmin();
   assert.equal((await persistPrivateTaskArtifact({ admin, ownerId: "not-a-uuid", jobId, leaseToken, content, metadata })).reason, "task_artifact_payload_invalid");
   assert.equal((await persistPrivateTaskArtifact({ admin, ownerId, jobId: "not-a-uuid", leaseToken, content, metadata })).reason, "task_artifact_payload_invalid");
+  assert.equal((await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken: "not-a-uuid", content, metadata })).reason, "task_artifact_payload_invalid");
   assert.equal((await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken, content: "x".repeat(100_001), metadata })).reason, "task_artifact_payload_invalid");
   assert.equal(uploads.length, 0);
 });
