@@ -5,11 +5,12 @@ import { persistPrivateTaskArtifact } from "../supabase/functions/assistant-jobs
 
 const ownerId = "00000000-0000-4000-8000-000000000001";
 const jobId = "00000000-0000-4000-8000-000000000002";
+const leaseToken = "00000000-0000-4000-8000-000000000003";
 const content = "# Private task output\n\nمتن آزمایشی";
 const sha256 = createHash("sha256").update(content, "utf8").digest("hex");
 const metadata = { mediaType: "text/markdown; charset=utf-8", sha256 };
 
-function fakeAdmin({ job = { id: jobId, owner_id: ownerId }, jobError = null, uploadError = null } = {}) {
+function fakeAdmin({ job = { id: jobId, owner_id: ownerId, status: "running", lease_token: leaseToken }, jobError = null, uploadError = null } = {}) {
   const uploads = [];
   const admin = {
     from(table) {
@@ -20,7 +21,7 @@ function fakeAdmin({ job = { id: jobId, owner_id: ownerId }, jobError = null, up
         eq(key, value) { filters[key] = value; return query; },
         async maybeSingle() {
           if (jobError) return { data: null, error: jobError };
-          if (!job || job.id !== filters.id || job.owner_id !== filters.owner_id) return { data: null, error: null };
+          if (!job || job.id !== filters.id || job.owner_id !== filters.owner_id || job.lease_token !== filters.lease_token) return { data: null, error: null };
           return { data: job, error: null };
         }
       };
@@ -43,7 +44,7 @@ function fakeAdmin({ job = { id: jobId, owner_id: ownerId }, jobError = null, up
 
 test("persists a verified text artifact under the exact owner/job/hash path", async () => {
   const { admin, uploads } = fakeAdmin();
-  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, content, metadata });
+  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken, content, metadata });
   assert.deepEqual(result, {
     ok: true,
     bucket: "assistant-task-artifacts",
@@ -62,9 +63,21 @@ test("rejects a job not owned by the requesting user before storage upload", asy
   assert.equal(uploads.length, 0);
 });
 
+test("rejects stale or non-running job leases before storage upload", async () => {
+  const stale = fakeAdmin({ job: { id: jobId, owner_id: ownerId, status: "running", lease_token: "00000000-0000-4000-8000-000000000099" } });
+  const staleResult = await persistPrivateTaskArtifact({ admin: stale.admin, ownerId, jobId, leaseToken, content, metadata });
+  assert.deepEqual(staleResult, { ok: false, reason: "task_artifact_owner_check_failed" });
+  assert.equal(stale.uploads.length, 0);
+
+  const paused = fakeAdmin({ job: { id: jobId, owner_id: ownerId, status: "paused_for_human", lease_token: leaseToken } });
+  const pausedResult = await persistPrivateTaskArtifact({ admin: paused.admin, ownerId, jobId, leaseToken, content, metadata });
+  assert.deepEqual(pausedResult, { ok: false, reason: "task_artifact_owner_check_failed" });
+  assert.equal(paused.uploads.length, 0);
+});
+
 test("rejects a corrupted hash before storage upload", async () => {
   const { admin, uploads } = fakeAdmin();
-  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, content, metadata: { ...metadata, sha256: "0".repeat(64) } });
+  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken, content, metadata: { ...metadata, sha256: "0".repeat(64) } });
   assert.deepEqual(result, { ok: false, reason: "task_artifact_integrity_check_failed" });
   assert.equal(uploads.length, 0);
 });
@@ -78,8 +91,8 @@ test("fails closed when storage upload fails", async () => {
 
 test("rejects malformed owner or job identifiers and oversized content", async () => {
   const { admin, uploads } = fakeAdmin();
-  assert.equal((await persistPrivateTaskArtifact({ admin, ownerId: "not-a-uuid", jobId, content, metadata })).reason, "task_artifact_payload_invalid");
-  assert.equal((await persistPrivateTaskArtifact({ admin, ownerId, jobId: "not-a-uuid", content, metadata })).reason, "task_artifact_payload_invalid");
-  assert.equal((await persistPrivateTaskArtifact({ admin, ownerId, jobId, content: "x".repeat(100_001), metadata })).reason, "task_artifact_payload_invalid");
+  assert.equal((await persistPrivateTaskArtifact({ admin, ownerId: "not-a-uuid", jobId, leaseToken, content, metadata })).reason, "task_artifact_payload_invalid");
+  assert.equal((await persistPrivateTaskArtifact({ admin, ownerId, jobId: "not-a-uuid", leaseToken, content, metadata })).reason, "task_artifact_payload_invalid");
+  assert.equal((await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken, content: "x".repeat(100_001), metadata })).reason, "task_artifact_payload_invalid");
   assert.equal(uploads.length, 0);
 });
