@@ -145,7 +145,7 @@ async function persistGeneratedTextArtifact(input: { ownerId: string; jobId: str
   const bucket = "assistant-task-artifacts";
   const path = ownerId + "/" + jobId + "/" + actualHash + ".md";
   const { error: uploadError } = await admin.storage.from(bucket).upload(path, bytes, {
-    contentType: "text/markdown; charset=utf-8",
+    contentType: "text/markdown",
     upsert: true,
     cacheControl: "0"
   });
