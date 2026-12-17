@@ -17,6 +17,8 @@ test("review and delivery triggers serialize on the same owner/job advisory lock
 test("a confirmed delivery prevents later review mutation", () => {
   assert.match(migration, /if exists \([\s\S]*from public\.assistant_manual_deliveries d[\s\S]*d\.owner_id = new\.owner_id[\s\S]*d\.job_id = new\.job_id[\s\S]*\)/i);
   assert.match(migration, /review cannot be changed after manual delivery/i);
+  assert.match(migration, /new\.owner_id <> old\.owner_id or new\.job_id <> old\.job_id/i);
+  assert.match(migration, /review ownership and job binding are immutable/i);
 });
 
 test("manual delivery requires approval for the exact artifact hash", () => {
