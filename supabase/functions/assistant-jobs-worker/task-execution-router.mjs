@@ -10,7 +10,7 @@ const REQUIRED_INPUTS = {
   survey: ["surveySpecification"], data_labeling: ["datasetReference", "labelingRules"],
   document: ["sourceAssetOrBrief"], design: ["brief"],
   software_qa: ["target", "testCases"], browser_task: ["taskInstructions"],
-  coding: ["requirements"]
+  coding: ["requirements", "repositoryOrFiles"]
 };
 
 const HUMAN_ONLY_ACTIONS = new Set([
@@ -85,7 +85,8 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     target: input.target || input.platform || input.sourceUrl,
     testCases: input.testCases || input.message,
     taskInstructions: input.taskInstructions || input.message,
-    requirements: input.requirements || input.message
+    requirements: input.requirements || input.message,
+    repositoryOrFiles: input.repositoryOrFiles || input.repository || input.sourceAsset || input.existingAssets
   };
   const missingInputs = required.filter((key) => !nonEmpty(inputValues[key]));
   const budget = String(input.budget ?? "0").trim();
@@ -134,7 +135,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
       const taskBrief = sanitizeTaskBrief([
       inputValues.brief, inputValues.sourceText, inputValues.question, inputValues.surveySpecification,
       inputValues.datasetReference, inputValues.labelingRules, inputValues.testCases, inputValues.taskInstructions,
-      inputValues.requirements, inputValues.sourceAssetOrBrief
+      inputValues.requirements, inputValues.repositoryOrFiles, inputValues.sourceAssetOrBrief
     ].filter((value, index, values) => nonEmpty(value) && values.indexOf(value) === index).join("\n\n"));
     const language = String(input.targetLanguage || "زبان درخواست‌دهنده").trim().slice(0, 100);
     const taskInstructions = {

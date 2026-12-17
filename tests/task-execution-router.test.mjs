@@ -543,3 +543,29 @@ test("video and audio tasks produce clearly labeled text preproduction plans, ne
   }
 });
 
+
+
+test("coding tasks require repository context and pass it into the assistant review", async () => {
+  let calls = 0;
+  const prompts = [];
+  const modelClient = { enabled: true, status: "ready", connectionVerified: true, async complete(request) { calls += 1; prompts.push(request.user); return { ok: true, content: "Reviewed coding draft", model: "test-model" }; } };
+  const missing = await routeTaskExecution({
+    taskType: "task_execution", title: "Fix a bug", contentType: "coding",
+    requirements: "Fix the login validation bug.", rights: "owned", allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(missing.project.status, "needs_input");
+  assert.deepEqual(missing.missingInputs, ["repositoryOrFiles"]);
+  assert.equal(missing.execution.performed, false);
+  assert.equal(missing.execution.providerInvocationCount, 0);
+  assert.equal(calls, 0);
+
+  const ready = await routeTaskExecution({
+    taskType: "task_execution", title: "Fix a bug", contentType: "coding",
+    requirements: "Fix the login validation bug.", repositoryOrFiles: "owner/repository",
+    rights: "owned", allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(ready.project.status, "draft_generated_needs_review");
+  assert.equal(ready.execution.performed, true);
+  assert.equal(calls, 5);
+  assert.ok(prompts.every(prompt => prompt.includes("owner/repository")));
+});
