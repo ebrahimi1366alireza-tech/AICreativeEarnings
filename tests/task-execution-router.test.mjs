@@ -545,9 +545,10 @@ test("video and audio tasks produce clearly labeled text preproduction plans, ne
 
 
 
-test("coding tasks require a repository or source files before execution", async () => {
+test("coding tasks require repository context and pass it into the assistant review", async () => {
   let calls = 0;
-  const modelClient = { enabled: true, status: "ready", connectionVerified: true, async complete() { calls += 1; return { ok: true, content: "unexpected" }; } };
+  const prompts = [];
+  const modelClient = { enabled: true, status: "ready", connectionVerified: true, async complete(request) { calls += 1; prompts.push(request.user); return { ok: true, content: "Reviewed coding draft", model: "test-model" }; } };
   const missing = await routeTaskExecution({
     taskType: "task_execution", title: "Fix a bug", contentType: "coding",
     requirements: "Fix the login validation bug.", rights: "owned", allowExternalProcessing: true
@@ -565,4 +566,6 @@ test("coding tasks require a repository or source files before execution", async
   }, { modelClient });
   assert.equal(ready.project.status, "draft_generated_needs_review");
   assert.equal(ready.execution.performed, true);
+  assert.equal(calls, 5);
+  assert.ok(prompts.every(prompt => prompt.includes("owner/repository")));
 });
