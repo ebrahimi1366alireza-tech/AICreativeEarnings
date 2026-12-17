@@ -10,6 +10,7 @@ import { buildDiscoveredOpportunityJob, selectNewDiscoveryItems, selectWorkspace
 import { loadOwnedTextAssetContent } from "./owned-text-asset-loader.mjs";
 import { combineTaskSourceText } from "./task-source-text.mjs";
 import { buildAssistantWorkerDiagnostics } from "./assistant-worker-diagnostics.mjs";
+import { persistPrivateTaskArtifact } from "./task-artifact-storage.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -124,33 +125,7 @@ async function persistGeneratedMedia(input: {
 }
 
 async function persistGeneratedTextArtifact(input: { ownerId: string; jobId: string; content: string; metadata: Record<string, unknown> }) {
-  const { ownerId, jobId, content, metadata } = input;
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  if (!ownerId || !uuid.test(jobId) || typeof content !== "string" || !content.trim() ||
-      content.length > 100_000 || metadata?.mediaType !== "text/markdown; charset=utf-8" ||
-      typeof metadata?.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(metadata.sha256)) {
-    return { ok: false, reason: "task_artifact_payload_invalid" };
-  }
-  const { data: job, error: jobError } = await admin.from("assistant_jobs")
-    .select("id,owner_id").eq("id", jobId).eq("owner_id", ownerId).maybeSingle();
-  if (jobError || !job?.id || job.owner_id !== ownerId) {
-    return { ok: false, reason: "task_artifact_owner_check_failed" };
-  }
-  const bytes = new TextEncoder().encode(content);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  const actualHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-  if (actualHash !== metadata.sha256 || bytes.byteLength > 400_000) {
-    return { ok: false, reason: "task_artifact_integrity_check_failed" };
-  }
-  const bucket = "assistant-task-artifacts";
-  const path = ownerId + "/" + jobId + "/" + actualHash + ".md";
-  const { error: uploadError } = await admin.storage.from(bucket).upload(path, bytes, {
-    contentType: "text/markdown",
-    upsert: true,
-    cacheControl: "0"
-  });
-  if (uploadError) return { ok: false, reason: "task_artifact_storage_failed" };
-  return { ok: true, bucket, path, sha256: actualHash };
+  return persistPrivateTaskArtifact({ admin, ...input });
 }
 
 const DISCOVERY_ENDPOINT = "https://ai-creative-earnings.vercel.app/api/opportunities/discover";
