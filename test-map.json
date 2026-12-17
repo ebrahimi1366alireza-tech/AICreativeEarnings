@@ -15,7 +15,7 @@
       ]
     },
     {
-      "pattern": "^lib/earnings-auditor\\.d\\.mts$",
+      "pattern": "^lib/earnings-auditor\\.mjs$",
       "tests": [
         "tests/earnings-auditor.test.mjs"
       ]
