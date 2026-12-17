@@ -258,3 +258,14 @@ test("coding task repository context is collected by the UI and forwarded by the
   assert.match(api, /repoContext: 4000/);
   assert.match(router, /repositoryOrFiles: input\.repositoryOrFiles \|\| input\.repository \|\| input\.repoContext/);
 });
+
+
+test("task form blocks unavailable executors and requires capability-specific inputs", () => {
+  const source = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
+  assert.match(source, /value="transcription" disabled/);
+  assert.match(source, /value="design" disabled/);
+  assert.match(source, /value="software_qa" disabled/);
+  assert.match(source, /value="browser_task" disabled/);
+  assert.match(source, /contentType === "translation" && <input required/);
+  assert.match(source, /required=\{form\.taskType === "task_execution" && form\.contentType === "data_labeling"\}/);
+});
