@@ -86,7 +86,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     testCases: input.testCases || input.message,
     taskInstructions: input.taskInstructions || input.message,
     requirements: input.requirements || input.message,
-    repositoryOrFiles: input.repositoryOrFiles || input.repository || input.sourceAsset || input.existingAssets
+    repositoryOrFiles: input.repositoryOrFiles || input.repository || input.repoContext || input.sourceAsset || input.existingAssets
   };
   const missingInputs = required.filter((key) => !nonEmpty(inputValues[key]));
   const budget = String(input.budget ?? "0").trim();
