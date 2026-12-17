@@ -65,7 +65,7 @@ function sanitizeTaskBrief(value) {
  * Routes a general task without passing it through opportunity eligibility.
  * This is a safe orchestration boundary, not a provider or browser executor.
  */
-export async function routeTaskExecution(input = {}, { modelClient, imageExecutor, persistMedia, ownerId, resumeCheckpoint = null, onCheckpoint } = {}) {
+export async function routeTaskExecution(input = {}, { modelClient, imageExecutor, persistMedia, persistTextArtifact, ownerId, resumeCheckpoint = null, onCheckpoint } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
@@ -174,21 +174,37 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
         content: finalContent,
         model: producer.model || "configured_model"
       });
-      if (artifact.ok) {
-        generatedDraft = {
-          kind: "text_draft",
+      if (artifact.ok && typeof persistTextArtifact === "function") {
+        const stored = await persistTextArtifact({
+          ownerId,
+          jobId: input.id,
+          title: input.title || capability.label,
           content: artifact.content,
-          producerDraft: producer.output,
-          qualityReview: qualityReviewer?.output || null,
-          artifact: artifact.metadata,
-          model: artifact.metadata.model,
-          generatedAt: artifact.metadata.generatedAt,
-          fileCreated: false,
-          externallyDelivered: false
-        };
-        executionStatus = "draft_generated_needs_review";
+          metadata: artifact.metadata
+        });
+        if (stored?.ok === true && stored.sha256 === artifact.metadata.sha256) {
+          generatedDraft = {
+            kind: "text_draft",
+            content: artifact.content,
+            producerDraft: producer.output,
+            qualityReview: qualityReviewer?.output || null,
+            artifact: {
+              ...artifact.metadata,
+              storageBucket: stored.bucket,
+              storagePath: stored.path,
+              storedInProjectAssets: true
+            },
+            model: artifact.metadata.model,
+            generatedAt: artifact.metadata.generatedAt,
+            fileCreated: true,
+            externallyDelivered: false
+          };
+          executionStatus = "draft_generated_needs_review";
+        } else {
+          executionStatus = stored?.reason || "task_artifact_storage_failed";
+        }
       } else {
-        executionStatus = artifact.reason;
+        executionStatus = artifact.ok ? "task_artifact_storage_unavailable" : artifact.reason;
       }
     } else {
       executionStatus = producer?.error || "task_generation_failed";
