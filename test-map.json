@@ -502,6 +502,12 @@
       "tests": [
         "e2e/app-smoke.spec.ts"
       ]
+    },
+    {
+      "pattern": "^supabase/migrations/20261217000100_serialize_assistant_review_delivery_gates\\.sql$",
+      "tests": [
+        "tests/assistant-review-delivery-race-guard.test.mjs"
+      ]
     }
   ],
   "ignored": [
