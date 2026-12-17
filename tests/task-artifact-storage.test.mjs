@@ -84,7 +84,7 @@ test("rejects a corrupted hash before storage upload", async () => {
 
 test("fails closed when storage upload fails", async () => {
   const { admin, uploads } = fakeAdmin({ uploadError: new Error("storage unavailable") });
-  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, content, metadata });
+  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken, content, metadata });
   assert.deepEqual(result, { ok: false, reason: "task_artifact_storage_failed" });
   assert.equal(uploads.length, 1);
 });
