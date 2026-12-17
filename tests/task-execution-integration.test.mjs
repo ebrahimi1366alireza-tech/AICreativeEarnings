@@ -53,7 +53,7 @@ test("all five assistant roles execute a supported text task in sequence after p
   assert.equal(result.stages.find(stage => stage.id === "creative_production").output.content, "Deliverable draft 3");
   assert.equal(result.stages.find(stage => stage.id === "creative_production").output.producerDraft, "Deliverable draft 2");
   assert.equal(result.stages.find(stage => stage.id === "quality_review").status, "task_quality_reviewed");
-  assert.equal(result.stages.find(stage => stage.id === "delivery_preparation").status, "delivery_pack_prepared");
+  assert.equal(result.stages.find(stage => stage.id === "delivery_preparation").status, "private_text_artifact_saved_not_delivered");
   assert.equal(result.project.externalActionsPerformed, false);
   assert.ok(requests[2].user.includes("draftForReview"));
   assert.ok(requests[3].user.includes("reviewedDraft"));
@@ -65,6 +65,7 @@ test("private text task artifact storage is owner-bound and read-only to authent
   const route = readFileSync("app/api/assistants/jobs/[id]/deliverable/route.ts", "utf8");
   const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
   assert.match(worker, /persistGeneratedTextArtifact/);
+  assert.match(worker, /requireTextArtifactPersistence: true/);
   assert.match(worker, /\.eq\("id", jobId\)\.eq\("owner_id", ownerId\)/);
   assert.match(worker, /actualHash !== metadata\.sha256/);
   assert.match(worker, /assistant-task-artifacts/);
