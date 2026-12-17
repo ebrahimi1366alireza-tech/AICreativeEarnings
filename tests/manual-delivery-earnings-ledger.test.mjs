@@ -28,6 +28,9 @@ test("manual delivery endpoint requires owner authentication, current artifact h
   assert.match(deliveryRoute, /externalDeliveryPerformed: false/);
   assert.ok(deliveryRoute.includes(String.raw`content.replace(/\r\n/g, "\n")`));
   assert.match(deliveryRoute, /userConfirmedManualDelivery: true/);
+  assert.match(reviewRoute, /assistant_manual_deliveries\?owner_id=eq/);
+  assert.match(reviewRoute, /پس از ثبت تحویل دستی، تغییر تصمیم بازبینی مجاز نیست/);
+  assert.match(reviewRoute, /status: 409/);
 });
 
 test("earnings ledger keeps payment claims user-attested and uses exact decimal validation", () => {
@@ -54,6 +57,3 @@ test("manual delivery and earnings UI is connected to task history and does not 
   assert.match(ui, /هیچ پیامی ارسال یا فایلی بارگذاری نمی‌شود/);
   assert.match(ui, /کیف پول یا بلاکچین بررسی نمی‌شود/);
 });
-  assert.match(reviewRoute, /assistant_manual_deliveries\?owner_id=eq/);
-  assert.match(reviewRoute, /پس از ثبت تحویل دستی، تغییر تصمیم بازبینی مجاز نیست/);
-  assert.match(reviewRoute, /status: 409/);
