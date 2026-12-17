@@ -129,3 +129,21 @@ The production version `20261216203713` (`in_app_text_task_lifecycle`) has no ma
 ## Current release decision
 
 **Production activation is blocked.** Source-side changes and CI success do not establish production readiness. The migration history is not reconciled, the private artifact bucket is not confirmed present, and the worker deployment is not updated. No real opportunity or paid task may be started.
+
+
+## Follow-up verification (2026-12-17)
+
+A second read-only production query checked the exact database objects introduced by the two pending source migrations:
+
+| Object | Production result |
+|---|---|
+| `public.guard_assistant_deliverable_review_delivery_race()` | absent |
+| `public.guard_assistant_manual_delivery_review()` | absent |
+| `assistant_review_delivery_race_guard` trigger | absent |
+| `assistant_manual_delivery_review_guard` trigger | absent |
+| `assistant-task-artifacts` Storage bucket | absent |
+| `Owners read own assistant task artifacts` Storage policy | absent |
+
+This confirms that neither pending migration's key objects are currently installed. It does not resolve the older migration-history mismatch or prove that the SQL is safe to apply without a full mapping. In particular, the serialization migration changes review/delivery concurrency enforcement and must be reviewed as a separate production safety change.
+
+The live assistant queue snapshot at this check contained 410 `review_required` jobs and 4 `failed` jobs. The scheduled worker remained configured for every 15 minutes with `process_only`; no queue rows were modified.
