@@ -3,6 +3,25 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^lib/earnings-auditor\\\\.mjs$",
+      "tests": [
+        "tests/earnings-auditor.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/components/earnings-auditor\\\\.tsx$",
+      "tests": [
+        "tests/earnings-auditor.test.mjs",
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^tests/earnings-auditor\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/earnings-auditor.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/assistant-image-aspect-ratio\\\\.test\\\\.mjs$",
       "tests": [
         "tests/assistant-image-aspect-ratio.test.mjs"
