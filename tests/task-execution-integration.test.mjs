@@ -247,3 +247,14 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
   assert.equal(deliveryPack.sendPerformed, false);
   assert.equal(deliveryPack.uploadPerformed, false);
 });
+
+
+test("coding task repository context is collected by the UI and forwarded by the worker router", () => {
+  const ui = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
+  const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
+  const api = readFileSync("app/api/assistants/run/route.ts", "utf8");
+  assert.match(ui, /repoContext: ""/);
+  assert.match(ui, /form\.contentType === "coding"[\\s\\S]*?value=\\{form\.repoContext\\}/);
+  assert.match(api, /repoContext: 4000/);
+  assert.match(router, /repositoryOrFiles: input\.repositoryOrFiles \|\| input\.repository \|\| input\.repoContext/);
+});
