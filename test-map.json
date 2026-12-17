@@ -3,6 +3,25 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^supabase/migrations/20261217000200_private_assistant_task_artifacts\\.sql$",
+      "tests": [
+        "tests/task-execution-integration.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/assistants/jobs/\\[id\\]/deliverable/route\\.ts$",
+      "tests": [
+        "tests/assistant-deliverable-export.test.mjs",
+        "tests/task-execution-integration.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/assistant-deliverable-export\\.mjs$",
+      "tests": [
+        "tests/assistant-deliverable-export.test.mjs"
+      ]
+    },
+    {
       "pattern": "^lib/earnings-auditor\\.d\\.mts$",
       "tests": [
         "tests/earnings-auditor.test.mjs"

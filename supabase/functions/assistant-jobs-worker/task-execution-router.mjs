@@ -65,7 +65,7 @@ function sanitizeTaskBrief(value) {
  * Routes a general task without passing it through opportunity eligibility.
  * This is a safe orchestration boundary, not a provider or browser executor.
  */
-export async function routeTaskExecution(input = {}, { modelClient, imageExecutor, persistMedia, ownerId, resumeCheckpoint = null, onCheckpoint } = {}) {
+export async function routeTaskExecution(input = {}, { modelClient, imageExecutor, persistMedia, persistTextArtifact, requireTextArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
@@ -174,7 +174,38 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
         content: finalContent,
         model: producer.model || "configured_model"
       });
-      if (artifact.ok) {
+      if (artifact.ok && typeof persistTextArtifact === "function") {
+        const stored = await persistTextArtifact({
+          ownerId,
+          jobId: input.id,
+          title: input.title || capability.label,
+          content: artifact.content,
+          metadata: artifact.metadata
+        });
+        if (stored?.ok === true && stored.sha256 === artifact.metadata.sha256) {
+          generatedDraft = {
+            kind: "text_draft",
+            content: artifact.content,
+            producerDraft: producer.output,
+            qualityReview: qualityReviewer?.output || null,
+            artifact: {
+              ...artifact.metadata,
+              storageBucket: stored.bucket,
+              storagePath: stored.path,
+              storedInProjectAssets: true
+            },
+            model: artifact.metadata.model,
+            generatedAt: artifact.metadata.generatedAt,
+            fileCreated: true,
+            externallyDelivered: false
+          };
+          executionStatus = "draft_generated_needs_review";
+        } else {
+          executionStatus = stored?.reason || "task_artifact_storage_failed";
+        }
+      } else if (artifact.ok && !requireTextArtifactPersistence) {
+        // Direct library/test callers may still inspect an in-memory draft.
+        // The production worker sets requireTextArtifactPersistence=true.
         generatedDraft = {
           kind: "text_draft",
           content: artifact.content,
@@ -188,7 +219,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
         };
         executionStatus = "draft_generated_needs_review";
       } else {
-        executionStatus = artifact.reason;
+        executionStatus = artifact.ok ? "task_artifact_storage_unavailable" : artifact.reason;
       }
     } else {
       executionStatus = producer?.error || "task_generation_failed";
@@ -322,7 +353,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     { id: "opportunity_triage", assistant: "Task Intake Assistant", status: missingInputs.length ? "needs_input" : "intake_validated", output: { capability: capability.id, missingInputs } },
     { id: "creative_production", assistant: "Creative Producer", status: generatedMedia ? "media_generated" : generatedDraft ? "draft_generated" : status, output: generatedMedia || generatedDraft || { executionPerformed: false, providerRequired: true, capability: capability.id } },
     { id: "quality_review", assistant: "Quality Reviewer", status: generatedMedia ? "media_needs_human_visual_review" : modelReviews.reviews.find(review => review.id === "quality_review")?.status || (generatedDraft ? "draft_needs_human_review" : "not_started_no_deliverable"), output: { contentPresent: Boolean(generatedDraft?.content), mediaAssetId: generatedMedia?.assetId || null, review: modelReviews.reviews.find(review => review.id === "quality_review")?.output || null, automatedFactCheckPerformed: false, humanReviewRequired: Boolean(generatedDraft || generatedMedia), mediaInspectionPerformed: false } },
-    { id: "delivery_preparation", assistant: "Delivery Assistant", status: generatedMedia ? "private_asset_saved_not_delivered" : modelReviews.reviews.find(review => review.id === "delivery_preparation")?.status || (generatedDraft ? "draft_ready_no_upload" : "not_started_no_deliverable"), output: { package: modelReviews.reviews.find(review => review.id === "delivery_preparation")?.output || null, assetId: generatedMedia?.assetId || null, uploadPerformed: Boolean(generatedMedia), sendPerformed: false, fileCreated: Boolean(generatedMedia) } },
+    { id: "delivery_preparation", assistant: "Delivery Assistant", status: generatedMedia ? "private_asset_saved_not_delivered" : generatedDraft?.fileCreated ? "private_text_artifact_saved_not_delivered" : modelReviews.reviews.find(review => review.id === "delivery_preparation")?.status || (generatedDraft ? "draft_ready_no_upload" : "not_started_no_deliverable"), output: { package: modelReviews.reviews.find(review => review.id === "delivery_preparation")?.output || null, assetId: generatedMedia?.assetId || null, uploadPerformed: Boolean(generatedMedia), privateStorageUploadPerformed: Boolean(generatedDraft?.fileCreated), sendPerformed: false, fileCreated: Boolean(generatedMedia || generatedDraft?.fileCreated), storageBucket: generatedDraft?.artifact?.storageBucket || null, storagePath: generatedDraft?.artifact?.storagePath || null } },
     { id: "earnings_audit", assistant: "Earnings Auditor", status: modelReviews.reviews.find(review => review.id === "earnings_audit")?.status || "not_started_no_deliverable", output: { audit: modelReviews.reviews.find(review => review.id === "earnings_audit")?.output || null, paymentVerificationPerformed: false } }
   ];
 

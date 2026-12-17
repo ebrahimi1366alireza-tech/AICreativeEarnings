@@ -38,7 +38,10 @@ test("all five assistant roles execute a supported text task in sequence after p
         requests.push(request);
         return { ok: true, content: "Deliverable draft " + requests.length, model: "test-model" };
       }
-    }
+    },
+    persistTextArtifact: async ({ metadata }) => ({
+      ok: true, bucket: "assistant-task-artifacts", path: "test/artifact.md", sha256: metadata.sha256
+    })
   });
   assert.equal(result.ok, true);
   assert.equal(requests.length, 5);
@@ -50,10 +53,34 @@ test("all five assistant roles execute a supported text task in sequence after p
   assert.equal(result.stages.find(stage => stage.id === "creative_production").output.content, "Deliverable draft 3");
   assert.equal(result.stages.find(stage => stage.id === "creative_production").output.producerDraft, "Deliverable draft 2");
   assert.equal(result.stages.find(stage => stage.id === "quality_review").status, "task_quality_reviewed");
-  assert.equal(result.stages.find(stage => stage.id === "delivery_preparation").status, "delivery_pack_prepared");
+  assert.equal(result.stages.find(stage => stage.id === "delivery_preparation").status, "private_text_artifact_saved_not_delivered");
   assert.equal(result.project.externalActionsPerformed, false);
   assert.ok(requests[2].user.includes("draftForReview"));
   assert.ok(requests[3].user.includes("reviewedDraft"));
+});
+
+test("private text task artifact storage is owner-bound and read-only to authenticated clients", () => {
+  const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/20261217000200_private_assistant_task_artifacts.sql", "utf8");
+  const route = readFileSync("app/api/assistants/jobs/[id]/deliverable/route.ts", "utf8");
+  const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
+  assert.match(worker, /persistGeneratedTextArtifact/);
+  assert.match(worker, /requireTextArtifactPersistence: true/);
+  assert.match(worker, /\.eq\("id", jobId\)\.eq\("owner_id", ownerId\)/);
+  assert.match(worker, /actualHash !== metadata\.sha256/);
+  assert.match(worker, /assistant-task-artifacts/);
+  assert.match(worker, /upsert: true/);
+  assert.match(migration, /public = false/);
+  assert.match(migration, /create policy "Owners read own assistant task artifacts"/);
+  assert.match(migration, /j\.id::text = \(storage\.foldername\(name\)\)\[2\]/);
+  assert.match(migration, /j\.owner_id = \(select auth\.uid\(\)\)/);
+  assert.doesNotMatch(migration, /for insert to authenticated/i);
+  assert.match(route, /getSupabaseUser\(accessToken\)/);
+  assert.match(route, /assistant-task-artifacts/);
+  assert.match(route, /createHash\("sha256"\)/);
+  assert.match(route, /storedHash !== producerOutput\?\.artifact\?\.sha256/);
+  assert.match(router, /persistTextArtifact\(/);
+  assert.match(router, /storagePath: stored\.path/);
 });
 
 test("worker hard-disables opportunity discovery even when an explicit action is supplied", () => {
@@ -129,7 +156,7 @@ import { auditEarning } from "../supabase/functions/assistant-jobs-worker/earnin
 test("synthetic end-to-end lifecycle connects five assistants, artifact integrity, QC, human approval, manual delivery and user-attested earnings", async () => {
   const modelCalls = [];
   const generated = await runAssistantPipeline({
-    id: "synthetic-lifecycle-001",
+    id: "00000000-0000-4000-8000-000000000001",
     taskType: "task_execution",
     title: "Synthetic lifecycle verification",
     contentType: "text",
@@ -147,7 +174,13 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
         modelCalls.push(request);
         return { ok: true, content: "Synthetic draft stage " + modelCalls.length, model: "test-model" };
       }
-    }
+    },
+    persistTextArtifact: async ({ ownerId, jobId, metadata }) => ({
+      ok: true,
+      bucket: "assistant-task-artifacts",
+      path: `${ownerId || "test-owner"}/${jobId}/${metadata.sha256}.md`,
+      sha256: metadata.sha256
+    })
   });
 
   assert.equal(generated.ok, true);
@@ -162,7 +195,10 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
   assert.match(production.artifact.sha256, /^[a-f0-9]{64}$/);
   assert.equal(production.artifact.integrity, "sha256");
   assert.equal(production.artifact.humanReviewRequired, true);
-  assert.equal(production.fileCreated, false);
+  assert.equal(production.fileCreated, true);
+  assert.equal(production.artifact.storedInProjectAssets, true);
+  assert.equal(production.artifact.storageBucket, "assistant-task-artifacts");
+  assert.match(production.artifact.storagePath, /00000000-0000-4000-8000-000000000001\/.+\.md$/);
   assert.equal(production.externallyDelivered, false);
 
   const quality = reviewCreativeDeliverable({
