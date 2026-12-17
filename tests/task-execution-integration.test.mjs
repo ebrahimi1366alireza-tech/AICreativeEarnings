@@ -64,6 +64,7 @@ test("private text task artifact storage is owner-bound and read-only to authent
   const migration = readFileSync("supabase/migrations/20261217000200_private_assistant_task_artifacts.sql", "utf8");
   const route = readFileSync("app/api/assistants/jobs/[id]/deliverable/route.ts", "utf8");
   const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
+  const storage = readFileSync("supabase/functions/assistant-jobs-worker/task-artifact-storage.mjs", "utf8");
   assert.match(worker, /persistGeneratedTextArtifact/);
   assert.match(worker, /requireTextArtifactPersistence: true/);
   assert.match(worker, /\.eq\("id", jobId\)\.eq\("owner_id", ownerId\)/);
