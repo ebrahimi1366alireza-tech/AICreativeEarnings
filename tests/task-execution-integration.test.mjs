@@ -59,6 +59,29 @@ test("all five assistant roles execute a supported text task in sequence after p
   assert.ok(requests[3].user.includes("reviewedDraft"));
 });
 
+test("private text task artifact storage is owner-bound and read-only to authenticated clients", () => {
+  const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/20261217000200_private_assistant_task_artifacts.sql", "utf8");
+  const route = readFileSync("app/api/assistants/jobs/[id]/deliverable/route.ts", "utf8");
+  const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
+  assert.match(worker, /persistGeneratedTextArtifact/);
+  assert.match(worker, /\.eq\("id", jobId\)\.eq\("owner_id", ownerId\)/);
+  assert.match(worker, /actualHash !== metadata\.sha256/);
+  assert.match(worker, /assistant-task-artifacts/);
+  assert.match(worker, /upsert: true/);
+  assert.match(migration, /public = false/);
+  assert.match(migration, /create policy "Owners read own assistant task artifacts"/);
+  assert.match(migration, /j\.id::text = \(storage\.foldername\(name\)\)\[2\]/);
+  assert.match(migration, /j\.owner_id = \(select auth\.uid\(\)\)/);
+  assert.doesNotMatch(migration, /for insert to authenticated/i);
+  assert.match(route, /getSupabaseUser\(accessToken\)/);
+  assert.match(route, /assistant-task-artifacts/);
+  assert.match(route, /createHash\("sha256"\)/);
+  assert.match(route, /storedHash !== producerOutput\?\.artifact\?\.sha256/);
+  assert.match(router, /persistTextArtifact\(/);
+  assert.match(router, /storagePath: stored\.path/);
+});
+
 test("worker hard-disables opportunity discovery even when an explicit action is supplied", () => {
   const source = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   assert.match(source, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
