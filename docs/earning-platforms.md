@@ -166,3 +166,36 @@ No account was created, no application was submitted, no wallet was connected, n
 - No platform escrow was identified. This is a payment-risk warning, not a reason to remove the platform. Prefer written scope, milestones, and partial upfront payment before delivering final files.
 - Keep it active for searching relevant AI-assisted writing, design, video, animation, and other digital-work listings. Verify the live listing, client credibility, payment amount, and terms before starting.
 - User accepts human-presence checks (selfie/face/liveness); government ID, country restrictions, and any paid checks remain separate checks.
+
+
+## منابع پیشنهادی ارسالی کاربر — 2026-12-17
+
+این فهرست، سرنخ‌های ارسالی کاربر برای بررسی آینده است؛ درج در این سند به معنی تأیید اعتبار، پذیرش کاربران ایرانی، امکان برداشت یا آماده‌بودن برای اجرا نیست. وضعیت همه موارد زیر تا زمان بررسی رسمی **بررسی‌نشده** است.
+
+| دسته | پلتفرم | لینک | کاربرد احتمالی |
+|---|---|---|---|
+| فروش عکس و ویدئوی استوک | Adobe Stock | https://stock.adobe.com | فروش عکس، تصویرسازی و ویدئو |
+| فروش عکس و ویدئوی استوک | Shutterstock | https://www.shutterstock.com | فروش محتوای تصویری و ویدئویی |
+| فروش عکس و ویدئوی استوک | Alamy | https://www.alamy.com | فروش عکس و محتوای تصویری |
+| فریلنسری و پروژه | Fiverr | https://www.fiverr.com | خدمات دیجیتال و پروژه‌های مشتری |
+| فریلنسری و پروژه | Freelancer | https://www.freelancer.com | پروژه‌های دورکاری |
+| فریلنسری و پروژه | Upwork | https://www.upwork.com | پروژه‌های حرفه‌ای و دورکاری |
+| ترجمه | ProZ.com | https://www.proz.com | پروژه‌ها و مشتریان ترجمه |
+| کاریابی | JobLeads | https://www.jobleads.com | فرصت‌های استخدام و شغل |
+| پیاده‌سازی متن و صدا | TranscribeMe | https://www.transcribeme.com | رونویسی و تبدیل گفتار به متن |
+| پیاده‌سازی متن و صدا | Zenfy | https://www.zenfy.ac | فرصت‌های احتمالی مرتبط با متن/صدا؛ ماهیت و شرایط باید بررسی شود |
+| همکاری در فروش | PartnerStack | https://partnerstack.com | برنامه‌های affiliate و referral |
+| همکاری در فروش | Amazon Associates | https://affiliate-program.amazon.com | کمیسیون معرفی محصولات آمازون |
+| همکاری در فروش | ClickBank | https://www.clickbank.com | بازاریابی همکاری در فروش محصولات دیجیتال |
+
+### شروط بررسی پیش از هر اقدام
+- کشور و اقامت محل استفاده، پذیرش تابعیت/مدرک ایرانی و محدودیت‌های تحریمی جداگانه از هم بررسی شوند؛ موارد نامشخص «بررسی‌نشده» بمانند.
+- روش پرداخت واقعی، امکان پرداخت مستقیم به کیف پول رمزارزی متعلق به کاربر، شبکه، حداقل برداشت و کارمزد از منبع رسمی بررسی شود؛ روش‌های بانکی یا PayPal را معادل پرداخت رمزارزی فرض نکن.
+- هزینه ثبت‌نام، اشتراک، خرید اعتبار، سپرده و هر نوع پیش‌پرداخت اجباری بررسی شود؛ مسیر بدون هزینه مقدم است.
+- شرایط KYC، مدارک دولتی، مالیات، احراز نشانی و گزارش‌های مستقل کاربران درباره برداشت بررسی شود.
+- برای استوک، مجوز استفاده از AI، حقوق مالکیت، release مدل/مکان و قواعد محتوای تولیدشده با هوش مصنوعی بررسی شود.
+- برای فریلنسری، شرایط escrow، تأمین بودجه پروژه، کارمزد، امکان استفاده از AI و ممنوعیت‌های اتوماسیون بررسی شود.
+- برای رونویسی، زبان‌های پشتیبانی‌شده، آزمون ورودی، نیاز به نیروی انسانی و نرخ واقعی هر کار بررسی شود.
+- برای affiliate، کشور/روش دریافت کمیسیون، حداقل پرداخت، دوره تأیید، برگشت کمیسیون و ممنوعیت‌های ترافیک/تبلیغات بررسی شود.
+- هیچ حسابی ساخته، درخواستی ارسال یا کاری پذیرفته نشود و هیچ فرصت درآمدی فعال نشود تا بسته اجرای درآمد داخل اپ (اجرای تسک، کنترل کیفیت، تأیید انسانی، تحویل و ثبت درآمد/پرداخت) تکمیل و تست شود.
+- این منابع به‌عنوان نامزدهای بررسی نگهداری می‌شوند، نه فرصت‌های تأییدشده یا آماده اقدام.
