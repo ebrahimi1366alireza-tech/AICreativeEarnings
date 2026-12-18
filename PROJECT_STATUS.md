@@ -1802,3 +1802,13 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED — MISSING SERIALIZATION] A read-only `pg_trigger` query found no non-internal triggers on either table. Therefore the current RLS policy alone does not prevent a review decision from being changed after manual delivery or close the concurrent update/insert race.
 - [BLOCKED — PENDING GUARD MIGRATION] Migration `20261217000100_serialize_assistant_review_delivery_gates.sql` adds advisory-lock-backed triggers to make ownership/job immutable, reject production-plan-only delivery, prevent review mutation after delivery, and require approval of the exact artifact before manual delivery. It remains unapplied. Do not mark the race guard production-ready.
 - [SCOPE] Read-only catalog inspection only; no production trigger, policy, or migration changes.
+
+
+## PR #309 task-context hardening — 2026-12-19
+
+- [VERIFIED — CODE] PR #309 head `71ae804ab935f667430aa1db41c811c097c9ee91` carries original source text, task instructions, target language, labeling rules, test cases, bounded research references, and the complete producer draft into the relevant five-role model-review prompts. Dataset rows are no longer duplicated into non-labeling prompts.
+- [VERIFIED — FAIL-CLOSED DOWNLOAD] Shared `resolveOwnedDeliverable` requires `review_required`, `result.ok === true`, owner/job/lease-scoped private artifact metadata, actual storage bytes, and SHA-256 match. Regression tests now also assert queued and failed jobs cannot be resolved for download.
+- [VERIFIED — CI] App quality run `50399253997`: **639/639 tests passed**, 0 failed; TypeScript and production build passed; Playwright browser E2E **27/27 passed**; changed-file test mapping passed for 58 files. Opportunity triage `50399254036` and filter validation `50399254103` passed.
+- [VERIFIED — APK] Android debug build run `50399244294` succeeded. Package `com.aicreativeearnings.app` and INTERNET permission verified. Artifact ID `17271722469`; ZIP SHA-256 `24d3e50e0840cc1416d087e8b0f1aef610c6fa872a1739c2f28d0ae9551d562b`. Debug only; no emulator/physical-device install or signed-release verification.
+- [SKIPPED] Live provider-backed five-assistant test `50399254077` was skipped because explicit opt-in remains disabled. No provider-backed run is claimed.
+- [BLOCKED — PRODUCTION] Worker v68, missing private `assistant-task-artifacts` bucket/policy, unapplied review/delivery guard migration, and 17 unmatched historical migration archives remain. No production migration/deploy, paid inference, queue mutation, delivery, opportunity discovery, or payout.
