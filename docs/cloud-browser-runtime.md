@@ -85,7 +85,7 @@ GitHub Actions needs a Vercel access token because the existing desktop belongs 
 
 The scheduled workflow runs on the repository's default branch only. Until this pull request is merged, it can be tested only with `workflow_dispatch` on the feature branch. After merge and after the secret is configured, it checks every 15 minutes. A stopped session should therefore be restored on the next successful run; this is recovery automation, not a 24/7 uptime guarantee. GitHub's scheduled runner can be delayed, and the desktop may be unavailable for part of the 15-minute interval.
 
-The current sandbox profile is preserved across Vercel snapshots, but this is not the user's Android Chrome profile and it cannot restore credentials that were never saved in this cloud profile. The workflow does not perform sign-in, OTP, CAPTCHA, KYC, or other account actions.
+When an active Vercel snapshot exists, its browser profile is preserved, but this is not the user's Android Chrome profile and it cannot restore credentials that were never saved in this cloud profile. The workflow does not perform sign-in, OTP, CAPTCHA, KYC, or other account actions.
 
 ### Operational limits
 
@@ -93,3 +93,12 @@ The current sandbox profile is preserved across Vercel snapshots, but this is no
 - The workflow has not been activated on the default branch and cannot be called operational until the secret is configured and a successful run is observed.
 - GitHub-hosted runner availability and Vercel Sandbox availability remain external dependencies.
 - This mechanism does not provision a paid VM or change the existing Vercel project billing plan.
+
+
+## Current snapshot expiry and free-quota constraint (verified 2026-12-18)
+
+- Current desktop snapshot: `snap_259258fa7e63f2366fca3414ba8b`, approximately 4.91 GB. Its verified expiry is **2026-12-25 at 16:25:16 UTC**.
+- The current Vercel Hobby Sandbox usage cap returned HTTP 402 on resume and reports a reset at 2027-01-01. The browser sandbox remains stopped.
+- The 2026-12-18 retention-policy update successfully set **future** snapshots to no-expiration, but a fresh snapshot lookup showed that it did **not** change the current snapshot's existing `expiresAt`. The current browser profile is therefore at risk of expiring before the free quota resets; do not claim it has been preserved.
+- No free, supported operation was found that extends an already-created snapshot without restoring the sandbox. Restoring it is currently blocked by HTTP 402. No paid plan, new sandbox, or paid compute was used.
+- The recovery workflow checks the actual current snapshot metadata before attempting a resume. If the snapshot expires or disappears before the quota reset, it reports that state and does not create a replacement or imply that the old browser profile can be recovered.
