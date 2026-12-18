@@ -1747,3 +1747,12 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] The required tables and owner/job/artifact-hash columns exist in production, but the database-level serialization guard from `20261217000100_serialize_assistant_review_delivery_gates.sql` is not active.
 - [BLOCKED] Do not treat the route's application-level preflight query as equivalent to the database trigger: concurrent review and delivery requests can still race until the migration is reviewed and applied. Owner approval remains required before production migration.
 - [SCOPE] Catalog reads only; no SQL writes, trigger/function creation, or migration application.
+
+
+## Task capability boundary audit — 2026-12-19
+
+- [VERIFIED — SOURCE CAPABILITIES] The task registry exposes text/copywriting, translation, limited source-backed research (Wikipedia/Crossref), survey/questionnaire design, text-row labeling, Markdown document drafts, and coding drafts. Each still requires the relevant provider, explicit consent for that job, and persisted output before production review.
+- [LIMITATION — NOT A FULL SURVEY WORKER] The survey capability designs questionnaires and response-analysis logic; it does not sign in to or submit answers to external survey platforms and must not fabricate survey responses.
+- [LIMITATION — MEDIA] Image/design generation is conditional on verified image-provider connectivity, per-job media approval, budget approval, and private media persistence. Video/audio currently produce text plans/storyboards only, not media files.
+- [BLOCKED — BINARY/BROWSER TASKS] Transcription, software QA, and browser-task/form execution remain disabled in the UI because no verified executor is connected. PDF/Office binary parsing and audio/video binary extraction are not implemented by the current bounded text-asset loader.
+- [NOT_VERIFIED] No production task of any capability has been executed in the current release cycle; the live queue has zero `task_execution` rows. CI uses synthetic provider/storage fixtures and does not prove live provider or production artifact round-trip.
