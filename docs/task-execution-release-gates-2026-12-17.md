@@ -34,3 +34,12 @@ All required GitHub checks for these changes passed, including TypeScript, unit/
 - No Edge Function or Vercel deployment was made.
 - No paid model call, external delivery, publication, withdrawal, or payment was performed.
 - Source readiness and CI success do not prove that the production runtime has the new artifact-storage capability.
+
+
+## Live scheduler and queue snapshot — 2026-12-19
+
+- The production `assistant-jobs-worker` cron job is active on a 15-minute schedule.
+- The last seven days show **609 successful cron invocations**; the latest observed run completed on 2026-12-18 at 21:30 UTC. This verifies scheduler ticks, not successful task execution.
+- The live `assistant_jobs` queue contains 410 `review_required` rows (284 `opportunity`, 92 `platform_review`, 5 `client_opportunity`, 28 unknown-kind, and 1 `project_ops`) plus 4 failed opportunity rows. There are no queued or running jobs.
+- No `task_execution` job rows were found. The existing review queue is not evidence that the five-stage in-app execution pipeline has run.
+- Therefore the worker scheduler is healthy, but production text-task execution, private artifact round-trip, five-role review, human approval, delivery, and earnings logging remain **NOT VERIFIED**.
