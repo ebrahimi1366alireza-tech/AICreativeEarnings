@@ -1763,3 +1763,11 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] Latest Vercel production deployment `dpl_12bmyxEm7gatEvVuVEhUvChsUp6k` is READY for main commit `b6b172c09f8cc926ec9a66dcfe28fae03fae0465`.
 - [VERIFIED] Comparing that commit with the previous READY production commit `0fc45639a1aad4f8169c4436820e2f8799a70917` shows the only changed path is `PROJECT_STATUS.md`. Therefore this deployment contains no application-code update and does not include PR #308/#309 task-artifact changes.
 - [BLOCKED] PR #308 and #309 remain draft feature branches; neither is deployed to production. The production worker/storage blockers remain unchanged.
+
+
+## Primary cloud-browser snapshot preflight — 2026-12-19
+
+- [VERIFIED — PRIMARY BROWSER] The scheduled wake workflow targets project `prj_yj0lq1Mdv1DhUAYwIkIJpXge8aSV`, sandbox `mcp-desktop-414127e62fcd3614-s10`. It is stopped, but snapshot `snap_259258fa7e63f2366fca3414ba8b` is still `created`, size 4.91 GB, with current expiry `2026-12-25T16:25:16Z`.
+- [VERIFIED — SECONDARY RECOVERY SNAPSHOT] `browser-recovery-s8` is also stopped; its 1.25 GB snapshot `snap_0NpEEBew7Yw7mZSUYgnqX1AdhHHi` is `created` but expires `2026-12-19T22:58:35Z`. It is not the workflow's configured target.
+- [VERIFIED — WAKE POLICY] `.github/workflows/wake-cloud-browser.yml` runs every 15 minutes, but sets `VERCEL_SANDBOX_RESUME_AFTER=2027-01-01T00:00:00Z`. The script reads the actual snapshot expiry and explicitly exits without resuming if it expires before that reset. Thus it will not spend against the current Hobby 402 cap or falsely claim the browser is alive.
+- [BLOCKED] No sandbox was resumed, extended, or created. The primary snapshot currently survives until Dec 25, but its expiry is earlier than the scheduled Jan 1 recovery; preserving it past that date is not verified. Do not claim persistent browser availability.
