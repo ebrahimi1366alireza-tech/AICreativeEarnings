@@ -606,6 +606,18 @@
       "tests": [
         "tests/assistant-review-delivery-race-guard.test.mjs"
       ]
+    },
+    {
+      "pattern": "^scripts/reconcile-migration-sources\\\\.mjs$",
+      "tests": [
+        "tests/migration-source-reconciliation.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/migration-source-reconciliation\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/migration-source-reconciliation.test.mjs"
+      ]
     }
   ],
   "ignored": [
