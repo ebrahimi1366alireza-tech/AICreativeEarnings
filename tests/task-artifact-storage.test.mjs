@@ -57,7 +57,7 @@ test("persists a verified text artifact under the exact owner/job/hash path", as
   assert.deepEqual(result, {
     ok: true,
     bucket: "assistant-task-artifacts",
-    path: `${ownerId}/${jobId}/${sha256}.md`,
+    path: `${ownerId}/${jobId}/${leaseToken}/${sha256}.md`,
     sha256
   });
   assert.equal(uploads.length, 1);
@@ -95,7 +95,7 @@ test("removes an uploaded artifact if the worker loses its lease during storage 
   const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken, content, metadata });
   assert.deepEqual(result, { ok: false, reason: "task_artifact_owner_check_failed" });
   assert.equal(uploads.length, 1);
-  assert.deepEqual(removals, [[`${ownerId}/${jobId}/${sha256}.md`]]);
+  assert.deepEqual(removals, [[`${ownerId}/${jobId}/${leaseToken}/${sha256}.md`]]);
 });
 
 test("fails closed when stale artifact cleanup fails after lease loss", async () => {
@@ -134,4 +134,18 @@ test("rejects malformed owner or job identifiers and oversized content", async (
   assert.equal((await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken: "not-a-uuid", content, metadata })).reason, "task_artifact_payload_invalid");
   assert.equal((await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken, content: "x".repeat(100_001), metadata })).reason, "task_artifact_payload_invalid");
   assert.equal(uploads.length, 0);
+});
+
+
+test("different worker leases use different private object paths for identical draft bytes", async () => {
+  const nextLease = "00000000-0000-4000-8000-000000000004";
+  const first = fakeAdmin();
+  const second = fakeAdmin({ job: { id: jobId, owner_id: ownerId, status: "running", lease_token: nextLease } });
+  const firstResult = await persistPrivateTaskArtifact({ admin: first.admin, ownerId, jobId, leaseToken, content, metadata });
+  const secondResult = await persistPrivateTaskArtifact({ admin: second.admin, ownerId, jobId, leaseToken: nextLease, content, metadata });
+  assert.equal(firstResult.ok, true);
+  assert.equal(secondResult.ok, true);
+  assert.notEqual(firstResult.path, secondResult.path);
+  assert.equal(firstResult.path, `${ownerId}/${jobId}/${leaseToken}/${sha256}.md`);
+  assert.equal(secondResult.path, `${ownerId}/${jobId}/${nextLease}/${sha256}.md`);
 });

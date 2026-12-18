@@ -22,7 +22,7 @@ export async function persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseT
   }
 
   const bucket = "assistant-task-artifacts";
-  const path = ownerId + "/" + jobId + "/" + actualHash + ".md";
+  const path = ownerId + "/" + jobId + "/" + leaseToken + "/" + actualHash + ".md";
   const { error: uploadError } = await admin.storage.from(bucket).upload(path, bytes, {
     contentType: "text/markdown",
     upsert: true,
