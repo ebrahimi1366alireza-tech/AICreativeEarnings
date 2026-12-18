@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^supabase/migration-recovery/.*\\.sql$",
+      "tests": [
+        "tests/migration-recovery-archive.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/migration-recovery-archive\\.test\\.mjs$",
+      "tests": [
+        "tests/migration-recovery-archive.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/migrations/20261207064333_assistant_worker_hourly_armenian_daytime\\.sql$",
       "tests": [
         "tests/assistant-worker-schedule.test.mjs"
