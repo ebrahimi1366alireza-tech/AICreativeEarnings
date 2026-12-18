@@ -17,7 +17,7 @@ All required GitHub checks for these changes passed, including TypeScript, unit/
 - A read-only query found no `assistant-task-artifacts` bucket and no corresponding Storage read policy.
 - The deployed `assistant-jobs-worker` is version 68. Its deployed source does not include `task-artifact-storage.mjs` or the persistence callback.
 - Opportunity discovery remains hard-disabled in the deployed worker (`OPPORTUNITY_DISCOVERY_ENABLED = false`).
-- The exact SQL for production migration `20261216203713` (`in_app_text_task_lifecycle`) was recovered read-only from `supabase_migrations.schema_migrations.statements` and restored as a source file on PR #308. This was a GitHub source change only; no production migration or history row was changed.\n- The remaining repository/production version differences still need per-version equivalence mapping. Do not apply migrations by timestamp alone or attempt an automatic reset/reconciliation.
+- Exact SQL for production migrations `20261216203713`, `20261207064333`, and `20261208192139` was recovered read-only from `supabase_migrations.schema_migrations.statements` and restored under the matching source filenames on PR #308. The mislabeled quarter-hour duplicate was removed. These were GitHub source changes only; no production migration or history row was changed.\n- The remaining repository/production version differences still need per-version equivalence mapping. Do not apply migrations by timestamp alone or attempt an automatic reset/reconciliation.
 
 ## Activation sequence
 
