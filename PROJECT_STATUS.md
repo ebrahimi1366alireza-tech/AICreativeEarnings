@@ -1675,3 +1675,11 @@ This section corrects the interpretation of the user's instruction. The items be
 - [NOT_VERIFIED] No autonomous assistant task was executed by run `50278972503`; no daily 12:00 task was observed. The public browser audit is not an assistant job. No Gemini API call was initiated during this check and no API quota was consumed by us.
 - [BLOCKED — OWNER/CONFIG GATE] Turning on scheduled Gemini coding/quality execution would consume the configured Gemini API key and require a repository-variable change. Do not enable or run it without explicit owner approval for paid/quota-bearing model calls. Current instruction remains read-only/documentation-only; no workflow or repository variable was changed.
 - [SCOPE] Only this status document was updated. No Vercel Sandbox, browser session, GitHub secret/variable, workflow, Gemini API, Supabase, deployment, user account, OAuth, wallet, payment, or external service was modified.
+
+
+## Private-artifact test PR cross-check — 2026-12-18
+
+- [VERIFIED — PR #307 SCOPE] PR #307 remains open/draft, changes only `tests/task-artifact-storage.test.mjs`, and adds tests for owner/job/lease lookup database failure, invalid MIME/hash/empty content rejection before database/storage access, and mismatched lease preventing upload. Its four recorded CI workflows on head `dc5445fabc9b38caba8cd0fb61144c236140c59d` (app quality, Android debug build, opportunity triage, filter validation) all succeeded.
+- [BLOCKED — PR #307 MERGE READINESS] GitHub metadata reported `mergeable=false` at this check. No merge or branch operation was attempted. The tests improve the pre-upload fail-closed contract but do not validate production bucket availability, stored-byte re-download/hash, or live owner isolation.
+- [IN_PROGRESS — CI AFTER DOC UPDATE] Main commit `64df7b2ca8e65d3bc53d55ac993c4a5ac2156569` had app-quality and Android workflows still in progress when checked; opportunity triage had succeeded. Main commit `23fe0d6659a3b0f1e7cda208b36fca9854e01fd9` had triage in progress and app-quality/Android queued. No final result is claimed for those newer runs until completed.
+- [SCOPE] Documentation only. No PR #307/#308/#309 edits, merge, branch changes, workflow changes, or production action was taken.
