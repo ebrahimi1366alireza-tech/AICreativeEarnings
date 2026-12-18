@@ -1,3 +1,34 @@
+# Current project state — 2026-12-19
+
+> This block is the newest verified snapshot. Historical entries below are retained for audit history; older statuses may have been superseded by this section.
+
+## Current release branches
+
+- [VERIFIED] Main is `c04720b40f65b60e07887f87fe263a457ce98d77`. Vercel production deployment `dpl_A3Rmi2GJLUMrRJqLMZi413ptPUVk` is READY for this commit. No Vercel runtime errors were found in the last 24 hours.
+- [VERIFIED] PR #308 branch `fix/worker-requires-persisted-text-artifact-2026-12-17` is at `f56076a39be946b6e17a9419f825fdfca0fd40a4`, based on current main. It remains draft and unmerged; GitHub reports it mergeable. CI: 571/571 Node tests, TypeScript, production build, 27/27 Playwright E2E, 35-file test mapping, opportunity triage and filter validation all passed. Android debug APK build passed. Live provider-backed five-assistant test was skipped by explicit opt-in.
+- [VERIFIED] PR #309 branch `feat/design-task-image-executor-2026-12-18` is at `c3a8e0c7deaa1bea33abca17aa34a62921c8d627`, stacked on PR #308. It remains draft and unmerged; GitHub reports it mergeable. CI: 632/632 Node tests, TypeScript, production build, 27/27 Playwright E2E, 53-file test mapping, opportunity triage and filter validation all passed. Android debug APK build passed; artifact `17270300376`, package `com.aicreativeearnings.app`, INTERNET permission verified. It is a debug APK, not a signed release; no emulator install/launch or physical-device test is claimed. Live provider-backed five-assistant test was skipped by explicit opt-in.
+- [DONE] The text-artifact helper now uses an owner/job/lease/hash path. The resolver rejects malformed lease paths. Regression tests cover stale-worker lease isolation and prevent an old attempt from deleting a newer attempt's artifact.
+- [DONE] Research UI copy accurately describes limited Wikipedia/Crossref discovery, not general web search. Text attachment UI copy matches actual limits: TXT/Markdown/CSV/JSON up to 1 MB, extracted text up to 7,000 characters. PDF/Word/XLSX and image/audio/video extraction are not supported. Survey tooling creates questionnaires; it does not participate in paid surveys.
+- [PAUSED BY OWNER] Opportunity discovery, eligibility research, client acquisition, registrations, applications, task claims and paid task execution remain paused until the complete in-app execution → private persistence → QC → human review → delivery → earnings loop is production-verified.
+
+## Production Supabase state — read-only verification
+
+- [VERIFIED] 43 production migration records are applied. Migrations `20261217000100` and `20261217000200` remain unapplied. Statement-level migration reconciliation is still incomplete: 17 recovered historical versions are archived, and high-impact queue/verification objects still require exact semantic mapping. Do not run blanket `db push`, `db reset`, or `migration repair`.
+- [BLOCKED] The private `assistant-task-artifacts` bucket and its owner-scoped policy are absent. The new delivery/review race-guard triggers/functions are also absent.
+- [VERIFIED] Production `assistant-jobs-worker` remains ACTIVE at version 68. The cron job is active every 15 minutes; 609 successful cron invocations were observed in the seven-day window and 96 worker HTTP requests returned 200 in the latest 24-hour window.
+- [VERIFIED] The queue contains 410 `review_required` rows (284 opportunity, 92 platform_review, 5 client_opportunity, 28 unknown-kind, 1 project_ops) and 4 failed opportunity rows. There are 0 queued jobs, 0 running jobs and 0 `task_execution` jobs. Scheduler liveness is not evidence that the in-app task pipeline has executed.
+- [NOT_VERIFIED] No production private-artifact round-trip, stored-byte hash recheck, live five-role model review, human approval, delivery, or earnings-ledger cycle has passed.
+- [SAFETY] No production migration, SQL write, bucket creation, policy change, Edge Function deployment, paid model call, external delivery, payout action, or queue mutation was performed.
+
+## Automation and coding-agent state
+
+- [VERIFIED] The daily background status automation is enabled for 12:00 Asia/Yerevan and is restricted to the non-production `automation/project-status` branch. It must not commit to main, merge PRs, create paid infrastructure, run paid model calls, or perform opportunity research.
+- [NOT_CONNECTED] The current GitHub connector lists only its own installation; no OpenHands GitHub App integration is available in this session. No direct OpenHands tool is connected.
+- [NOT_RUNNING] The Vercel `aicreative-opencode-memory` named sandbox was observed stopped. Do not resume/create a paid sandbox without explicit owner approval. OpenCode is not a verified active coding agent in this session.
+- [SCOPE] PR #308 and #309 remain draft. Do not merge or deploy them until production migration reconciliation, bucket/policy activation, worker deployment, and a controlled no-cost test plan are approved.
+
+---
+
 ## Security follow-up — 2026-12-15
 
 - [VERIFIED] Supabase security checks complete: six social OAuth RPCs remain callable by `authenticated` and use `SECURITY DEFINER`, but each currently rejects a null `auth.uid()`, scopes reads/writes by `owner_id = auth.uid()`, and pins `search_path` to `public, pg_temp`. These checks reduce cross-account exposure but do not eliminate the advisor warning or replace a full adversarial review.
