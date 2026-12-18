@@ -76,7 +76,7 @@ The version/name inventories are not a one-to-one match. Several repository migr
 202612080001_human_verification_handoffs.sql
 20261208064151_add_phone_verification_handoff_type.sql
 20261208142500_prioritize_opted_in_assistant_jobs.sql
-20261208200000_assistant_worker_quarter_hour_cadence.sql
+20261208192139_assistant_worker_quarter_hour_cadence.sql
 202612100001_assistant_jobs_scheduled_discovery_dedupe.sql
 202612100002_social_analytics_rls_explicit_deny_and_initplan.sql
 20261210130000_private_client_deliverables.sql
@@ -147,3 +147,26 @@ A second read-only production query checked the exact database objects introduce
 This confirms that neither pending migration's key objects are currently installed. It does not resolve the older migration-history mismatch or prove that the SQL is safe to apply without a full mapping. In particular, the serialization migration changes review/delivery concurrency enforcement and must be reviewed as a separate production safety change.
 
 The live assistant queue snapshot at this check contained 410 `review_required` jobs and 4 `failed` jobs. The scheduled worker remained configured for every 15 minutes with `process_only`; no queue rows were modified.
+
+
+## Follow-up verification (2026-12-18)
+
+A fresh read-only migration-list query returned **43 applied production versions**. Source recovery and exact-statement comparison on the PR #308 branch established these matches:
+
+| Production migration | Repository source | Result |
+|---|---|---|
+| `20261216203713 in_app_text_task_lifecycle` | `20261216203713_in_app_text_task_lifecycle.sql` | Exact SQL recovered from the production `statements` record and restored |
+| `20261207064333 assistant_worker_hourly_armenian_daytime` | `20261207064333_assistant_worker_hourly_armenian_daytime.sql` | Original hourly schedule restored from production SQL |
+| `20261208192139 assistant_worker_quarter_hour_cadence` | `20261208192139_assistant_worker_quarter_hour_cadence.sql` | Exact quarter-hour schedule restored under its production version |
+| `20261125224125 harden_creative_usage_rpcs` | `202611260002_harden_creative_usage_rpcs.sql` | Exact statement match under a different version |
+| `20261129004708 allow_existing_assistant_job_model_consent` | `20261129004708_allow_existing_assistant_job_model_consent.sql` | Exact version and statement match |
+| `20261129004749 allow_legacy_assistant_jobs_model_consent` | `20261129004749_allow_legacy_assistant_jobs_model_consent.sql` | Exact version and statement match |
+| `20261129112952 assistant_consents` | `20261129190000_assistant_consents.sql` | Exact statement match under a different version |
+| `20261204012304`, `20261204012739`, `20261204013005`, `20261206005641` | `20261206210000_social_oauth_connection_stack.sql` | Production statements are contained in the consolidated source migration |
+| `20261208142410 prioritize_opted_in_assistant_jobs` | `20261208142500_prioritize_opted_in_assistant_jobs.sql` | Exact statement match under a different version |
+| `20261210003243 assistant_jobs_scheduled_discovery_dedupe` | `202612100001_assistant_jobs_scheduled_discovery_dedupe.sql` | Exact statement match under a different version |
+| `20261210003703 social_analytics_rls_explicit_deny_and_initplan` | `202612100002_social_analytics_rls_explicit_deny_and_initplan.sql` | Exact statement match under a different version |
+
+The source file previously named `20261207064333_assistant_worker_hourly_armenian_daytime.sql` contained the later quarter-hour SQL, not the hourly SQL recorded under that production version. The source has been corrected, the quarter-hour SQL now has its exact production version, and the duplicate un-applied `20261208200000` file was removed. A focused regression test now checks both schedules and their request headers.
+
+This is a partial mapping, not a complete reconciliation. Remaining production versions still need exact/equivalent/partial/unresolved classification. No migration was applied, no migration history row was repaired, and no production data or cron job was changed.
