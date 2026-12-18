@@ -229,7 +229,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === currentFile) {
     warning: report.warning,
     migrations: report.migrations.map(({ statements, ...summary }) => ({
       ...summary,
-      candidates: [...new Set(statements.flatMap(statement => statement.activeFiles ?? []))]
+      candidates: [...new Set(statements.flatMap(statement => statement.activeFiles ?? []))],
+      nonExactStatements: statements
+        .filter(statement => statement.match !== "exact_statement")
+        .map(({ match, identity, activeFiles }) => ({ match, identity: identity ?? null, activeFiles: activeFiles ?? [] }))
     }))
   }, null, 2));
 }
