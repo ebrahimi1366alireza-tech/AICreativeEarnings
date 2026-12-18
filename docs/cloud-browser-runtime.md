@@ -83,24 +83,22 @@ The repository now contains an external GitHub Actions recovery runner:
 
 GitHub Actions needs a Vercel access token because the existing desktop belongs to a different Vercel project from the app. Add a repository Actions secret named `VERCEL_TOKEN` in GitHub Settings → Secrets and variables → Actions. Never paste the token into chat, source files, or workflow logs. The team ID, project ID, and sandbox name are non-secret identifiers already set in the workflow.
 
-The scheduled workflow runs on the repository's default branch only. Its workflow file is present on `main`; a successful recovery was recorded on 2026-12-13, but the latest inspection found no wake-workflow run records among the 300 most recent GitHub Actions runs. Do not assume the 15-minute schedule is currently firing. Verify Actions workflow enablement and schedule execution before calling this recovery path operational. A stopped session is restored only after a successful run; this is recovery automation, not a 24/7 uptime guarantee.
+The scheduled workflow runs on the repository's default branch only. Until this pull request is merged, it can be tested only with `workflow_dispatch` on the feature branch. After merge and after the secret is configured, it checks every 15 minutes. A stopped session should therefore be restored on the next successful run; this is recovery automation, not a 24/7 uptime guarantee. GitHub's scheduled runner can be delayed, and the desktop may be unavailable for part of the 15-minute interval.
 
-The current sandbox profile is preserved across Vercel snapshots, but this is not the user's Android Chrome profile and it cannot restore credentials that were never saved in this cloud profile. The workflow does not perform sign-in, OTP, CAPTCHA, KYC, or other account actions.
+When an active Vercel snapshot exists, its browser profile is preserved, but this is not the user's Android Chrome profile and it cannot restore credentials that were never saved in this cloud profile. The workflow does not perform sign-in, OTP, CAPTCHA, KYC, or other account actions.
 
 ### Operational limits
 
 - The workflow requires a Vercel token with permission to access the existing sandbox in the `sandbox-desktops` project.
-- The workflow file is on the default branch and one successful recovery is documented for 2026-12-13; however, no recent scheduled run records were found, so ongoing schedule execution remains unverified.
-- The current direct Vercel account request returned HTTP 402 `payment_required`: the Hobby Sandbox usage limit is exceeded and Vercel reports reset at `2027-01-01T00:00:00.000Z`. Do not repeatedly retry identical resume requests or create another sandbox.
+- The workflow has not been activated on the default branch and cannot be called operational until the secret is configured and a successful run is observed.
 - GitHub-hosted runner availability and Vercel Sandbox availability remain external dependencies.
 - This mechanism does not provision a paid VM or change the existing Vercel project billing plan.
 
 
-## Current availability status (2026-12-18)
+## Current snapshot expiry and free-quota constraint (verified 2026-12-18)
 
-- The existing persistent named sandbox `mcp-desktop-414127e62fcd3614-s10` is stopped. The project has no running named sandboxes.
-- Current snapshot: `snap_259258fa7e63f2366fca3414ba8b`. It was created on 2026-12-16 at 23:31:27 UTC and expires on **2026-12-25 at 14:03:41 UTC**.
-- A read-only status lookup succeeded. A single resume attempt returned HTTP 402 because the Vercel Hobby Sandbox usage cap has been exceeded; the reported reset is 2027-01-01. No sandbox was resumed or created.
-- The snapshot may expire before the plan usage limit resets. If the existing browser profile must be preserved, the owner needs to resolve the usage cap or approve a no-cost alternative before 2026-12-25 14:03:41 UTC.
-- The GitHub Actions Browser Use public audit is a separate ephemeral Chromium instance on a hosted runner. It can verify public page reachability but cannot restore the persistent Vercel desktop or its browser profile.
-- No plan upgrade, paid usage, new sandbox, secret change, or billing action was made.
+- Current desktop snapshot: `snap_259258fa7e63f2366fca3414ba8b`, approximately 4.91 GB. Its verified expiry is **2026-12-25 at 16:25:16 UTC**.
+- The current Vercel Hobby Sandbox usage cap returned HTTP 402 on resume and reports a reset at 2027-01-01. The browser sandbox remains stopped.
+- The 2026-12-18 retention-policy update successfully set **future** snapshots to no-expiration, but a fresh snapshot lookup showed that it did **not** change the current snapshot's existing `expiresAt`. The current browser profile is therefore at risk of expiring before the free quota resets; do not claim it has been preserved.
+- No free, supported operation was found that extends an already-created snapshot without restoring the sandbox. Restoring it is currently blocked by HTTP 402. No paid plan, new sandbox, or paid compute was used.
+- The recovery workflow checks the actual current snapshot metadata before attempting a resume. If the snapshot expires or disappears before the quota reset, it reports that state and does not create a replacement or imply that the old browser profile can be recovered.

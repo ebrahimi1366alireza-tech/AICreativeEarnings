@@ -53,12 +53,97 @@ const sandbox = await Sandbox.get({
   },
 });
 
+// Preserve the existing browser profile snapshot without starting a billable VM.
+// Hobby includes 15 GB of snapshot storage; the current project snapshots were
+// read-only checked at about 7.4 GB total, including this 4.9 GB snapshot.
+const retention = sandbox.keepLastSnapshots;
+const retentionNeedsUpdate =
+  sandbox.snapshotExpiration !== 0 ||
+  retention?.count !== 1 ||
+  retention?.expiration !== 0 ||
+  retention?.deleteEvicted !== true;
+if (retentionNeedsUpdate) {
+  await sandbox.update({
+    snapshotExpiration: 0,
+    keepLastSnapshots: { count: 1, expiration: 0, deleteEvicted: true }
+  });
+}
+
+const resumeAfter = Date.parse(process.env.VERCEL_SANDBOX_RESUME_AFTER ?? "2027-01-01T00:00:00.000Z");
+if (!Number.isFinite(resumeAfter)) throw new Error("VERCEL_SANDBOX_RESUME_AFTER must be a valid ISO timestamp");
+
+const readCurrentSnapshot = async (snapshotId) => {
+  if (!snapshotId) return null;
+  const url = new URL(`https://api.vercel.com/v2/sandboxes/snapshots/${encodeURIComponent(snapshotId)}`);
+  url.searchParams.set("teamId", process.env.VERCEL_TEAM_ID);
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${process.env.VERCEL_TOKEN}` }
+  });
+  if (response.status === 404 || response.status === 410) return null;
+  if (!response.ok) throw new Error(`Snapshot metadata request failed: HTTP ${response.status}`);
+  const payload = await response.json();
+  return payload.snapshot ?? payload.result?.snapshot ?? payload;
+};
+
+const currentSnapshot = await readCurrentSnapshot(sandbox.currentSnapshotId);
+const currentSnapshotExpiresAt = Number.isFinite(Number(currentSnapshot?.expiresAt))
+  ? Number(currentSnapshot.expiresAt)
+  : null;
+const currentSnapshotExpired = !currentSnapshot ||
+  currentSnapshot.status !== "created" ||
+  (currentSnapshotExpiresAt !== null && currentSnapshotExpiresAt <= Date.now());
+const currentSnapshotExpiresBeforeReset = !currentSnapshotExpired &&
+  currentSnapshotExpiresAt !== null &&
+  currentSnapshotExpiresAt < resumeAfter;
+
+if (currentSnapshotExpired) {
+  console.log(JSON.stringify({
+    status: "current-browser-snapshot-unavailable",
+    resumeAfter: new Date(resumeAfter).toISOString(),
+    futureSnapshotRetention: "no-expiration",
+    currentSnapshotId: sandbox.currentSnapshotId ?? null,
+    sandbox: name
+  }));
+  process.exit(0);
+}
+
+if (Date.now() < resumeAfter) {
+  console.log(JSON.stringify({
+    status: currentSnapshotExpiresBeforeReset
+      ? "snapshot-expires-before-free-quota-reset"
+      : "resume-deferred-until-free-quota-reset",
+    resumeAfter: new Date(resumeAfter).toISOString(),
+    currentSnapshotExpiresAt: currentSnapshotExpiresAt === null
+      ? null
+      : new Date(currentSnapshotExpiresAt).toISOString(),
+    futureSnapshotRetention: "no-expiration",
+    currentSnapshotPreservedUntilReset: !currentSnapshotExpiresBeforeReset,
+    sandbox: name
+  }));
+  process.exit(0);
+}
+
 // Commands automatically resume a stopped persistent sandbox. onResume restores
 // Chrome after the snapshot is loaded, including recovery from stale VM lockfiles.
-const health = await sandbox.runCommand({
-  cmd: "bash",
-  args: ["-lc", `curl --max-time 3 -fsS "${cdp}/json/version" >/dev/null`],
-});
+let health;
+try {
+  health = await sandbox.runCommand({
+    cmd: "bash",
+    args: ["-lc", `curl --max-time 3 -fsS "${cdp}/json/version" >/dev/null`],
+  });
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/402|payment_required|Hobby plan usage limit exceeded/i.test(message)) {
+    console.log(JSON.stringify({
+      status: "resume-blocked-by-hobby-usage-cap",
+      resumeAfter: new Date(resumeAfter).toISOString(),
+      snapshotRetention: "no-expiration",
+      sandbox: name
+    }));
+    process.exit(0);
+  }
+  throw error;
+}
 let status;
 if (health.exitCode === 0) {
   status = "already-running";
