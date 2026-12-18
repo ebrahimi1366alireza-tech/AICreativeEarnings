@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { splitSqlStatements, normalizeStatement, identifyStatement, buildMigrationSourceReport } from "../scripts/reconcile-migration-sources.mjs";
 
 test("SQL statement splitter respects strings, dollar-quoted functions, and nested comments", () => {
-  const sql = String.raw\`-- header
+  const sql = String.raw`-- header
 create table public.sample (value text default 'a;b');
 /* outer /* nested ; */ comment */
 create function public.example() returns text language sql as $body$
   select 'inside;body';
 $body$;
-\`;
+`;
   const statements = splitSqlStatements(sql);
   assert.equal(statements.length, 2);
   assert.match(statements[0], /'a;b'/);
