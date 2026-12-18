@@ -42,7 +42,10 @@ test("production migration recovery archive receives a read-only statement cover
     recoveryMigrationCount: report.recoveryMigrationCount,
     migrations: report.migrations.map(({ statements, ...summary }) => ({
       ...summary,
-      candidates: [...new Set(statements.flatMap(statement => statement.activeFiles ?? []))]
+      candidates: [...new Set(statements.flatMap(statement => statement.activeFiles ?? []))],
+      nonExactStatements: statements
+        .filter(statement => statement.match !== "exact_statement")
+        .map(({ match, identity, activeFiles }) => ({ match, identity: identity ?? null, activeFiles: activeFiles ?? [] }))
     }))
   }));
 });
