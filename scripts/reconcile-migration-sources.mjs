@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-function splitSqlStatements(sql) {
+export function splitSqlStatements(sql) {
   const statements = [];
   let current = "";
   let i = 0;
@@ -117,7 +117,7 @@ function splitSqlStatements(sql) {
   return statements;
 }
 
-function normalizeStatement(statement) {
+export function normalizeStatement(statement) {
   return statement.replace(/\s+/g, " ").trim().replace(/;$/, "");
 }
 
@@ -125,7 +125,7 @@ function unquoteIdentifier(value) {
   return value.replaceAll('"', "").toLowerCase();
 }
 
-function identifyStatement(statement) {
+export function identifyStatement(statement) {
   const patterns = [
     [/^create\s+(?:or\s+replace\s+)?(?:unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?([a-z0-9_."]+)/i, m => "table:" + unquoteIdentifier(m[1])],
     [/^alter\s+table\s+(?:if\s+exists\s+)?([a-z0-9_."]+)/i, m => "table:" + unquoteIdentifier(m[1])],
