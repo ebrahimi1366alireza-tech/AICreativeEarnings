@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { splitSqlStatements, normalizeStatement, identifyStatement, buildMigrationSourceReport } from "../scripts/reconcile-migration-sources.mjs";
 
 test("SQL statement splitter respects strings, dollar-quoted functions, and nested comments", () => {
@@ -48,4 +49,15 @@ test("production migration recovery archive receives a read-only statement cover
         .map(({ match, identity, activeFiles }) => ({ match, identity: identity ?? null, activeFiles: activeFiles ?? [] }))
     }))
   }));
+});
+
+
+test("production release gate distinguishes source recovery from semantic migration reconciliation", () => {
+  const document = readFileSync(
+    new URL("../docs/supabase-production-migration-reconciliation-2026-12-17.md", import.meta.url),
+    "utf8"
+  );
+  assert.match(document, /does \*\*not\*\* establish statement-level equivalence/);
+  assert.match(document, /The remaining release blockers are statement-level reconciliation and a reviewed activation plan/);
+  assert.match(document, /Do not run blanket `db push`, `db reset`, or `migration repair`/);
 });
