@@ -1724,3 +1724,11 @@ This section corrects the interpretation of the user's instruction. The items be
 - [SKIPPED] Live five-assistant provider test `50395140200` remained skipped. No live model execution is established.
 - [BLOCKED] PR #309 remains draft, stacked on PR #308, and is not merged. Production worker remains v68; private text-artifact bucket is absent; migrations `20261217000100` and `20261217000200` remain unapplied. Production task-execution queue has no task_execution rows; all existing jobs are review_required/failed.
 - [SCOPE] Source/test changes only on the feature branch and status-only documentation on this automation branch. No production migration, worker deployment, paid provider call, sandbox resume/upgrade, task claim, external delivery, or payment action was performed.
+
+
+## Cloud sandbox snapshot verification — 2026-12-19
+
+- [VERIFIED — BROWSER SNAPSHOT] Named sandbox `brown-useless-armadillo-sNczcY` is stopped. Its only listed snapshot `snap_IHvrNojbzJXyTRyZCLjsc0KMKag6` has status `deleted`; persistent browser recovery from this snapshot is unavailable.
+- [VERIFIED — OPENCODE SNAPSHOT] Named sandbox `aicreative-opencode-memory` is stopped, but snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` remains `created` with expiry `2027-01-10T04:15:01Z`. This confirms a restorable snapshot exists, not that an OpenCode process is running.
+- [BLOCKED] No sandbox was resumed or created. The prior Vercel Hobby 402 usage-cap finding remains the reason not to attempt recovery or incur paid usage without owner approval.
+- [NOT_VERIFIED] No active cloud browser, OpenCode process, or OpenHands process is running based on the current read-only sandbox inventory.
