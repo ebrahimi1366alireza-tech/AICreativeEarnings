@@ -1793,3 +1793,12 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED — SOURCE GAP REPORT] CI SQL-aware source comparison found 27 active migration files and 17 recovery archive files. Important unresolved gaps include: core schema 36/38 statements with no active source match; initial assistant queue 10/18; verification handoffs 15/15; workspace sync 6/6; push devices 12/12; worker schedule 6/6 (archive has a redacted key); social metadata RPC 4/4; social metadata invoker 5/5; social analytics daily 3/3. Same-target matches are review candidates, not equivalence.
 - [DECISION] Keep all recovery SQL outside supabase/migrations/. Do not apply/repair migration history, deploy worker v68+, create buckets/policies, or enable task intake until the source/production migration plan is reviewed and the complete private-artifact → five-role QC → human approval → delivery → earnings cycle is tested.
 - [SCOPE] Read-only Supabase queries and documentation updates only. No production writes, deployment, queue changes, paid inference, external delivery, opportunity discovery, or payment.
+
+
+## Review/delivery trigger preflight — 2026-12-19
+
+- [VERIFIED — LIVE TABLES] Production tables `assistant_deliverable_reviews` and `assistant_manual_deliveries` both exist and have RLS enabled. Existing policies scope review reads/updates and delivery reads/inserts to the authenticated owner and matching job.
+- [VERIFIED — CURRENT INSERT GATE] The manual-delivery INSERT policy requires a review row for the same owner, job, exact artifact SHA-256, and `approved_for_manual_delivery` decision.
+- [VERIFIED — MISSING SERIALIZATION] A read-only `pg_trigger` query found no non-internal triggers on either table. Therefore the current RLS policy alone does not prevent a review decision from being changed after manual delivery or close the concurrent update/insert race.
+- [BLOCKED — PENDING GUARD MIGRATION] Migration `20261217000100_serialize_assistant_review_delivery_gates.sql` adds advisory-lock-backed triggers to make ownership/job immutable, reject production-plan-only delivery, prevent review mutation after delivery, and require approval of the exact artifact before manual delivery. It remains unapplied. Do not mark the race guard production-ready.
+- [SCOPE] Read-only catalog inspection only; no production trigger, policy, or migration changes.
