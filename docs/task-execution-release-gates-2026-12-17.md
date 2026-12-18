@@ -17,11 +17,11 @@ All required GitHub checks for these changes passed, including TypeScript, unit/
 - A read-only query found no `assistant-task-artifacts` bucket and no corresponding Storage read policy.
 - The deployed `assistant-jobs-worker` is version 68. Its deployed source does not include `task-artifact-storage.mjs` or the persistence callback.
 - Opportunity discovery remains hard-disabled in the deployed worker (`OPPORTUNITY_DISCOVERY_ENABLED = false`).
-- The repo and production migration histories are not fully aligned. Do not apply migrations by timestamp alone or attempt an automatic reset/reconciliation.
+- The exact SQL for production migration `20261216203713` (`in_app_text_task_lifecycle`) was recovered read-only from `supabase_migrations.schema_migrations.statements` and restored as a source file on PR #308. This was a GitHub source change only; no production migration or history row was changed.\n- The remaining repository/production version differences still need per-version equivalence mapping. Do not apply migrations by timestamp alone or attempt an automatic reset/reconciliation.
 
 ## Activation sequence
 
-1. Reconcile the repository migration history with the actual production migration history. Preserve existing production data and policies; no reset or destructive repair.
+1. Continue the per-version repository/production migration mapping. The missing source for `20261216203713` has been restored from its exact recorded SQL; preserve existing production data and policies, with no reset or destructive repair.
 2. Review the resulting migration plan and obtain explicit approval before applying the private bucket migration.
 3. After the bucket and RLS policy are confirmed in production, obtain explicit approval before deploying the updated worker.
 4. Run a controlled owner-scoped test job with no external delivery. Verify the stored object path, active lease check, owner isolation, SHA-256, authenticated download, and rejection of cross-owner access.
