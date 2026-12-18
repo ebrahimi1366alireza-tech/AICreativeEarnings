@@ -128,15 +128,19 @@ function unquoteIdentifier(value) {
 export function identifyStatement(statement) {
   const patterns = [
     [/^create\s+(?:or\s+replace\s+)?(?:unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?([a-z0-9_."]+)/i, m => "table:" + unquoteIdentifier(m[1])],
-    [/^alter\s+table\s+(?:if\s+exists\s+)?([a-z0-9_."]+)/i, m => "table:" + unquoteIdentifier(m[1])],
+    [/^alter\s+table\s+([a-z0-9_."]+)\s+add\s+constraint\s+([a-z0-9_."]+)/i, m => "constraint:" + unquoteIdentifier(m[1]) + "." + unquoteIdentifier(m[2])],
     [/^create\s+(?:unique\s+)?index\s+(?:if\s+not\s+exists\s+)?([a-z0-9_."]+)/i, m => "index:" + unquoteIdentifier(m[1])],
     [/^create\s+(?:or\s+replace\s+)?function\s+([a-z0-9_."]+)/i, m => "function:" + unquoteIdentifier(m[1])],
     [/^create\s+policy\s+(.+?)\s+on\s+([a-z0-9_."]+)/i, m => "policy:" + unquoteIdentifier(m[1]) + "@" + unquoteIdentifier(m[2])],
     [/^drop\s+policy\s+(?:if\s+exists\s+)?(.+?)\s+on\s+([a-z0-9_."]+)/i, m => "policy:" + unquoteIdentifier(m[1]) + "@" + unquoteIdentifier(m[2])],
     [/^create\s+trigger\s+([a-z0-9_."]+)/i, m => "trigger:" + unquoteIdentifier(m[1])],
     [/^create\s+extension\s+(?:if\s+not\s+exists\s+)?([a-z0-9_."]+)/i, m => "extension:" + unquoteIdentifier(m[1])],
-    [/^alter\s+table\s+([a-z0-9_."]+)\s+add\s+constraint\s+([a-z0-9_."]+)/i, m => "constraint:" + unquoteIdentifier(m[1]) + "." + unquoteIdentifier(m[2])],
-    [/^(?:grant|revoke)\s+[\s\S]*?\s+on\s+(?:table\s+)?([a-z0-9_."]+)/i, m => "privilege-target:" + unquoteIdentifier(m[1])],
+    [/^alter\s+table\s+(?:if\s+exists\s+)?([a-z0-9_."]+)/i, m => "table:" + unquoteIdentifier(m[1])],
+    [/^(?:grant|revoke)\s+[\s\S]*?\s+on\s+function\s+([a-z0-9_."]+)/i, m => "function:" + unquoteIdentifier(m[1])],
+    [/^(?:grant|revoke)\s+[\s\S]*?\s+on\s+table\s+([a-z0-9_."]+)/i, m => "table:" + unquoteIdentifier(m[1])],
+    [/^(?:grant|revoke)\s+[\s\S]*?\s+on\s+schema\s+([a-z0-9_."]+)/i, m => "schema:" + unquoteIdentifier(m[1])],
+    [/^insert\s+into\s+storage\.buckets[\s\S]*?values\s*\(\s*\x27([^\x27]+)\x27/i, m => "storage-bucket:" + unquoteIdentifier(m[1])],
+    [/^insert\s+into\s+([a-z0-9_."]+)/i, m => "insert-target:" + unquoteIdentifier(m[1])]
     [/^insert\s+into\s+([a-z0-9_."]+)/i, m => "insert-target:" + unquoteIdentifier(m[1])]
   ];
   for (const [pattern, key] of patterns) {
