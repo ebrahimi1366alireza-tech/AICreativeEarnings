@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { splitSqlStatements, normalizeStatement, identifyStatement, buildMigrationSourceReport } from "../scripts/reconcile-migration-sources.mjs";
+
+test("SQL statement splitter respects strings, dollar-quoted functions, and nested comments", () => {
+  const sql = String.raw\`-- header
+create table public.sample (value text default 'a;b');
+/* outer /* nested ; */ comment */
+create function public.example() returns text language sql as $body$
+  select 'inside;body';
+$body$;
+\`;
+  const statements = splitSqlStatements(sql);
+  assert.equal(statements.length, 2);
+  assert.match(statements[0], /'a;b'/);
+  assert.match(statements[1], /inside;body/);
+});
+
+test("normalization removes layout differences without changing quoted literals", () => {
+  assert.equal(normalizeStatement("CREATE TABLE public.a (x text);"), "CREATE TABLE public.a (x text)");
+  assert.equal(normalizeStatement("CREATE  TABLE\npublic.a (x text)"), "CREATE TABLE public.a (x text)");
+  assert.notEqual(normalizeStatement("select 'CaseSensitive'"), normalizeStatement("select 'casesensitive'"));
+});
+
+test("statement identity marks same-target candidates for review, not as equivalence", () => {
+  assert.equal(identifyStatement('create policy "Users read" on public.sample for select using (true)'), "policy:users read@public.sample");
+  assert.equal(identifyStatement("alter table public.sample enable row level security"), "table:public.sample");
+});
+
+test("production migration recovery archive receives a read-only statement coverage report", () => {
+  const report = buildMigrationSourceReport();
+  assert.ok(report.sourceMigrationCount > 0);
+  assert.ok(report.recoveryMigrationCount >= 17);
+  assert.equal(report.warning.includes("does not inspect or modify production"), true);
+  assert.ok(report.migrations.every(migration => migration.statementCount > 0));
+  console.log("MIGRATION_SOURCE_RECONCILIATION " + JSON.stringify({
+    sourceMigrationCount: report.sourceMigrationCount,
+    recoveryMigrationCount: report.recoveryMigrationCount,
+    migrations: report.migrations.map(({ statements, ...summary }) => ({
+      ...summary,
+      candidates: [...new Set(statements.flatMap(statement => statement.activeFiles ?? []))]
+    }))
+  }));
+});
