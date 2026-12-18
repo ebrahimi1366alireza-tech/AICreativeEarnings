@@ -141,7 +141,6 @@ export function identifyStatement(statement) {
     [/^(?:grant|revoke)\s+[\s\S]*?\s+on\s+schema\s+([a-z0-9_."]+)/i, m => "schema:" + unquoteIdentifier(m[1])],
     [/^insert\s+into\s+storage\.buckets[\s\S]*?values\s*\(\s*\x27([^\x27]+)\x27/i, m => "storage-bucket:" + unquoteIdentifier(m[1])],
     [/^insert\s+into\s+([a-z0-9_."]+)/i, m => "insert-target:" + unquoteIdentifier(m[1])]
-    [/^insert\s+into\s+([a-z0-9_."]+)/i, m => "insert-target:" + unquoteIdentifier(m[1])]
   ];
   for (const [pattern, key] of patterns) {
     const match = statement.match(pattern);
