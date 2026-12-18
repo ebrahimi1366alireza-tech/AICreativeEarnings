@@ -1696,3 +1696,13 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED — CLOUD SANDBOX] Named Vercel sandbox `aicreative-opencode-memory` is persistent but currently STOPPED after a 20-minute timeout. This read-only check did not resume it. No active OpenCode process or live OpenHands session is verified by this sandbox status.
 - [BLOCKED] Production text-task execution remains blocked by migration provenance reconciliation, missing private bucket/policy, and worker v68. The live five-assistant test remains skipped; there is no live provider-backed run, artifact upload/download round-trip, human approval, manual delivery, or earnings-ledger test.
 - [SCOPE] Read-only production checks and GitHub status-file update only. No production migration, worker deployment, Vercel sandbox resume/upgrade, paid model call, queue mutation, external delivery, opportunity discovery, wallet action, or payment was performed.
+
+
+## Follow-up verification — 2026-12-19 (lease-scoped download fix)
+
+- [VERIFIED — SOURCE FIX] PR #309 head `3e966d698f22e5b5af314e3cae478145e01308d3` fixes the private text-download endpoint to validate the four-segment object path `owner/job/lease-token/sha256.md`. It rejects missing or malformed lease tokens, wrong owner/job, and mismatched hashes. Regression tests cover each case.
+- [VERIFIED — CI] App quality run `50395140091`: **633/633 Node tests passed, 0 failed**; TypeScript and production build passed; Playwright browser E2E **27/27 passed**. Changed-file test mapping passed for the three files in this follow-up commit. Opportunity triage run `50395140109` and filter validation run `50395140147` passed.
+- [VERIFIED — ANDROID DEBUG ARTIFACT] APK run `50395133063` succeeded; package `com.aicreativeearnings.app` and INTERNET permission were verified. Artifact ID `17270620661`, ZIP SHA-256 `4d967100bf3ab5562cc9e1d0a6e9452d01b1a8e03f434f7b152900531df2237d`. Debug APK only; no emulator/physical-device install or signed release verification.
+- [SKIPPED] Live provider-backed five-assistant test `50395140200` remains skipped because explicit opt-in is not enabled.
+- [BLOCKED] Production execution remains blocked by migration reconciliation, unapplied private-artifact bucket/policy migration, and deployed worker v68. No production migration/deploy, paid model call, queue mutation, external delivery, opportunity discovery, or payout occurred.
+- [SCOPE] Read-only production checks; GitHub feature-branch code/tests and project status documentation only.
