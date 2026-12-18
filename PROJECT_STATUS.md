@@ -1706,3 +1706,13 @@ This section corrects the interpretation of the user's instruction. The items be
 - [SKIPPED] Live provider-backed five-assistant test `50395140200` remains skipped because explicit opt-in is not enabled.
 - [BLOCKED] Production execution remains blocked by migration reconciliation, unapplied private-artifact bucket/policy migration, and deployed worker v68. No production migration/deploy, paid model call, queue mutation, external delivery, opportunity discovery, or payout occurred.
 - [SCOPE] Read-only production checks; GitHub feature-branch code/tests and project status documentation only.
+
+
+## Latest PR #309 follow-up — 2026-12-19 (private text-download enforcement)
+
+- [VERIFIED — CODE] Head `d0d996fbde58d849a090cc9840e3425ea5315c9f` routes text downloads through the shared `resolveOwnedDeliverable` validator. Download now fails closed unless the job is `review_required`, the result is successful, and a private owner/job/lease/hash artifact is present and re-downloaded with matching SHA-256. Legacy DB-only text output is no longer accepted by this endpoint.
+- [VERIFIED — TESTS] App quality run `50396152440`: **635/635 tests passed, 0 failed**; changed-file mapping passed for 57 files; TypeScript and production build passed; Playwright browser E2E **27/27 passed**. Opportunity triage `50396152485` and opportunity-filter validation `50396152459` passed.
+- [VERIFIED — APK] Android debug build run `50396143305` succeeded. Package `com.aicreativeearnings.app` and INTERNET permission verified. Artifact ID `17269744358`; ZIP SHA-256 `2b0eb3754f492881f69915f3e57911d57b5c766af7e77db0e47f36b968add377`. This is a debug APK; no emulator/physical-device install or signed release verification.
+- [SKIPPED] Live five-assistant provider-backed test `50396152526` remained skipped by explicit opt-in.
+- [BLOCKED — PRODUCTION] No production deployment: the private `assistant-task-artifacts` bucket/migration is still absent from production, and the deployed worker remains v68. Migration provenance review remains incomplete.
+- [SCOPE] Feature branch and status documentation only. No production SQL/deploy, paid inference, queue mutation, external delivery, payment, or opportunity discovery.
