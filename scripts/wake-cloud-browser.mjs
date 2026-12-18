@@ -53,12 +53,55 @@ const sandbox = await Sandbox.get({
   },
 });
 
+// Preserve the existing browser profile snapshot without starting a billable VM.
+// Hobby includes 15 GB of snapshot storage; the current project snapshots were
+// read-only checked at about 7.4 GB total, including this 4.9 GB snapshot.
+const retention = sandbox.keepLastSnapshots;
+const retentionNeedsUpdate =
+  sandbox.snapshotExpiration !== 0 ||
+  retention?.count !== 1 ||
+  retention?.expiration !== 0 ||
+  retention?.deleteEvicted !== true;
+if (retentionNeedsUpdate) {
+  await sandbox.update({
+    snapshotExpiration: 0,
+    keepLastSnapshots: { count: 1, expiration: 0, deleteEvicted: true }
+  });
+}
+
+const resumeAfter = Date.parse(process.env.VERCEL_SANDBOX_RESUME_AFTER ?? "2027-01-01T00:00:00.000Z");
+if (!Number.isFinite(resumeAfter)) throw new Error("VERCEL_SANDBOX_RESUME_AFTER must be a valid ISO timestamp");
+if (Date.now() < resumeAfter) {
+  console.log(JSON.stringify({
+    status: "resume-deferred-until-free-quota-reset",
+    resumeAfter: new Date(resumeAfter).toISOString(),
+    snapshotRetention: "no-expiration",
+    sandbox: name
+  }));
+  process.exit(0);
+}
+
 // Commands automatically resume a stopped persistent sandbox. onResume restores
 // Chrome after the snapshot is loaded, including recovery from stale VM lockfiles.
-const health = await sandbox.runCommand({
-  cmd: "bash",
-  args: ["-lc", `curl --max-time 3 -fsS "${cdp}/json/version" >/dev/null`],
-});
+let health;
+try {
+  health = await sandbox.runCommand({
+    cmd: "bash",
+    args: ["-lc", `curl --max-time 3 -fsS "${cdp}/json/version" >/dev/null`],
+  });
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/402|payment_required|Hobby plan usage limit exceeded/i.test(message)) {
+    console.log(JSON.stringify({
+      status: "resume-blocked-by-hobby-usage-cap",
+      resumeAfter: new Date(resumeAfter).toISOString(),
+      snapshotRetention: "no-expiration",
+      sandbox: name
+    }));
+    process.exit(0);
+  }
+  throw error;
+}
 let status;
 if (health.exitCode === 0) {
   status = "already-running";
