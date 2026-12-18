@@ -614,12 +614,6 @@
       ]
     },
     {
-      "pattern": "^tests/migration-source-reconciliation\\\\.test\\\\.mjs$",
-      "tests": [
-        "tests/migration-source-reconciliation.test.mjs"
-      ]
-    },
-    {
       "pattern": "^tests/migration-source-reconciliation\\.test\\.mjs$",
       "tests": [
         "tests/migration-source-reconciliation.test.mjs"
