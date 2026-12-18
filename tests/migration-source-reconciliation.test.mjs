@@ -25,6 +25,9 @@ test("normalization removes layout differences without changing quoted literals"
 test("statement identity marks same-target candidates for review, not as equivalence", () => {
   assert.equal(identifyStatement('create policy "Users read" on public.sample for select using (true)'), "policy:users read@public.sample");
   assert.equal(identifyStatement("alter table public.sample enable row level security"), "table:public.sample");
+  assert.equal(identifyStatement("alter table public.sample add constraint sample_check check (true)"), "constraint:public.sample.sample_check");
+  assert.equal(identifyStatement("revoke execute on function public.sample_fn() from public"), "function:public.sample_fn");
+  assert.equal(identifyStatement("insert into storage.buckets (id, name) values ('portfolio-assets', 'portfolio-assets')"), "storage-bucket:portfolio-assets");
 });
 
 test("production migration recovery archive receives a read-only statement coverage report", () => {
