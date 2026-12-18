@@ -139,6 +139,7 @@ export function identifyStatement(statement) {
     [/^(?:grant|revoke)\s+[\s\S]*?\s+on\s+function\s+([a-z0-9_."]+)/i, m => "function:" + unquoteIdentifier(m[1])],
     [/^(?:grant|revoke)\s+[\s\S]*?\s+on\s+table\s+([a-z0-9_."]+)/i, m => "table:" + unquoteIdentifier(m[1])],
     [/^(?:grant|revoke)\s+[\s\S]*?\s+on\s+schema\s+([a-z0-9_."]+)/i, m => "schema:" + unquoteIdentifier(m[1])],
+    [/^(?:grant|revoke)\s+[\s\S]*?\s+on\s+([a-z0-9_."]+)/i, m => "privilege-target:" + unquoteIdentifier(m[1])],
     [/^insert\s+into\s+storage\.buckets[\s\S]*?values\s*\(\s*\x27([^\x27]+)\x27/i, m => "storage-bucket:" + unquoteIdentifier(m[1])],
     [/^insert\s+into\s+([a-z0-9_."]+)/i, m => "insert-target:" + unquoteIdentifier(m[1])]
   ];
