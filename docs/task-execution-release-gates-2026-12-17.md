@@ -5,7 +5,7 @@
 - PR #297: historical text task runs expose an authenticated Markdown download endpoint; the endpoint checks the artifact SHA-256 before returning it.
 - PR #298: generated text drafts are persisted to a dedicated private Supabase Storage bucket. The worker checks job ownership and artifact integrity; the download route reads through the authenticated Storage endpoint and verifies the stored bytes again.
 - PR #300: storage persistence is isolated in a testable helper. Regression tests cover owner mismatch, hash mismatch, malformed/oversized input, and upload failure.
-- PR #301: artifact writes are bound to the active assistant job lease. A stale worker or a job no longer in the running state cannot write an artifact.
+- PR #301: artifact writes are bound to the active assistant job lease. The helper checks the exact owner/job/lease before upload, then re-checks the same lease after upload and removes the private object if the worker became stale during the write. A failed cleanup remains fail-closed and is surfaced for recovery.
 
 All required GitHub checks for these changes passed, including TypeScript, unit/API tests, browser E2E, and Android debug APK build. The APK workflow is a CI artifact, not a signed production release.
 
@@ -24,7 +24,7 @@ All required GitHub checks for these changes passed, including TypeScript, unit/
 1. Continue the per-version repository/production migration mapping. The missing source for `20261216203713` has been restored from its exact recorded SQL; preserve existing production data and policies, with no reset or destructive repair.
 2. Review the resulting migration plan and obtain explicit approval before applying the private bucket migration.
 3. After the bucket and RLS policy are confirmed in production, obtain explicit approval before deploying the updated worker.
-4. Run a controlled owner-scoped test job with no external delivery. Verify the stored object path, active lease check, owner isolation, SHA-256, authenticated download, and rejection of cross-owner access.
+4. Run a controlled owner-scoped test job with no external delivery. Verify the stored object path, pre-write and post-write lease checks, stale-upload cleanup, owner isolation, SHA-256, authenticated download, and rejection of cross-owner access.
 5. Verify human review and manual delivery gates still block delivery until the owner approves.
 6. Only after those checks pass may the task execution package be considered ready for a first real opportunity. Opportunity discovery and real task acceptance stay paused until then.
 
