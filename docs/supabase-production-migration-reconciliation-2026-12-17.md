@@ -113,12 +113,12 @@ The following source migrations are absent from the production version list and 
 - `20261217000100_serialize_assistant_review_delivery_gates.sql`
 - `20261217000200_private_assistant_task_artifacts.sql`
 
-The production version `20261216203713` (`in_app_text_task_lifecycle`) has no matching filename in the current repository migration directory. Its original SQL and resulting schema must be recovered and compared before deciding whether it should be represented by a source migration, documented as an intentional historical migration, or handled through a reviewed baseline process.
+The exact SQL statement for production version `20261216203713` (`in_app_text_task_lifecycle`) was recovered read-only from `supabase_migrations.schema_migrations.statements` and restored as `supabase/migrations/20261216203713_in_app_text_task_lifecycle.sql` on the PR #308 source branch. The recovered record contained one SQL statement and no rollback array. This restores the historical source file only; it does not change the production database or migration history. The remaining version/name mismatches still require per-version comparison to identify exact matches, equivalent consolidated migrations, and unresolved differences.
 
 ## Safe reconciliation procedure
 
 1. Export and retain a fresh production migration-version list and read-only schema snapshot.
-2. Recover the SQL for every production version that has no exact repository filename. Do not reconstruct SQL from migration names.
+2. Recover the SQL for every production version that has no exact repository filename. The latest `20261216203713` source has been recovered exactly from the production migration record and restored in PR #308; continue with the remaining historical versions. Do not reconstruct SQL from migration names.
 3. Compare each production migration's SQL effects against the current repository migration files and actual schema objects. Record exact equivalences, partial equivalences, and unresolved differences separately.
 4. For each repository migration absent from production history, inspect its SQL and check whether its effects already exist. A missing history row does not prove the schema change is absent.
 5. Produce a reviewed mapping with one status per migration: exact match, equivalent under a different version, partially present, absent, or unresolved.
