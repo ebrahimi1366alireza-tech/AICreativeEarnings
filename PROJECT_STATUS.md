@@ -1756,3 +1756,10 @@ This section corrects the interpretation of the user's instruction. The items be
 - [LIMITATION — MEDIA] Image/design generation is conditional on verified image-provider connectivity, per-job media approval, budget approval, and private media persistence. Video/audio currently produce text plans/storyboards only, not media files.
 - [BLOCKED — BINARY/BROWSER TASKS] Transcription, software QA, and browser-task/form execution remain disabled in the UI because no verified executor is connected. PDF/Office binary parsing and audio/video binary extraction are not implemented by the current bounded text-asset loader.
 - [NOT_VERIFIED] No production task of any capability has been executed in the current release cycle; the live queue has zero `task_execution` rows. CI uses synthetic provider/storage fixtures and does not prove live provider or production artifact round-trip.
+
+
+## Production deployment provenance — 2026-12-19
+
+- [VERIFIED] Latest Vercel production deployment `dpl_12bmyxEm7gatEvVuVEhUvChsUp6k` is READY for main commit `b6b172c09f8cc926ec9a66dcfe28fae03fae0465`.
+- [VERIFIED] Comparing that commit with the previous READY production commit `0fc45639a1aad4f8169c4436820e2f8799a70917` shows the only changed path is `PROJECT_STATUS.md`. Therefore this deployment contains no application-code update and does not include PR #308/#309 task-artifact changes.
+- [BLOCKED] PR #308 and #309 remain draft feature branches; neither is deployed to production. The production worker/storage blockers remain unchanged.
