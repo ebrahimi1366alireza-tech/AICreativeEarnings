@@ -1732,3 +1732,10 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED — OPENCODE SNAPSHOT] Named sandbox `aicreative-opencode-memory` is stopped, but snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` remains `created` with expiry `2027-01-10T04:15:01Z`. This confirms a restorable snapshot exists, not that an OpenCode process is running.
 - [BLOCKED] No sandbox was resumed or created. The prior Vercel Hobby 402 usage-cap finding remains the reason not to attempt recovery or incur paid usage without owner approval.
 - [NOT_VERIFIED] No active cloud browser, OpenCode process, or OpenHands process is running based on the current read-only sandbox inventory.
+
+
+## Production task lifecycle countercheck — 2026-12-19
+
+- [VERIFIED — SCHEDULER] Supabase cron job `assistant-jobs-worker` is active at `*/15 * * * *`; the latest eight recorded invocations (2026-12-18 20:00–21:45 UTC) all completed with status `succeeded`. A successful scheduler invocation is not proof that a task was claimed or completed.
+- [VERIFIED — NO TASK LIFECYCLE DATA] Fresh aggregate SQL returned 0 `task_execution` jobs, 0 queued jobs, 0 running jobs, 0 human deliverable reviews, 0 manual deliveries, and 0 earnings-ledger entries. The prior aggregate remains 410 `review_required` and 4 `failed` records, all non-`task_execution` categories.
+- [CONCLUSION] Scheduler infrastructure is ticking, but no real in-app execution, human approval, manual delivery, or earnings recording has been demonstrated in production. Keep first paid opportunity locked.
