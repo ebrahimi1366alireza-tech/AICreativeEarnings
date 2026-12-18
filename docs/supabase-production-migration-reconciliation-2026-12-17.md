@@ -194,7 +194,7 @@ This is a partial mapping, not a complete reconciliation. Remaining production v
 
 ### Still-unmatched production versions
 
-The following 17 applied production versions did not yet have an exact statement match in the repository source inventory. Some may be partially represented by consolidated files, but that equivalence has not been proven:
+The following 17 applied production versions still have no exact match in the active `supabase/migrations/` directory. Their SQL statements have now been recovered from production and preserved under `supabase/migration-recovery/` for review. Some may be partially represented by consolidated files, but that equivalence has not been proven:
 
 - `20261123103328` create_ai_creative_earnings_core
 - `20261123103335` tighten_function_permissions_and_index_foreign_key
@@ -218,4 +218,11 @@ Two repository migration files are also not represented by an exact production v
 - `202611260001_creative_daily_usage.sql`: related to production version `20261125224103`, but not an exact SQL match; needs a statement-by-statement comparison.
 - `20261210130000_private_client_deliverables.sql`: no matching production migration version. The production `client-deliverables` bucket is nevertheless present, private, has a 25 MiB file limit, and has owner-scoped read/upload/delete policies tied to `production_orders`. Production version `20261213225614` only checks that the bucket exists and extends its allowed MIME types. This indicates an out-of-band or otherwise unrecorded bucket-creation step; do not apply the source file automatically.
 
-The two pending repository migrations `20261217000100` and `20261217000200` are also absent from production migration history and remain unapplied. The migration inventory is therefore still not reconciled: keep the release gate closed until the 17 unmatched versions, the two source-only migrations, and the pending migrations are classified and reviewed.
+The recovery archive is intentionally outside `supabase/migrations/` and must not be applied. The `20261128124532` archive copy redacts the publishable-key literal; its exact statement remains in production migration history. The two pending repository migrations `20261217000100` and `20261217000200` are also absent from production migration history and remain unapplied. The migration inventory is therefore still not reconciled: keep the release gate closed until the 17 unmatched versions, the two source-only migrations, and the pending migrations are classified and reviewed.
+
+
+### Recovery archive (2026-12-18)
+
+The SQL statements for all 17 unmatched production versions have now been copied into `supabase/migration-recovery/` from the read-only production migration records. This is an archival comparison set, not an executable migration directory. One public publishable-key literal in the worker scheduling migration archive is redacted; the exact statement remains available in production migration history. A regression test checks that all 17 archive files are present and clearly non-executable.
+
+This improves recoverability but does not resolve migration version drift. Do not move the archive files into `supabase/migrations/` or run `db push` until each archived statement is classified against the active repository source and production schema.
