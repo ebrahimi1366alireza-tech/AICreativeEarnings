@@ -71,11 +71,53 @@ if (retentionNeedsUpdate) {
 
 const resumeAfter = Date.parse(process.env.VERCEL_SANDBOX_RESUME_AFTER ?? "2027-01-01T00:00:00.000Z");
 if (!Number.isFinite(resumeAfter)) throw new Error("VERCEL_SANDBOX_RESUME_AFTER must be a valid ISO timestamp");
+
+const readCurrentSnapshot = async (snapshotId) => {
+  if (!snapshotId) return null;
+  const url = new URL(`https://api.vercel.com/v2/sandboxes/snapshots/${encodeURIComponent(snapshotId)}`);
+  url.searchParams.set("teamId", process.env.VERCEL_TEAM_ID);
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${process.env.VERCEL_TOKEN}` }
+  });
+  if (response.status === 404 || response.status === 410) return null;
+  if (!response.ok) throw new Error(`Snapshot metadata request failed: HTTP ${response.status}`);
+  const payload = await response.json();
+  return payload.snapshot ?? payload;
+};
+
+const currentSnapshot = await readCurrentSnapshot(sandbox.currentSnapshotId);
+const currentSnapshotExpiresAt = Number.isFinite(Number(currentSnapshot?.expiresAt))
+  ? Number(currentSnapshot.expiresAt)
+  : null;
+const currentSnapshotExpired = !currentSnapshot ||
+  currentSnapshot.status !== "created" ||
+  (currentSnapshotExpiresAt !== null && currentSnapshotExpiresAt <= Date.now());
+const currentSnapshotExpiresBeforeReset = !currentSnapshotExpired &&
+  currentSnapshotExpiresAt !== null &&
+  currentSnapshotExpiresAt < resumeAfter;
+
+if (currentSnapshotExpired) {
+  console.log(JSON.stringify({
+    status: "current-browser-snapshot-unavailable",
+    resumeAfter: new Date(resumeAfter).toISOString(),
+    futureSnapshotRetention: "no-expiration",
+    currentSnapshotId: sandbox.currentSnapshotId ?? null,
+    sandbox: name
+  }));
+  process.exit(0);
+}
+
 if (Date.now() < resumeAfter) {
   console.log(JSON.stringify({
-    status: "resume-deferred-until-free-quota-reset",
+    status: currentSnapshotExpiresBeforeReset
+      ? "snapshot-expires-before-free-quota-reset"
+      : "resume-deferred-until-free-quota-reset",
     resumeAfter: new Date(resumeAfter).toISOString(),
-    snapshotRetention: "no-expiration",
+    currentSnapshotExpiresAt: currentSnapshotExpiresAt === null
+      ? null
+      : new Date(currentSnapshotExpiresAt).toISOString(),
+    futureSnapshotRetention: "no-expiration",
+    currentSnapshotPreservedUntilReset: !currentSnapshotExpiresBeforeReset,
     sandbox: name
   }));
   process.exit(0);
