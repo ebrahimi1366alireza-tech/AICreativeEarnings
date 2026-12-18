@@ -127,3 +127,21 @@ Research-only status: no accounts were created, no applications submitted, no wa
 - A platform is labeled documented-eligible only when all required conditions are explicitly recorded, including direct crypto payout, no mandatory entry fee/deposit, supported country, accepted Iranian passport, no KYC, asset/network, minimum, fee and HTTPS evidence.
 - This release is a working manual evidence tracker and risk gate, **not** an automatic live KYC verifier. No platform is marked eligible by default. Automatic official-source refresh and cloud sync remain future work.
 - Safety: no false identity, altered documents, rented accounts, sanctions evasion or VPN-based country concealment.
+
+
+## Freelancer and Upwork eligibility recheck — 2026-12-11
+
+| Platform | Official country rule | Mandatory entry/bidding cost | Current decision for zero-upfront workflow | Next step |
+|---|---|---|---|---|
+| Freelancer | Official restricted-country page bars individuals/businesses based in Iran; it does not state that every Iranian passport holder abroad is automatically barred. The user's visitor stay in Armenia does not establish a long-term residence-country determination. | Official Fees & Charges page requires a USD 20 minimum available account balance before any project bid. It also advertises a USD 99 non-refundable Verified badge; this badge is optional and must not be purchased. | Not actionable under the no-deposit rule. The USD 20 minimum balance is a mandatory pre-bid balance, even though the bid itself is free. Do not fund the account or apply. | Leave as research-only; reconsider only if Freelancer removes the balance requirement or the user explicitly changes the no-deposit constraint. |
+| Upwork | Official eligibility page bars individuals located or travelling in Iran and certain other restricted areas. Its location-verification guidance says profile country should reflect the person's permanent/primary country of residence, including citizenship, long-term legal residency, or tax residency. An Armenian visitor stay without long-term residence does not establish Armenia as the primary residence for this test. | Basic accounts are free, but proposals use Connects; some new freelancers must make a qualifying Connects purchase or join Plus before submitting proposals. Connects are USD 0.15 each. Free monthly Connects are not guaranteed to every account. | Review-required / do not apply yet. Iranian citizenship plus no confirmed long-term Armenian residence creates a material location-policy uncertainty; proposal access may also require a purchase. Never use a false country or VPN to bypass restrictions. | Only revisit after official written clarification that the user's actual residence situation is supported and the account itself shows a free, usable Connects balance. |
+
+Official evidence:
+- Freelancer restricted countries: https://www.freelancer.com/support/general/restrictions-in-some-countries
+- Freelancer fees and minimum balance: https://www.freelancer.com/feesandcharges
+- Freelancer bidding FAQ: https://www.freelancer.com/faq/topic.php?ft_prog=CBC&id=5
+- Upwork eligibility: https://support.upwork.com/hc/en-us/articles/211067778-Who-s-eligible-to-join-and-use-Upwork
+- Upwork location verification: https://support.upwork.com/hc/en-us/articles/26039887824787-How-to-verify-your-location-on-Upwork
+- Upwork Connects costs and restrictions: https://support.upwork.com/hc/en-us/articles/211062898-About-Connects-costs-uses-balances-and-expiration
+
+No account, country, identity, payment method, bid, or legal declaration was changed as part of this research. These are official-rule findings, not an eligibility approval.
