@@ -1771,3 +1771,13 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED — SECONDARY RECOVERY SNAPSHOT] `browser-recovery-s8` is also stopped; its 1.25 GB snapshot `snap_0NpEEBew7Yw7mZSUYgnqX1AdhHHi` is `created` but expires `2026-12-19T22:58:35Z`. It is not the workflow's configured target.
 - [VERIFIED — WAKE POLICY] `.github/workflows/wake-cloud-browser.yml` runs every 15 minutes, but sets `VERCEL_SANDBOX_RESUME_AFTER=2027-01-01T00:00:00Z`. The script reads the actual snapshot expiry and explicitly exits without resuming if it expires before that reset. Thus it will not spend against the current Hobby 402 cap or falsely claim the browser is alive.
 - [BLOCKED] No sandbox was resumed, extended, or created. The primary snapshot currently survives until Dec 25, but its expiry is earlier than the scheduled Jan 1 recovery; preserving it past that date is not verified. Do not claim persistent browser availability.
+
+
+## Latest PR #309 follow-up — 2026-12-19 (private text-download enforcement)
+
+- [VERIFIED — CODE] Head `d0d996fbde58d849a090cc9840e3425ea5315c9f` routes text downloads through the shared `resolveOwnedDeliverable` validator. Download now fails closed unless the job is `review_required`, the result is successful, and a private owner/job/lease/hash artifact is present and re-downloaded with matching SHA-256. Legacy DB-only text output is no longer accepted by this endpoint.
+- [VERIFIED — TESTS] App quality run `50396152440`: **635/635 tests passed, 0 failed**; changed-file mapping passed for 57 files; TypeScript and production build passed; Playwright browser E2E **27/27 passed**. Opportunity triage `50396152485` and opportunity-filter validation `50396152459` passed.
+- [VERIFIED — APK] Android debug build run `50396143305` succeeded. Package `com.aicreativeearnings.app` and INTERNET permission verified. Artifact ID `17269744358`; ZIP SHA-256 `2b0eb3754f492881f69915f3e57911d57b5c766af7e77db0e47f36b968add377`. This is a debug APK; no emulator/physical-device install or signed release verification.
+- [SKIPPED] Live five-assistant provider-backed test `50396152526` remained skipped by explicit opt-in.
+- [BLOCKED — PRODUCTION] No production deployment: the private `assistant-task-artifacts` bucket/migration is still absent from production, and the deployed worker remains v68. Migration provenance review remains incomplete.
+- [SCOPE] Feature branch and status documentation only. No production SQL/deploy, paid inference, queue mutation, external delivery, payment, or opportunity discovery.
