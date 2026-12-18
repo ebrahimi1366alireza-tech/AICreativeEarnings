@@ -10,8 +10,10 @@ const content = "# Private task output\n\nمتن آزمایشی";
 const sha256 = createHash("sha256").update(content, "utf8").digest("hex");
 const metadata = { mediaType: "text/markdown; charset=utf-8", sha256 };
 
-function fakeAdmin({ job = { id: jobId, owner_id: ownerId, status: "running", lease_token: leaseToken }, jobError = null, uploadError = null } = {}) {
+function fakeAdmin({ job = { id: jobId, owner_id: ownerId, status: "running", lease_token: leaseToken }, jobSequence = null, jobError = null, uploadError = null, removeError = null } = {}) {
   const uploads = [];
+  const removals = [];
+  let jobRead = 0;
   const admin = {
     from(table) {
       assert.equal(table, "assistant_jobs");
@@ -21,8 +23,11 @@ function fakeAdmin({ job = { id: jobId, owner_id: ownerId, status: "running", le
         eq(key, value) { filters[key] = value; return query; },
         async maybeSingle() {
           if (jobError) return { data: null, error: jobError };
-          if (!job || job.id !== filters.id || job.owner_id !== filters.owner_id || job.lease_token !== filters.lease_token) return { data: null, error: null };
-          return { data: job, error: null };
+          const current = Array.isArray(jobSequence)
+            ? jobSequence[Math.min(jobRead++, jobSequence.length - 1)]
+            : job;
+          if (!current || current.id !== filters.id || current.owner_id !== filters.owner_id || current.lease_token !== filters.lease_token) return { data: null, error: null };
+          return { data: current, error: null };
         }
       };
       return query;
@@ -34,12 +39,16 @@ function fakeAdmin({ job = { id: jobId, owner_id: ownerId, status: "running", le
           async upload(path, bytes, options) {
             uploads.push({ path, bytes: new Uint8Array(bytes), options });
             return { error: uploadError };
+          },
+          async remove(paths) {
+            removals.push(paths);
+            return { error: removeError };
           }
         };
       }
     }
   };
-  return { admin, uploads };
+  return { admin, uploads, removals };
 }
 
 test("persists a verified text artifact under the exact owner/job/hash path", async () => {
@@ -73,6 +82,35 @@ test("rejects stale or non-running job leases before storage upload", async () =
   const pausedResult = await persistPrivateTaskArtifact({ admin: paused.admin, ownerId, jobId, leaseToken, content, metadata });
   assert.deepEqual(pausedResult, { ok: false, reason: "task_artifact_owner_check_failed" });
   assert.equal(paused.uploads.length, 0);
+});
+
+test("removes an uploaded artifact if the worker loses its lease during storage write", async () => {
+  const stale = { id: jobId, owner_id: ownerId, status: "running", lease_token: "00000000-0000-4000-8000-000000000099" };
+  const { admin, uploads, removals } = fakeAdmin({
+    jobSequence: [
+      { id: jobId, owner_id: ownerId, status: "running", lease_token: leaseToken },
+      stale
+    ]
+  });
+  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken, content, metadata });
+  assert.deepEqual(result, { ok: false, reason: "task_artifact_owner_check_failed" });
+  assert.equal(uploads.length, 1);
+  assert.deepEqual(removals, [[`${ownerId}/${jobId}/${sha256}.md`]]);
+});
+
+test("fails closed when stale artifact cleanup fails after lease loss", async () => {
+  const stale = { id: jobId, owner_id: ownerId, status: "running", lease_token: "00000000-0000-4000-8000-000000000099" };
+  const { admin, uploads, removals } = fakeAdmin({
+    jobSequence: [
+      { id: jobId, owner_id: ownerId, status: "running", lease_token: leaseToken },
+      stale
+    ],
+    removeError: new Error("storage cleanup unavailable")
+  });
+  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken, content, metadata });
+  assert.deepEqual(result, { ok: false, reason: "task_artifact_stale_upload_cleanup_failed" });
+  assert.equal(uploads.length, 1);
+  assert.equal(removals.length, 1);
 });
 
 test("rejects a corrupted hash before storage upload", async () => {
