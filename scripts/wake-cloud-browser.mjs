@@ -82,7 +82,7 @@ const readCurrentSnapshot = async (snapshotId) => {
   if (response.status === 404 || response.status === 410) return null;
   if (!response.ok) throw new Error(`Snapshot metadata request failed: HTTP ${response.status}`);
   const payload = await response.json();
-  return payload.snapshot ?? payload;
+  return payload.snapshot ?? payload.result?.snapshot ?? payload;
 };
 
 const currentSnapshot = await readCurrentSnapshot(sandbox.currentSnapshotId);
