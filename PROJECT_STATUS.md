@@ -1739,3 +1739,11 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED — SCHEDULER] Supabase cron job `assistant-jobs-worker` is active at `*/15 * * * *`; the latest eight recorded invocations (2026-12-18 20:00–21:45 UTC) all completed with status `succeeded`. A successful scheduler invocation is not proof that a task was claimed or completed.
 - [VERIFIED — NO TASK LIFECYCLE DATA] Fresh aggregate SQL returned 0 `task_execution` jobs, 0 queued jobs, 0 running jobs, 0 human deliverable reviews, 0 manual deliveries, and 0 earnings-ledger entries. The prior aggregate remains 410 `review_required` and 4 `failed` records, all non-`task_execution` categories.
 - [CONCLUSION] Scheduler infrastructure is ticking, but no real in-app execution, human approval, manual delivery, or earnings recording has been demonstrated in production. Keep first paid opportunity locked.
+
+
+## Human-review race-guard preflight — 2026-12-19
+
+- [VERIFIED] Read-only catalog query found no non-internal triggers on `assistant_deliverable_reviews` or `assistant_manual_deliveries`, and neither pending guard function (`guard_assistant_deliverable_review_delivery_race`, `guard_assistant_manual_delivery_review`) exists in `public`.
+- [VERIFIED] The required tables and owner/job/artifact-hash columns exist in production, but the database-level serialization guard from `20261217000100_serialize_assistant_review_delivery_gates.sql` is not active.
+- [BLOCKED] Do not treat the route's application-level preflight query as equivalent to the database trigger: concurrent review and delivery requests can still race until the migration is reviewed and applied. Owner approval remains required before production migration.
+- [SCOPE] Catalog reads only; no SQL writes, trigger/function creation, or migration application.
