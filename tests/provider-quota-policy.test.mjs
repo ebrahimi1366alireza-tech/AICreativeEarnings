@@ -37,7 +37,7 @@ test("blocks missing, stale, and implausibly future quota snapshots", () => {
 });
 
 test("blocks recurring quota snapshots without an authoritative reset time", () => {
-  const result = evaluateProviderAvailability({ ...base, resetAt: null });
+  const result = evaluateProviderAvailability({ ...base, resetAt: null }, Date.parse("2026-11-30T12:00:00Z"));
   assert.equal(result.available, false);
   assert.equal(result.status, "quota_unknown");
   assert.equal(result.reason, "reset_time_missing");
