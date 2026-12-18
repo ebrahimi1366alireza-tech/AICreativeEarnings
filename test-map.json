@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^supabase/migrations/20261216203713_in_app_text_task_lifecycle\\.sql$",
+      "tests": [
+        "tests/in-app-text-task-lifecycle-migration.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/in-app-text-task-lifecycle-migration\\.test\\.mjs$",
+      "tests": [
+        "tests/in-app-text-task-lifecycle-migration.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/assistant-jobs-worker/task-artifact-storage\\.mjs$",
       "tests": [
         "tests/task-artifact-storage.test.mjs"
