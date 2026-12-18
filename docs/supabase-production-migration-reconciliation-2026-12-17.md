@@ -268,3 +268,59 @@ A fresh read-only query returned 43 production migration rows. The active source
 ### Release decision
 
 The missing historical SQL source has been recovered or specifically classified. The remaining blocker is now the **reviewed activation plan**, not missing source identification: source-only migrations must remain excluded, live client-bucket MIME drift must be preserved, and only the two pending assistant migrations plus the updated worker may be considered for a separately approved, controlled activation. Do not run blanket `db push`, `db reset`, or `migration repair`. Production remains unchanged; opportunity discovery and paid task acceptance remain paused until the private artifact round-trip, owner isolation, human review, manual delivery, and earnings gates pass end to end.
+
+
+## Automated statement-source comparison (2026-12-18)
+
+The read-only helper `scripts/reconcile-migration-sources.mjs` compares SQL statements in the 17 recovered production migration records against the 27 SQL files currently in `supabase/migrations/`. Its parser respects quoted strings, dollar-quoted function bodies, and nested SQL comments. The test suite prints the report as `MIGRATION_SOURCE_RECONCILIATION`.
+
+**Important limitation:** an exact statement match proves only that the same normalized SQL text exists in a source file. A same-target candidate means only that another source statement touches the same object; it is not proof of semantic equivalence. The report does not connect to or modify production.
+
+| Recovered production migration | Statements | Exact matches | Same-target candidates | Unmatched |
+|---|---:|---:|---:|---:|
+| `20261123103328` core schema | 38 | 0 | 2 | 36 |
+| `20261123103335` function permissions / index | 2 | 0 | 0 | 2 |
+| `20261123125232` workspace sync | 6 | 0 | 0 | 6 |
+| `20261125090327` verification handoffs | 15 | 0 | 0 | 15 |
+| `20261125183432` verification policies / indexes | 7 | 0 | 0 | 7 |
+| `20261125183857` private portfolio storage | 7 | 0 | 0 | 7 |
+| `20261125224103` creative daily usage | 13 | 9 | 4 | 0 |
+| `20261125224157` deny client usage access | 2 | 0 | 0 | 2 |
+| `20261128124449` assistant durable queue | 18 | 4 | 4 | 10 |
+| `20261128124532` queue worker schedule | 6 | 0 | 0 | 6 |
+| `20261128124721` assistant payload-size constraint | 1 | 0 | 0 | 1 |
+| `20261129010801` legacy successful-job consent | 4 | 3 | 1 | 0 |
+| `20261204011211` social OAuth storage | 18 | 18 | 0 | 0 |
+| `20261204192928` social connections safe-metadata RPC | 4 | 0 | 0 | 4 |
+| `20261204193355` social metadata invoker | 5 | 0 | 0 | 5 |
+| `20261206041549` social analytics daily table | 3 | 0 | 0 | 3 |
+| `20261209032550` push notification devices | 12 | 0 | 0 | 12 |
+
+### Confirmed source coverage
+
+- `20261204011211_social_oauth_storage` is fully represented by exact statement text in `20261206210000_social_oauth_connection_stack.sql`. Do not add a duplicate migration for it.
+- `20261125224103_creative_daily_usage` has 9 exact statements and 4 same-target statements in `202611260001_creative_daily_usage.sql` and `202611260002_harden_creative_usage_rpcs.sql`. The differences involve the table and the `reserve_creative_credits`, `release_creative_credits`, and `get_creative_usage` functions; review the final FK and SECURITY INVOKER behavior before mapping these versions.
+- `20261129010801_allow_legacy_successful_jobs_consent` has 3 exact statements and one same-target function candidate in `20261129004708_allow_existing_assistant_job_model_consent.sql`. The function body/semantics still need review.
+- `20261128124449_assistant_durable_background_queue` is only partially represented by later migrations that alter `assistant_jobs`, `claim_assistant_jobs`, and `finish_assistant_job`. The initial table, indexes, RLS policies, privileges, and extension statements are not fully represented by current source files.
+
+### High-impact source gaps
+
+Read-only production checks confirmed that the following objects exist. The corresponding recovered migration statements have no exact source match in the active migration directory:
+
+- Core tables and functions from `20261123103328`, including `profiles`, `opportunities`, `production_orders`, `assets`, `earnings`, and `handle_new_user`. Later source migration `20261216203713` only touches some of these objects; it is not a replacement for the core baseline.
+- `workspace_state` from `20261123125232`. It is used by the authenticated workspace API and by the assistant worker.
+- `verification_devices` and `verification_handoffs` from `20261125090327` and `20261125183432`. These are separate from `human_verification_handoffs`; the live `verification-handoff` Edge Function v21 uses the older tables.
+- The initial `assistant_jobs` queue schema and supporting policies/indexes from `20261128124449`, plus `assistant_jobs_payload_size_check` from `20261128124721`. The table and constraint exist in production and are used by the worker.
+- `push_devices` from `20261209032550`. The authenticated push-token API and `push-notification` Edge Function use this table.
+- `list_social_connections` RPC versions from `20261204192928` and `20261204193355` have no source match. Their SECURITY DEFINER / SECURITY INVOKER transition must be reviewed before reconstructing.
+
+### Likely legacy or not currently referenced
+
+- `portfolio-assets` and its storage policies from `20261125183857` exist in production, but no current repository code reference was found during this scan. Preserve the recovered SQL until an owner-approved deprecation decision; do not delete the bucket or policies.
+- `creative_daily_usage` and its explicit deny policy exist in production. No current runtime code reference was found; keep the source mismatch visible rather than assuming the table is safe to drop.
+- `social_analytics_daily` exists and has a current RLS deny policy, but no current runtime reference was found in the repository. Its table-creation source is still missing.
+- `20261128124532_schedule_assistant_queue_worker` remains unresolved. Its recovery copy redacts a publishable-key literal, and the exact production statement remains in migration history. Later hourly/quarter-hour schedule migrations exist, but do not infer that the original schedule migration is safely redundant without checking the exact cron job names and secret usage.
+
+### Release decision
+
+The automated comparison improves the source map but does **not** close migration reconciliation. Do not apply migrations, repair migration-history rows, create/delete buckets, or deploy the production worker from this report. First restore or explicitly supersede the high-impact missing source migrations, resolve the two source-only migrations and the two pending assistant migrations, and review the resulting ordered plan. Production activation still requires the separate owner approval recorded in the release gates.
