@@ -170,3 +170,52 @@ A fresh read-only migration-list query returned **43 applied production versions
 The source file previously named `20261207064333_assistant_worker_hourly_armenian_daytime.sql` contained the later quarter-hour SQL, not the hourly SQL recorded under that production version. The source has been corrected, the quarter-hour SQL now has its exact production version, and the duplicate un-applied `20261208200000` file was removed. A focused regression test now checks both schedules and their request headers.
 
 This is a partial mapping, not a complete reconciliation. Remaining production versions still need exact/equivalent/partial/unresolved classification. No migration was applied, no migration history row was repaired, and no production data or cron job was changed.
+
+
+### Additional exact/equivalent statement matches
+
+| Production migration | Repository source | Result |
+|---|---|---|
+| `20261208053629 human_verification_handoffs` | `202612080001_human_verification_handoffs.sql` | Exact statement match under a different version |
+| `20261208064151 add_phone_verification_handoff_type` | `20261208064151_add_phone_verification_handoff_type.sql` | Same SQL semantics; formatting differs |
+| `20261208142410 prioritize_opted_in_assistant_jobs` | `20261208142500_prioritize_opted_in_assistant_jobs.sql` | Exact statement match under a different version |
+| `20261210003243 assistant_jobs_scheduled_discovery_dedupe` | `202612100001_assistant_jobs_scheduled_discovery_dedupe.sql` | Exact statement match under a different version |
+| `20261210003703 social_analytics_rls_explicit_deny_and_initplan` | `202612100002_social_analytics_rls_explicit_deny_and_initplan.sql` | Exact statement match under a different version |
+| `20261213012013 assistant_worker_24h_cadence` | `20261213000000_assistant_worker_24h_cadence.sql` | Exact statement match under a different version |
+| `20261213221317 job_bound_human_checkpoint_resume` | `202612130001_job_bound_human_checkpoint_resume.sql` | Exact statement match under a different version |
+| `20261213221319 assistant_deliverable_human_reviews` | `202612130002_assistant_deliverable_human_reviews.sql` | Exact statement match under a different version |
+| `20261213221321 assistant_manual_delivery_earnings` | `202612130003_assistant_manual_delivery_earnings.sql` | Exact statement match under a different version |
+| `20261213221322 enforce_owner_bound_deliverable_ledger` | `202612130004_enforce_owner_bound_deliverable_ledger.sql` | Exact statement match under a different version |
+| `20261213225614 allow_text_asset_uploads` | `202612140001_allow_text_asset_uploads.sql` | Exact statement match under a different version |
+| `20261214040027 harden_human_handoff_owner_and_status` | `202612140002_harden_human_handoff_owner_and_status.sql` | Exact statement match under a different version |
+| `20261214040037 assistant_job_lease_checkpoint_cas` | `202612140003_assistant_job_lease_checkpoint_cas.sql` | Exact statement match under a different version |
+| `20261214040041 revoke_user_triggered_job_resume` | `202612140004_revoke_user_triggered_job_resume.sql` | Exact statement match under a different version |
+| `20261214040046 bind_active_handoff_to_current_checkpoint` | `202612140005_bind_active_handoff_to_current_checkpoint.sql` | Exact statement match under a different version |
+
+### Still-unmatched production versions
+
+The following 17 applied production versions did not yet have an exact statement match in the repository source inventory. Some may be partially represented by consolidated files, but that equivalence has not been proven:
+
+- `20261123103328` create_ai_creative_earnings_core
+- `20261123103335` tighten_function_permissions_and_index_foreign_key
+- `20261123125232` add_user_workspace_sync
+- `20261125090327` verification_handoffs
+- `20261125183432` optimize_verification_handoffs_policies_and_indexes
+- `20261125183857` private_portfolio_storage
+- `20261125224103` creative_daily_usage_20261126
+- `20261125224157` deny_client_usage_table_access
+- `20261128124449` assistant_durable_background_queue
+- `20261128124532` schedule_assistant_queue_worker
+- `20261128124721` limit_assistant_job_payload_size
+- `20261129010801` allow_legacy_successful_jobs_consent
+- `20261204011211` social_oauth_storage
+- `20261204192928` social_connections_safe_metadata_rpc
+- `20261204193355` social_connections_metadata_invoker
+- `20261206041549` create_social_analytics_daily
+- `20261209032550` push_notification_devices
+
+Two repository migration files are also not represented by an exact production version:
+- `202611260001_creative_daily_usage.sql`: related to production version `20261125224103`, but not an exact SQL match; needs a statement-by-statement comparison.
+- `20261210130000_private_client_deliverables.sql`: no matching production migration version. The production `client-deliverables` bucket is nevertheless present, private, has a 25 MiB file limit, and has owner-scoped read/upload/delete policies tied to `production_orders`. Production version `20261213225614` only checks that the bucket exists and extends its allowed MIME types. This indicates an out-of-band or otherwise unrecorded bucket-creation step; do not apply the source file automatically.
+
+The two pending repository migrations `20261217000100` and `20261217000200` are also absent from production migration history and remain unapplied. The migration inventory is therefore still not reconciled: keep the release gate closed until the 17 unmatched versions, the two source-only migrations, and the pending migrations are classified and reviewed.
