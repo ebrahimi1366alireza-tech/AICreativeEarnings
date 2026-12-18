@@ -226,3 +226,45 @@ The recovery archive is intentionally outside `supabase/migrations/` and must no
 The SQL statements for all 17 unmatched production versions have now been copied into `supabase/migration-recovery/` from the read-only production migration records. This is an archival comparison set, not an executable migration directory. One public publishable-key literal in the worker scheduling migration archive is redacted; the exact statement remains available in production migration history. A regression test checks that all 17 archive files are present and clearly non-executable.
 
 This improves recoverability but does not resolve migration version drift. Do not move the archive files into `supabase/migrations/` or run `db push` until each archived statement is classified against the active repository source and production schema.
+
+
+## Final source-text reconciliation — 2026-12-18 (supersedes earlier partial unmatched list)
+
+A fresh read-only query returned 43 production migration rows. The active source files and recovery archive were compared against the recorded SQL statements. **All 43 production rows now have a located source/archive representation or a specific, documented exception.** This closes the historical SQL source-identification gap; it does not authorize history repair or migration execution.
+
+### Production-to-source mapping summary
+
+- 37 production statements have matching normalized SQL content fingerprints in the active migration directory or recovery archive.
+- Six additional production rows are accounted for as follows:
+  - `20261128124532_schedule_assistant_queue_worker`: recovery archive copy exists, but the publishable-key literal is intentionally redacted. The original statement remains in the production history record.
+  - `20261129004749_allow_legacy_assistant_jobs_model_consent`: the recorded SQL statement is contained in the active source file, after its header comment.
+  - `20261204012304_social_oauth_owner_scoped_rpcs`, `20261204012739_social_oauth_disconnect`, and `20261204013005_social_oauth_policy_annotations`: the recorded statements are contained in consolidated active source `20261206210000_social_oauth_connection_stack.sql`.
+  - `20261208064151_add_phone_verification_handoff_type`: source and production SQL have the same constraint semantics; only line formatting differs.
+- The recovered exact SQL for `20261216203713_in_app_text_task_lifecycle` is in the active migration directory.
+- The 17-file recovery archive remains non-executable and outside `supabase/migrations/`. Do not move it into the active directory.
+
+### Two source-only migrations
+
+1. **`202611260001_creative_daily_usage.sql`**
+   - It is not a production history version and is not the exact source for applied version `20261125224103`; the exact original production statement is preserved in `migration-recovery/20261125224103_creative_daily_usage_20261126.sql`.
+   - Applied production version `20261125224125` is exactly represented by active `202611260002_harden_creative_usage_rpcs.sql`.
+   - The original production statement declares the user foreign key and defines the RPCs as `SECURITY DEFINER`; the later applied hardening migration changes the RPCs to `SECURITY INVOKER`.
+   - Fresh live catalog checks confirm the FK to `auth.users(id) ON DELETE CASCADE` exists and all three RPCs are currently `SECURITY INVOKER`.
+   - Do not use the source-only `202611260001` file to reconstruct either applied version or replay it.
+
+2. **`20261210130000_private_client_deliverables.sql`**
+   - It has no production migration-history row.
+   - Live production already has a private `client-deliverables` bucket (25 MiB) and owner/order-scoped INSERT, SELECT, and DELETE policies.
+   - The live MIME allowlist additionally contains `application/csv`, `application/json`, `text/csv`, `text/json`, `text/markdown`, and `text/plain`. The source file's upsert would replace the allowlist with a narrower set and remove these six types.
+   - Do not replay this source-only migration or treat the bucket as absent.
+
+### Pending assistant migrations and live runtime
+
+- `20261217000100_serialize_assistant_review_delivery_gates.sql` and `20261217000200_private_assistant_task_artifacts.sql` remain absent from production migration history.
+- Fresh read-only catalog checks find no `assistant-task-artifacts` bucket or associated read policy.
+- The deployed `assistant-jobs-worker` remains ACTIVE at version 68; its deployed bundle does not contain `task-artifact-storage.mjs` or `persistTaskArtifact`.
+- No production migration, migration-history row, bucket, policy, worker, queue, or deployment was changed during this reconciliation.
+
+### Release decision
+
+The missing historical SQL source has been recovered or specifically classified. The remaining blocker is now the **reviewed activation plan**, not missing source identification: source-only migrations must remain excluded, live client-bucket MIME drift must be preserved, and only the two pending assistant migrations plus the updated worker may be considered for a separately approved, controlled activation. Do not run blanket `db push`, `db reset`, or `migration repair`. Production remains unchanged; opportunity discovery and paid task acceptance remain paused until the private artifact round-trip, owner isolation, human review, manual delivery, and earnings gates pass end to end.
