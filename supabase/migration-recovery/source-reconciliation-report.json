@@ -1,8 +1,7 @@
 {
-  "generatedAt": "2026-12-18T22:01:45Z",
-  "sourceCommit": "52f772ba86d6d041c68079a701a31d3e444b9d6e",
-  "workflowRunId": 50397374366,
-  "note": "Static CI snapshot of SQL-aware statement-source matching. Same-target candidates require manual semantic review and are not treated as equivalent. Recovery SQL is non-executable.",
+  "generatedAt": "2026-12-19T07:47:14.7549030Z",
+  "sourceCommit": "bde841ff326fc35b94f31a125f9affa473e4dd10",
+  "workflowRunId": 50461558542,
   "sourceMigrationCount": 27,
   "recoveryMigrationCount": 17,
   "migrations": [
