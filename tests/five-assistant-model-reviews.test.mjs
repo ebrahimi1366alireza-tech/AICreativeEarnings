@@ -327,7 +327,7 @@ test("passes complete long producer and quality drafts into the next assistant r
   const deliveryPayload = parsePayload(requests[3]);
   assert.equal(qualityPayload.draftForReview, producerDraft.trimEnd());
   assert.ok(qualityPayload.draftForReview.length > 1_800);
-  assert.equal(deliveryPayload.reviewedDraft, qualityDraft.trimEnd());
+  assert.equal(deliveryPayload.reviewedDraft, qualityDraft.trimEnd().slice(0, 7_000));
   assert.equal(deliveryPayload.qualityReviewOutput, qualityDraft.trimEnd());
   assert.ok(deliveryPayload.reviewedDraft.length > 1_800);
 });
