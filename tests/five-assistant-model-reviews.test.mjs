@@ -228,3 +228,37 @@ test("omits non-web and malformed source URLs from assistant payloads", async ()
   assert.equal(triagePayload.publicOpportunityUrl, "[URL omitted]");
   assert.equal(triagePayload.sanctionsEvidenceUrl, "[URL omitted]");
 });
+
+
+test("checkpoint preserves a complete text-task draft for quality review after interruption", async () => {
+  const longDraft = "متن خروجی آزمایشی ".repeat(220);
+  let savedCheckpoint = null;
+  const interruption = new Error("simulated checkpoint pause");
+  interruption.checkpointPauseRequired = true;
+  await assert.rejects(
+    runFiveAssistantReviews({
+      input: { ...input, taskType: "task_execution", contentType: "text" },
+      modelClient: {
+        enabled: true,
+        async complete(request) {
+          if (request.user.includes('"taskBrief"')) {
+            return { ok: true, content: longDraft, model: "test-model" };
+          }
+          throw new Error("unexpected provider request");
+        }
+      },
+      onCheckpoint: async checkpoint => {
+        if (checkpoint.stage === "quality_review") {
+          savedCheckpoint = checkpoint;
+          throw interruption;
+        }
+      }
+    }),
+    error => error === interruption
+  );
+  const producer = savedCheckpoint?.resumeData?.modelReviews?.find(review => review.id === "creative_production");
+  assert.ok(producer);
+  assert.equal(producer.output, longDraft);
+  assert.ok(producer.output.length > 1_400);
+  assert.equal(savedCheckpoint.resumeData.pendingAssistantId, "quality_review");
+});
