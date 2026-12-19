@@ -1,7 +1,7 @@
 const MAX_FIELD = 1_800;
 
-function clean(value) {
-  return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, MAX_FIELD);
+function clean(value, maxLength = MAX_FIELD) {
+  return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, maxLength);
 }
 
 function safePublicUrl(value) {
