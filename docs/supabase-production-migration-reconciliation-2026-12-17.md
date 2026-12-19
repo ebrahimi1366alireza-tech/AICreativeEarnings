@@ -76,7 +76,7 @@ The version/name inventories are not a one-to-one match. Several repository migr
 202612080001_human_verification_handoffs.sql
 20261208064151_add_phone_verification_handoff_type.sql
 20261208142500_prioritize_opted_in_assistant_jobs.sql
-20261208200000_assistant_worker_quarter_hour_cadence.sql
+20261208192139_assistant_worker_quarter_hour_cadence.sql
 202612100001_assistant_jobs_scheduled_discovery_dedupe.sql
 202612100002_social_analytics_rls_explicit_deny_and_initplan.sql
 20261210130000_private_client_deliverables.sql
@@ -113,7 +113,7 @@ The following source migrations are absent from the production version list and 
 - `20261217000100_serialize_assistant_review_delivery_gates.sql`
 - `20261217000200_private_assistant_task_artifacts.sql`
 
-The production version `20261216203713` (`in_app_text_task_lifecycle`) has no matching filename in the current repository migration directory. Its original SQL and resulting schema must be recovered and compared before deciding whether it should be represented by a source migration, documented as an intentional historical migration, or handled through a reviewed baseline process.
+The exact historical SQL source for production version `20261216203713` (`in_app_text_task_lifecycle`) has been restored to `supabase/migrations/20261216203713_in_app_text_task_lifecycle.sql` from repository commit `52f772ba86d6d041c68079a701a31d3e444b9d6e`. The exact historical source for production version `20261208192139` (`assistant_worker_quarter_hour_cadence`) has likewise been restored under its production version filename; the later renamed `20261208200000` file was removed to avoid a duplicate migration on fresh environments. Source recovery resolves the missing-file problem, but does not by itself prove that the live production schema has no drift or authorize applying any migration.
 
 ## Safe reconciliation procedure
 
