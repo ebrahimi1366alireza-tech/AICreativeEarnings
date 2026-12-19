@@ -154,8 +154,8 @@ test("accepts full assistant drafts in checkpoints within the aggregate storage 
   assert.equal(validateAssistantCheckpoint(checkpoint).ok, true);
 });
 
-test("rejects checkpoint strings above the expanded per-field limit", () => {
-  assert.throws(() => createAssistantCheckpoint({ ...base, resumeData: { text: "x".repeat(7_001) } }), /String exceeds the safe limit/);
+test("rejects checkpoint strings above the expanded quality-review limit", () => {
+  assert.throws(() => createAssistantCheckpoint({ ...base, resumeData: { text: "x".repeat(9_001) } }), /String exceeds the safe limit/);
 });
 
 test("rejects excessive JSON nesting before serialization", () => {
