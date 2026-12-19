@@ -794,3 +794,65 @@ test("production persistence gate preserves the per-job consent pause without ca
   assert.equal(result.execution.performed, false);
   assert.equal(calls, 0);
 });
+
+test("approved production image task fails instead of entering review when generation fails", async () => {
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Approved poster",
+    contentType: "image",
+    brief: "Create an original poster.",
+    rights: "owned",
+    allowExternalProcessing: true,
+    mediaGenerationApproved: true,
+    budgetApproved: true
+  }, {
+    requireTextArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete() { return { ok: true, content: "Poster prompt", model: "test-model" }; }
+    },
+    imageExecutor: {
+      status: "ready",
+      connectionVerified: true,
+      async generate() { return { ok: false, reason: "image_provider_failed" }; }
+    },
+    persistMedia: async () => {
+      throw new Error("storage must not run without generated media");
+    }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "image_provider_failed");
+  assert.match(result.error, /cannot enter human review/);
+});
+
+test("approved production image task fails when generated media cannot be privately stored", async () => {
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Unstored poster",
+    contentType: "image",
+    brief: "Create an original poster.",
+    rights: "owned",
+    allowExternalProcessing: true,
+    mediaGenerationApproved: true,
+    budgetApproved: true
+  }, {
+    requireTextArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete() { return { ok: true, content: "Poster prompt", model: "test-model" }; }
+    },
+    imageExecutor: {
+      status: "ready",
+      connectionVerified: true,
+      async generate() { return { ok: true, bytes: new Uint8Array([1,2,3,4]), mimeType: "image/png", model: "test-image-model" }; }
+    },
+    persistMedia: async () => ({ ok: false, reason: "image_storage_failed" })
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "image_storage_failed");
+  assert.match(result.error, /cannot enter human review/);
+});
