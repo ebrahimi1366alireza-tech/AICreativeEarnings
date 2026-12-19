@@ -857,3 +857,21 @@ test("approved production image task fails when generated media cannot be privat
   assert.equal(result.status, "image_storage_failed");
   assert.match(result.error, /cannot enter human review/);
 });
+
+test("production worker fails unsupported task executors instead of sending empty work to human review", async () => {
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Browser task not connected",
+    contentType: "browser_task",
+    taskInstructions: "Open the supplied site and complete the form.",
+    message: "Open the supplied site and complete the form.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: { enabled: true, status: "ready", connectionVerified: true }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "executor_not_connected");
+  assert.match(result.error, /cannot enter human review/);
+});
