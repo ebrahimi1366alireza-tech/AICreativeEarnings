@@ -199,4 +199,16 @@ test("video/audio capabilities remain non-deliverable when outputMode is unknown
   assert.equal(result.ok, true);
   assert.equal(result.kind, "production_plan");
   assert.equal(result.deliveryEligible, false);
+
+  const inconsistent = textJob();
+  inconsistent.result.capability = { id: "text", outputMode: "text_draft" };
+  inconsistent.payload = { contentType: "video" };
+  const inconsistentContent = inconsistent.result.stages[0].output.content;
+  const inconsistentResult = await resolveOwnedDeliverable({
+    base, headers, ownerId, job: inconsistent,
+    fetchImpl: async () => binaryResponse(new TextEncoder().encode(inconsistentContent))
+  });
+  assert.equal(inconsistentResult.ok, true);
+  assert.equal(inconsistentResult.kind, "production_plan");
+  assert.equal(inconsistentResult.deliveryEligible, false);
 });
