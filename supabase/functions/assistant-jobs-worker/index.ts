@@ -428,7 +428,7 @@ Deno.serve(async (req: Request) => {
           jobId: job.id,
           leaseToken
         }),
-        requireTextArtifactPersistence: true,
+        requireDurableArtifactPersistence: true,
         ownerId: job.owner_id,
         resumeCheckpoint,
         onCheckpoint
