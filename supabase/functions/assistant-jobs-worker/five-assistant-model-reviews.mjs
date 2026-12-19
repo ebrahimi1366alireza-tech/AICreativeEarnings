@@ -201,7 +201,7 @@ function checkpointReview(review) {
     assistant: review.assistant,
     status: review.status,
     model: review.model || null,
-    output: typeof review.output === "string" ? review.output.slice(0, 7_000) : null,
+    output: typeof review.output === "string" ? review.output.slice(0, ["creative_production", "quality_review"].includes(review.id) ? 7_000 : 1_400) : null,
     error: review.error ? String(review.error).slice(0, 120) : null,
     providerStatus: typeof review.providerStatus === "number" ? review.providerStatus : null,
     attempts: 1,
