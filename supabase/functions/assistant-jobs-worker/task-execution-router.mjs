@@ -133,7 +133,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
       }
       providerStatus = "ready";
       const taskBrief = sanitizeTaskBrief([
-      inputValues.brief, inputValues.sourceText, inputValues.question, inputValues.surveySpecification,
+      inputValues.brief, input.specifications, inputValues.sourceText, inputValues.question, inputValues.surveySpecification,
       inputValues.datasetReference, inputValues.labelingRules, inputValues.testCases, inputValues.taskInstructions,
       inputValues.requirements, inputValues.repositoryOrFiles, inputValues.sourceAssetOrBrief
     ].filter((value, index, values) => nonEmpty(value) && values.indexOf(value) === index).join("\n\n"));
@@ -150,7 +150,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
       coding: "پیش‌نویس کد و دستورالعمل اجرا را تهیه کن؛ ادعای اجرای کد نکن."
     }[capability.id];
     modelReviews = await runFiveAssistantReviews({
-      input: { ...input, taskType: "task_execution", contentType: capability.id, taskCategory: capability.id, message: taskBrief, taskInstructions, specifications: taskInstructions, targetLanguage: language, allowExternalProcessing: true },
+      input: { ...input, taskType: "task_execution", contentType: capability.id, taskCategory: capability.id, message: taskBrief, taskInstructions, taskSpecifications: input.specifications, specifications: taskInstructions, targetLanguage: language, allowExternalProcessing: true },
       production: { stages: [taskInstructions] },
       quality: { status: "awaiting_assistant_review" },
       delivery: { status: "awaiting_delivery_pack" },
