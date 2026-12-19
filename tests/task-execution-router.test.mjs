@@ -771,3 +771,26 @@ test("authorized production text execution fails instead of entering review when
   assert.equal(result.status, "provider_rate_limited");
   assert.match(result.error, /cannot enter human review/);
 });
+
+test("production persistence gate preserves the per-job consent pause without calling the model", async () => {
+  let calls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Consent still required",
+    contentType: "text",
+    message: "Write a short original paragraph.",
+    rights: "owned"
+  }, {
+    requireTextArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete() { calls += 1; return { ok: true, content: "unexpected", model: "test-model" }; }
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.project.status, "consent_required");
+  assert.equal(result.execution.performed, false);
+  assert.equal(calls, 0);
+});
