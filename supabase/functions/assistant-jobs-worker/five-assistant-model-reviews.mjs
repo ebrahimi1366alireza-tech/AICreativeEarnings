@@ -20,8 +20,8 @@ function safePublicUrl(value) {
   }
 }
 
-function cleanFreeText(value) {
-  return clean(value)
+function cleanFreeText(value, maxLength = MAX_FIELD) {
+  return clean(value, maxLength)
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email omitted]")
     .replace(/\+\d{1,3}[\s().-]?(?:\d[\s().-]?){7,}\d/g, "[phone omitted]")
     .replace(/\b\d{10,16}\b/g, "[long number omitted]")
@@ -106,7 +106,7 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         availableAssetCount: countLines(input.existingAssets),
         rightsStatus: cleanFreeText(input.rights || "unknown"),
         budgetLimit: cleanFreeText(input.budget || "0"),
-        taskExecution: input.taskType === "task_execution" ? { capability: clean(input.contentType), instructions: cleanFreeText(input.taskInstructions || input.message), sourceText: cleanFreeText(input.sourceText), targetLanguage: clean(input.targetLanguage), question: cleanFreeText(input.question), requirements: cleanFreeText(input.requirements), datasetReference: cleanFreeText(input.datasetReference), labelingRules: cleanFreeText(input.labelingRules), testCases: cleanFreeText(input.testCases) } : undefined
+        taskExecution: input.taskType === "task_execution" ? { capability: clean(input.contentType), instructions: cleanFreeText(input.taskInstructions || input.message, 7_000), sourceText: cleanFreeText(input.sourceText, 7_000), targetLanguage: clean(input.targetLanguage), question: cleanFreeText(input.question, 7_000), requirements: cleanFreeText(input.requirements, 7_000), datasetReference: cleanFreeText(input.datasetReference, 7_000), labelingRules: cleanFreeText(input.labelingRules, 7_000), testCases: cleanFreeText(input.testCases, 7_000) } : undefined
       };
     case "quality_review":
       return {
@@ -183,9 +183,9 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
     executionPolicy: clean(input.executionPolicy || "execute_supported_text_task_after_job_consent"),
     taskExecutionContext: input.taskType === "task_execution" ? {
       capability: clean(input.contentType),
-      taskBrief: cleanFreeText(input.message),
-      taskInstructions: cleanFreeText(input.taskInstructions),
-      specifications: cleanFreeText(input.specifications),
+      taskBrief: cleanFreeText(input.message, 7_000),
+      taskInstructions: cleanFreeText(input.taskInstructions, 7_000),
+      specifications: cleanFreeText(input.specifications, 7_000),
       targetLanguage: clean(input.targetLanguage),
       requiredInputs: safeModelValue(input.requiredInputs || []),
       taskCategory: category
