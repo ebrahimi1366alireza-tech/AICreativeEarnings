@@ -57,7 +57,7 @@ test("production release gate distinguishes source recovery from semantic migrat
     new URL("../docs/supabase-production-migration-reconciliation-2026-12-17.md", import.meta.url),
     "utf8"
   );
-  assert.match(document, /does \*\*not\*\* establish statement-level equivalence/);
-  assert.match(document, /The remaining release blockers are statement-level reconciliation and a reviewed activation plan/);
-  assert.match(document, /Do not run blanket `db push`, `db reset`, or `migration repair`/);
+  assert.match(document, /Source-side changes and CI success do not establish production readiness/);
+  assert.match(document, /The migration history is not reconciled/);
+  assert.match(document, /Do not run `db reset`, `migration repair`, blanket `db push`/);
 });
