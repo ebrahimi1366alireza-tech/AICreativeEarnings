@@ -51,6 +51,9 @@ All model outputs are advisory. They cannot override deterministic eligibility, 
 - tests/assistant-consent.test.mjs verifies the dual-consent rule and fail-closed behavior.
 - tests/five-assistant-model-reviews.test.mjs verifies that absent per-job consent makes zero model calls.
 - tests/ai-model-adapter.test.mjs verifies HTTPS normalization, private-host rejection, and provider error handling.
+- tests/assistant-worker-diagnostics.test.mjs verifies model-family usage authorization and non-generative diagnostics.
+- tests/assistant-llm.test.mjs verifies the Next.js advice provider fails closed without usage authorization.
+- tests/job-checkpoint.test.mjs and tests/five-assistant-model-reviews.test.mjs verify full producer and quality-review outputs survive checkpointing.
 
 
 ## Queue outcome counters
