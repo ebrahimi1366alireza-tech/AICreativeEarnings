@@ -5,12 +5,20 @@ import { normalizeHumanCheckpoint } from "./task-execution-router.mjs";
 import { createAssistantCheckpoint, validateAssistantCheckpoint } from "./job-checkpoint.mjs";
 import { createAssistantModelClient } from "./ai-model-adapter.mjs";
 import { createGeminiImageExecutor } from "./gemini-image-executor.mjs";
+import { createResearchSourceProvider } from "./research-source-discovery.mjs";
 import { REQUIRED_ASSISTANT_CONSENTS, shouldAllowExternalProcessing } from "./assistant-consent.mjs";
 import { buildDiscoveredOpportunityJob, selectNewDiscoveryItems, selectWorkspaceBacklogItems } from "./discovery-scheduler.mjs";
 import { loadOwnedTextAssetContent } from "./owned-text-asset-loader.mjs";
 import { combineTaskSourceText } from "./task-source-text.mjs";
 import { buildAssistantWorkerDiagnostics } from "./assistant-worker-diagnostics.mjs";
 import { persistPrivateTaskArtifact } from "./task-artifact-storage.mjs";
+import { hasValidGeneratedImageSignature } from "./generated-media-validation.mjs";
+import { resolveMediaOrder } from "./media-order-resolver.mjs";
+
+const modelCostPolicy = {
+  freeTierConfirmed: Deno.env.get("AI_MODEL_FREE_TIER_CONFIRMED") === "true",
+  paidUsageApproved: Deno.env.get("AI_MODEL_PAID_USAGE_APPROVED") === "true"
+};
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -41,6 +49,8 @@ const imageExecutor = createGeminiImageExecutor({
   timeoutMs: 120_000
 });
 
+const researchSourceProvider = createResearchSourceProvider();
+
 async function persistGeneratedMedia(input: {
   ownerId?: string;
   title: string;
@@ -58,29 +68,34 @@ async function persistGeneratedMedia(input: {
   const extensions: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
   const extension = extensions[mimeType];
   if (!extension) return { ok: false, reason: "generated_media_type_unsupported" };
+  if (!hasValidGeneratedImageSignature(mimeType, bytes)) {
+    return { ok: false, reason: "generated_media_signature_mismatch" };
+  }
 
-  let resolvedOrderId = "";
-  if (typeof orderId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
-    const { data: existingOrder, error } = await admin.from("production_orders")
-      .select("id").eq("id", orderId).eq("owner_id", ownerId).maybeSingle();
-    if (error) return { ok: false, reason: "production_order_lookup_failed" };
-    if (existingOrder?.id) resolvedOrderId = existingOrder.id;
-  }
-  let createdOrder = false;
-  if (!resolvedOrderId) {
-    const { data: order, error } = await admin.from("production_orders").insert({
-      owner_id: ownerId,
-      title: String(title || "AI generated image").slice(0, 180),
-      brief: String(brief || "").slice(0, 4000),
-      content_type: "image",
-      status: "draft",
-      currency: "USD",
-      notes: "Created by the opt-in five-assistant task executor. No external client delivery was performed."
-    }).select("id").single();
-    if (error || !order?.id) return { ok: false, reason: "production_order_create_failed" };
-    resolvedOrderId = order.id;
-    createdOrder = true;
-  }
+  const order = await resolveMediaOrder({
+    ownerId,
+    orderId,
+    findOwnedOrder: async ({ orderId: requestedOrderId, ownerId: requestedOwnerId }) => {
+      const { data, error } = await admin.from("production_orders")
+        .select("id").eq("id", requestedOrderId).eq("owner_id", requestedOwnerId).maybeSingle();
+      return { data, error };
+    },
+    createOrder: async ({ ownerId: requestedOwnerId }) => {
+      const { data, error } = await admin.from("production_orders").insert({
+        owner_id: requestedOwnerId,
+        title: String(title || "AI generated image").slice(0, 180),
+        brief: String(brief || "").slice(0, 4000),
+        content_type: "image",
+        status: "draft",
+        currency: "USD",
+        notes: "Created by the opt-in five-assistant task executor. No external client delivery was performed."
+      }).select("id").single();
+      return { data, error };
+    }
+  });
+  if (!order.ok) return order;
+  const resolvedOrderId = order.orderId;
+  const createdOrder = order.created;
 
   const safeTitle = String(title || "generated-image").normalize("NFKD")
     .replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "generated-image";
@@ -335,7 +350,7 @@ Deno.serve(async (req: Request) => {
         ...(job.payload || {}),
         // Scheduled discovery only queues for owners with all five saved assistant opt-ins.
         // Re-check every grant at execution time so revoked consent immediately blocks model calls.
-        allowExternalProcessing: shouldAllowExternalProcessing(job.payload, consentRows)
+        allowExternalProcessing: shouldAllowExternalProcessing(job.payload, consentRows, modelCostPolicy)
       };
 
       // Re-check every attached asset against the job owner in the service-side worker.
@@ -421,6 +436,7 @@ Deno.serve(async (req: Request) => {
       const result = await runAssistantPipeline(payload, {
         modelClient,
         imageExecutor,
+        researchSourceProvider,
         persistMedia: persistGeneratedMedia,
         persistTextArtifact: (artifact) => persistGeneratedTextArtifact({
           ...artifact,

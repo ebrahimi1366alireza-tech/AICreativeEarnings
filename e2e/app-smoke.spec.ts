@@ -164,20 +164,28 @@ test("creative asset picker exposes validated text attachment formats", async ({
   expect(accept).toContain("application/json");
 });
 
-test("culinary profile defaults are prefilled only for the configured owner account", async ({ page }) => {
+test("creative work profile defaults stay digital and never inherit culinary job-search details", async ({ page }) => {
   await page.route("**/api/auth/status", async route => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ connected: true, profile: { email: "owner@example.test" } }) });
   });
   await page.route("**/api/profile", async route => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ profile: {}, ownerProfileEnabled: true, ownerProfileDefaults: { fullName: "Owner Example", phone: "", location: "ارمنستان", profession: "سرآشپز اجرایی", experienceYears: "22", languages: "فارسی", bio: "۲۲ سال سابقه" }, ownerEnglishHeadline: "Executive Chef | Persian & Afghan Cuisine Specialist", ownerEnglishSummary: "Executive Chef with 22+ years of professional kitchen experience." }) });
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      profile: {}, ownerProfileEnabled: true,
+      ownerProfileDefaults: { fullName: "Owner Example", phone: "", location: "ارمنستان", profession: "AI-assisted Digital Content & Research", experienceYears: "", languages: "فارسی", bio: "Focused on AI-assisted content creation, research, translation support, and structured digital task execution." },
+      ownerEnglishHeadline: "AI-Assisted Digital Content & Research",
+      ownerEnglishSummary: "Focused on AI-assisted content creation, research, translation support, and structured digital task execution."
+    }) });
   });
   await page.goto("/");
   await page.locator("button.nav-item").filter({ hasText: "حساب‌ها و اتصال‌ها" }).click();
   const profile = page.locator("#profile");
   await expect(profile).toBeVisible();
   await expect(profile.getByLabel("نام و نام خانوادگی")).toHaveValue("Owner Example");
-  await expect(profile.getByLabel("سابقه کار به سال")).toHaveValue("22");
-  await expect(profile.getByText("Executive Chef | Persian & Afghan Cuisine Specialist")).toBeVisible();
+  await expect(profile.getByLabel("عنوان شغلی و تخصص")).toHaveValue("AI-assisted Digital Content & Research");
+  await expect(profile.getByLabel("عنوان شغلی و تخصص")).toHaveAttribute("placeholder", /تولید محتوای دیجیتال/);
+  await expect(profile.getByLabel("سابقه کار به سال")).toHaveValue("");
+  await expect(profile.getByText("AI-Assisted Digital Content & Research")).toBeVisible();
+  await expect(profile.getByText(/Executive Chef|سرآشپز|آشپز/)).toHaveCount(0);
   await expect(profile.getByRole("button", { name: "کپی معرفی انگلیسی" })).toBeVisible();
 });
 
