@@ -29,5 +29,19 @@ export async function persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseT
     cacheControl: "0"
   });
   if (uploadError) return { ok: false, reason: "task_artifact_storage_failed" };
+
+  // Storage upload is not atomic with the database lease. Re-check the exact
+  // owner/job/lease after the write and remove the object if this worker went stale.
+  const { data: latestJob, error: latestJobError } = await admin.from("assistant_jobs")
+    .select("id,owner_id,status,lease_token").eq("id", jobId).eq("owner_id", ownerId).eq("lease_token", leaseToken).maybeSingle();
+  if (latestJobError || !latestJob?.id || latestJob.owner_id !== ownerId ||
+      latestJob.status !== "running" || latestJob.lease_token !== leaseToken) {
+    const { error: cleanupError } = await admin.storage.from(bucket).remove([path]);
+    return {
+      ok: false,
+      reason: cleanupError ? "task_artifact_stale_upload_cleanup_failed" : "task_artifact_owner_check_failed"
+    };
+  }
+
   return { ok: true, bucket, path, sha256: actualHash };
 }
