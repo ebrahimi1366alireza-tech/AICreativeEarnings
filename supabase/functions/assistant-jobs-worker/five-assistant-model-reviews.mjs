@@ -27,6 +27,8 @@ function cleanFreeText(value, maxLength = MAX_FIELD) {
     .replace(/\b\d{10,16}\b/g, "[long number omitted]")
     .replace(/\b0x[a-f0-9]{40}\b|\bbc1[a-z0-9]{25,}\b|\bT[a-zA-Z0-9]{33}\b/gi, "[wallet address omitted]")
     .replace(/\b[A-Z]{1,3}\d{5,}\b/g, "[identifier omitted]")
+    .replace(/\b(?:password|passcode|login credentials|api[_ -]?key|access[_ -]?token|auth[_ -]?token|secret[_ -]?key|recovery phrase|seed phrase|private key)\b\s*[:=]\s*[^\n]*/gi, "[sensitive detail omitted]")
+    .replace(/(?:رمز\s*عبور|کلمه\s*عبور|کلید\s*خصوصی|عبارت\s*بازیابی|سید\s*فریز|کد\s*ملی|شماره\s*ملی|گذرنامه|پاسپورت|مجوز\s*اقامت|حساب\s*بانکی|شماره\s*حساب|شماره\s*شبا|تاریخ\s*تولد|آدرس\s*منزل|نشانی\s*منزل)\s*[:：=]\s*[^\n]*/giu, "[اطلاعات حساس حذف شد]")
     .replace(/\b(?:passport|nationality|residence permit|KYC|bank account|IBAN|seed phrase|private key|date of birth|home address)\b[^.!?\n]*/gi, "[sensitive detail omitted]");
 }
 
