@@ -135,8 +135,27 @@ test("requires completed stages to be an ordered prefix before the checkpoint st
 });
 
 
-test("rejects checkpoint strings above the per-field limit", () => {
-  assert.throws(() => createAssistantCheckpoint({ ...base, resumeData: { text: "x".repeat(4_001) } }), /String exceeds the safe limit/);
+test("accepts full assistant drafts in checkpoints within the aggregate storage limit", () => {
+  const longDraft = "متن خروجی آزمایشی ".repeat(260);
+  const checkpoint = createAssistantCheckpoint({
+    ...base,
+    stage: "delivery_preparation",
+    completedStages: ["opportunity_triage", "creative_production", "quality_review"],
+    resumeData: {
+      modelReviews: [
+        { id: "opportunity_triage", output: "بررسی فرصت ".repeat(100) },
+        { id: "creative_production", output: longDraft },
+        { id: "quality_review", output: longDraft }
+      ],
+      pendingAssistantId: "delivery_preparation"
+    }
+  });
+  assert.ok(checkpoint.resumeData.modelReviews[1].output.length > 4_000);
+  assert.equal(validateAssistantCheckpoint(checkpoint).ok, true);
+});
+
+test("rejects checkpoint strings above the expanded per-field limit", () => {
+  assert.throws(() => createAssistantCheckpoint({ ...base, resumeData: { text: "x".repeat(7_001) } }), /String exceeds the safe limit/);
 });
 
 test("rejects excessive JSON nesting before serialization", () => {
