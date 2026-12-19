@@ -177,3 +177,31 @@ test("rejects checkpoints with excessive aggregate JSON node counts", () => {
   const wide = { items: Array.from({ length: 200 }, (_, i) => Object.fromEntries(Array.from({ length: 10 }, (_, j) => [`v${j}`, i + j]))) };
   assert.throws(() => createAssistantCheckpoint({ ...base, resumeData: wide }), /too many values/);
 });
+
+
+test("fits all five role outputs including a full 9,000-character quality review in one checkpoint", () => {
+  const checkpoint = createAssistantCheckpoint({
+    ...base,
+    stage: "task_execution_review",
+    completedStages: [
+      "opportunity_triage",
+      "creative_production",
+      "quality_review",
+      "delivery_preparation",
+      "earnings_audit",
+      "task_execution_prepare"
+    ],
+    resumeData: {
+      modelReviews: [
+        { id: "opportunity_triage", output: "t".repeat(1_400) },
+        { id: "creative_production", output: "p".repeat(7_000) },
+        { id: "quality_review", output: "q".repeat(9_000) },
+        { id: "delivery_preparation", output: "d".repeat(1_400) },
+        { id: "earnings_audit", output: "e".repeat(1_400) }
+      ],
+      pendingAssistantId: null
+    }
+  });
+  assert.equal(checkpoint.resumeData.modelReviews[2].output.length, 9_000);
+  assert.equal(validateAssistantCheckpoint(checkpoint).ok, true);
+});
