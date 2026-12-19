@@ -34,16 +34,16 @@ function cleanFreeText(value, maxLength = MAX_FIELD) {
 
 const PRIVATE_FIELD = /(?:email|phone|mobile|passport|nationality|residence|kyc|identity|account|wallet|seed|private.?key|transaction|amount|balance|bank|iban|address|order.?id|client.?name)/i;
 
-function safeModelValue(value, depth = 0) {
+function safeModelValue(value, depth = 0, maxStringLength = MAX_FIELD) {
   if (depth > 4 || value === undefined) return undefined;
   if (value === null || typeof value === "boolean" || typeof value === "number") return value;
-  if (typeof value === "string") return cleanFreeText(value);
-  if (Array.isArray(value)) return value.slice(0, 20).map(item => safeModelValue(item, depth + 1)).filter(item => item !== undefined);
+  if (typeof value === "string") return cleanFreeText(value, maxStringLength);
+  if (Array.isArray(value)) return value.slice(0, 20).map(item => safeModelValue(item, depth + 1, maxStringLength)).filter(item => item !== undefined);
   if (typeof value === "object") {
     return Object.fromEntries(Object.entries(value)
       .filter(([key]) => !PRIVATE_FIELD.test(key))
       .slice(0, 30)
-      .map(([key, item]) => [key, safeModelValue(item, depth + 1)])
+      .map(([key, item]) => [key, safeModelValue(item, depth + 1, maxStringLength)])
       .filter(([, item]) => item !== undefined));
   }
   return undefined;
@@ -117,7 +117,7 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         productionPlan: safeModelValue(production?.stages || []),
         productionPrompt: cleanFreeText(production?.productionPrompt?.prompt),
         rightsStatus: cleanFreeText(input.rights || "unknown"),
-        draftForReview: safeModelValue(production?.draftForReview || ""),
+        draftForReview: safeModelValue(production?.draftForReview || "", 0, 7_000),
         reviewBoundary: "Review only the supplied plan or generated text draft. No external fact-check or media-file inspection has been performed."
       };
     case "delivery_preparation":
@@ -128,8 +128,8 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         requiredAssetCount: countLines(input.requiredAssets || input.existingAssets),
         packageStatus: clean(delivery?.status),
         qualityGate: clean(quality?.status),
-        reviewedDraft: safeModelValue(production?.draftForDelivery || ""),
-        qualityReviewOutput: safeModelValue(quality?.assistantReview || ""),
+        reviewedDraft: safeModelValue(production?.draftForDelivery || "", 0, 7_000),
+        qualityReviewOutput: safeModelValue(quality?.assistantReview || "", 0, 9_000),
         deliveryBoundary: "No order ID, client name, recipient, delivery address, private link, or file path is shared. No delivery action is authorized."
       };
     case "earnings_audit":
