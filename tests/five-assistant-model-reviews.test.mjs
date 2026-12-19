@@ -233,6 +233,7 @@ test("omits non-web and malformed source URLs from assistant payloads", async ()
 test("checkpoint preserves a complete text-task draft for quality review after interruption", async () => {
   const longDraft = "متن خروجی آزمایشی ".repeat(220);
   let savedCheckpoint = null;
+  let callCount = 0;
   const interruption = new Error("simulated checkpoint pause");
   interruption.checkpointPauseRequired = true;
   await assert.rejects(
@@ -240,10 +241,10 @@ test("checkpoint preserves a complete text-task draft for quality review after i
       input: { ...input, taskType: "task_execution", contentType: "text" },
       modelClient: {
         enabled: true,
-        async complete(request) {
-          if (request.user.includes('"taskBrief"')) {
-            return { ok: true, content: longDraft, model: "test-model" };
-          }
+        async complete() {
+          callCount++;
+          if (callCount === 1) return { ok: true, content: "بررسی فرصت", model: "test-model" };
+          if (callCount === 2) return { ok: true, content: longDraft, model: "test-model" };
           throw new Error("unexpected provider request");
         }
       },
