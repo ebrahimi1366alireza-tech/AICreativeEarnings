@@ -11,7 +11,7 @@ This is a read-only reconciliation record for project `hkbyijbvkymwnsgyoqmm`. It
 
 ## Snapshot
 
-The production migration API reported 45 applied versions, with latest version `20261216203713` (`in_app_text_task_lifecycle`). The repository `main` tree at commit `4293b042d125c689fa3960510dca1fc82ed6fbfa` contains 26 migration files.
+The production migration API reported 43 applied versions, with latest version `20261216203713` (`in_app_text_task_lifecycle`). The repository `main` tree at commit `4293b042d125c689fa3960510dca1fc82ed6fbfa` contains 26 migration files.
 
 The version/name inventories are not a one-to-one match. Several repository migrations appear to consolidate or rename older production changes, while production includes versions that do not exist as files in the current repository tree. Therefore, timestamp ordering alone cannot establish whether a source migration's SQL is already represented in production.
 
@@ -151,7 +151,7 @@ The live assistant queue snapshot at this check contained 410 `review_required` 
 
 ## Fresh migration-version inventory — 2026-12-19
 
-A fresh read-only Supabase migration listing returned **43 applied production versions**, latest 20261216203713. The older snapshot above records 45; the difference between those snapshots has not been explained and must be reconciled before any migration-history action.
+A fresh read-only Supabase migration listing returned **43 applied production versions**, latest 20261216203713. The older prose count of 45 was a counting error: the 43 unique version IDs listed in that same document exactly match the fresh live migration list.
 
 The current repository source inventory contains 27 active migration SQL files and 17 non-executable recovery SQL archives. Exact version-prefix comparison finds 23 production versions with an exact filename match and 20 production versions without one. The following are name-based source candidates only; they are **not verified as semantically equivalent**:
 
@@ -180,4 +180,4 @@ The current repository source inventory contains 27 active migration SQL files a
 
 Two additional active source migrations, 20261217000100 and 20261217000200, are newer than production history and remain unapplied. The 17 archived SQL files are preserved for source review only; the redacted worker-schedule copy must never be applied.
 
-The source-to-source report records 161 statements across the 17 archives: 34 exact matches, 11 same-target candidates, and 116 with no active-source match. This is not a production schema comparison. The 20 version-name mismatches above, the historical 45-versus-43 count discrepancy, and the missing exact source for 20261125224125 remain release blockers.
+The source-to-source report records 161 statements across the 17 archives: 34 exact matches, 11 same-target candidates, and 116 with no active-source match. This is not a production schema comparison. The 20 version-name mismatches above and the missing exact source for 20261125224125 remain release blockers. The earlier 45-versus-43 prose count discrepancy is resolved as a documentation counting error.
