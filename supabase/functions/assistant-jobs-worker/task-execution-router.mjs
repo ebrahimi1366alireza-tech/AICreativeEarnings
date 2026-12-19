@@ -357,12 +357,16 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     { id: "earnings_audit", assistant: "Earnings Auditor", status: modelReviews.reviews.find(review => review.id === "earnings_audit")?.status || "not_started_no_deliverable", output: { audit: modelReviews.reviews.find(review => review.id === "earnings_audit")?.output || null, paymentVerificationPerformed: false } }
   ];
 
-  const authorizedTextExecution = draftCapable && externalConsent && !missingInputs.length &&
+  const taskExecutionPassedPreflight = externalConsent && !missingInputs.length &&
     !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired;
-  if (requireTextArtifactPersistence && authorizedTextExecution && !generatedDraft) {
+  const authorizedTextExecution = draftCapable && taskExecutionPassedPreflight;
+  const authorizedImageExecution = imageCapable && taskExecutionPassedPreflight &&
+    input.mediaGenerationApproved === true && input.budgetApproved === true;
+  if (requireTextArtifactPersistence &&
+      ((authorizedTextExecution && !generatedDraft) || (authorizedImageExecution && !generatedMedia))) {
     return {
       ok: false,
-      error: "The authorized text task did not produce a durably stored draft; it cannot enter human review.",
+      error: "The authorized task did not produce a durably stored deliverable; it cannot enter human review.",
       status: executionStatus || "task_artifact_storage_unavailable"
     };
   }
