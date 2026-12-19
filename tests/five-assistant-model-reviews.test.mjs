@@ -263,3 +263,38 @@ test("checkpoint preserves a complete text-task draft for quality review after i
   assert.ok(producer.output.length > 1_400);
   assert.equal(savedCheckpoint.resumeData.pendingAssistantId, "quality_review");
 });
+
+
+test("checkpoint preserves a complete quality-reviewed draft larger than the producer limit", async () => {
+  const longQualityOutput = "نسخه بازبینی‌شده کامل ".repeat(360);
+  let savedCheckpoint = null;
+  let calls = 0;
+  const interruption = new Error("pause after quality checkpoint");
+  interruption.checkpointPauseRequired = true;
+  await assert.rejects(
+    runFiveAssistantReviews({
+      input: { ...input, taskType: "task_execution", contentType: "text", rights: "owned" },
+      modelClient: {
+        enabled: true,
+        async complete() {
+          calls++;
+          if (calls === 1) return { ok: true, content: "بررسی فرصت", model: "test-model" };
+          if (calls === 2) return { ok: true, content: "پیش‌نویس تولید", model: "test-model" };
+          if (calls === 3) return { ok: true, content: longQualityOutput, model: "test-model" };
+          throw new Error("unexpected provider request");
+        }
+      },
+      onCheckpoint: async checkpoint => {
+        if (checkpoint.stage === "quality_review" && checkpoint.resumeData.pendingAssistantId === null) {
+          savedCheckpoint = checkpoint;
+          throw interruption;
+        }
+      }
+    }),
+    error => error === interruption
+  );
+  const quality = savedCheckpoint?.resumeData?.modelReviews?.find(review => review.id === "quality_review");
+  assert.ok(quality);
+  assert.equal(quality.output, longQualityOutput.trimEnd());
+  assert.ok(quality.output.length > 7_000);
+});
