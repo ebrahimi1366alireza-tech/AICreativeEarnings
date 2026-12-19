@@ -523,11 +523,9 @@ test("production text execution fails closed when private artifact persistence i
       async complete() { return { ok: true, content: "Draft requiring storage", model: "test-model" }; }
     }
   });
-  assert.equal(result.ok, true);
-  assert.equal(result.execution.performed, false);
-  assert.equal(result.execution.status, "task_artifact_storage_unavailable");
-  assert.equal(result.execution.outputKind, "none");
-  assert.equal(result.stages.find(stage => stage.id === "creative_production").output.kind, undefined);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "task_artifact_storage_unavailable");
+  assert.match(result.error, /not durably stored/);
 });
 
 test("video and audio tasks produce clearly labeled text preproduction plans, never fake media", async () => {
@@ -724,4 +722,27 @@ test("user-supplied task specifications reach all five assistant roles", async (
   assert.equal(prompts.length, 5);
   assert.ok(prompts.every(prompt => prompt.includes("Use exactly three bullet points.")));
   assert.ok(prompts.every(prompt => prompt.includes("Avoid unsupported performance claims.")));
+});
+
+test("production text execution fails the job when private artifact storage rejects the draft", async () => {
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Storage rejection",
+    contentType: "text",
+    message: "Write a short product description.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, {
+    requireTextArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete() { return { ok: true, content: "Draft requiring storage", model: "test-model" }; }
+    },
+    persistTextArtifact: async () => ({ ok: false, reason: "task_artifact_storage_failed" })
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "task_artifact_storage_failed");
+  assert.match(result.error, /not durably stored/);
 });
