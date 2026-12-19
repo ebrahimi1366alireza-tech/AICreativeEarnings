@@ -65,7 +65,7 @@ function sanitizeTaskBrief(value) {
  * Routes a general task without passing it through opportunity eligibility.
  * This is a safe orchestration boundary, not a provider or browser executor.
  */
-export async function routeTaskExecution(input = {}, { modelClient, imageExecutor, persistMedia, persistTextArtifact, requireTextArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint } = {}) {
+export async function routeTaskExecution(input = {}, { modelClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
@@ -203,9 +203,9 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
         } else {
           executionStatus = stored?.reason || "task_artifact_storage_failed";
         }
-      } else if (artifact.ok && !requireTextArtifactPersistence) {
+      } else if (artifact.ok && !requireDurableArtifactPersistence) {
         // Direct library/test callers may still inspect an in-memory draft.
-        // The production worker sets requireTextArtifactPersistence=true.
+        // The production worker sets requireDurableArtifactPersistence=true.
         generatedDraft = {
           kind: "text_draft",
           content: artifact.content,
@@ -362,7 +362,7 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
   const authorizedTextExecution = draftCapable && taskExecutionPassedPreflight;
   const authorizedImageExecution = imageCapable && taskExecutionPassedPreflight &&
     input.mediaGenerationApproved === true && input.budgetApproved === true;
-  if (requireTextArtifactPersistence &&
+  if (requireDurableArtifactPersistence &&
       ((authorizedTextExecution && !generatedDraft) || (authorizedImageExecution && !generatedMedia))) {
     return {
       ok: false,
