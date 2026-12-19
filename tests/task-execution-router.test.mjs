@@ -626,6 +626,14 @@ test("text-capable task categories all produce review-gated drafts after per-job
         }
       },
       persistTextArtifact: async ({ metadata }) => ({ ok: true, bucket: "assistant-task-artifacts", path: "test/artifact.md", sha256: metadata.sha256 }),
+      ...(task.contentType === "research" ? {
+        tinyFishClient: {
+          status: "ready",
+          async searchAndFetch(query) {
+            return { ok: true, status: "completed", query, sources: [{ title: "Test source", url: "https://example.com/source" }], context: "Verified test evidence from https://example.com/source" };
+          }
+        }
+      } : {})
     });
 
     assert.equal(result.ok, true, task.contentType);
