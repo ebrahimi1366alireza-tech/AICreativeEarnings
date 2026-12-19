@@ -113,7 +113,7 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
     case "quality_review":
       return {
         brief: cleanFreeText(input.message),
-        technicalSpecifications: cleanFreeText(input.specifications),
+        technicalSpecifications: cleanFreeText(input.taskSpecifications || input.specifications),
         productionPlan: safeModelValue(production?.stages || []),
         productionPrompt: cleanFreeText(production?.productionPrompt?.prompt),
         rightsStatus: cleanFreeText(input.rights || "unknown"),
@@ -124,7 +124,7 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
       return {
         deliverableType: clean(input.contentType),
         brief: cleanFreeText(input.message),
-        technicalSpecifications: cleanFreeText(input.specifications),
+        technicalSpecifications: cleanFreeText(input.taskSpecifications || input.specifications),
         requiredAssetCount: countLines(input.requiredAssets || input.existingAssets),
         packageStatus: clean(delivery?.status),
         qualityGate: clean(quality?.status),
