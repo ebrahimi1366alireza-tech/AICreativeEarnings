@@ -8,6 +8,7 @@ export async function buildAssistantWorkerDiagnostics({
   modelClient,
   imageExecutor,
   ergoModelClient,
+  tinyFishResearchClient,
   requestBody = {}
 } = {}) {
   const read = (name, fallback = "") => env?.get?.(name) || fallback;
@@ -98,6 +99,8 @@ export async function buildAssistantWorkerDiagnostics({
     ergoModelClientStatus: ergoModelClient?.status || "unavailable",
     ergoConnectivity,
     ergoHttpStatus,
-    ergoProviderRestriction: ["bedrock"]
+    ergoProviderRestriction: ["bedrock"],
+    tinyFishResearchStatus: tinyFishResearchClient?.status || "not_connected",
+    tinyFishResearchConfigured: tinyFishResearchClient?.configured === true
   };
 }
