@@ -603,7 +603,8 @@
     {
       "pattern": "^lib/assistant-deliverable\\.mjs$",
       "tests": [
-        "tests/assistant-production-plan-delivery-guard.test.mjs"
+        "tests/assistant-production-plan-delivery-guard.test.mjs",
+        "tests/assistant-deliverable.test.mjs"
       ]
     },
     {
