@@ -357,6 +357,17 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     { id: "earnings_audit", assistant: "Earnings Auditor", status: modelReviews.reviews.find(review => review.id === "earnings_audit")?.status || "not_started_no_deliverable", output: { audit: modelReviews.reviews.find(review => review.id === "earnings_audit")?.output || null, paymentVerificationPerformed: false } }
   ];
 
+  const producerDraftWasGenerated = modelReviews.reviews.some(review =>
+    review.id === "creative_production" && review.status === "task_output_generated"
+  );
+  if (requireTextArtifactPersistence && draftCapable && producerDraftWasGenerated && !generatedDraft) {
+    return {
+      ok: false,
+      error: "Private text artifact persistence is required; the generated draft was not durably stored.",
+      status: executionStatus || "task_artifact_storage_unavailable"
+    };
+  }
+
   return {
     ok: true,
     taskType: "task_execution",
