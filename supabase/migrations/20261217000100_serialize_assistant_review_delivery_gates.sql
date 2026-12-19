@@ -27,10 +27,7 @@ begin
       and (
         j.result #>> '{capability,outputMode}' = 'production_plan_draft'
         or (j.result #> '{capability,outputs}') ? 'production_plan'
-        or (
-          j.result #>> '{capability,outputMode}' is null
-          and coalesce(j.result #>> '{capability,id}', j.payload->>'contentType', j.payload->>'taskCategory') in ('video','audio')
-        )
+        or coalesce(j.result #>> '{capability,id}', j.payload->>'contentType', j.payload->>'taskCategory') in ('video','audio')
       )
   ) then
     raise exception using
@@ -72,10 +69,7 @@ begin
       and (
         j.result #>> '{capability,outputMode}' = 'production_plan_draft'
         or (j.result #> '{capability,outputs}') ? 'production_plan'
-        or (
-          j.result #>> '{capability,outputMode}' is null
-          and coalesce(j.result #>> '{capability,id}', j.payload->>'contentType', j.payload->>'taskCategory') in ('video','audio')
-        )
+        or coalesce(j.result #>> '{capability,id}', j.payload->>'contentType', j.payload->>'taskCategory') in ('video','audio')
       )
   ) then
     raise exception using
