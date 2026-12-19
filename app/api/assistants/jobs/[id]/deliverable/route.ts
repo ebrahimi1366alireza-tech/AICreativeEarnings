@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
-import { extractGeneratedTextDeliverable, safeDeliverableFileName } from "@/lib/assistant-deliverable-export.mjs";
+import { extractGeneratedTextDeliverable, isOwnedTaskArtifactPath, safeDeliverableFileName } from "@/lib/assistant-deliverable-export.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,8 +36,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   let deliverableContent = deliverable.content;
   if (deliverable.storageBucket || deliverable.storagePath || deliverable.storedInProjectAssets) {
     const producerOutput = job.result?.stages?.find((stage: any) => stage?.id === "creative_production")?.output;
-    const expectedPath = `${user.id}/${id}/${producerOutput?.artifact?.sha256}.md`;
-    if (deliverable.storageBucket !== "assistant-task-artifacts" || deliverable.storagePath !== expectedPath) {
+    if (deliverable.storageBucket !== "assistant-task-artifacts" ||
+        !isOwnedTaskArtifactPath(deliverable.storagePath, user.id, id, producerOutput?.artifact?.sha256)) {
       return NextResponse.json({ error: "مسیر فایل ذخیره‌شده معتبر نیست." }, { status: 409 });
     }
     const storedResponse = await fetch(
