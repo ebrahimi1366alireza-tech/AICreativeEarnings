@@ -104,7 +104,7 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         productOrService: cleanFreeText(input.product),
         targetAudience: cleanFreeText(input.audience),
         customerBrief: cleanFreeText(input.message),
-        technicalSpecifications: cleanFreeText(input.specifications),
+        technicalSpecifications: cleanFreeText(input.taskSpecifications || input.specifications),
         availableAssetCount: countLines(input.existingAssets),
         rightsStatus: cleanFreeText(input.rights || "unknown"),
         budgetLimit: cleanFreeText(input.budget || "0"),
@@ -187,7 +187,7 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
       capability: clean(input.contentType),
       taskBrief: cleanFreeText(input.message, 7_000),
       taskInstructions: cleanFreeText(input.taskInstructions, 7_000),
-      specifications: cleanFreeText(input.specifications, 7_000),
+      specifications: cleanFreeText(input.taskSpecifications || input.specifications, 7_000),
       targetLanguage: clean(input.targetLanguage),
       requiredInputs: safeModelValue(input.requiredInputs || []),
       taskCategory: category
