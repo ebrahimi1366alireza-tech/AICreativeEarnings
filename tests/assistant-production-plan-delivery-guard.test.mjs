@@ -6,12 +6,12 @@ import { isProductionPlanOnly, resolveOwnedDeliverable } from "../lib/assistant-
 
 const ui = readFileSync(new URL("../app/components/assistant-pipeline.tsx", import.meta.url), "utf8");
 
-test("only explicit video/audio production-plan outputs are delivery-ineligible", () => {
+test("video/audio capability types remain delivery-ineligible until a real media executor exists", () => {
   assert.equal(isProductionPlanOnly({ result: { capability: { id: "video", outputMode: "production_plan_draft", outputs: ["production_plan"] } } }), true);
   assert.equal(isProductionPlanOnly({ result: { capability: { id: "audio", outputMode: "production_plan_draft", outputs: ["production_plan"] } } }), true);
   assert.equal(isProductionPlanOnly({ payload: { contentType: "video" } }), true);
   assert.equal(isProductionPlanOnly({ result: { capability: { id: "translation", outputMode: "text_draft" } } }), false);
-  assert.equal(isProductionPlanOnly({ result: { capability: { id: "video", outputMode: "private_media_draft", outputs: ["private_media"] } } }), false);
+  assert.equal(isProductionPlanOnly({ result: { capability: { id: "video", outputMode: "private_media_draft", outputs: ["private_media"] } } }), true);
 });
 
 test("a persisted video plan remains downloadable but is not delivery-eligible", async () => {
