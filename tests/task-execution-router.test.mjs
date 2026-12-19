@@ -699,3 +699,29 @@ test("credentials are redacted from every assistant role payload, including prod
     assert.match(prompt, /sensitive detail omitted|اطلاعات حساس حذف شد/);
   }
 });
+
+test("user-supplied task specifications reach all five assistant roles", async () => {
+  const prompts = [];
+  const modelClient = {
+    enabled: true,
+    status: "ready",
+    connectionVerified: true,
+    async complete(args) {
+      prompts.push(args.user);
+      return { ok: true, content: "Three concise bullet points.", model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Write product copy",
+    contentType: "text",
+    brief: "Write a product description.",
+    specifications: "Use exactly three bullet points. Avoid unsupported performance claims.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(result.execution.performed, true);
+  assert.equal(prompts.length, 5);
+  assert.ok(prompts.every(prompt => prompt.includes("Use exactly three bullet points.")));
+  assert.ok(prompts.every(prompt => prompt.includes("Avoid unsupported performance claims.")));
+});
