@@ -7,6 +7,7 @@ The worker supports five separate, server-side OpenAI-compatible model calls. Mo
 In the Supabase Dashboard, open the `assistant-jobs-worker` Edge Function secrets/settings and configure:
 
 - `AI_ASSISTANTS_ENABLED=true`
+- Either `AI_MODEL_FREE_TIER_CONFIRMED=true` after verifying the provider account is on a genuinely free tier, or `AI_MODEL_PAID_USAGE_APPROVED=true` only after the user explicitly approves paid usage. Without one of these flags, model calls remain disabled.
 - `AI_MODEL_API_KEY` = provider API key (secret; never put it in Git, browser code, or chat)
 - `AI_MODEL_NAME` = an exact model ID currently available to the provider account
 - `AI_MODEL_BASE_URL` = provider's OpenAI-compatible API base URL
@@ -44,6 +45,7 @@ Amazon Ergo can be probed separately through Vercel AI Gateway without replacing
 
 Configure these separate Supabase Edge Function secrets only after approving the test and its spending limit:
 
+- Either `ERGO_MODEL_FREE_TIER_CONFIRMED=true` after verifying free-tier availability, or `ERGO_MODEL_PAID_USAGE_APPROVED=true` after explicit user approval. Without one of these flags, the Ergo generative probe is disabled.
 - `ERGO_ASSISTANT_ENABLED=true`
 - `ERGO_MODEL_API_KEY=...` (Vercel AI Gateway API key; never commit it)
 - `ERGO_MODEL_NAME=amazon/ergo-1.0`
@@ -59,6 +61,7 @@ The worker can generate and privately store one Gemini image for an individual i
 
 Configure these server-side Edge Function secrets only after confirming current model pricing and accepting possible API charges:
 
+- Either `AI_IMAGE_FREE_TIER_CONFIRMED=true` after verifying free-tier availability, or `AI_IMAGE_PAID_USAGE_APPROVED=true` after explicit user approval. Without one of these flags, image generation is disabled.
 - `AI_IMAGE_GENERATION_ENABLED=true`
 - `AI_IMAGE_MODEL_API_KEY=...` (optional; otherwise the existing `AI_MODEL_API_KEY` is reused)
 - `AI_IMAGE_MODEL_NAME=gemini-3.1-flash-image` (verify current model availability before use)
