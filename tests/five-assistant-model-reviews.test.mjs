@@ -322,7 +322,7 @@ test("passes complete long producer and quality drafts into the next assistant r
       }
     }
   });
-  const parsePayload = request => JSON.parse(request.user.slice(request.user.indexOf("\\n\\n") + 2));
+  const parsePayload = request => JSON.parse(request.user.slice(request.user.indexOf("\n\n") + 2));
   const qualityPayload = parsePayload(requests[2]);
   const deliveryPayload = parsePayload(requests[3]);
   assert.equal(qualityPayload.draftForReview, producerDraft.trimEnd());
