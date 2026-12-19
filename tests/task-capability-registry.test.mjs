@@ -121,7 +121,9 @@ test("worker registry leaves browser, video, audio and binary transcription disc
 test("graphic design reuses the image executor but remains approval-gated", () => {
   const unconfigured = getWorkerTaskCapability("design");
   assert.equal(unconfigured.executionStatus, "provider_not_connected");
-  assert.equal(unconfigured.outputMode, "private_design_draft");
+  assert.equal(unconfigured.outputMode, "private_image_draft");
+  assert.deepEqual(unconfigured.outputs, ["image"]);
+  assert.match(unconfigured.label, /بدون فایل لایه‌باز یا ارائه/);
 
   const configured = getWorkerTaskCapability("design", {
     imageExecutor: { status: "ready" },
@@ -140,6 +142,7 @@ test("graphic design reuses the image executor but remains approval-gated", () =
   assert.equal(verified.providerConnected, true);
   assert.equal(verified.canExecute, false);
   assert.equal(verified.humanApprovalRequired, true);
+  assert.equal(verified.outputMode, "private_image_draft");
 });
 
 test("only an explicit successful connection verification can report a provider as verified", () => {
