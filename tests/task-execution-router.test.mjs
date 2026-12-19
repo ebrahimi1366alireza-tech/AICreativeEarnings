@@ -404,7 +404,7 @@ test("approved image task generates and persists a private image asset", async (
     taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
     rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true, aspectRatio: "16:9"
   }, {
-    requireTextArtifactPersistence: true,
+    requireDurableArtifactPersistence: true,
     modelClient,
     imageExecutor,
     ownerId: "owner-1",
@@ -516,7 +516,7 @@ test("production text execution fails closed when private artifact persistence i
     rights: "owned",
     allowExternalProcessing: true
   }, {
-    requireTextArtifactPersistence: true,
+    requireDurableArtifactPersistence: true,
     modelClient: {
       enabled: true,
       status: "ready",
@@ -734,7 +734,7 @@ test("production text execution fails the job when private artifact storage reje
     rights: "owned",
     allowExternalProcessing: true
   }, {
-    requireTextArtifactPersistence: true,
+    requireDurableArtifactPersistence: true,
     modelClient: {
       enabled: true,
       status: "ready",
@@ -757,7 +757,7 @@ test("authorized production text execution fails instead of entering review when
     rights: "owned",
     allowExternalProcessing: true
   }, {
-    requireTextArtifactPersistence: true,
+    requireDurableArtifactPersistence: true,
     modelClient: {
       enabled: true,
       status: "ready",
@@ -782,7 +782,7 @@ test("production persistence gate preserves the per-job consent pause without ca
     message: "Write a short original paragraph.",
     rights: "owned"
   }, {
-    requireTextArtifactPersistence: true,
+    requireDurableArtifactPersistence: true,
     modelClient: {
       enabled: true,
       status: "ready",
@@ -807,7 +807,7 @@ test("approved production image task fails instead of entering review when gener
     mediaGenerationApproved: true,
     budgetApproved: true
   }, {
-    requireTextArtifactPersistence: true,
+    requireDurableArtifactPersistence: true,
     modelClient: {
       enabled: true,
       status: "ready",
@@ -839,7 +839,7 @@ test("approved production image task fails when generated media cannot be privat
     mediaGenerationApproved: true,
     budgetApproved: true
   }, {
-    requireTextArtifactPersistence: true,
+    requireDurableArtifactPersistence: true,
     modelClient: {
       enabled: true,
       status: "ready",
