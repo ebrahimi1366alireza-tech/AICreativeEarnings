@@ -671,3 +671,31 @@ test("long translation source text is preserved beyond the generic 1,800-charact
   assert.equal(prompts.length, 5);
   assert.ok(prompts.every(prompt => prompt.includes("END_OF_LONG_SOURCE")));
 });
+
+test("credentials are redacted from every assistant role payload, including producer task context", async () => {
+  const prompts = [];
+  const modelClient = {
+    enabled: true,
+    status: "ready",
+    connectionVerified: true,
+    async complete(args) {
+      prompts.push(args.user);
+      return { ok: true, content: "Draft ready", model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Translate private notes",
+    contentType: "translation",
+    sourceText: "Public sentence. Password=hunter2.\nAPI_KEY=sk-live.123456.token\nRecovery phrase: alpha beta gamma delta.\nپاسخ عادی. رمز عبور: secret-persian",
+    targetLanguage: "Persian",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(result.execution.performed, true);
+  assert.equal(prompts.length, 5);
+  for (const prompt of prompts) {
+    assert.doesNotMatch(prompt, /hunter2|sk-live\.123456\.token|alpha beta gamma delta|secret-persian/);
+    assert.match(prompt, /sensitive detail omitted|اطلاعات حساس حذف شد/);
+  }
+});
