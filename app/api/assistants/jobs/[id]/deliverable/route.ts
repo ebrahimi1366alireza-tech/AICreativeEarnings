@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
-import { extractGeneratedTextDeliverable, safeDeliverableFileName } from "@/lib/assistant-deliverable-export.mjs";
+import { resolveOwnedDeliverable } from "@/lib/assistant-deliverable.mjs";
+import { safeDeliverableFileName } from "@/lib/assistant-deliverable-export.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,38 +30,34 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   if (!Array.isArray(rows) || !rows.length) return NextResponse.json({ error: "تسک پیدا نشد." }, { status: 404 });
 
   const job = rows[0];
-  const deliverable = extractGeneratedTextDeliverable(job.result);
-  if (!deliverable) return NextResponse.json({ error: "برای این تسک خروجی متنی قابل دانلود ثبت نشده است." }, { status: 409 });
-
-  let deliverableContent = deliverable.content;
-  if (deliverable.storageBucket || deliverable.storagePath || deliverable.storedInProjectAssets) {
-    const producerOutput = job.result?.stages?.find((stage: any) => stage?.id === "creative_production")?.output;
-    const expectedPath = `${user.id}/${id}/${producerOutput?.artifact?.sha256}.md`;
-    if (deliverable.storageBucket !== "assistant-task-artifacts" || deliverable.storagePath !== expectedPath) {
-      return NextResponse.json({ error: "مسیر فایل ذخیره‌شده معتبر نیست." }, { status: 409 });
-    }
-    const storedResponse = await fetch(
-      `${base}/storage/v1/object/authenticated/assistant-task-artifacts/${deliverable.storagePath.split("/").map(encodeURIComponent).join("/")}`,
-      { headers: { apikey: key, Authorization: `Bearer ${accessToken}` }, cache: "no-store" }
-    );
-    if (!storedResponse.ok) return NextResponse.json({ error: "فایل خصوصی تسک در دسترس نیست." }, { status: 502 });
-    const storedBytes = new Uint8Array(await storedResponse.arrayBuffer());
-    const storedHash = createHash("sha256").update(storedBytes).digest("hex");
-    if (storedHash !== producerOutput?.artifact?.sha256) {
-      return NextResponse.json({ error: "یکپارچگی فایل ذخیره‌شده تأیید نشد." }, { status: 409 });
-    }
-    deliverableContent = new TextDecoder("utf-8", { fatal: true }).decode(storedBytes);
+  const headers = { apikey: key, Authorization: `Bearer ${accessToken}` };
+  const resolved = await resolveOwnedDeliverable({
+    base,
+    headers,
+    ownerId: user.id,
+    job
+  });
+  if (!resolved.ok || !["text", "production_plan"].includes(resolved.kind) ||
+      typeof resolved.output?.content !== "string") {
+    return NextResponse.json({ error: resolved.ok ? "برای این تسک خروجی متنی قابل دانلود ثبت نشده است." : resolved.error }, { status: resolved.status || 409 });
   }
+
+  const deliverableContent = resolved.output.content;
+  const qualityReviewed = Array.isArray(job.result?.stages) &&
+    job.result.stages.some((stage: any) => stage?.id === "quality_review" && stage?.status === "task_quality_reviewed");
+  const model = typeof resolved.output.model === "string" ? resolved.output.model.slice(0, 100) : null;
+  const generatedAt = typeof resolved.output.generatedAt === "string" ? resolved.output.generatedAt : null;
+  const storedInProjectAssets = resolved.output.artifact?.storedInProjectAssets === true;
 
   const title = String(job.title || "خروجی تسک").replace(/[\r\n\u0000-\u001f]/g, " ").slice(0, 180);
   const markdown = [
     `# ${title}`,
     "",
-    `- وضعیت بازبینی کیفیت: ${deliverable.qualityReviewed ? "بازبینی مدل انجام شده؛ تأیید انسانی همچنان لازم است" : "نیازمند بازبینی انسانی"}`,
-    `- مدل: ${deliverable.model || "ثبت نشده"}`,
-    `- زمان تولید: ${deliverable.generatedAt || "ثبت نشده"}`,
+    `- وضعیت بازبینی کیفیت: ${qualityReviewed ? "بازبینی مدل انجام شده؛ تأیید انسانی همچنان لازم است" : "نیازمند بازبینی انسانی"}`,
+    `- مدل: ${model || "ثبت نشده"}`,
+    `- زمان تولید: ${generatedAt || "ثبت نشده"}`,
     "- تحویل خارجی: انجام نشده",
-    deliverable.storedInProjectAssets ? "- فایل در فضای ذخیره‌سازی خصوصی پروژه ثبت شده است." : "- فایل در فضای ذخیره‌سازی پروژه ثبت نشده؛ این فایل فقط خروجی قابل دانلود همین تسک است.",
+    storedInProjectAssets ? "- فایل در فضای ذخیره‌سازی خصوصی پروژه ثبت شده است." : "- فایل در فضای ذخیره‌سازی پروژه ثبت نشده؛ این فایل فقط خروجی قابل دانلود همین تسک است.",
     "",
     "---",
     "",

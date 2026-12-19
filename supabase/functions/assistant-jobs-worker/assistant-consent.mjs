@@ -6,13 +6,16 @@ export const REQUIRED_ASSISTANT_CONSENTS = Object.freeze([
   "earnings_audit"
 ]);
 
-export function shouldAllowExternalProcessing(jobPayload, consentRows) {
-  // Persistent assistant switches do not replace the separate per-job external-processing consent.
-  if (jobPayload?.allowExternalProcessing !== true) return false;
-  const grants = new Map(
-    (Array.isArray(consentRows) ? consentRows : [])
-      .filter((row) => row && typeof row.assistant_id === "string")
-      .map((row) => [row.assistant_id, row.granted === true])
-  );
-  return REQUIRED_ASSISTANT_CONSENTS.every((assistantId) => grants.get(assistantId) === true);
+export function isModelCostApproved(policy) {
+  return policy?.freeTierConfirmed === true || policy?.paidUsageApproved === true;
+}
+
+export function shouldAllowExternalProcessing(jobPayload, consentRows, costPolicy) {
+  // Saved assistant switches and per-job consent do not authorize unapproved model spend.
+  if (jobPayload?.allowExternalProcessing !== true || !isModelCostApproved(costPolicy)) return false;
+  if (!Array.isArray(consentRows)) return false;
+  return REQUIRED_ASSISTANT_CONSENTS.every((assistantId) => {
+    const matches = consentRows.filter((row) => row?.assistant_id === assistantId);
+    return matches.length === 1 && matches[0]?.granted === true;
+  });
 }

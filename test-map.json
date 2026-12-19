@@ -3,6 +3,48 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^supabase/migrations/20261208192139_assistant_worker_quarter_hour_cadence\\.sql$",
+      "tests": [
+        "tests/assistant-worker-schedule.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migration-recovery/.*\\.sql$",
+      "tests": [
+        "tests/migration-recovery-archive.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/migration-recovery-archive\\.test\\.mjs$",
+      "tests": [
+        "tests/migration-recovery-archive.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/reconcile-migration-sources\\.mjs$",
+      "tests": [
+        "tests/migration-source-reconciliation.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/migration-source-reconciliation\\.test\\.mjs$",
+      "tests": [
+        "tests/migration-source-reconciliation.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/20261216203713_in_app_text_task_lifecycle\\.sql$",
+      "tests": [
+        "tests/in-app-text-task-lifecycle-migration.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/in-app-text-task-lifecycle-migration\\.test\\.mjs$",
+      "tests": [
+        "tests/in-app-text-task-lifecycle-migration.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/assistant-jobs-worker/task-artifact-storage\\.mjs$",
       "tests": [
         "tests/task-artifact-storage.test.mjs"
@@ -17,13 +59,6 @@
     {
       "pattern": "^supabase/migrations/20261217000200_private_assistant_task_artifacts\\.sql$",
       "tests": [
-        "tests/task-execution-integration.test.mjs"
-      ]
-    },
-    {
-      "pattern": "^app/api/assistants/jobs/\\[id\\]/deliverable/route\\.ts$",
-      "tests": [
-        "tests/assistant-deliverable-export.test.mjs",
         "tests/task-execution-integration.test.mjs"
       ]
     },
@@ -79,7 +114,10 @@
     {
       "pattern": "^app/components/assistant-pipeline\\.tsx$",
       "tests": [
-        "tests/assistant-pipeline-media-approval.test.mjs"
+        "tests/assistant-pipeline-media-approval.test.mjs",
+        "tests/task-execution-integration.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs",
+        "tests/assistant-production-plan-delivery-guard.test.mjs"
       ]
     },
     {
@@ -416,13 +454,6 @@
       ]
     },
     {
-      "pattern": "^app/components/assistant-pipeline\\.tsx$",
-      "tests": [
-        "tests/task-execution-integration.test.mjs",
-        "tests/job-bound-human-handoff.test.mjs"
-      ]
-    },
-    {
       "pattern": "^app/api/assistants/run/route\\.ts$",
       "tests": [
         "tests/task-execution-integration.test.mjs",
@@ -482,14 +513,6 @@
       "pattern": "^supabase/functions/push-notification/index\\.ts$",
       "tests": [
         "tests/verification-push.test.mjs"
-      ]
-    },
-    {
-      "pattern": "^app/api/verification-handoffs/route\\.ts$",
-      "tests": [
-        "e2e/app-smoke.spec.ts",
-        "tests/verification-push.test.mjs",
-        "tests/verification-handoff-security.test.mjs"
       ]
     },
     {
@@ -569,6 +592,76 @@
       "pattern": "^supabase/migrations/20261217000100_serialize_assistant_review_delivery_gates\\.sql$",
       "tests": [
         "tests/assistant-review-delivery-race-guard.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/assistant-production-plan-delivery-guard\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-production-plan-delivery-guard.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/assistant-deliverable\\.mjs$",
+      "tests": [
+        "tests/assistant-production-plan-delivery-guard.test.mjs",
+        "tests/assistant-deliverable.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/creative-work-profile\\.mjs$",
+      "tests": [
+        "tests/creative-work-profile.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/profile/route\\.ts$",
+      "tests": [
+        "tests/creative-work-profile.test.mjs",
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^app/components/profile-editor\\.tsx$",
+      "tests": [
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^browser-agent/profiles/freelancer-ai-content-creator\\.json$",
+      "tests": [
+        "tests/creative-work-profile.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/research-source-discovery\\.mjs$",
+      "tests": [
+        "tests/research-source-discovery.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/research-source-discovery\\.test\\.mjs$",
+      "tests": [
+        "tests/research-source-discovery.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/project-scope-gates\\.test\\.mjs$",
+      "tests": [
+        "tests/project-scope-gates.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/assistant-deliverable-download-route\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-deliverable-download-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/assistants/jobs/\\\\[id\\\\]/deliverable/route\\\\.ts$",
+      "tests": [
+        "tests/assistant-deliverable-export.test.mjs",
+        "tests/task-execution-integration.test.mjs",
+        "tests/assistant-deliverable-download-route.test.mjs"
       ]
     }
   ],

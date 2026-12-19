@@ -1,7 +1,7 @@
 const MAX_FIELD = 1_800;
 
-function clean(value) {
-  return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, MAX_FIELD);
+function clean(value, maxLength = MAX_FIELD) {
+  return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, maxLength);
 }
 
 function safePublicUrl(value) {
@@ -20,14 +20,15 @@ function safePublicUrl(value) {
   }
 }
 
-function cleanFreeText(value) {
-  return clean(value)
+function cleanFreeText(value, maxLength = MAX_FIELD) {
+  return clean(value, maxLength)
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email omitted]")
-    .replace(/\+\d{1,3}[\s().-]?(?:\d[\s().-]?){7,}\d/g, "[phone omitted]")
-    .replace(/\b\d{10,16}\b/g, "[long number omitted]")
     .replace(/\b0x[a-f0-9]{40}\b|\bbc1[a-z0-9]{25,}\b|\bT[a-zA-Z0-9]{33}\b/gi, "[wallet address omitted]")
+    .replace(/(?:\+|00)?[0-9۰-۹٠-٩][0-9۰-۹٠-٩\s().-]{7,}[0-9۰-۹٠-٩]/g, "[phone omitted]")
+    .replace(/(?<![0-9۰-۹٠-٩])[0-9۰-۹٠-٩]{10,16}(?![0-9۰-۹٠-٩])/g, "[long number omitted]")
     .replace(/\b[A-Z]{1,3}\d{5,}\b/g, "[identifier omitted]")
-    .replace(/\b(?:passport|nationality|residence permit|KYC|bank account|IBAN|seed phrase|private key|date of birth|home address)\b[^.!?\n]*/gi, "[sensitive detail omitted]");
+    .replace(/["']?\b(?:passport|nationality|residence[\s_-]+permit|KYC|bank[\s_-]+account|IBAN|seed[\s_-]+phrase|recovery[\s_-]+phrase|private[\s_-]+key|password|passcode|login[\s_-]+credentials|API[\s_-]+key|access[\s_-]+token|auth[\s_-]+token|secret[\s_-]+key|date[\s_-]+of[\s_-]+birth|home[\s_-]+address)\b["']?\s*[:：=]?\s*[^\n]*/gi, "[sensitive detail omitted]")
+    .replace(/(?:گذرنامه|پاسپورت|کد\s*ملی|شماره\s*ملی|کارت\s*ملی|مجوز\s*اقامت|احراز\s*هویت|مدرک\s*شناسایی|حساب\s*بانکی|شماره\s*حساب|شماره\s*شبا|رمز\s*عبور|کلمه\s*عبور|کلید\s*خصوصی|عبارت\s*بازیابی|سید\s*فریز|تاریخ\s*تولد|آدرس\s*منزل|نشانی\s*منزل|شماره\s*تماس|شماره\s*تلفن|آدرس\s*کیف\s*پول|آدرس\s*والت)\s*[:：=]\s*[^\n]*/giu, "[اطلاعات حساس حذف شد]");
 }
 
 const PRIVATE_FIELD = /(?:email|phone|mobile|passport|nationality|residence|kyc|identity|account|wallet|seed|private.?key|transaction|amount|balance|bank|iban|address|order.?id|client.?name)/i;
@@ -35,7 +36,7 @@ const PRIVATE_FIELD = /(?:email|phone|mobile|passport|nationality|residence|kyc|
 function safeModelValue(value, depth = 0) {
   if (depth > 4 || value === undefined) return undefined;
   if (value === null || typeof value === "boolean" || typeof value === "number") return value;
-  if (typeof value === "string") return cleanFreeText(value);
+  if (typeof value === "string") return cleanFreeText(value, 8000);
   if (Array.isArray(value)) return value.slice(0, 20).map(item => safeModelValue(item, depth + 1)).filter(item => item !== undefined);
   if (typeof value === "object") {
     return Object.fromEntries(Object.entries(value)
@@ -58,7 +59,7 @@ const ROLES = [
   {
     id: "creative_production",
     assistant: "Creative Producer",
-    system: "You are the production and task-planning assistant. For production briefs, create a practical production plan. For surveys, rating, ad-viewing, music-listening, and other non-production tasks, do not invent a creative deliverable; instead assess task steps, time, requirements, and risks. If the customer brief explicitly requests an image, video, audio, or other creative asset, treat it as a production task even when the marketplace/platform name is present; never infer task type from the platform name alone. For task_execution jobs in text, translation, research, survey, data_labeling, document, or coding categories, perform the requested task and return the actual text/data deliverable, not merely a plan. For image task_execution jobs, create only a concise standalone image-generation prompt in English that faithfully implements the brief; do not claim an image has already been created. For video, audio, design, browser, or software-QA tasks, provide a concrete execution plan and explicitly state when the required executor is not connected. Do not claim that an actual image, video, audio, or file has already been created. Still provide the requested creative plan and concrete specifications even when job eligibility, payment, or order confirmation is unverified. Skip the creative plan only when the task itself is genuinely non-production and the brief does not request a media asset. Do not assume paid tools are free. Respect commercial licensing. Never copy parenthetical instruction text from section labels; replace it with real Persian content. Answer in Persian and use these exact section labels: کانسپت: (state the visual or creative idea in 2-3 concrete sentences), مراحل اجرا: (numbered practical steps including composition/layout and production method), خروجی و مشخصات تحویل: (file type, dimensions, format and deliverable list), ورودی‌های نامشخص: (list missing assets or approvals). If the task is not a media-production task, explicitly explain why no creative deliverable should be invented and provide task steps instead."
+    system: "You are the production and task-planning assistant. For production briefs, create a practical production plan. For surveys, rating, ad-viewing, music-listening, and other non-production tasks, do not invent a creative deliverable; instead assess task steps, time, requirements, and risks. If the customer brief explicitly requests an image, video, audio, or other creative asset, treat it as a production task even when the marketplace/platform name is present; never infer task type from the platform name alone. For task_execution jobs in text, translation, research, survey, data_labeling, document, or coding categories, perform the requested task and return the actual text/data deliverable, not merely a plan. For image or design task_execution jobs, create only a concise standalone image-generation prompt in English that faithfully implements the brief; do not claim an image has already been created. For video, audio, browser, or software-QA tasks, provide a concrete execution plan and explicitly state when the required executor is not connected. Do not claim that an actual image, video, audio, or file has already been created. Still provide the requested creative plan and concrete specifications even when job eligibility, payment, or order confirmation is unverified. Skip the creative plan only when the task itself is genuinely non-production and the brief does not request a media asset. Do not assume paid tools are free. Respect commercial licensing. Never copy parenthetical instruction text from section labels; replace it with real Persian content. Answer in Persian and use these exact section labels: کانسپت: (state the visual or creative idea in 2-3 concrete sentences), مراحل اجرا: (numbered practical steps including composition/layout and production method), خروجی و مشخصات تحویل: (file type, dimensions, format and deliverable list), ورودی‌های نامشخص: (list missing assets or approvals). If the task is not a media-production task, explicitly explain why no creative deliverable should be invented and provide task steps instead."
   },
   {
     id: "quality_review",
@@ -106,17 +107,34 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         availableAssetCount: countLines(input.existingAssets),
         rightsStatus: cleanFreeText(input.rights || "unknown"),
         budgetLimit: cleanFreeText(input.budget || "0"),
-        taskExecution: input.taskType === "task_execution" ? { capability: clean(input.contentType), instructions: cleanFreeText(input.taskInstructions || input.message), sourceText: cleanFreeText(input.sourceText), targetLanguage: clean(input.targetLanguage), question: cleanFreeText(input.question), requirements: cleanFreeText(input.requirements), datasetReference: cleanFreeText(input.datasetReference), labelingRules: cleanFreeText(input.labelingRules), testCases: cleanFreeText(input.testCases) } : undefined
+        taskExecution: input.taskType === "task_execution" ? { capability: clean(input.contentType), instructions: cleanFreeText(input.taskInstructions || input.message), sourceText: cleanFreeText(input.sourceText, 8000), targetLanguage: clean(input.targetLanguage), question: cleanFreeText(input.question), requirements: cleanFreeText(input.requirements), datasetReference: cleanFreeText(input.datasetReference), datasetRows: input.contentType === "data_labeling" ? cleanFreeText(input.sourceText || input.datasetRows, 8000) : "", labelingRules: cleanFreeText(input.labelingRules), testCases: cleanFreeText(input.testCases) } : undefined
       };
     case "quality_review":
       return {
         brief: cleanFreeText(input.message),
         technicalSpecifications: cleanFreeText(input.specifications),
+        taskExecutionContext: input.taskType === "task_execution" ? {
+          capability: clean(input.contentType),
+          taskInstructions: cleanFreeText(input.taskInstructions),
+          sourceText: cleanFreeText(input.sourceText, 8000),
+          question: cleanFreeText(input.question),
+          surveySpecification: cleanFreeText(input.surveySpecification),
+          targetLanguage: clean(input.targetLanguage),
+          requirements: cleanFreeText(input.requirements),
+          datasetRows: input.contentType === "data_labeling" ? cleanFreeText(input.sourceText || input.datasetRows, 8000) : "",
+          labelingRules: cleanFreeText(input.labelingRules),
+          testCases: cleanFreeText(input.testCases),
+          researchSources: Array.isArray(input.researchSources) ? input.researchSources.slice(0, 6).map(source => ({
+            title: cleanFreeText(source?.title),
+            url: safePublicUrl(source?.url),
+            snippet: cleanFreeText(source?.snippet)
+          })) : []
+        } : undefined,
         productionPlan: safeModelValue(production?.stages || []),
         productionPrompt: cleanFreeText(production?.productionPrompt?.prompt),
         rightsStatus: cleanFreeText(input.rights || "unknown"),
         draftForReview: safeModelValue(production?.draftForReview || ""),
-        reviewBoundary: "Review only the supplied plan or generated text draft. No external fact-check or media-file inspection has been performed."
+        reviewBoundary: "Review only the supplied plan or generated text draft. Compare it with the supplied task source, rules and requirements when present. No external fact-check or media-file inspection has been performed."
       };
     case "delivery_preparation":
       return {

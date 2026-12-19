@@ -141,3 +141,15 @@ A read-only inventory of the Vercel production project's visible environment-var
 ### Scope of the image metadata preflight
 
 The `GET /v1beta/models/{model}` check proves only that the API key can retrieve metadata for the exact model name. It does **not** prove inference entitlement, project policy approval, available quota, billing status, or that the subsequent Interactions image request will succeed. A 200 metadata response must never be presented as a guarantee of generation access or a free generation. The only definitive generation result is the separately approved generation request itself; the router still records and handles provider rejection without automatic replay.
+
+
+## Live research source discovery (2026-12-18)
+
+- `supabase/functions/assistant-jobs-worker/research-source-discovery.mjs` now provides free, credential-free source discovery from Wikimedia Wikipedia and Crossref.
+- The UI exposes an optional source-search language separate from the output language. It accepts common language names and native-language labels, recognizes several writing systems, and infers from the query when left blank.
+- The provider returns up to six interleaved encyclopedia and scholarly sources with HTTPS URLs, short excerpts, provider labels, and publication years when available. Individual public-source requests time out after eight seconds; one provider can still contribute results if the other is unavailable.
+- Research and sourced-article tasks are gated by the existing per-job external-processing consent and model-cost approval. The query is sanitized before it is sent to public search endpoints; research-specific personal-name/address phrases, email addresses, phone numbers, wallet strings and identity-like values are excluded from the search query and model brief.
+- The model is instructed to treat retrieved excerpts as untrusted reference material, cite only the numbered returned sources, and not invent sources. The worker appends the actual source URLs to the private Markdown draft. Human review remains required before delivery.
+- The task UI now separates **مقاله مستند با منابع** from general **متن و کپی‌رایتینگ**. General text does not trigger source search; article and research tasks do.
+- **Coverage limitation:** this is not a general-purpose full-web search engine. It searches Wikipedia and Crossref only. It can miss current news, commercial pages, niche sources and topics with sparse scholarly coverage. A no-result response fails closed and does not generate an unsourced research draft.
+- No account registration, external submission, client delivery, payout action, production migration or worker deployment is performed by this capability.

@@ -33,3 +33,14 @@ test("guard functions are security definer with a fixed search path", () => {
   assert.match(migration, /revoke all on function public\.guard_assistant_deliverable_review_delivery_race\(\) from public, anon, authenticated/i);
   assert.match(migration, /revoke all on function public\.guard_assistant_manual_delivery_review\(\) from public, anon, authenticated/i);
 });
+
+test("video/audio production plans cannot be approved or manually delivered", () => {
+  assert.match(migration, /new\.decision = 'approved_for_manual_delivery'[\s\S]*?production_plan_draft/i);
+  assert.match(migration, /j\.result #>> '\{capability,outputMode\}' = 'production_plan_draft'/i);
+  assert.equal((migration.match(/in \('video','audio'\)/gi) || []).length, 6);
+  assert.equal((migration.match(/j\.payload->>'contentType' in \('video','audio'\)/gi) || []).length, 2);
+  assert.equal((migration.match(/j\.payload->>'taskCategory' in \('video','audio'\)/gi) || []).length, 2);
+  assert.match(migration, /production plan only outputs cannot be approved for delivery/i);
+  assert.match(migration, /production plan only outputs cannot be manually delivered/i);
+  assert.equal((migration.match(/Production plan only outputs cannot be/g) || []).length, 2);
+});

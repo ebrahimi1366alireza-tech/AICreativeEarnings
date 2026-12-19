@@ -11,7 +11,7 @@ This is a read-only reconciliation record for project `hkbyijbvkymwnsgyoqmm`. It
 
 ## Snapshot
 
-The production migration API reported 45 applied versions, with latest version `20261216203713` (`in_app_text_task_lifecycle`). The repository `main` tree at commit `4293b042d125c689fa3960510dca1fc82ed6fbfa` contains 26 migration files.
+The production migration API reported 43 applied versions, with latest version `20261216203713` (`in_app_text_task_lifecycle`). The repository `main` tree at commit `4293b042d125c689fa3960510dca1fc82ed6fbfa` contains 26 migration files.
 
 The version/name inventories are not a one-to-one match. Several repository migrations appear to consolidate or rename older production changes, while production includes versions that do not exist as files in the current repository tree. Therefore, timestamp ordering alone cannot establish whether a source migration's SQL is already represented in production.
 
@@ -76,7 +76,7 @@ The version/name inventories are not a one-to-one match. Several repository migr
 202612080001_human_verification_handoffs.sql
 20261208064151_add_phone_verification_handoff_type.sql
 20261208142500_prioritize_opted_in_assistant_jobs.sql
-20261208200000_assistant_worker_quarter_hour_cadence.sql
+20261208192139_assistant_worker_quarter_hour_cadence.sql
 202612100001_assistant_jobs_scheduled_discovery_dedupe.sql
 202612100002_social_analytics_rls_explicit_deny_and_initplan.sql
 20261210130000_private_client_deliverables.sql
@@ -113,7 +113,7 @@ The following source migrations are absent from the production version list and 
 - `20261217000100_serialize_assistant_review_delivery_gates.sql`
 - `20261217000200_private_assistant_task_artifacts.sql`
 
-The production version `20261216203713` (`in_app_text_task_lifecycle`) has no matching filename in the current repository migration directory. Its original SQL and resulting schema must be recovered and compared before deciding whether it should be represented by a source migration, documented as an intentional historical migration, or handled through a reviewed baseline process.
+The exact historical SQL source for production version `20261216203713` (`in_app_text_task_lifecycle`) has been restored to `supabase/migrations/20261216203713_in_app_text_task_lifecycle.sql` from repository commit `52f772ba86d6d041c68079a701a31d3e444b9d6e`. The exact historical source for production version `20261208192139` (`assistant_worker_quarter_hour_cadence`) has likewise been restored under its production version filename; the later renamed `20261208200000` file was removed to avoid a duplicate migration on fresh environments. Source recovery resolves the missing-file problem, but does not by itself prove that the live production schema has no drift or authorize applying any migration.
 
 ## Safe reconciliation procedure
 
@@ -147,3 +147,37 @@ A second read-only production query checked the exact database objects introduce
 This confirms that neither pending migration's key objects are currently installed. It does not resolve the older migration-history mismatch or prove that the SQL is safe to apply without a full mapping. In particular, the serialization migration changes review/delivery concurrency enforcement and must be reviewed as a separate production safety change.
 
 The live assistant queue snapshot at this check contained 410 `review_required` jobs and 4 `failed` jobs. The scheduled worker remained configured for every 15 minutes with `process_only`; no queue rows were modified.
+
+
+## Fresh migration-version inventory — 2026-12-19
+
+A fresh read-only Supabase migration listing returned **43 applied production versions**, latest 20261216203713. The older prose count of 45 was a counting error: the 43 unique version IDs listed in that same document exactly match the fresh live migration list.
+
+The current repository source inventory contains 27 active migration SQL files and 17 non-executable recovery SQL archives. Exact version-prefix comparison finds 23 production versions with an exact filename match and 20 production versions without one. The following are name-based source candidates only; they are **not verified as semantically equivalent**:
+
+| Production version | Current source candidate | Status |
+|---|---|---|
+| 20261125224125 harden_creative_usage_rpcs | 202611260002_harden_creative_usage_rpcs.sql | Exact original versioned SQL not recovered |
+| 20261129112952 assistant_consents | 20261129190000_assistant_consents.sql | Version mismatch |
+| 20261204012304 social_oauth_owner_scoped_rpcs | 20261206210000_social_oauth_connection_stack.sql | Possible consolidation; review statements |
+| 20261204012739 social_oauth_disconnect | 20261206210000_social_oauth_connection_stack.sql | Possible consolidation; review statements |
+| 20261204013005 social_oauth_policy_annotations | 20261206210000_social_oauth_connection_stack.sql | Possible consolidation; review statements |
+| 20261206005641 social_oauth_connection_stack | 20261206210000_social_oauth_connection_stack.sql | Version mismatch |
+| 20261208053629 human_verification_handoffs | 202612080001_human_verification_handoffs.sql | Version mismatch |
+| 20261208142410 prioritize_opted_in_assistant_jobs | 20261208142500_prioritize_opted_in_assistant_jobs.sql | Version mismatch |
+| 20261210003243 assistant_jobs_scheduled_discovery_dedupe | 202612100001_assistant_jobs_scheduled_discovery_dedupe.sql | Version mismatch |
+| 20261210003703 social_analytics_rls_explicit_deny_and_initplan | 202612100002_social_analytics_rls_explicit_deny_and_initplan.sql | Version mismatch |
+| 20261213012013 assistant_worker_24h_cadence | 20261213000000_assistant_worker_24h_cadence.sql | Version mismatch |
+| 20261213221317 job_bound_human_checkpoint_resume | 202612130001_job_bound_human_checkpoint_resume.sql | Version mismatch |
+| 20261213221319 assistant_deliverable_human_reviews | 202612130002_assistant_deliverable_human_reviews.sql | Version mismatch |
+| 20261213221321 assistant_manual_delivery_earnings | 202612130003_assistant_manual_delivery_earnings.sql | Version mismatch |
+| 20261213221322 enforce_owner_bound_deliverable_ledger | 202612130004_enforce_owner_bound_deliverable_ledger.sql | Version mismatch |
+| 20261213225614 allow_text_asset_uploads | 202612140001_allow_text_asset_uploads.sql | Version mismatch |
+| 20261214040027 harden_human_handoff_owner_and_status | 202612140002_harden_human_handoff_owner_and_status.sql | Version mismatch |
+| 20261214040037 assistant_job_lease_checkpoint_cas | 202612140003_assistant_job_lease_checkpoint_cas.sql | Version mismatch |
+| 20261214040041 revoke_user_triggered_job_resume | 202612140004_revoke_user_triggered_job_resume.sql | Version mismatch |
+| 20261214040046 bind_active_handoff_to_current_checkpoint | 202612140005_bind_active_handoff_to_current_checkpoint.sql | Version mismatch |
+
+Two additional active source migrations, 20261217000100 and 20261217000200, are newer than production history and remain unapplied. The 17 archived SQL files are preserved for source review only; the redacted worker-schedule copy must never be applied.
+
+The source-to-source report records 161 statements across the 17 archives: 34 exact matches, 11 same-target candidates, and 116 with no active-source match. This is not a production schema comparison. The 20 version-name mismatches above and the missing exact source for 20261125224125 remain release blockers. The earlier 45-versus-43 prose count discrepancy is resolved as a documentation counting error.

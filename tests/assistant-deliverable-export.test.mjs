@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractGeneratedTextDeliverable, safeDeliverableFileName } from "../lib/assistant-deliverable-export.mjs";
+import { extractGeneratedTextDeliverable, isValidPrivateTextArtifactPath, safeDeliverableFileName } from "../lib/assistant-deliverable-export.mjs";
 
 const validResult = {
   ok: true,
@@ -52,4 +52,20 @@ test("rejects missing or mismatched artifact integrity hashes", () => {
     ...validResult,
     stages: [{ id: "creative_production", output: { ...output, artifact: { sha256: "0".repeat(64) } } }]
   }), null);
+});
+
+
+test("validates private text download paths with the active lease-token segment", () => {
+  const ownerId = "11111111-1111-4111-8111-111111111111";
+  const jobId = "22222222-2222-4222-8222-222222222222";
+  const leaseToken = "33333333-3333-4333-8333-333333333333";
+  const sha256 = "a".repeat(64);
+  const storagePath = `${ownerId}/${jobId}/${leaseToken}/${sha256}.md`;
+
+  assert.equal(isValidPrivateTextArtifactPath({ ownerId, jobId, storagePath, sha256 }), true);
+  assert.equal(isValidPrivateTextArtifactPath({ ownerId, jobId, storagePath: `${ownerId}/${jobId}/${sha256}.md`, sha256 }), false);
+  assert.equal(isValidPrivateTextArtifactPath({ ownerId, jobId, storagePath: `other-owner/${jobId}/${leaseToken}/${sha256}.md`, sha256 }), false);
+  assert.equal(isValidPrivateTextArtifactPath({ ownerId, jobId, storagePath: `${ownerId}/other-job/${leaseToken}/${sha256}.md`, sha256 }), false);
+  assert.equal(isValidPrivateTextArtifactPath({ ownerId, jobId, storagePath: `${ownerId}/${jobId}/not-a-lease/${sha256}.md`, sha256 }), false);
+  assert.equal(isValidPrivateTextArtifactPath({ ownerId, jobId, storagePath, sha256: "b".repeat(64) }), false);
 });

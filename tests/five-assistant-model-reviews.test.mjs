@@ -171,6 +171,103 @@ test("all five advisers receive the official platform-specific eligibility note"
   assert.ok(calls.every(call => call.user.includes("نظرسنجی و تحقیقات بازار")));
 });
 
+test("task quality review receives the original source, target language, labeling rules, and research references", async () => {
+  const calls = [];
+  const result = await runFiveAssistantReviews({
+    input: {
+      ...input,
+      taskType: "task_execution",
+      contentType: "translation",
+      message: "Translate the supplied text into Persian.",
+      taskInstructions: "Translate the source accurately without omissions.",
+      sourceText: "The service opens at nine and closes at five.",
+      targetLanguage: "Persian",
+      datasetRows: "row_id,text\n1,Excellent service.",
+      labelingRules: "Use positive, neutral, or negative.",
+      testCases: "Preserve names and all numeric values.",
+      researchSources: [{ title: "Reference title", url: "https://example.org/reference", snippet: "A short public reference excerpt." }]
+    },
+    production: {},
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        calls.push(request);
+        return { ok: true, content: "پیش‌نویس آزمایشی" };
+      }
+    }
+  });
+
+  assert.equal(result.externalCalls, 5);
+  const qualityRequest = calls[2];
+  const payload = JSON.parse(qualityRequest.user.slice(qualityRequest.user.indexOf("\n\n") + 2));
+  assert.equal(payload.taskExecutionContext.sourceText, "The service opens at nine and closes at five.");
+  assert.equal(payload.taskExecutionContext.targetLanguage, "Persian");
+  assert.equal(payload.taskExecutionContext.labelingRules, "Use positive, neutral, or negative.");
+  assert.equal(payload.taskExecutionContext.testCases, "Preserve names and all numeric values.");
+  assert.deepEqual(payload.taskExecutionContext.researchSources, [{
+    title: "Reference title",
+    url: "https://example.org/reference",
+    snippet: "A short public reference excerpt."
+  }]);
+});
+
+test("long source text is not silently truncated before producer and quality review model calls", async () => {
+  const sourceText = "Source paragraph. ".repeat(250);
+  const calls = [];
+  await runFiveAssistantReviews({
+    input: {
+      ...input,
+      taskType: "task_execution",
+      contentType: "translation",
+      message: "Translate all supplied source text.",
+      taskInstructions: "Translate the complete source without omissions.",
+      sourceText,
+      targetLanguage: "Persian"
+    },
+    production: {},
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        calls.push(request);
+        return { ok: true, content: "پیش‌نویس آزمایشی" };
+      }
+    }
+  });
+
+  const producerPayload = JSON.parse(calls[1].user.slice(calls[1].user.indexOf("\n\n") + 2));
+  const qualityPayload = JSON.parse(calls[2].user.slice(calls[2].user.indexOf("\n\n") + 2));
+  assert.equal(producerPayload.taskExecution.sourceText.length, sourceText.trim().length);
+  assert.equal(qualityPayload.taskExecutionContext.sourceText.length, sourceText.trim().length);
+});
+
+test("quality review receives the complete producer draft beyond the default short-field limit", async () => {
+  const longDraft = "ترجمه کامل جمله و توضیح تکمیلی. ".repeat(140);
+  const calls = [];
+  await runFiveAssistantReviews({
+    input: {
+      ...input,
+      taskType: "task_execution",
+      contentType: "translation",
+      message: "Translate all supplied text.",
+      taskInstructions: "Translate the complete source.",
+      sourceText: "A short source.",
+      targetLanguage: "Persian"
+    },
+    production: {},
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        calls.push(request);
+        return { ok: true, content: calls.length === 2 ? longDraft : "پیش‌نویس آزمایشی" };
+      }
+    }
+  });
+
+  const qualityPayload = JSON.parse(calls[2].user.slice(calls[2].user.indexOf("\n\n") + 2));
+  assert.equal(qualityPayload.draftForReview.length, longDraft.trim().length);
+  assert.equal(qualityPayload.draftForReview, longDraft.trim());
+});
+
 test("pending earnings audit always includes a concrete evidence and reconciliation checklist", async () => {
   const result = await runFiveAssistantReviews({
     input,
