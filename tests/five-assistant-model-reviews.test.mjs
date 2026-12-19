@@ -298,3 +298,36 @@ test("checkpoint preserves a complete quality-reviewed draft larger than the pro
   assert.equal(quality.output, longQualityOutput.trimEnd());
   assert.ok(quality.output.length > 7_000);
 });
+
+
+test("passes complete long producer and quality drafts into the next assistant reviews", async () => {
+  const producerDraft = "پیش‌نویس کامل برای بررسی کیفیت. ".repeat(190);
+  const qualityDraft = "نسخه کامل بازبینی‌شده برای آماده‌سازی تحویل. ".repeat(180);
+  const requests = [];
+  let call = 0;
+  await runFiveAssistantReviews({
+    input: { ...input, taskType: "task_execution", contentType: "text", rights: "owned" },
+    production: { stages: [] },
+    quality: { status: "awaiting_assistant_review" },
+    delivery: { status: "awaiting_delivery_pack" },
+    earnings: { status: "pending_payment" },
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        requests.push(request);
+        call++;
+        if (call === 2) return { ok: true, content: producerDraft, model: "test-model" };
+        if (call === 3) return { ok: true, content: qualityDraft, model: "test-model" };
+        return { ok: true, content: "مرحله آزمایشی", model: "test-model" };
+      }
+    }
+  });
+  const parsePayload = request => JSON.parse(request.user.slice(request.user.indexOf("\\n\\n") + 2));
+  const qualityPayload = parsePayload(requests[2]);
+  const deliveryPayload = parsePayload(requests[3]);
+  assert.equal(qualityPayload.draftForReview, producerDraft);
+  assert.ok(qualityPayload.draftForReview.length > 1_800);
+  assert.equal(deliveryPayload.reviewedDraft, qualityDraft);
+  assert.equal(deliveryPayload.qualityReviewOutput, qualityDraft);
+  assert.ok(deliveryPayload.reviewedDraft.length > 1_800);
+});
