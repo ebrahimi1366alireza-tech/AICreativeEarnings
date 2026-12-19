@@ -110,7 +110,8 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   let modelReviews = { status: externalConsent ? "not_started" : "consent_required", providerConfigured: Boolean(modelClient?.enabled), externalCalls: 0, reviews: [] };
   let executionStatus = "waiting_for_executor";
   let researchResult = null;
-  if (capability.id === "research" && externalConsent && tinyFishClient?.status === "ready" && !missingInputs.length) {
+  if (capability.id === "research" && externalConsent && tinyFishClient?.status === "ready" &&
+    !missingInputs.length && !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired) {
     researchResult = await tinyFishClient.searchAndFetch(inputValues.question, { location: "AM", language: "en" });
   }
   const researchReady = capability.id !== "research" || (researchResult?.ok === true && Array.isArray(researchResult.sources) && researchResult.sources.length > 0);
