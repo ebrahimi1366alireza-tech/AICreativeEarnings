@@ -149,3 +149,36 @@ test("different worker leases use different private object paths for identical d
   assert.equal(firstResult.path, `${ownerId}/${jobId}/${leaseToken}/${sha256}.md`);
   assert.equal(secondResult.path, `${ownerId}/${jobId}/${nextLease}/${sha256}.md`);
 });
+
+test("fails closed when the owner-scoped running-job lookup returns a database error", async () => {
+  const { admin, uploads } = fakeAdmin({ jobError: new Error("database unavailable") });
+  const result = await persistPrivateTaskArtifact({ admin, ownerId, jobId, leaseToken, content, metadata });
+  assert.deepEqual(result, { ok: false, reason: "task_artifact_owner_check_failed" });
+  assert.equal(uploads.length, 0);
+});
+
+test("rejects unsupported media type, malformed digest, and missing content before database access", async () => {
+  let databaseReads = 0;
+  const admin = {
+    from() {
+      databaseReads++;
+      throw new Error("database must not be reached for invalid payloads");
+    },
+    storage: { from() { throw new Error("storage must not be reached for invalid payloads"); } }
+  };
+  const wrongMediaType = await persistPrivateTaskArtifact({
+    admin, ownerId, jobId, leaseToken, content,
+    metadata: { ...metadata, mediaType: "text/plain" }
+  });
+  const malformedDigest = await persistPrivateTaskArtifact({
+    admin, ownerId, jobId, leaseToken, content,
+    metadata: { ...metadata, sha256: "not-a-sha256" }
+  });
+  const missingContent = await persistPrivateTaskArtifact({
+    admin, ownerId, jobId, leaseToken, content: "  ", metadata
+  });
+  assert.deepEqual(wrongMediaType, { ok: false, reason: "task_artifact_payload_invalid" });
+  assert.deepEqual(malformedDigest, { ok: false, reason: "task_artifact_payload_invalid" });
+  assert.deepEqual(missingContent, { ok: false, reason: "task_artifact_payload_invalid" });
+  assert.equal(databaseReads, 0);
+});

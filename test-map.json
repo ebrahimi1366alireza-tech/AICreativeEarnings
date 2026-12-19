@@ -3,42 +3,6 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
-      "pattern": "^supabase/migration-recovery/.*\\.sql$",
-      "tests": [
-        "tests/migration-recovery-archive.test.mjs"
-      ]
-    },
-    {
-      "pattern": "^tests/migration-recovery-archive\\.test\\.mjs$",
-      "tests": [
-        "tests/migration-recovery-archive.test.mjs"
-      ]
-    },
-    {
-      "pattern": "^supabase/migrations/20261207064333_assistant_worker_hourly_armenian_daytime\\.sql$",
-      "tests": [
-        "tests/assistant-worker-schedule.test.mjs"
-      ]
-    },
-    {
-      "pattern": "^supabase/migrations/20261208192139_assistant_worker_quarter_hour_cadence\\.sql$",
-      "tests": [
-        "tests/assistant-worker-schedule.test.mjs"
-      ]
-    },
-    {
-      "pattern": "^supabase/migrations/20261216203713_in_app_text_task_lifecycle\\.sql$",
-      "tests": [
-        "tests/in-app-text-task-lifecycle-migration.test.mjs"
-      ]
-    },
-    {
-      "pattern": "^tests/in-app-text-task-lifecycle-migration\\.test\\.mjs$",
-      "tests": [
-        "tests/in-app-text-task-lifecycle-migration.test.mjs"
-      ]
-    },
-    {
       "pattern": "^supabase/functions/assistant-jobs-worker/task-artifact-storage\\.mjs$",
       "tests": [
         "tests/task-artifact-storage.test.mjs"
@@ -605,18 +569,6 @@
       "pattern": "^supabase/migrations/20261217000100_serialize_assistant_review_delivery_gates\\.sql$",
       "tests": [
         "tests/assistant-review-delivery-race-guard.test.mjs"
-      ]
-    },
-    {
-      "pattern": "^scripts/reconcile-migration-sources\\.mjs$",
-      "tests": [
-        "tests/migration-source-reconciliation.test.mjs"
-      ]
-    },
-    {
-      "pattern": "^tests/migration-source-reconciliation\\.test\\.mjs$",
-      "tests": [
-        "tests/migration-source-reconciliation.test.mjs"
       ]
     }
   ],
