@@ -228,3 +228,106 @@ test("omits non-web and malformed source URLs from assistant payloads", async ()
   assert.equal(triagePayload.publicOpportunityUrl, "[URL omitted]");
   assert.equal(triagePayload.sanctionsEvidenceUrl, "[URL omitted]");
 });
+
+
+test("checkpoint preserves a complete text-task draft for quality review after interruption", async () => {
+  const longDraft = "متن خروجی آزمایشی ".repeat(220);
+  let savedCheckpoint = null;
+  let callCount = 0;
+  const interruption = new Error("simulated checkpoint pause");
+  interruption.checkpointPauseRequired = true;
+  await assert.rejects(
+    runFiveAssistantReviews({
+      input: { ...input, taskType: "task_execution", contentType: "text" },
+      modelClient: {
+        enabled: true,
+        async complete() {
+          callCount++;
+          if (callCount === 1) return { ok: true, content: "بررسی فرصت", model: "test-model" };
+          if (callCount === 2) return { ok: true, content: longDraft, model: "test-model" };
+          throw new Error("unexpected provider request");
+        }
+      },
+      onCheckpoint: async checkpoint => {
+        if (checkpoint.stage === "quality_review") {
+          savedCheckpoint = checkpoint;
+          throw interruption;
+        }
+      }
+    }),
+    error => error === interruption
+  );
+  const producer = savedCheckpoint?.resumeData?.modelReviews?.find(review => review.id === "creative_production");
+  assert.ok(producer);
+  assert.equal(producer.output, longDraft.trimEnd());
+  assert.ok(producer.output.length > 1_400);
+  assert.equal(savedCheckpoint.resumeData.pendingAssistantId, "quality_review");
+});
+
+
+test("checkpoint preserves a complete quality-reviewed draft larger than the producer limit", async () => {
+  const longQualityOutput = "نسخه بازبینی‌شده کامل ".repeat(360);
+  let savedCheckpoint = null;
+  let calls = 0;
+  const interruption = new Error("pause after quality checkpoint");
+  interruption.checkpointPauseRequired = true;
+  await assert.rejects(
+    runFiveAssistantReviews({
+      input: { ...input, taskType: "task_execution", contentType: "text", rights: "owned" },
+      modelClient: {
+        enabled: true,
+        async complete() {
+          calls++;
+          if (calls === 1) return { ok: true, content: "بررسی فرصت", model: "test-model" };
+          if (calls === 2) return { ok: true, content: "پیش‌نویس تولید", model: "test-model" };
+          if (calls === 3) return { ok: true, content: longQualityOutput, model: "test-model" };
+          throw new Error("unexpected provider request");
+        }
+      },
+      onCheckpoint: async checkpoint => {
+        if (checkpoint.stage === "quality_review" && checkpoint.resumeData.pendingAssistantId === null) {
+          savedCheckpoint = checkpoint;
+          throw interruption;
+        }
+      }
+    }),
+    error => error === interruption
+  );
+  const quality = savedCheckpoint?.resumeData?.modelReviews?.find(review => review.id === "quality_review");
+  assert.ok(quality);
+  assert.equal(quality.output, longQualityOutput.trimEnd());
+  assert.ok(quality.output.length > 7_000);
+});
+
+
+test("passes complete long producer and quality drafts into the next assistant reviews", async () => {
+  const producerDraft = "پیش‌نویس کامل برای بررسی کیفیت. ".repeat(190);
+  const qualityDraft = "نسخه کامل بازبینی‌شده برای آماده‌سازی تحویل. ".repeat(180);
+  const requests = [];
+  let call = 0;
+  await runFiveAssistantReviews({
+    input: { ...input, taskType: "task_execution", contentType: "text", rights: "owned" },
+    production: { stages: [] },
+    quality: { status: "awaiting_assistant_review" },
+    delivery: { status: "awaiting_delivery_pack" },
+    earnings: { status: "pending_payment" },
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        requests.push(request);
+        call++;
+        if (call === 2) return { ok: true, content: producerDraft, model: "test-model" };
+        if (call === 3) return { ok: true, content: qualityDraft, model: "test-model" };
+        return { ok: true, content: "مرحله آزمایشی", model: "test-model" };
+      }
+    }
+  });
+  const parsePayload = request => JSON.parse(request.user.slice(request.user.indexOf("\n\n") + 2));
+  const qualityPayload = parsePayload(requests[2]);
+  const deliveryPayload = parsePayload(requests[3]);
+  assert.equal(qualityPayload.draftForReview, producerDraft.trimEnd());
+  assert.ok(qualityPayload.draftForReview.length > 1_800);
+  assert.equal(deliveryPayload.reviewedDraft, qualityDraft.trimEnd().slice(0, 7_000));
+  assert.equal(deliveryPayload.qualityReviewOutput, qualityDraft.trimEnd());
+  assert.ok(deliveryPayload.reviewedDraft.length > 1_800);
+});

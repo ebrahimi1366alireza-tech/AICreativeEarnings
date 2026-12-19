@@ -135,8 +135,27 @@ test("requires completed stages to be an ordered prefix before the checkpoint st
 });
 
 
-test("rejects checkpoint strings above the per-field limit", () => {
-  assert.throws(() => createAssistantCheckpoint({ ...base, resumeData: { text: "x".repeat(4_001) } }), /String exceeds the safe limit/);
+test("accepts full assistant drafts in checkpoints within the aggregate storage limit", () => {
+  const longDraft = "متن خروجی آزمایشی ".repeat(260);
+  const checkpoint = createAssistantCheckpoint({
+    ...base,
+    stage: "delivery_preparation",
+    completedStages: ["opportunity_triage", "creative_production", "quality_review"],
+    resumeData: {
+      modelReviews: [
+        { id: "opportunity_triage", output: "بررسی فرصت ".repeat(100) },
+        { id: "creative_production", output: longDraft },
+        { id: "quality_review", output: longDraft }
+      ],
+      pendingAssistantId: "delivery_preparation"
+    }
+  });
+  assert.ok(checkpoint.resumeData.modelReviews[1].output.length > 4_000);
+  assert.equal(validateAssistantCheckpoint(checkpoint).ok, true);
+});
+
+test("rejects checkpoint strings above the expanded quality-review limit", () => {
+  assert.throws(() => createAssistantCheckpoint({ ...base, resumeData: { text: "x".repeat(9_001) } }), /String exceeds the safe limit/);
 });
 
 test("rejects excessive JSON nesting before serialization", () => {
@@ -157,4 +176,32 @@ test("rejects objects with excessive property counts", () => {
 test("rejects checkpoints with excessive aggregate JSON node counts", () => {
   const wide = { items: Array.from({ length: 200 }, (_, i) => Object.fromEntries(Array.from({ length: 10 }, (_, j) => [`v${j}`, i + j]))) };
   assert.throws(() => createAssistantCheckpoint({ ...base, resumeData: wide }), /too many values/);
+});
+
+
+test("fits all five role outputs including a full 9,000-character quality review in one checkpoint", () => {
+  const checkpoint = createAssistantCheckpoint({
+    ...base,
+    stage: "task_execution_review",
+    completedStages: [
+      "opportunity_triage",
+      "creative_production",
+      "quality_review",
+      "delivery_preparation",
+      "earnings_audit",
+      "task_execution_prepare"
+    ],
+    resumeData: {
+      modelReviews: [
+        { id: "opportunity_triage", output: "t".repeat(1_400) },
+        { id: "creative_production", output: "p".repeat(7_000) },
+        { id: "quality_review", output: "q".repeat(9_000) },
+        { id: "delivery_preparation", output: "d".repeat(1_400) },
+        { id: "earnings_audit", output: "e".repeat(1_400) }
+      ],
+      pendingAssistantId: null
+    }
+  });
+  assert.equal(checkpoint.resumeData.modelReviews[2].output.length, 9_000);
+  assert.equal(validateAssistantCheckpoint(checkpoint).ok, true);
 });

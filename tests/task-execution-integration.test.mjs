@@ -66,7 +66,7 @@ test("private text task artifact storage is owner-bound and read-only to authent
   const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
   const storage = readFileSync("supabase/functions/assistant-jobs-worker/task-artifact-storage.mjs", "utf8");
   assert.match(worker, /persistGeneratedTextArtifact/);
-  assert.match(worker, /requireTextArtifactPersistence: true/);
+  assert.match(worker, /requireDurableArtifactPersistence: true/);
   assert.match(storage, /\.eq\("id", jobId\)\.eq\("owner_id", ownerId\)/);
   assert.match(storage, /\.eq\("lease_token", leaseToken\)/);
   assert.match(storage, /job\.status !== "running"/);
@@ -309,4 +309,25 @@ test("task form blocks unavailable executors and requires capability-specific in
   assert.match(source, /value="browser_task" disabled/);
   assert.match(source, /contentType === "translation" && <input required/);
   assert.match(source, /required=\{form\.taskType === "task_execution" && form\.contentType === "data_labeling"\}/);
+});
+
+test("worker pipeline does not report review-ready when durable artifact storage is missing", async () => {
+  const result = await runAssistantPipeline({
+    taskType: "task_execution",
+    title: "Missing durable storage",
+    contentType: "text",
+    message: "Write a short original paragraph.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete() { return { ok: true, content: "Generated but not persisted.", model: "test-model" }; }
+    }
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /durably stored/);
 });

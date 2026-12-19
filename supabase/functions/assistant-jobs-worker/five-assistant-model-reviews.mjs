@@ -1,7 +1,7 @@
 const MAX_FIELD = 1_800;
 
-function clean(value) {
-  return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, MAX_FIELD);
+function clean(value, maxLength = MAX_FIELD) {
+  return String(value ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, maxLength);
 }
 
 function safePublicUrl(value) {
@@ -20,28 +20,30 @@ function safePublicUrl(value) {
   }
 }
 
-function cleanFreeText(value) {
-  return clean(value)
+function cleanFreeText(value, maxLength = MAX_FIELD) {
+  return clean(value, maxLength)
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email omitted]")
     .replace(/\+\d{1,3}[\s().-]?(?:\d[\s().-]?){7,}\d/g, "[phone omitted]")
     .replace(/\b\d{10,16}\b/g, "[long number omitted]")
     .replace(/\b0x[a-f0-9]{40}\b|\bbc1[a-z0-9]{25,}\b|\bT[a-zA-Z0-9]{33}\b/gi, "[wallet address omitted]")
     .replace(/\b[A-Z]{1,3}\d{5,}\b/g, "[identifier omitted]")
+    .replace(/\b(?:password|passcode|login credentials|api[_ -]?key|access[_ -]?token|auth[_ -]?token|secret[_ -]?key|recovery phrase|seed phrase|private key)\b\s*[:=]\s*[^\n]*/gi, "[sensitive detail omitted]")
+    .replace(/(?:رمز\s*عبور|کلمه\s*عبور|کلید\s*خصوصی|عبارت\s*بازیابی|سید\s*فریز|کد\s*ملی|شماره\s*ملی|گذرنامه|پاسپورت|مجوز\s*اقامت|حساب\s*بانکی|شماره\s*حساب|شماره\s*شبا|تاریخ\s*تولد|آدرس\s*منزل|نشانی\s*منزل)\s*[:：=]\s*[^\n]*/giu, "[اطلاعات حساس حذف شد]")
     .replace(/\b(?:passport|nationality|residence permit|KYC|bank account|IBAN|seed phrase|private key|date of birth|home address)\b[^.!?\n]*/gi, "[sensitive detail omitted]");
 }
 
 const PRIVATE_FIELD = /(?:email|phone|mobile|passport|nationality|residence|kyc|identity|account|wallet|seed|private.?key|transaction|amount|balance|bank|iban|address|order.?id|client.?name)/i;
 
-function safeModelValue(value, depth = 0) {
+function safeModelValue(value, depth = 0, maxStringLength = MAX_FIELD) {
   if (depth > 4 || value === undefined) return undefined;
   if (value === null || typeof value === "boolean" || typeof value === "number") return value;
-  if (typeof value === "string") return cleanFreeText(value);
-  if (Array.isArray(value)) return value.slice(0, 20).map(item => safeModelValue(item, depth + 1)).filter(item => item !== undefined);
+  if (typeof value === "string") return cleanFreeText(value, maxStringLength);
+  if (Array.isArray(value)) return value.slice(0, 20).map(item => safeModelValue(item, depth + 1, maxStringLength)).filter(item => item !== undefined);
   if (typeof value === "object") {
     return Object.fromEntries(Object.entries(value)
       .filter(([key]) => !PRIVATE_FIELD.test(key))
       .slice(0, 30)
-      .map(([key, item]) => [key, safeModelValue(item, depth + 1)])
+      .map(([key, item]) => [key, safeModelValue(item, depth + 1, maxStringLength)])
       .filter(([, item]) => item !== undefined));
   }
   return undefined;
@@ -102,32 +104,32 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         productOrService: cleanFreeText(input.product),
         targetAudience: cleanFreeText(input.audience),
         customerBrief: cleanFreeText(input.message),
-        technicalSpecifications: cleanFreeText(input.specifications),
+        technicalSpecifications: cleanFreeText(input.taskSpecifications || input.specifications),
         availableAssetCount: countLines(input.existingAssets),
         rightsStatus: cleanFreeText(input.rights || "unknown"),
         budgetLimit: cleanFreeText(input.budget || "0"),
-        taskExecution: input.taskType === "task_execution" ? { capability: clean(input.contentType), instructions: cleanFreeText(input.taskInstructions || input.message), sourceText: cleanFreeText(input.sourceText), targetLanguage: clean(input.targetLanguage), question: cleanFreeText(input.question), requirements: cleanFreeText(input.requirements), datasetReference: cleanFreeText(input.datasetReference), labelingRules: cleanFreeText(input.labelingRules), testCases: cleanFreeText(input.testCases) } : undefined
+        taskExecution: input.taskType === "task_execution" ? { capability: clean(input.contentType), instructions: cleanFreeText(input.taskInstructions || input.message, 7_000), sourceText: cleanFreeText(input.sourceText, 7_000), targetLanguage: clean(input.targetLanguage), question: cleanFreeText(input.question, 7_000), requirements: cleanFreeText(input.requirements, 7_000), datasetReference: cleanFreeText(input.datasetReference, 7_000), labelingRules: cleanFreeText(input.labelingRules, 7_000), testCases: cleanFreeText(input.testCases, 7_000) } : undefined
       };
     case "quality_review":
       return {
         brief: cleanFreeText(input.message),
-        technicalSpecifications: cleanFreeText(input.specifications),
+        technicalSpecifications: cleanFreeText(input.taskSpecifications || input.specifications),
         productionPlan: safeModelValue(production?.stages || []),
         productionPrompt: cleanFreeText(production?.productionPrompt?.prompt),
         rightsStatus: cleanFreeText(input.rights || "unknown"),
-        draftForReview: safeModelValue(production?.draftForReview || ""),
+        draftForReview: safeModelValue(production?.draftForReview || "", 0, 7_000),
         reviewBoundary: "Review only the supplied plan or generated text draft. No external fact-check or media-file inspection has been performed."
       };
     case "delivery_preparation":
       return {
         deliverableType: clean(input.contentType),
         brief: cleanFreeText(input.message),
-        technicalSpecifications: cleanFreeText(input.specifications),
+        technicalSpecifications: cleanFreeText(input.taskSpecifications || input.specifications),
         requiredAssetCount: countLines(input.requiredAssets || input.existingAssets),
         packageStatus: clean(delivery?.status),
         qualityGate: clean(quality?.status),
-        reviewedDraft: safeModelValue(production?.draftForDelivery || ""),
-        qualityReviewOutput: safeModelValue(quality?.assistantReview || ""),
+        reviewedDraft: safeModelValue(production?.draftForDelivery || "", 0, 7_000),
+        qualityReviewOutput: safeModelValue(quality?.assistantReview || "", 0, 9_000),
         deliveryBoundary: "No order ID, client name, recipient, delivery address, private link, or file path is shared. No delivery action is authorized."
       };
     case "earnings_audit":
@@ -183,9 +185,9 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
     executionPolicy: clean(input.executionPolicy || "execute_supported_text_task_after_job_consent"),
     taskExecutionContext: input.taskType === "task_execution" ? {
       capability: clean(input.contentType),
-      taskBrief: cleanFreeText(input.message),
-      taskInstructions: cleanFreeText(input.taskInstructions),
-      specifications: cleanFreeText(input.specifications),
+      taskBrief: cleanFreeText(input.message, 7_000),
+      taskInstructions: cleanFreeText(input.taskInstructions, 7_000),
+      specifications: cleanFreeText(input.taskSpecifications || input.specifications, 7_000),
       targetLanguage: clean(input.targetLanguage),
       requiredInputs: safeModelValue(input.requiredInputs || []),
       taskCategory: category
@@ -201,7 +203,7 @@ function checkpointReview(review) {
     assistant: review.assistant,
     status: review.status,
     model: review.model || null,
-    output: typeof review.output === "string" ? review.output.slice(0, 1_400) : null,
+    output: typeof review.output === "string" ? review.output.slice(0, review.id === "quality_review" ? 9_000 : review.id === "creative_production" ? 7_000 : 1_400) : null,
     error: review.error ? String(review.error).slice(0, 120) : null,
     providerStatus: typeof review.providerStatus === "number" ? review.providerStatus : null,
     attempts: 1,

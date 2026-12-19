@@ -20,7 +20,8 @@ test("provider accepts a complete HTTPS OpenAI-compatible configuration", () => 
   const config = getAssistantProviderConfig({
     AI_ASSISTANTS_ENABLED: "true", NODE_ENV: "production",
     AI_ASSISTANT_BASE_URL: "https://api.example/v1/",
-    AI_ASSISTANT_API_KEY: "server-secret", AI_ASSISTANT_MODEL: "example-model"
+    AI_ASSISTANT_API_KEY: "server-secret", AI_ASSISTANT_MODEL: "example-model",
+    AI_MODEL_FREE_TIER_CONFIRMED: "true"
   });
   assert.equal(config.enabled, true);
   assert.equal(config.baseUrl, "https://api.example/v1");
@@ -58,10 +59,32 @@ test("canonical AI_MODEL_* variables configure the Next.js assistant provider", 
   const config = getAssistantProviderConfig({
     AI_ASSISTANTS_ENABLED: "true", NODE_ENV: "production",
     AI_MODEL_BASE_URL: "https://api.example/v1",
-    AI_MODEL_API_KEY: "server-secret", AI_MODEL_NAME: "example-model"
+    AI_MODEL_API_KEY: "server-secret", AI_MODEL_NAME: "example-model",
+    AI_MODEL_FREE_TIER_CONFIRMED: "true"
   });
   assert.equal(config.enabled, true);
   assert.equal(config.baseUrl, "https://api.example/v1");
   assert.equal(config.apiKey, "server-secret");
+  assert.equal(config.model, "example-model");
+});
+
+
+test("Next.js assistant provider fails closed without explicit usage authorization", () => {
+  const config = getAssistantProviderConfig({
+    AI_ASSISTANTS_ENABLED: "true", NODE_ENV: "production",
+    AI_MODEL_BASE_URL: "https://api.example/v1",
+    AI_MODEL_API_KEY: "server-secret", AI_MODEL_NAME: "example-model"
+  });
+  assert.deepEqual(config, { enabled: false, reason: "usage_not_authorized" });
+});
+
+test("explicit paid-usage approval authorizes the configured Next.js assistant provider", () => {
+  const config = getAssistantProviderConfig({
+    AI_ASSISTANTS_ENABLED: "true", NODE_ENV: "production",
+    AI_MODEL_BASE_URL: "https://api.example/v1",
+    AI_MODEL_API_KEY: "server-secret", AI_MODEL_NAME: "example-model",
+    AI_MODEL_PAID_USAGE_APPROVED: "true"
+  });
+  assert.equal(config.enabled, true);
   assert.equal(config.model, "example-model");
 });

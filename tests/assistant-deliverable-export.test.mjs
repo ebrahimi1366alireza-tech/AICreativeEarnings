@@ -53,3 +53,17 @@ test("rejects missing or mismatched artifact integrity hashes", () => {
     stages: [{ id: "creative_production", output: { ...output, artifact: { sha256: "0".repeat(64) } } }]
   }), null);
 });
+
+
+test("accepts only the owner/job/lease/hash layout used by private artifact storage", async () => {
+  const { isOwnedTaskArtifactPath } = await import("../lib/assistant-deliverable-export.mjs");
+  const owner = "00000000-0000-4000-8000-000000000001";
+  const job = "00000000-0000-4000-8000-000000000002";
+  const lease = "00000000-0000-4000-8000-000000000003";
+  const hash = "a".repeat(64);
+  assert.equal(isOwnedTaskArtifactPath(`${owner}/${job}/${lease}/${hash}.md`, owner, job, hash), true);
+  assert.equal(isOwnedTaskArtifactPath(`${owner}/${job}/${hash}.md`, owner, job, hash), false);
+  assert.equal(isOwnedTaskArtifactPath(`${owner}/other/${lease}/${hash}.md`, owner, job, hash), false);
+  assert.equal(isOwnedTaskArtifactPath(`${owner}/${job}/not-a-lease/${hash}.md`, owner, job, hash), false);
+  assert.equal(isOwnedTaskArtifactPath(`${owner}/${job}/${lease}/${"b".repeat(64)}.md`, owner, job, hash), false);
+});

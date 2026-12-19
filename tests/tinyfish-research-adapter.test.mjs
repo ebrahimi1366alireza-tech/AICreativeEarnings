@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createTinyFishResearchClient } from "../supabase/functions/assistant-jobs-worker/tinyfish-research-adapter.mjs";
+
+const env = (values) => ({ get: (key) => values[key] || "" });
+
+test("TinyFish remains disabled unless API key, enabled flag and verified Hobby tier are all present", async () => {
+  const client = createTinyFishResearchClient(env({ TINYFISH_API_KEY: "secret", TINYFISH_ENABLED: "true" }));
+  assert.equal(client.status, "authorization_required");
+  assert.equal((await client.searchAndFetch("public research topic")).reason, "tinyfish_not_authorized");
+});
+
+test("TinyFish searches and fetches at most three public HTTPS pages", async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (String(url).startsWith("https://api.search.tinyfish.ai")) return new Response(JSON.stringify({
+      results: [
+        { title: "One", snippet: "First", url: "https://one.example/a" },
+        { title: "Two", snippet: "Second", url: "https://two.example/b" },
+        { title: "Three", snippet: "Third", url: "https://three.example/c" },
+        { title: "Four", snippet: "Fourth", url: "https://four.example/d" },
+        { title: "Unsafe", url: "http://unsafe.example/" }
+      ]
+    }), { status: 200, headers: { "content-type": "application/json" } });
+    return new Response(JSON.stringify({
+      results: calls.at(-1).init.body && [
+        { url: "https://one.example/a", title: "One", text: "Page one text" },
+        { url: "https://two.example/b", title: "Two", text: "Page two text" },
+        { url: "https://three.example/c", title: "Three", text: "Page three text" }
+      ], errors: []
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl });
+  const result = await client.searchAndFetch("public research topic", { location: "AM", language: "en" });
+  assert.equal(result.ok, true);
+  assert.equal(result.sources.length, 3);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].init.headers["X-API-Key"], "test-key");
+  assert.equal(JSON.parse(calls[1].init.body).urls.length, 3);
+  assert.match(result.context, /Page one text/);
+});
+
+test("TinyFish strips obvious personal and credential values from outgoing search queries", async () => {
+  let searchedUrl;
+  const fetchImpl = async (url) => {
+    searchedUrl = String(url);
+    return new Response(JSON.stringify({ results: [] }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl });
+  await client.searchAndFetch("public topic email user@example.com password=hunter2");
+  assert.doesNotMatch(decodeURIComponent(searchedUrl), /user@example.com|hunter2/);
+});
+
+test("TinyFish reports wallet and rate-limit failures without retrying or upgrading plans", async () => {
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async () => new Response("{}", { status: 402 }) });
+  const result = await client.searchAndFetch("public research topic");
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "wallet_payment_required");
+});

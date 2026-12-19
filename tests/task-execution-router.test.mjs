@@ -50,6 +50,34 @@ test("prohibited rights block a task before execution", async () => {
   assert.equal(result.execution.performed, false);
 });
 
+test("TinyFish research does not run before explicit budget approval", async () => {
+  let researchCalls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Research", contentType: "research",
+    question: "Public research question", rights: "owned", allowExternalProcessing: true, budget: "2 USD"
+  }, {
+    tinyFishClient: { status: "ready", async searchAndFetch() { researchCalls += 1; return { ok: true, sources: [{ url: "https://example.com" }], context: "evidence" }; } },
+    modelClient: { status: "ready", connectionVerified: true, async complete() { throw new Error("model must not run"); } }
+  });
+  assert.equal(researchCalls, 0);
+  assert.equal(result.project.status, "awaiting_budget_approval");
+  assert.equal(result.execution.performed, false);
+});
+
+test("TinyFish research does not run when task rights are blocked", async () => {
+  let researchCalls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Research", contentType: "research",
+    question: "Public research question", rights: "prohibited", allowExternalProcessing: true
+  }, {
+    tinyFishClient: { status: "ready", async searchAndFetch() { researchCalls += 1; return { ok: true, sources: [{ url: "https://example.com" }], context: "evidence" }; } },
+    modelClient: { status: "ready", connectionVerified: true, async complete() { throw new Error("model must not run"); } }
+  });
+  assert.equal(researchCalls, 0);
+  assert.equal(result.project.status, "blocked_rights");
+  assert.equal(result.execution.performed, false);
+});
+
 test("unknown task kinds fail closed", async () => {
   const result = await routeTaskExecution({ taskType: "task_execution", title: "Unknown", contentType: "magic" });
   assert.equal(result.ok, false);
@@ -404,6 +432,7 @@ test("approved image task generates and persists a private image asset", async (
     taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
     rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true, aspectRatio: "16:9"
   }, {
+    requireDurableArtifactPersistence: true,
     modelClient,
     imageExecutor,
     ownerId: "owner-1",
@@ -515,7 +544,7 @@ test("production text execution fails closed when private artifact persistence i
     rights: "owned",
     allowExternalProcessing: true
   }, {
-    requireTextArtifactPersistence: true,
+    requireDurableArtifactPersistence: true,
     modelClient: {
       enabled: true,
       status: "ready",
@@ -523,11 +552,9 @@ test("production text execution fails closed when private artifact persistence i
       async complete() { return { ok: true, content: "Draft requiring storage", model: "test-model" }; }
     }
   });
-  assert.equal(result.ok, true);
-  assert.equal(result.execution.performed, false);
-  assert.equal(result.execution.status, "task_artifact_storage_unavailable");
-  assert.equal(result.execution.outputKind, "none");
-  assert.equal(result.stages.find(stage => stage.id === "creative_production").output.kind, undefined);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "task_artifact_storage_unavailable");
+  assert.match(result.error, /durably stored/);
 });
 
 test("video and audio tasks produce clearly labeled text preproduction plans, never fake media", async () => {
@@ -627,6 +654,14 @@ test("text-capable task categories all produce review-gated drafts after per-job
         }
       },
       persistTextArtifact: async ({ metadata }) => ({ ok: true, bucket: "assistant-task-artifacts", path: "test/artifact.md", sha256: metadata.sha256 }),
+      ...(task.contentType === "research" ? {
+        tinyFishClient: {
+          status: "ready",
+          async searchAndFetch(query) {
+            return { ok: true, status: "completed", query, sources: [{ title: "Test source", url: "https://example.com/source" }], context: "Verified test evidence from https://example.com/source" };
+          }
+        }
+      } : {})
     });
 
     assert.equal(result.ok, true, task.contentType);
@@ -644,4 +679,235 @@ test("text-capable task categories all produce review-gated drafts after per-job
     assert.match(production.artifact.sha256, /^[a-f0-9]{64}$/, task.contentType);
     assert.equal(production.externallyDelivered, false, task.contentType);
   }
+});
+
+test("long translation source text is preserved beyond the generic 1,800-character field cap", async () => {
+  let prompts = [];
+  const longSource = "متن منبع آزمایشی ".repeat(180) + "END_OF_LONG_SOURCE";
+  const modelClient = {
+    enabled: true,
+    status: "ready",
+    connectionVerified: true,
+    async complete(args) {
+      prompts.push(args.user);
+      return { ok: true, content: "ترجمه کامل آزمایشی", model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Long translation",
+    contentType: "translation",
+    sourceText: longSource,
+    targetLanguage: "English",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(result.execution.performed, true);
+  assert.equal(prompts.length, 5);
+  assert.ok(prompts.every(prompt => prompt.includes("END_OF_LONG_SOURCE")));
+});
+
+test("credentials are redacted from every assistant role payload, including producer task context", async () => {
+  const prompts = [];
+  const modelClient = {
+    enabled: true,
+    status: "ready",
+    connectionVerified: true,
+    async complete(args) {
+      prompts.push(args.user);
+      return { ok: true, content: "Draft ready", model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Translate private notes",
+    contentType: "translation",
+    sourceText: "Public sentence. Password=hunter2.\nAPI_KEY=sk-live.123456.token\nRecovery phrase: alpha beta gamma delta.\nپاسخ عادی. رمز عبور: secret-persian",
+    targetLanguage: "Persian",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(result.execution.performed, true);
+  assert.equal(prompts.length, 5);
+  for (const prompt of prompts) {
+    assert.doesNotMatch(prompt, /hunter2|sk-live\.123456\.token|alpha beta gamma delta|secret-persian/);
+    assert.match(prompt, /sensitive detail omitted|اطلاعات حساس حذف شد/);
+  }
+});
+
+test("user-supplied task specifications reach all five assistant roles", async () => {
+  const prompts = [];
+  const modelClient = {
+    enabled: true,
+    status: "ready",
+    connectionVerified: true,
+    async complete(args) {
+      prompts.push(args.user);
+      return { ok: true, content: "Three concise bullet points.", model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Write product copy",
+    contentType: "text",
+    brief: "Write a product description.",
+    specifications: "Use exactly three bullet points. Avoid unsupported performance claims.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(result.execution.performed, true);
+  assert.equal(prompts.length, 5);
+  assert.ok(prompts.every(prompt => prompt.includes("Use exactly three bullet points.")));
+  assert.ok(prompts.every(prompt => prompt.includes("Avoid unsupported performance claims.")));
+});
+
+test("production text execution fails the job when private artifact storage rejects the draft", async () => {
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Storage rejection",
+    contentType: "text",
+    message: "Write a short product description.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete() { return { ok: true, content: "Draft requiring storage", model: "test-model" }; }
+    },
+    persistTextArtifact: async () => ({ ok: false, reason: "task_artifact_storage_failed" })
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "task_artifact_storage_failed");
+  assert.match(result.error, /durably stored/);
+});
+
+test("authorized production text execution fails instead of entering review when model generation fails", async () => {
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Provider failure",
+    contentType: "text",
+    message: "Write a short original paragraph.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete() { return { ok: false, reason: "provider_rate_limited" }; }
+    },
+    persistTextArtifact: async () => {
+      throw new Error("storage must not be called without a draft");
+    }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "provider_rate_limited");
+  assert.match(result.error, /cannot enter human review/);
+});
+
+test("production persistence gate preserves the per-job consent pause without calling the model", async () => {
+  let calls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Consent still required",
+    contentType: "text",
+    message: "Write a short original paragraph.",
+    rights: "owned"
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete() { calls += 1; return { ok: true, content: "unexpected", model: "test-model" }; }
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.project.status, "consent_required");
+  assert.equal(result.execution.performed, false);
+  assert.equal(calls, 0);
+});
+
+test("approved production image task fails instead of entering review when generation fails", async () => {
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Approved poster",
+    contentType: "image",
+    brief: "Create an original poster.",
+    rights: "owned",
+    allowExternalProcessing: true,
+    mediaGenerationApproved: true,
+    budgetApproved: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete() { return { ok: true, content: "Poster prompt", model: "test-model" }; }
+    },
+    imageExecutor: {
+      status: "ready",
+      connectionVerified: true,
+      async generate() { return { ok: false, reason: "image_provider_failed" }; }
+    },
+    persistMedia: async () => {
+      throw new Error("storage must not run without generated media");
+    }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "image_provider_failed");
+  assert.match(result.error, /cannot enter human review/);
+});
+
+test("approved production image task fails when generated media cannot be privately stored", async () => {
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Unstored poster",
+    contentType: "image",
+    brief: "Create an original poster.",
+    rights: "owned",
+    allowExternalProcessing: true,
+    mediaGenerationApproved: true,
+    budgetApproved: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete() { return { ok: true, content: "Poster prompt", model: "test-model" }; }
+    },
+    imageExecutor: {
+      status: "ready",
+      connectionVerified: true,
+      async generate() { return { ok: true, bytes: new Uint8Array([1,2,3,4]), mimeType: "image/png", model: "test-image-model" }; }
+    },
+    persistMedia: async () => ({ ok: false, reason: "image_storage_failed" })
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "image_storage_failed");
+  assert.match(result.error, /cannot enter human review/);
+});
+
+test("production worker fails unsupported task executors instead of sending empty work to human review", async () => {
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Browser task not connected",
+    contentType: "browser_task",
+    taskInstructions: "Open the supplied site and complete the form.",
+    message: "Open the supplied site and complete the form.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: { enabled: true, status: "ready", connectionVerified: true }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "executor_not_connected");
+  assert.match(result.error, /cannot enter human review/);
 });

@@ -1,4 +1,5 @@
 import { runProviderDiagnosticProbe } from "./provider-diagnostic-probe.mjs";
+import { resolveAssistantUsagePolicy } from "./assistant-usage-policy.mjs";
 
 const configured = (value) => typeof value === "string" && value.trim().length > 0;
 
@@ -7,21 +8,23 @@ export async function buildAssistantWorkerDiagnostics({
   modelClient,
   imageExecutor,
   ergoModelClient,
+  tinyFishResearchClient,
   requestBody = {}
 } = {}) {
   const read = (name, fallback = "") => env?.get?.(name) || fallback;
 
+  const usagePolicy = resolveAssistantUsagePolicy(env);
   const enabledConfigured = read("AI_ASSISTANTS_ENABLED") === "true";
   const apiKeyConfigured = configured(read("AI_MODEL_API_KEY") || read("AI_ASSISTANT_API_KEY"));
   const modelConfigured = configured(read("AI_MODEL_NAME") || read("AI_ASSISTANT_MODEL"));
   const baseUrlConfigured = configured(read("AI_MODEL_BASE_URL") || read("AI_ASSISTANT_BASE_URL"));
-  const providerReady = enabledConfigured && apiKeyConfigured && modelConfigured &&
+  const providerReady = enabledConfigured && usagePolicy.textModel.authorized && apiKeyConfigured && modelConfigured &&
     baseUrlConfigured && modelClient?.status === "ready";
 
   const imageEnabledConfigured = read("AI_IMAGE_GENERATION_ENABLED") === "true";
   const imageApiKeyConfigured = configured(read("AI_IMAGE_MODEL_API_KEY") || read("AI_MODEL_API_KEY"));
   const imageModelConfigured = configured(read("AI_IMAGE_MODEL_NAME", "gemini-3.1-flash-image"));
-  const imageProviderReady = imageEnabledConfigured && imageApiKeyConfigured &&
+  const imageProviderReady = imageEnabledConfigured && usagePolicy.imageModel.authorized && imageApiKeyConfigured &&
     imageModelConfigured && imageExecutor?.status === "ready";
   let imageProviderConnectivity = "not_tested";
   let imageProviderHttpStatus = null;
@@ -37,7 +40,7 @@ export async function buildAssistantWorkerDiagnostics({
 
   const ergoEnabledConfigured = read("ERGO_ASSISTANT_ENABLED") === "true";
   const ergoApiKeyConfigured = configured(read("ERGO_MODEL_API_KEY"));
-  const ergoProviderReady = ergoEnabledConfigured && ergoApiKeyConfigured &&
+  const ergoProviderReady = ergoEnabledConfigured && usagePolicy.ergoModel.authorized && ergoApiKeyConfigured &&
     ergoModelClient?.status === "ready";
 
   let ergoConnectivity = "not_tested";
@@ -62,6 +65,9 @@ export async function buildAssistantWorkerDiagnostics({
 
   return {
     AI_ASSISTANTS_ENABLED: enabledConfigured,
+    modelUsageAuthorized: usagePolicy.textModel.authorized,
+    modelFreeTierConfirmed: usagePolicy.textModel.freeTierConfirmed,
+    modelPaidUsageApproved: usagePolicy.textModel.paidUsageApproved,
     AI_MODEL_API_KEY: apiKeyConfigured,
     AI_MODEL_NAME: modelConfigured,
     AI_MODEL_BASE_URL: baseUrlConfigured,
@@ -73,6 +79,9 @@ export async function buildAssistantWorkerDiagnostics({
     nativeProviderConnectivity: providerProbe.nativeProviderConnectivity,
     nativeProviderHttpStatus: providerProbe.nativeProviderHttpStatus,
     AI_IMAGE_GENERATION_ENABLED: imageEnabledConfigured,
+    imageUsageAuthorized: usagePolicy.imageModel.authorized,
+    imageFreeTierConfirmed: usagePolicy.imageModel.freeTierConfirmed,
+    imagePaidUsageApproved: usagePolicy.imageModel.paidUsageApproved,
     AI_IMAGE_MODEL_API_KEY: imageApiKeyConfigured,
     AI_IMAGE_MODEL_NAME: imageModelConfigured,
     imageProviderReady,
@@ -80,6 +89,9 @@ export async function buildAssistantWorkerDiagnostics({
     imageProviderConnectivity,
     imageProviderHttpStatus,
     ERGO_ASSISTANT_ENABLED: ergoEnabledConfigured,
+    ergoUsageAuthorized: usagePolicy.ergoModel.authorized,
+    ergoFreeTierConfirmed: usagePolicy.ergoModel.freeTierConfirmed,
+    ergoPaidUsageApproved: usagePolicy.ergoModel.paidUsageApproved,
     ERGO_MODEL_API_KEY: ergoApiKeyConfigured,
     ERGO_MODEL_NAME: read("ERGO_MODEL_NAME", "amazon/ergo-1.0"),
     ERGO_MODEL_BASE_URL: configured(read("ERGO_MODEL_BASE_URL", "https://ai-gateway.vercel.sh/v1")),
@@ -87,6 +99,8 @@ export async function buildAssistantWorkerDiagnostics({
     ergoModelClientStatus: ergoModelClient?.status || "unavailable",
     ergoConnectivity,
     ergoHttpStatus,
-    ergoProviderRestriction: ["bedrock"]
+    ergoProviderRestriction: ["bedrock"],
+    tinyFishResearchStatus: tinyFishResearchClient?.status || "not_connected",
+    tinyFishResearchConfigured: tinyFishResearchClient?.configured === true
   };
 }
