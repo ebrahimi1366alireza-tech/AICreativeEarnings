@@ -11,13 +11,16 @@ import { loadOwnedTextAssetContent } from "./owned-text-asset-loader.mjs";
 import { combineTaskSourceText } from "./task-source-text.mjs";
 import { buildAssistantWorkerDiagnostics } from "./assistant-worker-diagnostics.mjs";
 import { persistPrivateTaskArtifact } from "./task-artifact-storage.mjs";
+import { resolveAssistantUsagePolicy } from "./assistant-usage-policy.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
+const assistantUsagePolicy = resolveAssistantUsagePolicy(Deno.env);
+
 const modelClient = createAssistantModelClient({
-  enabled: Deno.env.get("AI_ASSISTANTS_ENABLED") === "true",
+  enabled: Deno.env.get("AI_ASSISTANTS_ENABLED") === "true" && assistantUsagePolicy.textModel.authorized,
   apiKey: Deno.env.get("AI_MODEL_API_KEY") || Deno.env.get("AI_ASSISTANT_API_KEY") || "",
   model: Deno.env.get("AI_MODEL_NAME") || Deno.env.get("AI_ASSISTANT_MODEL") || "",
   baseUrl: Deno.env.get("AI_MODEL_BASE_URL") || Deno.env.get("AI_ASSISTANT_BASE_URL") || "",
@@ -26,7 +29,7 @@ const modelClient = createAssistantModelClient({
 
 // Isolated, opt-in Ergo probe. It never replaces Gemini or enters scheduled jobs.
 const ergoModelClient = createAssistantModelClient({
-  enabled: Deno.env.get("ERGO_ASSISTANT_ENABLED") === "true",
+  enabled: Deno.env.get("ERGO_ASSISTANT_ENABLED") === "true" && assistantUsagePolicy.ergoModel.authorized,
   apiKey: Deno.env.get("ERGO_MODEL_API_KEY") || "",
   model: Deno.env.get("ERGO_MODEL_NAME") || "amazon/ergo-1.0",
   baseUrl: Deno.env.get("ERGO_MODEL_BASE_URL") || "https://ai-gateway.vercel.sh/v1",
@@ -35,7 +38,7 @@ const ergoModelClient = createAssistantModelClient({
 });
 
 const imageExecutor = createGeminiImageExecutor({
-  enabled: Deno.env.get("AI_IMAGE_GENERATION_ENABLED") === "true",
+  enabled: Deno.env.get("AI_IMAGE_GENERATION_ENABLED") === "true" && assistantUsagePolicy.imageModel.authorized,
   apiKey: Deno.env.get("AI_IMAGE_MODEL_API_KEY") || Deno.env.get("AI_MODEL_API_KEY") || "",
   model: Deno.env.get("AI_IMAGE_MODEL_NAME") || "gemini-3.1-flash-image",
   timeoutMs: 120_000
