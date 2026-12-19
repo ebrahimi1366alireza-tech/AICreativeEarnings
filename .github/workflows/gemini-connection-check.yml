@@ -26,6 +26,16 @@ jobs:
           fi
           echo "GitHub Actions can read GEMINI_API_KEY. The value is not printed."
 
+      - name: Require explicit free-tier confirmation or paid-usage approval
+        env:
+          AI_MODEL_FREE_TIER_CONFIRMED: ${{ vars.AI_MODEL_FREE_TIER_CONFIRMED }}
+          AI_MODEL_PAID_USAGE_APPROVED: ${{ vars.AI_MODEL_PAID_USAGE_APPROVED }}
+        run: |
+          if [[ "$AI_MODEL_FREE_TIER_CONFIRMED" != "true" && "$AI_MODEL_PAID_USAGE_APPROVED" != "true" ]]; then
+            echo "::error::No live Gemini request is allowed until free-tier availability is confirmed or paid usage is explicitly approved."
+            exit 1
+          fi
+
       - name: Send one minimal request to the Gemini Flash-Lite endpoint
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
