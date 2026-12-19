@@ -18,34 +18,39 @@ test("deliverable review decisions are owner-scoped and limited to explicit huma
   assert.match(migration, /unique\s*\(owner_id,\s*job_id\)/i);
 });
 
-test("review endpoint authenticates owner and only accepts a currently generated text artifact", () => {
+test("review endpoint authenticates owner and resolves only a currently persisted deliverable", () => {
   assert.match(route, /getSupabaseUser\(accessToken\)/);
   assert.match(route, /owner_id=eq\.\$\{encodeURIComponent\(user\.id\)\}/);
   assert.match(route, /job\.status !== "review_required"/);
   assert.match(route, /job\.result\?\.ok !== true/);
-  assert.match(route, /stage\?\.id === "creative_production"/);
-  assert.match(route, /output\?\.kind !== "text_draft"/);
-  assert.match(route, /SHA256\.test\(String\(artifact\.sha256/);
+  assert.match(route, /resolveOwnedDeliverable/);
 });
 
 test("review persistence is tied to the exact artifact hash and never claims delivery or earnings", () => {
-  assert.match(route, /artifact_sha256: artifact\.sha256/);
+  assert.match(route, /artifact_sha256: deliverable\.artifactSha256/);
   assert.match(route, /on_conflict=owner_id,job_id/);
   assert.match(route, /externalDeliveryPerformed: false/);
   assert.match(route, /earningsRecorded: false/);
   assert.match(route, /approved_for_manual_delivery/);
 });
 
-test("task history exposes manual approval and revision controls only for generated text drafts", () => {
+test("task history exposes manual approval and revision controls for persisted text and media outputs", () => {
   assert.match(ui, /reviewDeliverable\(item\.id,"approved_for_manual_delivery"\)/);
   assert.match(ui, /reviewDeliverable\(item\.id,"revision_requested"\)/);
   assert.match(ui, /item\.status === "review_required"/);
-  assert.match(ui, /draft\?\.kind === "text_draft"/);
+  assert.match(ui, /mediaReady/);
+  assert.match(ui, /PrivateMediaReview/);
   assert.match(ui, /تأیید فقط مجوز تحویل دستی است/);
   assert.match(ui, /\/api\/assistants\/jobs\/\$\{encodeURIComponent\(runId\)\}\/review/);
 });
 
-test("review API hashes real CRLF-normalized text exactly like the artifact builder", () => {
-  assert.ok(route.includes(String.raw`content.replace(/\r\n/g, "\n")`));
-  assert.ok(!route.includes(String.raw`content.replace(/\\r\\n/g, "\\n")`));
+test("shared deliverable resolver hashes CRLF-normalized text exactly like the artifact builder", () => {
+  const resolver = read("../lib/assistant-deliverable.mjs");
+  assert.ok(resolver.includes(String.raw`content.replace(/\r\n/g, "\n")`));
+  assert.ok(!resolver.includes(String.raw`content.replace(/\\r\\n/g, "\\n")`));
+});
+
+test("review API cannot approve a plan-only video/audio output for manual delivery", () => {
+  assert.match(route, /decision === "approved_for_manual_delivery" && deliverable\.deliveryEligible === false/);
+  assert.match(route, /فایل نهایی رسانه‌ای تولید نشده/);
 });

@@ -63,6 +63,7 @@ test("private text task artifact storage is owner-bound and read-only to authent
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   const migration = readFileSync("supabase/migrations/20261217000200_private_assistant_task_artifacts.sql", "utf8");
   const route = readFileSync("app/api/assistants/jobs/[id]/deliverable/route.ts", "utf8");
+  const resolver = readFileSync("lib/assistant-deliverable.mjs", "utf8");
   const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
   const storage = readFileSync("supabase/functions/assistant-jobs-worker/task-artifact-storage.mjs", "utf8");
   assert.match(worker, /persistGeneratedTextArtifact/);
@@ -80,9 +81,11 @@ test("private text task artifact storage is owner-bound and read-only to authent
   assert.match(migration, /j\.owner_id = \(select auth\.uid\(\)\)/);
   assert.doesNotMatch(migration, /for insert to authenticated/i);
   assert.match(route, /getSupabaseUser\(accessToken\)/);
-  assert.match(route, /assistant-task-artifacts/);
-  assert.match(route, /createHash\("sha256"\)/);
-  assert.match(route, /storedHash !== producerOutput\?\.artifact\?\.sha256/);
+  assert.match(route, /resolveOwnedDeliverable\(/);
+  assert.match(route, /ownerId: user\.id/);
+  assert.match(resolver, /assistant-task-artifacts/);
+  assert.match(resolver, /storedInProjectAssets !== true/);
+  assert.match(resolver, /storedHash !== hash/);
   assert.match(router, /persistTextArtifact\(/);
   assert.match(router, /storagePath: stored\.path/);
 });
@@ -106,11 +109,15 @@ test("task execution API accepts a per-job consent flag and task-specific fields
 test("task execution UI exposes general task types and explicit external-processing consent", () => {
   const source = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
   assert.match(source, /value="task_execution"/);
+  assert.match(source, /تحقیق مستند محدود \(Wikipedia\/Crossref\)/);
+  assert.match(source, /جست‌وجوی عمومی وب، اخبار و صفحات تجاری در این مسیر فعال نیست/);
+  assert.match(source, /پاسخ ساختگی ثبت نمی‌کند/);
+  assert.match(source, /کد را روی مخزن اجرا یا commit نمی‌کند/);
   assert.match(source, /فیلتر الگوهای رایج/);
   assert.match(source, /عبارت بازیابی/);
   assert.match(source, /allowExternalProcessing: aiConsent/);
   assert.match(source, /downloadTaskDraft/);
-  assert.match(source, /api\/assistants\/jobs\/\$\{encodeURIComponent\(item\.id\)\}\/deliverable/);
+  assert.match(source, /encodeURIComponent\(item\.id\) \+ "\/deliverable"/);
   assert.match(source, /importTaskTextAttachment/);
   assert.match(source, /accept=".txt,.md,.csv,.json/);
   assert.match(source, /sourceText: form.taskType === "task_execution" \? sourceAttachmentText/);
@@ -250,7 +257,7 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
   assert.equal(humanDecision, "approved_for_manual_delivery");
   assert.match(reviewRoute, /getSupabaseUser\(accessToken\)/);
   assert.match(reviewRoute, /owner_id=eq\.\$\{encodeURIComponent\(user\.id\)\}/);
-  assert.match(reviewRoute, /artifact_sha256: artifact\.sha256/);
+  assert.match(reviewRoute, /artifact_sha256: deliverable\.artifactSha256/);
   assert.match(reviewRoute, /decision/);
   assert.match(reviewRoute, /externalDeliveryPerformed: false/);
 
@@ -264,7 +271,7 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
   // Earnings are accepted only after the exact current artifact has both approvals.
   assert.match(earningsRoute, /decision=eq\.approved_for_manual_delivery/);
   assert.match(earningsRoute, /delivery_status=eq\.user_confirmed_manual_delivery/);
-  assert.match(earningsRoute, /artifactSha256 !== output\.artifact\.sha256/);
+  assert.match(earningsRoute, /resolveOwnedDeliverable/);
   assert.match(earningsRoute, /verification_status: "user_attested_only"/);
   assert.match(earningsRoute, /independentlyVerified: false/);
 
@@ -301,12 +308,136 @@ test("coding task repository context is collected by the UI and forwarded by the
 });
 
 
+test("generated private image and design assets are previewed through the owner-authorized order endpoint", () => {
+  const source = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
+  const route = readFileSync("app/api/production-orders/[id]/assets/route.ts", "utf8");
+  assert.match(source, /result\?\.execution\?\.generatedMedia/);
+  assert.match(source, /api\/production-orders\/\$\{encodeURIComponent\(media\.orderId\)\}\/assets/);
+  assert.match(source, /item\.id === media\.assetId/);
+  assert.match(source, /generatedMediaPreview\.url/);
+  assert.match(source, /پیش‌نویس خصوصی/);
+  assert.match(route, /getSupabaseUser\(token\)/);
+  assert.match(route, /owner_id=eq\.\$\{encodeURIComponent\(user\.id\)\}/);
+  assert.match(route, /expiresIn: 3600/);
+});
+
 test("task form blocks unavailable executors and requires capability-specific inputs", () => {
   const source = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
   assert.match(source, /value="transcription" disabled/);
-  assert.match(source, /value="design" disabled/);
+  assert.match(source, /<option value="design">طراحی گرافیک<\/option>/);
+  assert.match(source, /\["image", "design"\]\.includes\(form\.contentType\)/);
   assert.match(source, /value="software_qa" disabled/);
   assert.match(source, /value="browser_task" disabled/);
+  assert.match(source, /\["transcription", "software_qa", "browser_task"\]\.includes\(form\.contentType\)/);
   assert.match(source, /contentType === "translation" && <input required/);
   assert.match(source, /required=\{form\.taskType === "task_execution" && form\.contentType === "data_labeling"\}/);
+});
+
+
+test("private image and design outputs can be visually reviewed, manually approved, delivered and ledgered", () => {
+  const pipeline = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
+  const resolver = readFileSync("lib/assistant-deliverable.mjs", "utf8");
+  const review = readFileSync("app/api/assistants/jobs/[id]/review/route.ts", "utf8");
+  const delivery = readFileSync("app/api/assistants/jobs/[id]/delivery/route.ts", "utf8");
+  const earnings = readFileSync("app/api/assistants/jobs/[id]/earnings/route.ts", "utf8");
+  assert.match(pipeline, /function PrivateMediaReview/);
+  assert.match(pipeline, /mediaReady/);
+  assert.match(pipeline, /\["image", "design"\]\.includes\(item\.result\?\.execution\?\.generatedMedia\?\.kind\)/);
+  assert.match(resolver, /production_orders\?id=eq/);
+  assert.match(resolver, /assets\?id=eq/);
+  assert.match(resolver, /asset\.metadata\?\.sha256 !== media\.sha256/);
+  assert.match(review, /resolveOwnedDeliverable/);
+  assert.match(delivery, /resolveOwnedDeliverable/);
+  assert.match(earnings, /resolveOwnedDeliverable/);
+});
+
+test("task form helper copy is rendered as separate JSX text nodes, not a literal escaped newline", () => {
+  const source = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
+  assert.ok(source.includes('</small>}\n      {form.taskType === "task_execution" && ["article", "research"].includes(form.contentType)'));
+  assert.ok(!source.includes('</small>}\\n      {form.taskType === "task_execution" && ["article", "research"].includes(form.contentType)'));
+});
+
+test("task form clearly labels data labeling and document outputs as text-only", () => {
+  const source = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
+  assert.match(source, /برچسب‌گذاری ردیف‌های متنی/);
+  assert.match(source, /هیچ داده‌ای ساخته نمی‌شود/);
+  assert.match(source, /فایل DOCX یا PDF تولید نمی‌شود/);
+});
+
+test("task UI separates sourced articles from general text and discloses research coverage", () => {
+  const ui = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
+  const api = readFileSync("app/api/assistants/run/route.ts", "utf8");
+  assert.match(api, /researchLanguage: 40/);
+  assert.match(ui, /option value="article">مقاله مستند با منابع/);
+  assert.match(ui, /option value="text">متن و کپی‌رایتینگ/);
+  assert.match(ui, /Wikipedia و Crossref/);
+  assert.match(ui, /پوشش آن کاملِ وب نیست/);
+  assert.match(ui, /زبان جست‌وجوی منابع/);
+  assert.match(ui, /پرس‌وجوی جداگانه و پالایش‌شده نیز برای بازیابی منابع عمومی/);
+  assert.match(ui, /جست‌وجوی عمومی Wikipedia و Crossref رایگان است/);
+  assert.match(ui, /عبارت‌های صریح نام و نشانی شخصی هم تا حدی حذف می‌شوند/);
+});
+
+test("article, translation, research, survey, data-labeling, document and coding drafts all pass the private persistence gate", async () => {
+  const cases = [
+    { contentType: "text", message: "Write an original article about responsible travel." },
+    { contentType: "translation", sourceText: "Hello world.", targetLanguage: "Persian", message: "Translate the supplied source accurately." },
+    { contentType: "research", question: "What are the current research directions in multilingual AI evaluation?", message: "Prepare a sourced research summary." },
+    { contentType: "survey", surveySpecification: "Create a customer feedback questionnaire with neutral questions.", message: "Include a short analysis plan." },
+    { contentType: "data_labeling", sourceText: "row_id,text\n1,The service was excellent.\n2,I did not like the service.", labelingRules: "Label sentiment as positive, neutral, or negative.", message: "Classify only the supplied rows." },
+    { contentType: "document", sourceAssetOrBrief: "Create a structured project brief with goals and risks.", message: "Use Markdown headings." },
+    { contentType: "coding", requirements: "Draft a pure JavaScript function that normalizes whitespace.", repoContext: "owner/repository", message: "Provide code and tests, but do not claim execution." }
+  ];
+
+  for (let index = 0; index < cases.length; index++) {
+    const task = cases[index];
+    const modelCalls = [];
+    const persisted = [];
+    const result = await runAssistantPipeline({
+      id: "00000000-0000-4000-8000-00000000000" + (index + 1),
+      taskType: "task_execution",
+      title: "Persisted " + task.contentType + " draft",
+      ...task,
+      rights: "owned",
+      budget: "0",
+      allowExternalProcessing: true
+    }, {
+      ownerId: "00000000-0000-4000-8000-000000000099",
+      requireTextArtifactPersistence: true,
+      modelClient: {
+        enabled: true,
+        status: "ready",
+        connectionVerified: true,
+        async complete(request) {
+          modelCalls.push(request);
+          return { ok: true, content: "Draft for " + task.contentType + " stage " + modelCalls.length, model: "test-model" };
+        }
+      },
+      researchSourceProvider: {
+        status: "ready",
+        async search() { return { ok: true, sources: [{ provider: "Crossref", title: "Multilingual AI evaluation", url: "https://openalex.org/W123", snippet: "A public scholarly source excerpt.", publishedYear: 2025 }] }; }
+      },
+      persistTextArtifact: async ({ ownerId, jobId, metadata }) => {
+        persisted.push({ ownerId, jobId, metadata });
+        return {
+          ok: true,
+          bucket: "assistant-task-artifacts",
+          path: ownerId + "/" + jobId + "/" + metadata.sha256 + ".md",
+          sha256: metadata.sha256
+        };
+      }
+    });
+
+    assert.equal(result.ok, true, task.contentType + ": " + JSON.stringify({ error: result.error, status: result.project?.status, missingInputs: result.missingInputs, execution: result.execution, assistantTeam: result.assistantTeam }));
+    assert.equal(modelCalls.length, 5, task.contentType);
+    assert.equal(persisted.length, 1, task.contentType);
+    assert.equal(result.execution.performed, true, task.contentType);
+    assert.equal(result.execution.outputKind, "text_draft", task.contentType);
+    assert.equal(result.execution.status, "draft_generated_needs_review", task.contentType);
+    assert.equal(result.stages.find(stage => stage.id === "delivery_preparation").status, "private_text_artifact_saved_not_delivered", task.contentType);
+    const draft = result.stages.find(stage => stage.id === "creative_production").output;
+    assert.equal(draft.artifact.storageBucket, "assistant-task-artifacts", task.contentType);
+    assert.equal(draft.artifact.humanReviewRequired, true, task.contentType);
+    assert.equal(draft.externallyDelivered, false, task.contentType);
+  }
 });

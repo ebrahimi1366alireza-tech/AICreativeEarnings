@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHash } from "node:crypto";
 import { getSupabaseUser } from "@/lib/supabase-auth";
 import { auditEarning } from "@/lib/earnings-auditor.mjs";
+import { resolveOwnedDeliverable } from "@/lib/assistant-deliverable.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,21 +38,14 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return NextResponse.json({ error: "اتصال پایگاه داده تنظیم نشده است." }, { status: 503 });
   const headers = { apikey: key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  const jobResponse = await fetch(`${base}/rest/v1/assistant_jobs?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(user.id)}&select=id,status,result&limit=1`, { headers, cache: "no-store" });
+  const jobResponse = await fetch(`${base}/rest/v1/assistant_jobs?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(user.id)}&select=id,status,result,payload&limit=1`, { headers, cache: "no-store" });
   if (!jobResponse.ok) return NextResponse.json({ error: "خواندن تسک انجام نشد." }, { status: 502 });
   const jobs = await jobResponse.json().catch(() => null);
   if (!Array.isArray(jobs) || !jobs[0]) return NextResponse.json({ error: "تسک پیدا نشد." }, { status: 404 });
-  const job = jobs[0];
-  const stage = Array.isArray(job.result?.stages) ? job.result.stages.find((entry: any) => entry?.id === "creative_production") : null;
-  const output = stage?.output;
-  const artifactSha256 = typeof output?.content === "string"
-    ? createHash("sha256").update(output.content.replace(/\r\n/g, "\n").trim(), "utf8").digest("hex")
-    : "";
-  if (job.status !== "review_required" || job.result?.ok !== true || output?.kind !== "text_draft" ||
-      typeof output.content !== "string" || !output.content.trim() ||
-      !/^[a-f0-9]{64}$/.test(String(output.artifact?.sha256 || "")) || artifactSha256 !== output.artifact.sha256) {
-    return NextResponse.json({ error: "خروجی فعلی تسک معتبر نیست یا اثرانگشت آن تطبیق ندارد." }, { status: 409 });
-  }
+  const deliverable = await resolveOwnedDeliverable({ base, headers, ownerId: user.id, job: jobs[0] });
+  if (!deliverable.ok) return NextResponse.json({ error: deliverable.error }, { status: deliverable.status });
+  if (deliverable.deliveryEligible === false) return NextResponse.json({ error: "طرح تولید ویدئو/صدا فایل نهایی قابل تحویل یا ثبت درآمد نیست." }, { status: 409 });
+  const artifactSha256 = deliverable.artifactSha256;
   const reviewResponse = await fetch(`${base}/rest/v1/assistant_deliverable_reviews?owner_id=eq.${encodeURIComponent(user.id)}&job_id=eq.${encodeURIComponent(id)}&artifact_sha256=eq.${artifactSha256}&decision=eq.approved_for_manual_delivery&select=id&limit=1`, { headers, cache: "no-store" });
   if (!reviewResponse.ok) return NextResponse.json({ error: "خواندن تأیید انسانی انجام نشد." }, { status: 502 });
   const reviews = await reviewResponse.json();

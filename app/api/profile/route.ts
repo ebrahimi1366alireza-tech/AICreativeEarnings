@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
+import { separateCreativeWorkProfile } from "@/lib/creative-work-profile.mjs";
 
 export const runtime = "nodejs";
 
@@ -44,23 +45,34 @@ export async function GET(request: NextRequest) {
   });
   if (!response.ok) return NextResponse.json({ error: "خواندن پروفایل انجام نشد." }, { status: 502 });
   const data = await response.json();
-  const profile = cleanProfile(data?.user_metadata?.creativeops_profile) || cleanProfile({});
   const ownerEmail = process.env.WINDSOR_OWNER_EMAIL?.trim().toLowerCase();
   const isOwner = Boolean(ownerEmail && auth.user.email.toLowerCase() === ownerEmail);
+  const storedProfile = cleanProfile(data?.user_metadata?.creativeops_profile) || cleanProfile({});
+  const profile = isOwner ? separateCreativeWorkProfile(storedProfile) : storedProfile;
   let ownerProfileDefaults: Profile | null = null;
   let ownerEnglishHeadline = "";
   let ownerEnglishSummary = "";
   if (isOwner) {
     try {
       const defaults = JSON.parse(process.env.CREATIVEOPS_OWNER_PROFILE_DEFAULT_JSON || "{}");
-      ownerProfileDefaults = cleanProfile(defaults?.profile);
-      ownerEnglishHeadline = typeof defaults?.englishHeadline === "string" ? defaults.englishHeadline.slice(0, 200) : "";
-      ownerEnglishSummary = typeof defaults?.englishSummary === "string" ? defaults.englishSummary.slice(0, 2000) : "";
+      const suppliedProfile = cleanProfile(defaults?.profile);
+      if (suppliedProfile) {
+        // The CreativeOps work profile is deliberately separate from the owner's
+        // real-world chef/job-search profile. Never copy culinary role text into it.
+        ownerProfileDefaults = {
+          ...suppliedProfile,
+          profession: "AI-assisted Digital Content & Research",
+          experienceYears: "",
+          bio: "Focused on AI-assisted content creation, research, translation support, and structured digital task execution. Work samples and task outputs are reviewed before submission."
+        };
+        ownerEnglishHeadline = "AI-Assisted Digital Content & Research";
+        ownerEnglishSummary = "Focused on AI-assisted content creation, research, translation support, and structured digital task execution. Experience, qualifications, and platform-specific capabilities are stated only when verified.";
+      }
     } catch {
       ownerProfileDefaults = null;
     }
   }
-  const ownerProfileEnabled = Boolean(isOwner && ownerProfileDefaults && ownerEnglishHeadline && ownerEnglishSummary);
+  const ownerProfileEnabled = Boolean(isOwner && ownerProfileDefaults);
   return NextResponse.json({
     profile,
     ownerProfileEnabled,

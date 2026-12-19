@@ -19,6 +19,25 @@ begin
     hashtextextended(new.owner_id::text || ':' || new.job_id::text, 0)
   );
 
+  if new.decision = 'approved_for_manual_delivery' and exists (
+    select 1
+    from public.assistant_jobs j
+    where j.id = new.job_id
+      and j.owner_id = new.owner_id
+      and (
+        j.result #>> '{capability,outputMode}' = 'production_plan_draft'
+        or (j.result #> '{capability,outputs}') ? 'production_plan'
+        or (
+          j.result #>> '{capability,outputMode}' is null
+          and coalesce(j.result #>> '{capability,id}', j.payload->>'contentType', j.payload->>'taskCategory') in ('video','audio')
+        )
+      )
+  ) then
+    raise exception using
+      errcode = '23514',
+      message = 'Production plan only outputs cannot be approved for delivery.';
+  end if;
+
   if exists (
     select 1
     from public.assistant_manual_deliveries d
@@ -44,6 +63,25 @@ begin
   perform pg_advisory_xact_lock(
     hashtextextended(new.owner_id::text || ':' || new.job_id::text, 0)
   );
+
+  if exists (
+    select 1
+    from public.assistant_jobs j
+    where j.id = new.job_id
+      and j.owner_id = new.owner_id
+      and (
+        j.result #>> '{capability,outputMode}' = 'production_plan_draft'
+        or (j.result #> '{capability,outputs}') ? 'production_plan'
+        or (
+          j.result #>> '{capability,outputMode}' is null
+          and coalesce(j.result #>> '{capability,id}', j.payload->>'contentType', j.payload->>'taskCategory') in ('video','audio')
+        )
+      )
+  ) then
+    raise exception using
+      errcode = '23514',
+      message = 'Production plan only outputs cannot be manually delivered.';
+  end if;
 
   if not exists (
     select 1

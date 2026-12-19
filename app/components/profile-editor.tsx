@@ -109,7 +109,7 @@ export default function ProfileEditor() {
         <label>نام و نام خانوادگی<input value={profile.fullName} onChange={e => change("fullName", e.target.value)} maxLength={120} autoComplete="name" required /></label>
         <label>شماره تماس (اختیاری)<input type="tel" value={profile.phone} onChange={e => change("phone", e.target.value)} maxLength={40} autoComplete="tel" /></label>
         <label>کشور / شهر فعلی<input value={profile.location} onChange={e => change("location", e.target.value)} maxLength={120} placeholder="مثلاً ایروان، ارمنستان" /></label>
-        <label>عنوان شغلی و تخصص<input value={profile.profession} onChange={e => change("profession", e.target.value)} maxLength={120} placeholder="مثلاً سرآشپز اجرایی · آشپزی ایرانی" required /></label>
+        <label>عنوان شغلی و تخصص<input value={profile.profession} onChange={e => change("profession", e.target.value)} maxLength={120} placeholder="مثلاً تولید محتوای دیجیتال · ارزیابی هوش مصنوعی · پژوهش" required /></label>
         <label>سابقه کار به سال<input inputMode="numeric" value={profile.experienceYears} onChange={e => change("experienceYears", e.target.value.replace(/\D/g, "").slice(0, 3))} maxLength={3} /></label>
         <label>زبان‌ها<input value={profile.languages} onChange={e => change("languages", e.target.value)} maxLength={160} placeholder="مثلاً فارسی، انگلیسی، ترکی" /></label>
         <label className="profile-bio">مهارت‌ها و معرفی کوتاه<textarea value={profile.bio} onChange={e => change("bio", e.target.value)} maxLength={1200} rows={4} placeholder="تخصص‌ها، نوع کارها و تجربه‌های مرتبط..." /></label>

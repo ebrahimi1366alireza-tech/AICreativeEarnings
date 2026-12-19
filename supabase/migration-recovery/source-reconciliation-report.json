@@ -1,0 +1,898 @@
+{
+  "generatedAt": "2026-12-18T22:01:45Z",
+  "sourceCommit": "52f772ba86d6d041c68079a701a31d3e444b9d6e",
+  "workflowRunId": 50397374366,
+  "note": "Static CI snapshot of SQL-aware statement-source matching. Same-target candidates require manual semantic review and are not treated as equivalent. Recovery SQL is non-executable.",
+  "sourceMigrationCount": 27,
+  "recoveryMigrationCount": 17,
+  "migrations": [
+    {
+      "file": "20261123103328_create_ai_creative_earnings_core.sql",
+      "statementCount": 38,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 2,
+      "noSourceMatch": 36,
+      "redactedRecoveryCopy": false,
+      "classification": "partial_or_semantic_review_required",
+      "candidates": [
+        "20261216203713_in_app_text_task_lifecycle.sql"
+      ],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "extension:pgcrypto",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.profiles",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.opportunities",
+          "activeFiles": []
+        },
+        {
+          "match": "same_target_requires_review",
+          "identity": "table:public.production_orders",
+          "activeFiles": [
+            "20261216203713_in_app_text_task_lifecycle.sql"
+          ]
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.assets",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.earnings",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "index:opportunities_owner_status_idx",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "index:opportunities_deadline_idx",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "index:production_orders_owner_status_idx",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "index:assets_order_idx",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "index:assets_owner_idx",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "index:earnings_owner_status_idx",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "index:earnings_order_idx",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "function:public.set_updated_at",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "trigger:profiles_set_updated_at",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "trigger:opportunities_set_updated_at",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "trigger:production_orders_set_updated_at",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "trigger:earnings_set_updated_at",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "function:public.handle_new_user",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "trigger:on_auth_user_created",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.profiles",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.opportunities",
+          "activeFiles": []
+        },
+        {
+          "match": "same_target_requires_review",
+          "identity": "table:public.production_orders",
+          "activeFiles": [
+            "20261216203713_in_app_text_task_lifecycle.sql"
+          ]
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.assets",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.earnings",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users can view own profile@public.profiles",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users can insert own profile@public.profiles",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users can update own profile@public.profiles",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users manage own opportunities@public.opportunities",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users manage own production orders@public.production_orders",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users manage own assets@public.assets",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users manage own earnings@public.earnings",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "schema:public",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.profiles",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.opportunities",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.production_orders",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.assets",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.earnings",
+          "activeFiles": []
+        }
+      ]
+    },
+    {
+      "file": "20261123103335_tighten_function_permissions_and_index_foreign_key.sql",
+      "statementCount": 2,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 2,
+      "redactedRecoveryCopy": false,
+      "classification": "no_exact_or_same_target_match",
+      "candidates": [],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "function:public.handle_new_user",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "index:production_orders_opportunity_id_idx",
+          "activeFiles": []
+        }
+      ]
+    },
+    {
+      "file": "20261123125232_add_user_workspace_sync.sql",
+      "statementCount": 6,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 6,
+      "redactedRecoveryCopy": false,
+      "classification": "no_exact_or_same_target_match",
+      "candidates": [],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "table:public.workspace_state",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.workspace_state",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users manage own workspace state@public.workspace_state",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users manage own workspace state@public.workspace_state",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "schema:public",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.workspace_state",
+          "activeFiles": []
+        }
+      ]
+    },
+    {
+      "file": "20261125090327_verification_handoffs.sql",
+      "statementCount": 15,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 15,
+      "redactedRecoveryCopy": false,
+      "classification": "no_exact_or_same_target_match",
+      "candidates": [],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "table:public.verification_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.verification_handoffs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "index:verification_handoffs_owner_pending_idx",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.verification_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.verification_handoffs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users manage their verification device@public.verification_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users manage their verification device@public.verification_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users read their verification handoffs@public.verification_handoffs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users read their verification handoffs@public.verification_handoffs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users complete their verification handoffs@public.verification_handoffs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users complete their verification handoffs@public.verification_handoffs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.verification_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.verification_handoffs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.verification_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.verification_handoffs",
+          "activeFiles": []
+        }
+      ]
+    },
+    {
+      "file": "20261125183432_optimize_verification_handoffs_policies_and_indexes.sql",
+      "statementCount": 7,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 7,
+      "redactedRecoveryCopy": false,
+      "classification": "no_exact_or_same_target_match",
+      "candidates": [],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "index:verification_handoffs_device_id_idx",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users manage their verification device@public.verification_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users manage their verification device@public.verification_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users read their verification handoffs@public.verification_handoffs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users read their verification handoffs@public.verification_handoffs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users complete their verification handoffs@public.verification_handoffs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users complete their verification handoffs@public.verification_handoffs",
+          "activeFiles": []
+        }
+      ]
+    },
+    {
+      "file": "20261125183857_private_portfolio_storage.sql",
+      "statementCount": 7,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 7,
+      "redactedRecoveryCopy": false,
+      "classification": "no_exact_or_same_target_match",
+      "candidates": [],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "storage-bucket:portfolio-assets",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:portfolio owners read their assets@storage.objects",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:portfolio owners read their assets@storage.objects",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:portfolio owners upload their assets@storage.objects",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:portfolio owners upload their assets@storage.objects",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:portfolio owners delete their assets@storage.objects",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:portfolio owners delete their assets@storage.objects",
+          "activeFiles": []
+        }
+      ]
+    },
+    {
+      "file": "20261125224103_creative_daily_usage_20261126.sql",
+      "statementCount": 13,
+      "exactStatementMatches": 9,
+      "sameTargetReviewCandidates": 4,
+      "noSourceMatch": 0,
+      "redactedRecoveryCopy": false,
+      "classification": "partial_or_semantic_review_required",
+      "candidates": [
+        "202611260001_creative_daily_usage.sql",
+        "202611260002_harden_creative_usage_rpcs.sql"
+      ],
+      "nonExactStatements": [
+        {
+          "match": "same_target_requires_review",
+          "identity": "table:public.creative_daily_usage",
+          "activeFiles": [
+            "202611260001_creative_daily_usage.sql"
+          ]
+        },
+        {
+          "match": "same_target_requires_review",
+          "identity": "function:public.reserve_creative_credits",
+          "activeFiles": [
+            "202611260001_creative_daily_usage.sql",
+            "202611260002_harden_creative_usage_rpcs.sql"
+          ]
+        },
+        {
+          "match": "same_target_requires_review",
+          "identity": "function:public.release_creative_credits",
+          "activeFiles": [
+            "202611260001_creative_daily_usage.sql",
+            "202611260002_harden_creative_usage_rpcs.sql"
+          ]
+        },
+        {
+          "match": "same_target_requires_review",
+          "identity": "function:public.get_creative_usage",
+          "activeFiles": [
+            "202611260001_creative_daily_usage.sql",
+            "202611260002_harden_creative_usage_rpcs.sql"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "20261125224157_deny_client_usage_table_access.sql",
+      "statementCount": 2,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 2,
+      "redactedRecoveryCopy": false,
+      "classification": "no_exact_or_same_target_match",
+      "candidates": [],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "policy:no direct client access to creative usage@public.creative_daily_usage",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:no direct client access to creative usage@public.creative_daily_usage",
+          "activeFiles": []
+        }
+      ]
+    },
+    {
+      "file": "20261128124449_assistant_durable_background_queue.sql",
+      "statementCount": 18,
+      "exactStatementMatches": 4,
+      "sameTargetReviewCandidates": 4,
+      "noSourceMatch": 10,
+      "redactedRecoveryCopy": false,
+      "classification": "partial_or_semantic_review_required",
+      "candidates": [
+        "20261129004708_allow_existing_assistant_job_model_consent.sql",
+        "202612100001_assistant_jobs_scheduled_discovery_dedupe.sql",
+        "202612130001_job_bound_human_checkpoint_resume.sql",
+        "202612140003_assistant_job_lease_checkpoint_cas.sql",
+        "20261216203713_in_app_text_task_lifecycle.sql",
+        "20261208142500_prioritize_opted_in_assistant_jobs.sql"
+      ],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "extension:pg_cron",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "extension:pg_net",
+          "activeFiles": []
+        },
+        {
+          "match": "same_target_requires_review",
+          "identity": "table:public.assistant_jobs",
+          "activeFiles": [
+            "20261129004708_allow_existing_assistant_job_model_consent.sql",
+            "202612100001_assistant_jobs_scheduled_discovery_dedupe.sql",
+            "202612130001_job_bound_human_checkpoint_resume.sql",
+            "202612140003_assistant_job_lease_checkpoint_cas.sql",
+            "20261216203713_in_app_text_task_lifecycle.sql"
+          ]
+        },
+        {
+          "match": "no_source_match",
+          "identity": "index:assistant_jobs_owner_created_idx",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "index:assistant_jobs_claim_idx",
+          "activeFiles": []
+        },
+        {
+          "match": "same_target_requires_review",
+          "identity": "table:public.assistant_jobs",
+          "activeFiles": [
+            "20261129004708_allow_existing_assistant_job_model_consent.sql",
+            "202612100001_assistant_jobs_scheduled_discovery_dedupe.sql",
+            "202612130001_job_bound_human_checkpoint_resume.sql",
+            "202612140003_assistant_job_lease_checkpoint_cas.sql",
+            "20261216203713_in_app_text_task_lifecycle.sql"
+          ]
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users read own assistant jobs@public.assistant_jobs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users read own assistant jobs@public.assistant_jobs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users enqueue own assistant jobs@public.assistant_jobs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users enqueue own assistant jobs@public.assistant_jobs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.assistant_jobs",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.assistant_jobs",
+          "activeFiles": []
+        },
+        {
+          "match": "same_target_requires_review",
+          "identity": "function:public.claim_assistant_jobs",
+          "activeFiles": [
+            "20261208142500_prioritize_opted_in_assistant_jobs.sql",
+            "202612140003_assistant_job_lease_checkpoint_cas.sql"
+          ]
+        },
+        {
+          "match": "same_target_requires_review",
+          "identity": "function:public.finish_assistant_job",
+          "activeFiles": [
+            "202612140003_assistant_job_lease_checkpoint_cas.sql"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "20261128124532_schedule_assistant_queue_worker.sql",
+      "statementCount": 6,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 6,
+      "redactedRecoveryCopy": true,
+      "classification": "no_exact_or_same_target_match",
+      "candidates": [],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "function:public.get_assistant_worker_secret",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "function:public.get_assistant_worker_secret",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "function:public.get_assistant_worker_secret",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": null,
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": null,
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": null,
+          "activeFiles": []
+        }
+      ]
+    },
+    {
+      "file": "20261128124721_limit_assistant_job_payload_size.sql",
+      "statementCount": 1,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 1,
+      "redactedRecoveryCopy": false,
+      "classification": "no_exact_or_same_target_match",
+      "candidates": [],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "constraint:public.assistant_jobs.assistant_jobs_payload_size_check",
+          "activeFiles": []
+        }
+      ]
+    },
+    {
+      "file": "20261129010801_allow_legacy_successful_jobs_consent.sql",
+      "statementCount": 4,
+      "exactStatementMatches": 3,
+      "sameTargetReviewCandidates": 1,
+      "noSourceMatch": 0,
+      "redactedRecoveryCopy": false,
+      "classification": "partial_or_semantic_review_required",
+      "candidates": [
+        "20261129004708_allow_existing_assistant_job_model_consent.sql"
+      ],
+      "nonExactStatements": [
+        {
+          "match": "same_target_requires_review",
+          "identity": "function:public.authorize_assistant_job_model_processing",
+          "activeFiles": [
+            "20261129004708_allow_existing_assistant_job_model_consent.sql"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "20261204011211_social_oauth_storage.sql",
+      "statementCount": 18,
+      "exactStatementMatches": 18,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 0,
+      "redactedRecoveryCopy": false,
+      "classification": "all_statements_exact",
+      "candidates": [
+        "20261206210000_social_oauth_connection_stack.sql"
+      ],
+      "nonExactStatements": []
+    },
+    {
+      "file": "20261204192928_social_connections_safe_metadata_rpc.sql",
+      "statementCount": 4,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 4,
+      "redactedRecoveryCopy": false,
+      "classification": "no_exact_or_same_target_match",
+      "candidates": [],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "function:public.list_social_connections",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "function:public.list_social_connections",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "function:public.list_social_connections",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": null,
+          "activeFiles": []
+        }
+      ]
+    },
+    {
+      "file": "20261204193355_social_connections_metadata_invoker.sql",
+      "statementCount": 5,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 5,
+      "redactedRecoveryCopy": false,
+      "classification": "no_exact_or_same_target_match",
+      "candidates": [],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.social_connections",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "function:public.list_social_connections",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "function:public.list_social_connections",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "function:public.list_social_connections",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": null,
+          "activeFiles": []
+        }
+      ]
+    },
+    {
+      "file": "20261206041549_create_social_analytics_daily.sql",
+      "statementCount": 3,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 3,
+      "redactedRecoveryCopy": false,
+      "classification": "no_exact_or_same_target_match",
+      "candidates": [],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "table:public.social_analytics_daily",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.social_analytics_daily",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": null,
+          "activeFiles": []
+        }
+      ]
+    },
+    {
+      "file": "20261209032550_push_notification_devices.sql",
+      "statementCount": 12,
+      "exactStatementMatches": 0,
+      "sameTargetReviewCandidates": 0,
+      "noSourceMatch": 12,
+      "redactedRecoveryCopy": false,
+      "classification": "no_exact_or_same_target_match",
+      "candidates": [],
+      "nonExactStatements": [
+        {
+          "match": "no_source_match",
+          "identity": "table:public.push_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "index:push_devices_user_enabled",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "table:public.push_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users read own push devices@public.push_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users read own push devices@public.push_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users register own push devices@public.push_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users register own push devices@public.push_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users update own push devices@public.push_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users update own push devices@public.push_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users remove own push devices@public.push_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "policy:users remove own push devices@public.push_devices",
+          "activeFiles": []
+        },
+        {
+          "match": "no_source_match",
+          "identity": "privilege-target:public.push_devices",
+          "activeFiles": []
+        }
+      ]
+    }
+  ]
+}

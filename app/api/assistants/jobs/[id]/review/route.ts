@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHash } from "node:crypto";
 import { getSupabaseUser } from "@/lib/supabase-auth";
+import { resolveOwnedDeliverable } from "@/lib/assistant-deliverable.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const ACCESS_COOKIE = "creativeops_supabase_access";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const SHA256 = /^[a-f0-9]{64}$/;
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   if (request.headers.get("origin") && request.headers.get("origin") !== request.nextUrl.origin) {
@@ -34,7 +33,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const headers = { apikey: key, Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" };
 
   const jobResponse = await fetch(
-    `${base}/rest/v1/assistant_jobs?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(user.id)}&select=id,status,result&limit=1`,
+    `${base}/rest/v1/assistant_jobs?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(user.id)}&select=id,status,result,payload&limit=1`,
     { headers, cache: "no-store" }
   );
   if (!jobResponse.ok) return NextResponse.json({ error: "خواندن تسک انجام نشد." }, { status: 502 });
@@ -45,18 +44,12 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     return NextResponse.json({ error: "این تسک در وضعیت بازبینی خروجی قابل تصمیم‌گیری نیست." }, { status: 409 });
   }
 
-  const productionStage = Array.isArray(job.result.stages)
-    ? job.result.stages.find((stage: any) => stage?.id === "creative_production")
-    : null;
-  const output = productionStage?.output;
-  const artifact = output?.artifact;
-  const contentSha256 = typeof output?.content === "string"
-    ? createHash("sha256").update(output.content.replace(/\r\n/g, "\n").trim(), "utf8").digest("hex")
-    : "";
-  if (output?.kind !== "text_draft" || typeof output?.content !== "string" || !output.content.trim() ||
-      !artifact || !SHA256.test(String(artifact.sha256 || "")) || contentSha256 !== artifact.sha256) {
-    return NextResponse.json({ error: "خروجی متنی معتبر و دارای اثرانگشت فایل پیدا نشد." }, { status: 409 });
+  const deliverable = await resolveOwnedDeliverable({ base, headers, ownerId: user.id, job });
+  if (!deliverable.ok) return NextResponse.json({ error: deliverable.error }, { status: deliverable.status });
+  if (decision === "approved_for_manual_delivery" && deliverable.deliveryEligible === false) {
+    return NextResponse.json({ error: "ویدئو/صدا فعلاً فقط طرح تولید است؛ فایل نهایی رسانه‌ای تولید نشده و تأیید تحویل مجاز نیست." }, { status: 409 });
   }
+
 
   // Defense in depth while the database race-guard migration is pending deployment.
   // Once a manual delivery exists, never allow the review decision to be changed.
@@ -84,7 +77,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         owner_id: user.id,
         job_id: id,
         decision,
-        artifact_sha256: artifact.sha256,
+        artifact_sha256: deliverable.artifactSha256,
         reviewer_notes: reviewerNotes
       }),
       cache: "no-store"
