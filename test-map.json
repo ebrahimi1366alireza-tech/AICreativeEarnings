@@ -3,19 +3,19 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
-      "pattern": "^lib/assistant-llm\\\\.mjs$",
+      "pattern": "^lib/assistant-llm\\.mjs$",
       "tests": [
         "tests/assistant-llm.test.mjs"
       ]
     },
     {
-      "pattern": "^tests/assistant-llm\\\\.test\\\\.mjs$",
+      "pattern": "^tests/assistant-llm\\.test\\.mjs$",
       "tests": [
         "tests/assistant-llm.test.mjs"
       ]
     },
     {
-      "pattern": "^supabase/functions/assistant-jobs-worker/assistant-usage-policy\\\\.mjs$",
+      "pattern": "^supabase/functions/assistant-jobs-worker/assistant-usage-policy\\.mjs$",
       "tests": [
         "tests/assistant-worker-diagnostics.test.mjs"
       ]
