@@ -645,3 +645,29 @@ test("text-capable task categories all produce review-gated drafts after per-job
     assert.equal(production.externallyDelivered, false, task.contentType);
   }
 });
+
+test("long translation source text is preserved beyond the generic 1,800-character field cap", async () => {
+  let prompts = [];
+  const longSource = "متن منبع آزمایشی ".repeat(180) + "END_OF_LONG_SOURCE";
+  const modelClient = {
+    enabled: true,
+    status: "ready",
+    connectionVerified: true,
+    async complete(args) {
+      prompts.push(args.user);
+      return { ok: true, content: "ترجمه کامل آزمایشی", model: "test-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Long translation",
+    contentType: "translation",
+    sourceText: longSource,
+    targetLanguage: "English",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, { modelClient });
+  assert.equal(result.execution.performed, true);
+  assert.equal(prompts.length, 5);
+  assert.ok(prompts.every(prompt => prompt.includes("END_OF_LONG_SOURCE")));
+});
