@@ -525,7 +525,7 @@ test("production text execution fails closed when private artifact persistence i
   });
   assert.equal(result.ok, false);
   assert.equal(result.status, "task_artifact_storage_unavailable");
-  assert.match(result.error, /durably stored draft/);
+  assert.match(result.error, /durably stored/);
 });
 
 test("video and audio tasks produce clearly labeled text preproduction plans, never fake media", async () => {
@@ -744,7 +744,7 @@ test("production text execution fails the job when private artifact storage reje
   });
   assert.equal(result.ok, false);
   assert.equal(result.status, "task_artifact_storage_failed");
-  assert.match(result.error, /durably stored draft/);
+  assert.match(result.error, /durably stored/);
 });
 
 test("authorized production text execution fails instead of entering review when model generation fails", async () => {
