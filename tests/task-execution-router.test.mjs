@@ -525,7 +525,7 @@ test("production text execution fails closed when private artifact persistence i
   });
   assert.equal(result.ok, false);
   assert.equal(result.status, "task_artifact_storage_unavailable");
-  assert.match(result.error, /not durably stored/);
+  assert.match(result.error, /durably stored draft/);
 });
 
 test("video and audio tasks produce clearly labeled text preproduction plans, never fake media", async () => {
@@ -744,5 +744,30 @@ test("production text execution fails the job when private artifact storage reje
   });
   assert.equal(result.ok, false);
   assert.equal(result.status, "task_artifact_storage_failed");
-  assert.match(result.error, /not durably stored/);
+  assert.match(result.error, /durably stored draft/);
+});
+
+test("authorized production text execution fails instead of entering review when model generation fails", async () => {
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    title: "Provider failure",
+    contentType: "text",
+    message: "Write a short original paragraph.",
+    rights: "owned",
+    allowExternalProcessing: true
+  }, {
+    requireTextArtifactPersistence: true,
+    modelClient: {
+      enabled: true,
+      status: "ready",
+      connectionVerified: true,
+      async complete() { return { ok: false, reason: "provider_rate_limited" }; }
+    },
+    persistTextArtifact: async () => {
+      throw new Error("storage must not be called without a draft");
+    }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "provider_rate_limited");
+  assert.match(result.error, /cannot enter human review/);
 });
