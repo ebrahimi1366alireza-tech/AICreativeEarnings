@@ -404,6 +404,7 @@ test("approved image task generates and persists a private image asset", async (
     taskType: "task_execution", title: "Poster", contentType: "image", brief: "Make a poster",
     rights: "owned", allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true, aspectRatio: "16:9"
   }, {
+    requireTextArtifactPersistence: true,
     modelClient,
     imageExecutor,
     ownerId: "owner-1",
