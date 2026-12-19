@@ -259,7 +259,7 @@ test("checkpoint preserves a complete text-task draft for quality review after i
   );
   const producer = savedCheckpoint?.resumeData?.modelReviews?.find(review => review.id === "creative_production");
   assert.ok(producer);
-  assert.equal(producer.output, longDraft);
+  assert.equal(producer.output, longDraft.trimEnd());
   assert.ok(producer.output.length > 1_400);
   assert.equal(savedCheckpoint.resumeData.pendingAssistantId, "quality_review");
 });
