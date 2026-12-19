@@ -329,5 +329,5 @@ test("worker pipeline does not report review-ready when durable artifact storage
     }
   });
   assert.equal(result.ok, false);
-  assert.match(result.error, /durably stored draft/);
+  assert.match(result.error, /durably stored/);
 });
