@@ -370,7 +370,9 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
     return {
       ok: false,
       error: "The authorized task did not produce a durably stored deliverable; it cannot enter human review.",
-      status: executionStatus || "task_artifact_storage_unavailable"
+      status: capability.outputMode === "not_available"
+        ? capability.executionStatus
+        : executionStatus || "task_artifact_storage_unavailable"
     };
   }
 
