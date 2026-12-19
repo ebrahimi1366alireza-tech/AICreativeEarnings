@@ -186,3 +186,17 @@ test("text deliverables reject malformed lease-specific object paths", async () 
   assert.equal(result.ok, false);
   assert.equal(result.status, 409);
 });
+
+test("video/audio capabilities remain non-deliverable when outputMode is unknown", async () => {
+  const job = textJob();
+  job.result.capability = { id: "video", outputMode: "legacy_unknown_mode" };
+  const content = job.result.stages[0].output.content;
+  const bytes = new TextEncoder().encode(content);
+  const result = await resolveOwnedDeliverable({
+    base, headers, ownerId, job,
+    fetchImpl: async () => binaryResponse(bytes)
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.kind, "production_plan");
+  assert.equal(result.deliveryEligible, false);
+});
