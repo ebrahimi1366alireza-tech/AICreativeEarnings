@@ -362,8 +362,11 @@ export async function routeTaskExecution(input = {}, { modelClient, imageExecuto
   const authorizedTextExecution = draftCapable && taskExecutionPassedPreflight;
   const authorizedImageExecution = imageCapable && taskExecutionPassedPreflight &&
     input.mediaGenerationApproved === true && input.budgetApproved === true;
+  const authorizedUnsupportedExecution = capability.outputMode === "not_available" && taskExecutionPassedPreflight;
   if (requireDurableArtifactPersistence &&
-      ((authorizedTextExecution && !generatedDraft) || (authorizedImageExecution && !generatedMedia))) {
+      ((authorizedTextExecution && !generatedDraft) ||
+       (authorizedImageExecution && !generatedMedia) ||
+       authorizedUnsupportedExecution)) {
     return {
       ok: false,
       error: "The authorized task did not produce a durably stored deliverable; it cannot enter human review.",
