@@ -4,7 +4,8 @@ test("image provider connectivity is probed only on explicit non-billable diagno
     env: envFrom({
       AI_IMAGE_GENERATION_ENABLED: "true",
       AI_IMAGE_MODEL_API_KEY: "secret",
-      AI_IMAGE_MODEL_NAME: "gemini-3.1-flash-image"
+      AI_IMAGE_MODEL_NAME: "gemini-3.1-flash-image",
+      AI_IMAGE_FREE_TIER_CONFIRMED: "true"
     }),
     modelClient: { status: "disabled" },
     imageExecutor: { status: "ready", async verifyConnection() { probes += 1; return { ok: true, status: 200, modelAvailable: true }; } },
@@ -22,6 +23,7 @@ test("image provider connectivity is probed only on explicit non-billable diagno
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildAssistantWorkerDiagnostics } from "../supabase/functions/assistant-jobs-worker/assistant-worker-diagnostics.mjs";
+import { resolveAssistantUsagePolicy } from "../supabase/functions/assistant-jobs-worker/assistant-usage-policy.mjs";
 
 const envFrom = (values = {}) => ({ get: (key) => values[key] });
 
@@ -49,7 +51,8 @@ test("primary provider diagnostic makes one non-generative catalog request and n
       AI_ASSISTANTS_ENABLED: "true",
       AI_MODEL_API_KEY: "secret",
       AI_MODEL_NAME: "gemini-3.1-flash-lite",
-      AI_MODEL_BASE_URL: "https://generativelanguage.googleapis.com/v1beta/openai"
+      AI_MODEL_BASE_URL: "https://generativelanguage.googleapis.com/v1beta/openai",
+      AI_MODEL_FREE_TIER_CONFIRMED: "true"
     }),
     modelClient: { status: "ready", async verifyConnection() { calls += 1; return { ok: true, status: 200, modelAvailable: true }; }, async complete() { throw new Error("diagnostics must not generate text"); } },
     imageExecutor: { status: "disabled" },
@@ -66,7 +69,7 @@ test("primary provider diagnostic makes one non-generative catalog request and n
 test("Ergo diagnostic runs only when explicitly requested and configured", async () => {
   let ergoCalls = 0;
   const diagnostics = await buildAssistantWorkerDiagnostics({
-    env: envFrom({ ERGO_ASSISTANT_ENABLED: "true", ERGO_MODEL_API_KEY: "secret" }),
+    env: envFrom({ ERGO_ASSISTANT_ENABLED: "true", ERGO_MODEL_API_KEY: "secret", ERGO_MODEL_PAID_USAGE_APPROVED: "true" }),
     modelClient: { status: "disabled", async complete() { throw new Error("must not call"); } },
     imageExecutor: { status: "disabled" },
     ergoModelClient: { status: "ready", async complete() { ergoCalls += 1; return { ok: true, content: "OK" }; } },
@@ -75,4 +78,60 @@ test("Ergo diagnostic runs only when explicitly requested and configured", async
   assert.equal(ergoCalls, 1);
   assert.equal(diagnostics.ergoProviderReady, true);
   assert.equal(diagnostics.ergoConnectivity, "connected");
+});
+
+
+test("model usage is denied by default until free-tier status or paid usage is explicitly authorized", () => {
+  const policy = resolveAssistantUsagePolicy(envFrom());
+  assert.equal(policy.textModel.authorized, false);
+  assert.equal(policy.imageModel.authorized, false);
+  assert.equal(policy.ergoModel.authorized, false);
+});
+
+test("free-tier confirmations and paid approvals authorize only their matching model family", () => {
+  const policy = resolveAssistantUsagePolicy(envFrom({
+    AI_MODEL_FREE_TIER_CONFIRMED: "true",
+    AI_IMAGE_PAID_USAGE_APPROVED: "true"
+  }));
+  assert.equal(policy.textModel.authorized, true);
+  assert.equal(policy.textModel.freeTierConfirmed, true);
+  assert.equal(policy.textModel.paidUsageApproved, false);
+  assert.equal(policy.imageModel.authorized, true);
+  assert.equal(policy.imageModel.paidUsageApproved, true);
+  assert.equal(policy.ergoModel.authorized, false);
+});
+
+test("primary model diagnostics do not probe or report readiness without usage authorization", async () => {
+  let probes = 0;
+  const diagnostics = await buildAssistantWorkerDiagnostics({
+    env: envFrom({
+      AI_ASSISTANTS_ENABLED: "true",
+      AI_MODEL_API_KEY: "secret",
+      AI_MODEL_NAME: "gemini-3.1-flash-lite",
+      AI_MODEL_BASE_URL: "https://generativelanguage.googleapis.com/v1beta/openai"
+    }),
+    modelClient: { status: "ready", async verifyConnection() { probes++; return { ok: true, status: 200 }; } },
+    imageExecutor: { status: "disabled" },
+    ergoModelClient: { status: "disabled" },
+    requestBody: { testProvider: true }
+  });
+  assert.equal(diagnostics.modelUsageAuthorized, false);
+  assert.equal(diagnostics.providerReady, false);
+  assert.equal(diagnostics.providerConnectivity, "not_ready");
+  assert.equal(probes, 0);
+});
+
+test("Ergo diagnostic cannot make a generative request without explicit usage authorization", async () => {
+  let calls = 0;
+  const diagnostics = await buildAssistantWorkerDiagnostics({
+    env: envFrom({ ERGO_ASSISTANT_ENABLED: "true", ERGO_MODEL_API_KEY: "secret" }),
+    modelClient: { status: "disabled" },
+    imageExecutor: { status: "disabled" },
+    ergoModelClient: { status: "ready", async complete() { calls++; return { ok: true, content: "OK" }; } },
+    requestBody: { testErgo: true }
+  });
+  assert.equal(diagnostics.ergoUsageAuthorized, false);
+  assert.equal(diagnostics.ergoProviderReady, false);
+  assert.equal(diagnostics.ergoConnectivity, "not_ready");
+  assert.equal(calls, 0);
 });
