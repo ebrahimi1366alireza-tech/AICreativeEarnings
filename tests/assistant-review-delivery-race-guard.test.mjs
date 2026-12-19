@@ -37,6 +37,8 @@ test("guard functions are security definer with a fixed search path", () => {
 test("video/audio production plans cannot be approved or manually delivered", () => {
   assert.match(migration, /new\.decision = 'approved_for_manual_delivery'[\s\S]*?production_plan_draft/i);
   assert.match(migration, /j\.result #>> '\{capability,outputMode\}' = 'production_plan_draft'/i);
+  assert.equal((migration.match(/or coalesce\(j\.result #>> '\{capability,id\}', j\.payload->>'contentType', j\.payload->>'taskCategory'\) in \('video','audio'\)/gi) || []).length, 2);
+  assert.doesNotMatch(migration, /outputMode\}' is null[\s\S]{0,180}coalesce\(j\.result #>> '\{capability,id\}'/i);
   assert.match(migration, /production plan only outputs cannot be approved for delivery/i);
   assert.match(migration, /production plan only outputs cannot be manually delivered/i);
   assert.equal((migration.match(/Production plan only outputs cannot be/g) || []).length, 2);
