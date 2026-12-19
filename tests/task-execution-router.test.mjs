@@ -50,6 +50,34 @@ test("prohibited rights block a task before execution", async () => {
   assert.equal(result.execution.performed, false);
 });
 
+test("TinyFish research does not run before explicit budget approval", async () => {
+  let researchCalls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Research", contentType: "research",
+    question: "Public research question", rights: "owned", allowExternalProcessing: true, budget: "2 USD"
+  }, {
+    tinyFishClient: { status: "ready", async searchAndFetch() { researchCalls += 1; return { ok: true, sources: [{ url: "https://example.com" }], context: "evidence" }; } },
+    modelClient: { status: "ready", connectionVerified: true, async complete() { throw new Error("model must not run"); } }
+  });
+  assert.equal(researchCalls, 0);
+  assert.equal(result.project.status, "awaiting_budget_approval");
+  assert.equal(result.execution.performed, false);
+});
+
+test("TinyFish research does not run when task rights are blocked", async () => {
+  let researchCalls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Research", contentType: "research",
+    question: "Public research question", rights: "prohibited", allowExternalProcessing: true
+  }, {
+    tinyFishClient: { status: "ready", async searchAndFetch() { researchCalls += 1; return { ok: true, sources: [{ url: "https://example.com" }], context: "evidence" }; } },
+    modelClient: { status: "ready", connectionVerified: true, async complete() { throw new Error("model must not run"); } }
+  });
+  assert.equal(researchCalls, 0);
+  assert.equal(result.project.status, "blocked_rights");
+  assert.equal(result.execution.performed, false);
+});
+
 test("unknown task kinds fail closed", async () => {
   const result = await routeTaskExecution({ taskType: "task_execution", title: "Unknown", contentType: "magic" });
   assert.equal(result.ok, false);
