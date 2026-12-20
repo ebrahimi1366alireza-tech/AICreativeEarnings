@@ -103,14 +103,19 @@
     {
       "pattern": "^app/(api/assistants/run/route\\\\.ts|components/creative-media-generation\\\\.tsx)$",
       "tests": [
-        "tests/assistant-image-aspect-ratio.test.mjs"
+        "tests/assistant-image-aspect-ratio.test.mjs",
+        "tests/task-execution-integration.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs",
+        "tests/global-research-locale-ui.test.mjs"
       ]
     },
     {
       "pattern": "^app/components/assistant-pipeline\\.tsx$",
       "tests": [
         "tests/assistant-pipeline-media-approval.test.mjs",
-        "tests/global-research-locale-ui.test.mjs"
+        "tests/global-research-locale-ui.test.mjs",
+        "tests/task-execution-integration.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs"
       ]
     },
     {
