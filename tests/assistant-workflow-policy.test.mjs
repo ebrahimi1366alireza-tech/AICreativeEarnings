@@ -48,6 +48,7 @@ test("assistant UI defaults to general task execution and disables the opportuni
   assert.match(ui, /restored\.taskType = "task_execution"/);
   assert.match(ui, /طراحی پرسشنامه \(نه تکمیل نظرسنجی‌های ثالث\)/);
   assert.match(ui, /ساخت سند متنی Markdown/);
+  assert.match(ui, /پیش‌نویس کد \(بدون اعمال خودکار به مخزن\)/);
 });
 
 test("opportunity discovery API stays closed unless its explicit server-side flag is enabled", () => {
