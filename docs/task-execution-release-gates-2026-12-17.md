@@ -10,7 +10,7 @@ The repository contains the task-execution pipeline and private artifact storage
 - **PR #324** — fail-closed pause for opportunity discovery and opportunity-task routing at the public API, task API, UI, and background worker.
 
 Latest code-changing PR #324 CI (commit `7b9fc45a7391cb623a85c0ead0095fed3a81a040`; the subsequent change only refreshed this document) passed:
-- 611/611 Node unit and assistant-pipeline tests.
+- 612/612 Node unit and assistant-pipeline tests.
 - 27/27 Playwright browser E2E tests.
 - TypeScript, production build, opportunity-triage tests, opportunity-filter validation, and live five-assistant synthetic review.
 - Android debug APK build and artifact upload (about 5.29 MB). This is a debug APK, not a signed production release.
