@@ -60,3 +60,8 @@ test("opportunity discovery API stays closed unless its explicit server-side fla
   assert.match(route, /status: 423/);
   assert.match(route, /jobs: \[\]/);
 });
+
+test("scheduled opportunity discovery remains hard-disabled inside the background worker", () => {
+  const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  assert.match(worker, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
+});
