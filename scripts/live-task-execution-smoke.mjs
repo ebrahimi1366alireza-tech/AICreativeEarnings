@@ -15,8 +15,7 @@ const modelClient = createAssistantModelClient({
   apiKey,
   model: modelName,
   baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai/",
-  timeoutMs: 60_000,
-  maxRetries: 1
+  timeoutMs: 60_000
 });
 if (!modelClient.enabled) throw new Error("Free-tier Gemini provider is not configured.");
 
@@ -31,7 +30,8 @@ console.log(JSON.stringify({
   freeTierConfirmed: true,
   paidUsageApproved: false,
   persistence: "mocked; no production Storage write",
-  externalDelivery: "disabled"
+  externalDelivery: "disabled",
+  pacing: "20-second pause between task types to stay below Free Tier RPM"
 }));
 
 const ownerId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -90,7 +90,10 @@ const report = [];
 let failures = 0;
 let totalExternalCalls = 0;
 
-for (const task of tasks) {
+for (let taskIndex = 0; taskIndex < tasks.length; taskIndex++) {
+  const task = tasks[taskIndex];
+  if (taskIndex > 0) await new Promise(resolve => setTimeout(resolve, 20_000));
+
   const result = await routeTaskExecution(task.input, {
     modelClient,
     tinyFishClient: { status: "authorization_required", configured: false },
@@ -111,6 +114,8 @@ for (const task of tasks) {
   const reviews = new Map((result?.assistantTeam?.reviews || []).map(item => [item.id, item]));
   const roleChecks = Object.entries(expectedStatuses).map(([id, expected]) => ({
     assistant: id,
+    expected,
+    actual: reviews.get(id)?.status || "missing",
     passed: reviews.get(id)?.status === expected
   }));
   const pathParts = String(producer?.artifact?.storagePath || "").split("/");
@@ -121,7 +126,7 @@ for (const task of tasks) {
     { check: "durable-artifact contract and SHA-256", passed: producer?.fileCreated === true && producer?.artifact?.storageBucket === "assistant-task-artifacts" && /^[a-f0-9]{64}$/.test(String(producer?.artifact?.sha256 || "")) && pathParts.length === 4 && pathParts[0] === ownerId && pathParts[1] === task.input.id && /^[0-9a-f-]{36}$/.test(pathParts[2]) && pathParts[3] === producer.artifact.sha256 + ".md" },
     { check: "task-specific content", passed: typeof producer?.content === "string" && task.outputCheck.test(producer.content) },
     { check: "no external delivery or payment", passed: result?.project?.externalActionsPerformed === false && producer?.externallyDelivered === false && delivery?.sendPerformed === false && earnings?.paymentVerificationPerformed === false },
-    ...roleChecks
+    ...roleChecks.map(({assistant,passed}) => ({check: "assistant " + assistant, passed}))
   ];
   const passed = checks.every(item => item.passed);
   if (!passed) failures++;
@@ -129,9 +134,17 @@ for (const task of tasks) {
   report.push({
     task: task.name,
     status: result?.execution?.status || result?.status || "unknown",
+    assistantTeamStatus: result?.assistantTeam?.status || "missing",
     outputLength: typeof producer?.content === "string" ? producer.content.length : 0,
     artifactSha256: producer?.artifact?.sha256 || null,
     externalCalls: result?.assistantTeam?.externalCalls || 0,
+    roleDetails: [...reviews.values()].map(item => ({
+      assistant: item.id,
+      status: item.status,
+      error: item.error || null,
+      providerStatus: item.providerStatus || null,
+      providerMessage: item.providerMessage || null
+    })),
     checks,
     passed
   });
