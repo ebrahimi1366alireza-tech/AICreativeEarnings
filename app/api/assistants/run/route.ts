@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
 import { isDuplicateAssistantJob } from "@/lib/assistant-job-dedupe.mjs";
+import { evaluateAssistantWorkflowType } from "@/lib/assistant-workflow-policy.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -202,6 +203,15 @@ export async function POST(request: NextRequest) {
   }
   const input = cleanInput(body);
   if (typeof input?.title !== "string" || !input.title) return NextResponse.json({ error: "عنوان پروژه الزامی است." }, { status: 400 });
+  const workflowDecision = evaluateAssistantWorkflowType(input.taskType, {
+    opportunityWorkflowEnabled: process.env.OPPORTUNITY_WORKFLOW_ENABLED === "true"
+  });
+  if (!workflowDecision.ok) {
+    const message = workflowDecision.reason === "opportunity_workflow_paused"
+      ? "گردش‌کار فرصت‌های درآمدی تا تکمیل و آزمایش بسته اجرای تسک متوقف است."
+      : "نوع گردش‌کار معتبر نیست؛ نوع تسک را صریحاً مشخص کن.";
+    return NextResponse.json({ error: message, reason: workflowDecision.reason }, { status: workflowDecision.status });
+  }
 
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
