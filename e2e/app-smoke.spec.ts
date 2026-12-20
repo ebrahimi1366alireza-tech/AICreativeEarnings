@@ -95,15 +95,25 @@ test("assistant pipeline batch consent only authorizes the explicitly selected v
   });
 
   await page.goto("/");
-  await page.getByRole("button", { name: "پنل مدیریت" }).click();
   await page.locator("button.nav-item").filter({ hasText: "دستیارهای هوشمند" }).click();
   const panel = page.locator("#assistant-pipeline");
   await expect(panel).toBeVisible();
+  await expect(page.getByRole("heading", { name: "مدیر هماهنگی دستیارها" })).toBeHidden();
   const approve = panel.getByRole("button", { name: /اجازه پردازش خارجی برای 1 کار/ });
   await expect(approve).toBeVisible();
   await approve.click();
   await expect.poll(() => authorizedIds.length).toBe(1);
   expect(authorizedIds).toEqual(["c9a03d8e-3e2b-4c3f-8f30-22f5ab0e7c01"]);
+});
+
+test("assistant execution pipeline remains hidden from non-owner accounts", async ({ page }) => {
+  await page.route("**/api/job-intelligence/status", async route => {
+    await route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: false }) });
+  });
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "دستیارهای هوشمند" }).click();
+  await expect(page.locator("#assistant-pipeline")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "مدیر هماهنگی دستیارها" })).toHaveCount(0);
 });
 
 test("production order creation, status changes, and local persistence work", async ({ page }) => {
