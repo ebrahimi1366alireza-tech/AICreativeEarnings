@@ -1,3 +1,39 @@
+# Daily infrastructure audit — 2026-12-20
+
+> Read-only production checks. This section supersedes earlier snapshots where live state differs. Only this status file is changed on the non-production branch.
+
+## GitHub and CI
+
+- [VERIFIED] Main HEAD: `e7cb9c5a4b24be151ba469f74e8be6dc993ecd53` (2026-12-19 22:31:57Z), latest commit title: `fix: preserve complete assistant drafts across checkpoints (#317)`. Its changes strengthen long-draft checkpoint preservation, credential redaction across roles, fail-closed artifact persistence, unsupported executor handling, and explicit model-usage authorization; TinyFish research adapter wiring is present in the same commit.
+- [VERIFIED] Open PR stack, all unmerged: #320 owner access to five-assistant execution; #321 scheduled browser audit safety; #322 multilingual/multi-country TinyFish research; #323 deployed worker source synchronization; #324 hard pause for opportunity discovery/submission. PRs #320–#324 are open and mergeable per GitHub metadata; #314, #309 and older PRs also remain open. No PR was merged.
+- [VERIFIED] PR #324 reports 610/610 Node tests, 27/27 Playwright E2E, TypeScript, production build, opportunity-triage and filter checks, and synthetic five-assistant review passed. PR #323 reports 593/593 Node tests and 27/27 E2E passed. These are PR CI claims, not proof of production lifecycle completion.
+- [VERIFIED] Latest push workflow records for main commit include successful opportunity-triage run `50587589246`; Android APK run `50587589313` was cancelled. Earlier main-commit app-quality run `50548298345` passed; live provider-backed five-assistant run `50548298081` was skipped. CI, synthetic review, provider-backed live execution, APK build, emulator test and physical-device test remain separate evidence categories.
+- [NOT_VERIFIED] Exact branch protection/check state for every open PR and the latest keep-browser-alive workflow run were not independently retrieved in this pass.
+
+## Supabase production — read-only
+
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` is ACTIVE_HEALTHY. Supabase migration history currently lists 43 applied records, including `20261219223202` and `20261219223205`. The protected migrations `20261217000100` and `20261217000200` are not in the applied list. No migration was applied or repaired.
+- [VERIFIED] The `assistant-task-artifacts` bucket now exists and is private (`public=false`), with a 409,600-byte limit and `text/markdown` allowed. This supersedes the earlier 2026-12-19 note that the bucket was absent.
+- [BLOCKED] The only matching storage.objects policy currently returned is `Owners read own assistant task artifacts` (SELECT, authenticated, path owner UUID plus assistant_jobs.owner_id check). No matching INSERT/upload policy was found. Therefore private write/upload round-trip and full owner policy set are not verified; do not deploy another worker or claim persistence ready from bucket existence alone.
+- [VERIFIED] Edge Function `assistant-jobs-worker` is ACTIVE at version 74. Function-edge logs show scheduled POST requests returning HTTP 200 at 07:45Z and 08:00Z on 2026-12-20 (request IDs `01a29269-3eb8-71c7-b7ae-129d41f22bbc` and `01a29276-f9f8-79da-ac98-8f8d7fb3138e`). HTTP 200 only establishes invocation response, not successful task processing.
+- [VERIFIED] Queue read shows 412 `review_required` rows and 4 `failed` rows. No queue mutation was made. Exact task-kind breakdown and queued/running counts were not returned by the compact read-only query; treat them as [NOT_VERIFIED] for this run.
+- [NOT_VERIFIED] No production private artifact upload/download/hash round-trip, five-role provider-backed execution, human approval, external delivery, or earnings-ledger/payment cycle was run or established.
+
+## Vercel and cloud browser
+
+- [VERIFIED] Vercel production deployment `dpl_8wMCUiJunGCM6QcitJyv3h925Q1H` is READY for main commit `e7cb9c5a4b24be151ba469f74e8be6dc993ecd53` (created 2026-12-19 22:32:00Z).
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` remains STOPPED; current snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` exists and is marked created. Snapshot expiry is 2027-01-18 (exact API timestamp 1800288203187). Last session stopped by timeout; no resume/extend/create action was taken.
+- [NOT_VERIFIED] No evidence retrieved in this run that OpenCode or OpenHands is currently executing. Sandbox name or persisted snapshot does not prove either coding agent is connected or running. Exact keepalive workflow result remains unverified.
+
+## Scope and release gates
+
+- [DONE] Read-only audit of GitHub main, PR list, current commit workflow records, Supabase migration history, bucket/policy state, worker version/log invocations, Vercel production deployment and named sandbox snapshot.
+- [BLOCKED] Private artifact upload policy is incomplete in the observed live policy set; full task lifecycle remains unverified. Reconcile policy definitions and migration source statement-by-statement before any production change.
+- [SAFETY] No source code, application configuration, secret, Supabase schema/data, Edge Function, Vercel setting, sandbox state, queue row, PR merge, production deployment, paid model/API, APK installation, external task, delivery or payment was changed or triggered.
+- [SCOPE] No opportunity discovery, platform research, browser game review, client acquisition, registration, application or income-task execution was performed.
+
+---
+
 # Current project state — 2026-12-19
 
 > This block is the newest verified snapshot. Historical entries below are retained for audit history; older statuses may have been superseded by this section.
