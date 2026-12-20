@@ -7,6 +7,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const ACCESS_COOKIE = "creativeops_supabase_access";
+function isAssistantOwner(user: { email?: string | null }) {
+  const ownerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL?.trim().toLowerCase();
+  return Boolean(ownerEmail && user.email?.trim().toLowerCase() === ownerEmail);
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const AMOUNT = /^(?:0|[1-9]\d{0,35})(?:\.\d{1,18})?$/;
 const CURRENCY = /^[A-Z0-9._-]{2,20}$/;
@@ -16,6 +20,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const token = request.cookies.get(ACCESS_COOKIE)?.value;
   const user = await getSupabaseUser(token);
   if (!user || !token) return NextResponse.json({ error: "ابتدا وارد حساب شو." }, { status: 401 });
+  if (!isAssistantOwner(user)) return NextResponse.json({ error: "این بخش فقط برای حساب مالک فعال است." }, { status: 403 });
   const { id } = await context.params;
   if (!UUID.test(id)) return NextResponse.json({ error: "شناسه تسک معتبر نیست." }, { status: 400 });
   const body = await request.json().catch(() => null);

@@ -54,7 +54,8 @@
       "pattern": "^app/api/assistants/jobs/\\[id\\]/deliverable/route\\.ts$",
       "tests": [
         "tests/assistant-deliverable-export.test.mjs",
-        "tests/task-execution-integration.test.mjs"
+        "tests/task-execution-integration.test.mjs",
+        "tests/assistant-deliverable-download-route.test.mjs"
       ]
     },
     {
@@ -109,7 +110,10 @@
     {
       "pattern": "^app/components/assistant-pipeline\\.tsx$",
       "tests": [
-        "tests/assistant-pipeline-media-approval.test.mjs"
+        "tests/assistant-pipeline-media-approval.test.mjs",
+        "tests/task-execution-integration.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs",
+        "e2e/app-smoke.spec.ts"
       ]
     },
     {
@@ -449,14 +453,16 @@
       "pattern": "^app/components/assistant-pipeline\\.tsx$",
       "tests": [
         "tests/task-execution-integration.test.mjs",
-        "tests/job-bound-human-handoff.test.mjs"
+        "tests/job-bound-human-handoff.test.mjs",
+        "e2e/app-smoke.spec.ts"
       ]
     },
     {
       "pattern": "^app/api/assistants/run/route\\.ts$",
       "tests": [
         "tests/task-execution-integration.test.mjs",
-        "tests/job-bound-human-handoff.test.mjs"
+        "tests/job-bound-human-handoff.test.mjs",
+        "tests/assistant-lifecycle-route-integration.test.mjs"
       ]
     },
     {
@@ -486,7 +492,8 @@
     {
       "pattern": "^app/page\\.tsx$",
       "tests": [
-        "tests/verification-push.test.mjs"
+        "tests/verification-push.test.mjs",
+        "e2e/app-smoke.spec.ts"
       ]
     },
     {
@@ -599,6 +606,18 @@
       "pattern": "^supabase/migrations/20261217000100_serialize_assistant_review_delivery_gates\\.sql$",
       "tests": [
         "tests/assistant-review-delivery-race-guard.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/assistant-deliverable-download-route\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-deliverable-download-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/.*owner_only_assistant_job_queue\\.sql$",
+      "tests": [
+        "tests/assistant-lifecycle-route-integration.test.mjs"
       ]
     }
   ],

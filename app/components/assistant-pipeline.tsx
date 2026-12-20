@@ -407,7 +407,7 @@ export default function AssistantPipeline() {
       {form.taskType === "task_execution" && <div style={{display:"grid",gap:6}}>
         <label htmlFor="task-text-attachment">ورود فایل متنی به تسک (اختیاری)</label>
         <input id="task-text-attachment" type="file" required={form.taskType === "task_execution" && form.contentType === "data_labeling"} accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" onChange={importTaskTextAttachment} />
-        <small>{sourceAttachmentText ? "متن فایل آماده و به درخواست پیوست شده است." : "فقط TXT، Markdown، CSV و JSON تا ۱۲ کیلوبایت. PDF و فایل‌های رسانه‌ای هنوز قابل استخراج نیستند."}</small>
+        <small>{sourceAttachmentText ? "متن فایل آماده و به درخواست پیوست شده است." : "فقط TXT، Markdown، CSV و JSON؛ حجم فایل حداکثر ۱ مگابایت و متن استخراج‌شده حداکثر ۷۰۰۰ نویسه. PDF و فایل‌های رسانه‌ای هنوز قابل استخراج نیستند."}</small>
         <small>متن فایل در صف ابری همین تسک ذخیره می‌شود. ارسال آن به مدل خارجی فقط با رضایت جداگانه انجام می‌شود؛ اطلاعات محرمانه وارد نکن.</small>
         {sourceAttachmentText && <button type="button" onClick={() => { setSourceAttachmentText(""); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setNotice("متن فایل از این درخواست برداشته شد."); }}>حذف متن فایل از تسک</button>}
       </div>}
