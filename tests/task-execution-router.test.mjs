@@ -932,7 +932,7 @@ test("research passes the selected language and optional country through to Tiny
   let receivedOptions;
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Persian research", contentType: "research",
-    question: "موضوع پژوهش عمومی", researchLanguage: "fa", researchLocation: "DE",
+    question: "موضوع پژوهش عمومی", researchLanguage: "fa", researchLocation: "US,GB,DE",
     rights: "owned", allowExternalProcessing: true, budget: "0"
   }, {
     tinyFishClient: {
@@ -946,8 +946,8 @@ test("research passes the selected language and optional country through to Tiny
     persistTextArtifact: async ({ metadata }) => ({ ok: true, bucket: "assistant-task-artifacts", path: "test/research.md", sha256: metadata.sha256 })
   });
   assert.equal(receivedOptions.language, "fa");
-  assert.equal(receivedOptions.location, "DE");
+  assert.equal(receivedOptions.location, "US,GB,DE");
   assert.equal(result.researchEvidence.language, "fa");
-  assert.equal(result.researchEvidence.location, "DE");
+  assert.equal(result.researchEvidence.location, "US,GB,DE");
   assert.equal(result.execution.status, "draft_generated_needs_review");
 });
