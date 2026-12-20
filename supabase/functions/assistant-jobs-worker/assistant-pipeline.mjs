@@ -154,6 +154,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
   if (!taskType || !supportedTypes.has(taskType)) {
     return { ok: false, status: "unsupported_workflow_type", error: "Assistant worker rejected a missing or unsupported workflow type." };
   }
+  input = { ...input, taskType };
   if (opportunityTypes.has(taskType) && opportunityWorkflowEnabled !== true) {
     return { ok: false, status: "opportunity_workflow_paused", error: "Opportunity workflows are paused until task execution is complete and verified." };
   }
