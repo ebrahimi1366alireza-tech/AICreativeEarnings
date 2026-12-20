@@ -171,3 +171,12 @@ test("capability outputs describe draft artifacts instead of claiming completed 
   assert.notDeepEqual(getTaskCapability("survey").outputs, ["survey_response"]);
   assert.notDeepEqual(getTaskCapability("coding").outputs, ["code_changes"]);
 });
+
+test("unavailable task families expose no deliverable outputs until executors exist", () => {
+  for (const id of ["transcription", "design", "software_qa", "browser_task"]) {
+    assert.deepEqual(getTaskCapability(id).outputs, [], id);
+    assert.deepEqual(getWorkerTaskCapability(id).outputs, [], id);
+    assert.equal(getTaskCapability(id).executionStatus, "executor_not_connected", id);
+    assert.equal(getWorkerTaskCapability(id).executionStatus, "executor_not_connected", id);
+  }
+});
