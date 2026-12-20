@@ -31,7 +31,7 @@ export default function AssistantPipeline() {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === "object") {
           const restored = { ...initial, ...parsed };
-          if (["opportunity", "client_opportunity", "platform_review"].includes(restored.taskType)) restored.taskType = "task_execution";
+          if (["opportunity", "client_opportunity", "platform_review"].includes(restored.taskType)) { restored.taskType = "task_execution"; restored.contentType = "text"; }
           setForm(restored);
         }
       }
