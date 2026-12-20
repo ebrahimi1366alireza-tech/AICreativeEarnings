@@ -109,7 +109,8 @@
     {
       "pattern": "^app/components/assistant-pipeline\\.tsx$",
       "tests": [
-        "tests/assistant-pipeline-media-approval.test.mjs"
+        "tests/assistant-pipeline-media-approval.test.mjs",
+        "tests/global-research-locale-ui.test.mjs"
       ]
     },
     {
@@ -425,7 +426,8 @@
       "tests": [
         "tests/task-execution-router.test.mjs",
         "tests/job-bound-human-handoff.test.mjs",
-        "tests/assistant-checkpoint-resume.test.mjs"
+        "tests/assistant-checkpoint-resume.test.mjs",
+        "tests/global-research-locale-ui.test.mjs"
       ]
     },
     {
@@ -456,7 +458,8 @@
       "pattern": "^app/api/assistants/run/route\\.ts$",
       "tests": [
         "tests/task-execution-integration.test.mjs",
-        "tests/job-bound-human-handoff.test.mjs"
+        "tests/job-bound-human-handoff.test.mjs",
+        "tests/global-research-locale-ui.test.mjs"
       ]
     },
     {
@@ -545,6 +548,13 @@
       "pattern": "^lib/.*\\.(ts|tsx|js|jsx|mjs)$",
       "tests": [
         "tests/assistant-pipeline.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/tinyfish-research-adapter\\.mjs$",
+      "tests": [
+        "tests/tinyfish-research-adapter.test.mjs",
+        "tests/global-research-locale-ui.test.mjs"
       ]
     },
     {
