@@ -450,7 +450,8 @@
       "pattern": "^app/components/assistant-pipeline\\.tsx$",
       "tests": [
         "tests/task-execution-integration.test.mjs",
-        "tests/job-bound-human-handoff.test.mjs"
+        "tests/job-bound-human-handoff.test.mjs",
+        "e2e/app-smoke.spec.ts"
       ]
     },
     {
