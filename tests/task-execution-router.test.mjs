@@ -942,7 +942,7 @@ test("research passes the selected language and optional country through to Tiny
         return { ok: true, status: "completed", query, sources: [{ title: "Source", url: "https://example.com/source" }], context: "Evidence" };
       }
     },
-    modelClient: { status: "ready", connectionVerified: true, async complete() { return { ok: true, content: "draft", model: "test-model" }; } },
+    modelClient: { status: "ready", connectionVerified: true, async complete() { return { ok: true, content: "Draft research evidence summary with citations.", model: "test-model" }; } },
     persistTextArtifact: async ({ metadata }) => ({ ok: true, bucket: "assistant-task-artifacts", path: "test/research.md", sha256: metadata.sha256 })
   });
   assert.equal(receivedOptions.language, "fa");
