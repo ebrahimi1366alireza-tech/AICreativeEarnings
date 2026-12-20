@@ -16,7 +16,8 @@ export const runtime = "nodejs";
 export const revalidate = 900;
 export const maxDuration = 60;
 
-const OPPORTUNITY_DISCOVERY_ENABLED = process.env.OPPORTUNITY_DISCOVERY_ENABLED === "true";
+// Hard-disabled until the complete task execution and delivery package is verified.
+const OPPORTUNITY_DISCOVERY_ENABLED = false;
 
 type DiscoveredItem = {
   id: string; title: string; company: string; url: string; sourceUrl?: string; location: string;
