@@ -151,7 +151,7 @@ test("owner can see saved assistant history and download its stored Markdown art
   await page.locator("button.nav-item").filter({ hasText: "دستیارهای هوشمند" }).click();
   const panel = page.locator("#assistant-pipeline");
   await expect(panel).toBeVisible();
-  const history = panel.getByRole("region", { name: "تاریخچه پردازش دستیارها" });
+  const history = panel.getByRole("region", { name: "تاریخچه اجرای دستیارها" });
   await expect(history.getByText("Owner history artifact fixture")).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
   await history.getByRole("link", { name: "دانلود خروجی ذخیره‌شده (Markdown)" }).click();
