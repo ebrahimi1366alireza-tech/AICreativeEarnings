@@ -486,7 +486,8 @@
     {
       "pattern": "^app/page\\.tsx$",
       "tests": [
-        "tests/verification-push.test.mjs"
+        "tests/verification-push.test.mjs",
+        "tests/public-browser-audit-scope.test.mjs"
       ]
     },
     {
