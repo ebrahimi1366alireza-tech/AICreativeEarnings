@@ -1,3 +1,66 @@
+test("TinyFish search/fetch is not called unless an explicit diagnostic is requested", async () => {
+  let calls = 0;
+  const diagnostics = await buildAssistantWorkerDiagnostics({
+    env: envFrom({ AI_MODEL_FREE_TIER_CONFIRMED: "true" }),
+    modelClient: { status: "disabled" },
+    imageExecutor: { status: "disabled" },
+    ergoModelClient: { status: "disabled" },
+    tinyFishResearchClient: {
+      status: "ready",
+      configured: true,
+      async searchAndFetch() { calls += 1; return { ok: true, status: "completed", sources: [{ url: "https://docs.tinyfish.ai" }] }; }
+    }
+  });
+  assert.equal(calls, 0);
+  assert.equal(diagnostics.tinyFishResearchConnectivity, "not_tested");
+  assert.equal(diagnostics.tinyFishResearchTestStatus, "not_tested");
+});
+
+test("explicit TinyFish diagnostic performs one bounded Search/Fetch check and reports no page content", async () => {
+  let calls = 0;
+  let query = "";
+  let locale = null;
+  const diagnostics = await buildAssistantWorkerDiagnostics({
+    env: envFrom({ AI_MODEL_FREE_TIER_CONFIRMED: "true" }),
+    modelClient: { status: "disabled" },
+    imageExecutor: { status: "disabled" },
+    ergoModelClient: { status: "disabled" },
+    tinyFishResearchClient: {
+      status: "ready",
+      configured: true,
+      async searchAndFetch(input, options) {
+        calls += 1;
+        query = input;
+        locale = options;
+        return { ok: true, status: "completed", sources: [{ url: "https://docs.tinyfish.ai" }], context: "private page text" };
+      }
+    },
+    requestBody: { testTinyFish: true }
+  });
+  assert.equal(calls, 1);
+  assert.equal(query, "TinyFish Search API documentation");
+  assert.deepEqual(locale, { location: "US", language: "en" });
+  assert.equal(diagnostics.tinyFishResearchConnectivity, "connected");
+  assert.equal(diagnostics.tinyFishResearchTestStatus, "completed");
+  assert.equal(diagnostics.tinyFishResearchSourceCount, 1);
+  assert.equal(Object.hasOwn(diagnostics, "tinyFishResearchContext"), false);
+});
+
+test("TinyFish diagnostic fails closed when the client is not ready", async () => {
+  let calls = 0;
+  const diagnostics = await buildAssistantWorkerDiagnostics({
+    env: envFrom(),
+    modelClient: { status: "disabled" },
+    imageExecutor: { status: "disabled" },
+    ergoModelClient: { status: "disabled" },
+    tinyFishResearchClient: { status: "authorization_required", configured: false, async searchAndFetch() { calls += 1; } },
+    requestBody: { testTinyFish: true }
+  });
+  assert.equal(calls, 0);
+  assert.equal(diagnostics.tinyFishResearchConnectivity, "not_ready");
+  assert.equal(diagnostics.tinyFishResearchTestStatus, "not_ready");
+});
+
 test("image provider connectivity is probed only on explicit non-billable diagnostics request", async () => {
   let probes = 0;
   const base = {
