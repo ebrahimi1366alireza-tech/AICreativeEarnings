@@ -47,3 +47,11 @@ test("assistant UI defaults to general task execution and disables the opportuni
   assert.match(ui, /<option value="opportunity" disabled>/);
   assert.match(ui, /restored\.taskType = "task_execution"/);
 });
+
+test("opportunity discovery API stays closed unless its explicit server-side flag is enabled", () => {
+  const route = readFileSync("app/api/opportunities/discover/route.ts", "utf8");
+  assert.match(route, /process\.env\.OPPORTUNITY_DISCOVERY_ENABLED === "true"/);
+  assert.match(route, /if \(!OPPORTUNITY_DISCOVERY_ENABLED\)/);
+  assert.match(route, /status: 423/);
+  assert.match(route, /jobs: \[\]/);
+});
