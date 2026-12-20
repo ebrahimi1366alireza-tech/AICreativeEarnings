@@ -46,6 +46,7 @@ test("assistant UI defaults to general task execution and disables the opportuni
   assert.match(ui, /taskType: "task_execution"/);
   assert.match(ui, /<option value="opportunity" disabled>/);
   assert.match(ui, /restored\.taskType = "task_execution"/);
+  assert.match(ui, /restored\.contentType = "text"/);
   assert.match(ui, /طراحی پرسشنامه \(نه تکمیل نظرسنجی‌های ثالث\)/);
   assert.match(ui, /ساخت سند متنی Markdown/);
   assert.match(ui, /پیش‌نویس کد \(بدون اعمال خودکار به مخزن\)/);
