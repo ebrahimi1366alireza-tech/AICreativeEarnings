@@ -600,6 +600,12 @@
       "tests": [
         "tests/assistant-review-delivery-race-guard.test.mjs"
       ]
+    },
+    {
+      "pattern": "^browser-agent/public-browser-audit\\.py$",
+      "tests": [
+        "tests/public-browser-audit-scope.test.mjs"
+      ]
     }
   ],
   "ignored": [
