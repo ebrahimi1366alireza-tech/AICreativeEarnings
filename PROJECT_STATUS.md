@@ -1879,3 +1879,9 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED — PR #320 SOURCE] PR #320 contains migration `20261220000100_owner_only_assistant_job_queue.sql`, which adds an explicit verified-owner predicate to assistant queue insertion, model-consent resume, deliverable review, manual delivery, and earnings-ledger policies. PR #320 remains open/unmerged.
 - [VERIFIED — PRODUCTION POLICY GAP] The live Supabase policy definitions currently scope rows by `auth.uid() = owner_id`, but do not include the explicit verified-owner predicate from PR #320. This permits other authenticated users to operate on their own assistant rows rather than limiting the personal assistant pipeline to the project owner. Production migration history does not contain `20261220000100`.
 - [BLOCKED — SHARED-APP OWNER ISOLATION] Owner-only UI/API/RLS isolation is not yet deployed. Do not treat the owner-only assistant panel or database gate as active in production until PR #320 is reviewed, its migration is reconciled and explicitly authorized, and the matching app/API changes are released in the required stack. No policy or migration was changed in this audit.
+
+
+## Daily audit automation check — 2026-12-20
+
+- [VERIFIED] The existing daily infrastructure automation “پیگیری پس‌زمینه درآمد دلاری” is enabled with an Asia/Yerevan daily schedule. Its latest recorded run `fbfaa9d5-ea90-8324-b192-30e2d2548680` completed on 2026-12-20 at 08:07Z; the next scheduled run is 2026-12-21 at approximately 12:00 Asia/Yerevan. Recent run history contains daily completed records from December 7 through December 20.
+- [SCOPE] The existing automation was not duplicated, rescheduled, or otherwise modified. Its saved prompt retains the no-opportunity/no-paid-service/no-user-notification boundaries. This status records the schedule metadata only; it does not claim that future runs are guaranteed to complete.
