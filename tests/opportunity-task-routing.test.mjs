@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { runAssistantPipeline as runLocal } from "../lib/assistant-pipeline.mjs";
 import { runAssistantPipeline as runWorker } from "../supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs";
 
@@ -92,4 +93,9 @@ test("worker opportunity execution requires the explicit server-side workflow en
   const enabled = await runWorker(opportunity, { opportunityWorkflowEnabled: true });
   assert.equal(paused.status, "opportunity_workflow_paused");
   assert.equal(enabled.ok, true);
+});
+
+test("scheduled worker forwards only the explicit server-side opportunity release flag", () => {
+  const source = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  assert.match(source, /opportunityWorkflowEnabled: Deno\.env\.get\("OPPORTUNITY_WORKFLOW_ENABLED"\) === "true"/);
 });
