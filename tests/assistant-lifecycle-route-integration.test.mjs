@@ -165,6 +165,36 @@ test("real review, manual-delivery and earnings route handlers complete the owne
   }
 });
 
+test("non-owner accounts cannot review, manually deliver, or record earnings through direct API calls", async () => {
+  const previousOwnerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL;
+  const previousFetch = globalThis.fetch;
+  let databaseCalls = 0;
+  process.env.JOB_INTELLIGENCE_OWNER_EMAIL = "synthetic@example.invalid";
+  globalThis.fetch = async () => { databaseCalls += 1; throw new Error("non-owner request must not reach Supabase"); };
+  try {
+    const context = { params: Promise.resolve({ id: jobId }) };
+    const nonOwner = (body = {}) => request(body, { accessToken: "synthetic-non-owner-token" });
+    const reviewRoute = loadRoute("app/api/assistants/jobs/[id]/review/route.ts");
+    const deliveryRoute = loadRoute("app/api/assistants/jobs/[id]/delivery/route.ts");
+    const earningsRoute = loadRoute("app/api/assistants/jobs/[id]/earnings/route.ts");
+    const results = await Promise.all([
+      reviewRoute.POST(nonOwner({ decision: "approved_for_manual_delivery" }), context),
+      deliveryRoute.GET(nonOwner(), context),
+      deliveryRoute.POST(nonOwner({ confirmed: true, destinationLabel: "Synthetic destination" }), context),
+      earningsRoute.POST(nonOwner({
+        currency: "USDC", expectedAmount: "1", receivedAmount: "1",
+        feeAmount: "0", paymentStatus: "received"
+      }), context)
+    ]);
+    assert.deepEqual(results.map(result => result.status), [403, 403, 403, 403]);
+    assert.equal(databaseCalls, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousOwnerEmail === undefined) delete process.env.JOB_INTELLIGENCE_OWNER_EMAIL;
+    else process.env.JOB_INTELLIGENCE_OWNER_EMAIL = previousOwnerEmail;
+  }
+});
+
 test("delivery route refuses an unconfirmed action before any database write", async () => {
   const previousFetch = globalThis.fetch;
   let calls = 0;
