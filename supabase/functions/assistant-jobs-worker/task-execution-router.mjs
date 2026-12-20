@@ -25,7 +25,7 @@ function nonEmpty(value) {
 function normalizeResearchLocation(value) {
   const raw = String(value || "").trim();
   if (!raw) return "";
-  const codes = raw.split(/[,;\\s]+/).filter(Boolean).map(code => code.toUpperCase());
+  const codes = raw.split(/[,;\s]+/).filter(Boolean).map(code => code.toUpperCase());
   return codes.length > 0 && codes.length <= 5 && codes.every(code => /^[A-Z]{2}$/.test(code))
     ? codes.join(",")
     : "";
