@@ -28,7 +28,8 @@ test("TinyFish searches and fetches at most five public HTTPS pages", async () =
         { url: "https://one.example/a", title: "One", text: "Page one text" },
         { url: "https://two.example/b", title: "Two", text: "Page two text" },
         { url: "https://three.example/c", title: "Three", text: "Page three text" },
-        { url: "https://four.example/d", title: "Four", text: "Page four text" }
+        { url: "https://four.example/d", title: "Four", text: "Page four text" },
+        { url: "https://five.example/e", title: "Five", text: "Page five text" }
       ], errors: []
     }), { status: 200, headers: { "content-type": "application/json" } });
   };
@@ -37,10 +38,10 @@ test("TinyFish searches and fetches at most five public HTTPS pages", async () =
   }), { fetchImpl });
   const result = await client.searchAndFetch("public research topic", { location: "AM", language: "en" });
   assert.equal(result.ok, true);
-  assert.equal(result.sources.length, 4);
+  assert.equal(result.sources.length, 5);
   assert.equal(calls.length, 2);
   assert.equal(calls[0].init.headers["X-API-Key"], "test-key");
-  assert.equal(JSON.parse(calls[1].init.body).urls.length, 4);
+  assert.equal(JSON.parse(calls[1].init.body).urls.length, 5);
   assert.match(result.context, /Page one text/);
 });
 
