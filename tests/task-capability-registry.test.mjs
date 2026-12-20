@@ -76,7 +76,7 @@ test("video and audio model routes create production plans, not media files", ()
     const item = getTaskCapability(id, { modelClient: { status: "ready", connectionVerified: true } });
     assert.equal(item.executionStatus, "provider_ready_requires_job_approval", id);
     assert.equal(item.outputMode, "production_plan_draft", id);
-    assert.deepEqual(item.outputs, ["production_plan"], id);
+    assert.deepEqual(item.outputs, ["production_plan_draft"], id);
     assert.equal(item.canExecute, false, id);
     assert.equal(item.humanApprovalRequired, true, id);
   }
