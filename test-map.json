@@ -448,7 +448,8 @@
         "tests/task-execution-integration.test.mjs",
         "tests/job-bound-human-handoff.test.mjs",
         "tests/assistant-job-lease.test.mjs",
-        "tests/assistant-checkpoint-resume.test.mjs"
+        "tests/assistant-checkpoint-resume.test.mjs",
+        "tests/assistant-consent.test.mjs"
       ]
     },
     {
