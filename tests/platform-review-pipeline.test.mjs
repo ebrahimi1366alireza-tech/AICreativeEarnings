@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { runAssistantPipeline } from "../supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs";
 
 test("platform_review jobs use a dedicated evidence gate and never fall into generic creative production", async () => {
-  const result = await runAssistantPipeline({ id:"rollercoin-fixture", title:"RollerCoin", taskType:"platform_review" });
+  const result = await runAssistantPipeline({ id:"rollercoin-fixture", title:"RollerCoin", taskType:"platform_review" }, { opportunityWorkflowEnabled: true });
   assert.equal(result.ok, true);
   assert.equal(result.taskType, "platform_review");
   assert.equal(result.assessment.status, "review_required");
