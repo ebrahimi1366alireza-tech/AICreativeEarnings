@@ -98,6 +98,7 @@ test("assistant pipeline batch consent only authorizes the explicitly selected v
   await page.locator("button.nav-item").filter({ hasText: "دستیارهای هوشمند" }).click();
   const panel = page.locator("#assistant-pipeline");
   await expect(panel).toBeVisible();
+  await expect(page.getByRole("heading", { name: "حسابرسی درآمد و تطبیق پرداخت" })).toBeVisible();
   await panel.getByLabel("نوع گردش‌کار").selectOption("task_execution");
   await expect(panel.getByText(/حجم فایل حداکثر ۱ مگابایت و متن استخراج‌شده حداکثر ۷۰۰۰ نویسه/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "مدیر هماهنگی دستیارها" })).toBeHidden();
