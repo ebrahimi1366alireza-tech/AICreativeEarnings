@@ -1,4 +1,5 @@
 // Trigger the live five-assistant quality workflow whenever this check changes.
+// Manual revalidation trigger: no runtime behavior change; the workflow requires the repository's explicit free-tier opt-in.
 import { runFiveAssistantReviews } from "../supabase/functions/assistant-jobs-worker/five-assistant-model-reviews.mjs";
 import { createAssistantModelClient } from "../supabase/functions/assistant-jobs-worker/ai-model-adapter.mjs";
 import { classifyProviderPreflight } from "./live-assistant-provider-preflight.mjs";
