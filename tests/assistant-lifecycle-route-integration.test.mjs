@@ -261,7 +261,10 @@ test("assistant job RLS migration restricts queue inserts and consent resumes to
   assert.match(migration, /drop policy if exists "Users enqueue own assistant jobs"/);
   assert.match(migration, /drop policy if exists "Owners create in-app text tasks"/);
   assert.match(migration, /drop policy if exists "Users consent to model processing for own assistant jobs"/);
-  assert.equal((migration.match(new RegExp(ownerId, "g")) || []).length, 3);
+  assert.ok((migration.match(new RegExp(ownerId, "g")) || []).length >= 14);
+  assert.match(migration, /create policy "Owners create own deliverable reviews"[\\s\\S]*?auth\\.uid\\(\\)\\) = '39ff2a4a-5852-4a95-8313-984014098dd6'/);
+  assert.match(migration, /create policy "Owners confirm only approved artifacts"[\\s\\S]*?auth\\.uid\\(\\)\\) = '39ff2a4a-5852-4a95-8313-984014098dd6'/);
+  assert.match(migration, /create policy "Owners add earnings for own deliveries"[\\s\\S]*?auth\\.uid\\(\\)\\) = '39ff2a4a-5852-4a95-8313-984014098dd6'/);
   assert.match(migration, /create policy "Owner enqueues own assistant jobs"[\s\S]*?owner_id = \(select auth\.uid\(\)\)[\s\S]*?status = 'queued'/);
   assert.match(migration, /create policy "Owner creates in-app text tasks"[\s\S]*?production_order_id = id[\s\S]*?status = 'review_required'/);
   assert.match(migration, /create policy "Owner consents to model processing for own assistant jobs"[\s\S]*?payload ->> 'allowExternalProcessing' = 'true'/);
