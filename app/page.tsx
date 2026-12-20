@@ -812,7 +812,7 @@ export default function Home() {
 
         {loaded && <div hidden={activeTab !== "opportunities"}>{OPPORTUNITY_WORKFLOW_PAUSED ? <section className="panel" role="status"><strong>گردش‌کار فرصت‌های درآمدی موقتاً متوقف است.</strong><p className="hub-intro">تا تکمیل اپلیکیشن، هیچ جست‌وجو، افزودن فرصت، ارزیابی دسته‌ای یا بررسی پلتفرم اجرا نمی‌شود. فرصت‌های ذخیره‌شده حذف یا بازنویسی نمی‌شوند.</p></section> : <><OpportunityBatchReview opportunities={opportunities} onUpdate={(reviewedRows) => setOpportunities(current => current.map(item => { const reviewed = reviewedRows.find(row => row.id === item.id); return reviewed ? { ...item, ...reviewed } : item; }))} /><OpportunityDiscovery enabled={loaded && cloudSyncReady} onAdd={(lead) => setOpportunities(current => upsertDiscoveredOpportunity(current, lead))} /></>}</div>}
         <div hidden={activeTab !== "production"}><CreativeProducer /><QualityReviewer /><DeliveryAssistant /></div>
-        <div hidden={activeTab !== "assistants"}><EarningsAuditor />{isOwner && adminMode && <><AssistantPipeline /><OrchestrationManager /></>}</div>
+        <div hidden={activeTab !== "assistants"}><EarningsAuditor />{isOwner && <AssistantPipeline />}{isOwner && adminMode && <OrchestrationManager />}</div>
 
         {!OPPORTUNITY_WORKFLOW_PAUSED && isOwner && adminMode && activeTab === "opportunities" && <PlatformReviewCatalog
           existingPlatforms={opportunities.map(item => item.platform)}
