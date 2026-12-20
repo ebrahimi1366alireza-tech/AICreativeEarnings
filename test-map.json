@@ -486,7 +486,8 @@
     {
       "pattern": "^app/page\\.tsx$",
       "tests": [
-        "tests/verification-push.test.mjs"
+        "tests/verification-push.test.mjs",
+        "e2e/app-smoke.spec.ts"
       ]
     },
     {
