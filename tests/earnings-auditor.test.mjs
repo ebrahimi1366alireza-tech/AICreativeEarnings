@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { auditEarning, summarizeEarnings } from "../lib/earnings-auditor.mjs";
+import { auditEarning as auditWorkerEarning, summarizeEarnings as summarizeWorkerEarnings } from "../supabase/functions/assistant-jobs-worker/earnings-auditor.mjs";
 
 const base = {
   source: "Example client",
@@ -98,4 +99,15 @@ test("no wallet, blockchain, or external-message action is performed", () => {
   assert.equal(result.walletAccessPerformed, false);
   assert.equal(result.blockchainLookupPerformed, false);
   assert.equal(result.externalMessageSent, false);
+});
+
+test("worker earnings auditor preserves exact decimal totals independently of UI helper", () => {
+  const records = [
+    auditWorkerEarning({ ...base, expectedAmount: "9007199254740993.123456789012345678", receivedAmount: "9007199254740994.123456789012345678", feeAmount: "1" }),
+    auditWorkerEarning({ ...base, orderId: "JOB-WORKER-2", expectedAmount: "0.000000000000000001", receivedAmount: "0.000000000000000001", feeAmount: "0" })
+  ];
+  const summary = summarizeWorkerEarnings(records).find(item => item.currency === "USDT");
+  assert.equal(summary.expectedExact, "9007199254740993.123456789012345679");
+  assert.equal(summary.receivedExact, "9007199254740993.123456789012345679");
+  assert.equal(summary.pendingExact, "0");
 });

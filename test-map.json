@@ -450,7 +450,8 @@
         "tests/task-execution-integration.test.mjs",
         "tests/job-bound-human-handoff.test.mjs",
         "tests/assistant-job-lease.test.mjs",
-        "tests/assistant-checkpoint-resume.test.mjs"
+        "tests/assistant-checkpoint-resume.test.mjs",
+        "tests/assistant-consent.test.mjs"
       ]
     },
     {
@@ -633,6 +634,12 @@
       "tests": [
         "tests/tinyfish-research-adapter.test.mjs",
         "tests/global-research-locale-ui.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/assistant-consent\\\\.mjs$",
+      "tests": [
+        "tests/assistant-consent.test.mjs"
       ]
     }
   ],
