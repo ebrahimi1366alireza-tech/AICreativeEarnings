@@ -1,36 +1,53 @@
-# Task execution release gates — 2026-12-17
+# Task execution release gates — updated 2026-12-20
 
-## Source changes merged
+## Source and CI status
 
-- PR #297: historical text task runs expose an authenticated Markdown download endpoint; the endpoint checks the artifact SHA-256 before returning it.
-- PR #298: generated text drafts are persisted to a dedicated private Supabase Storage bucket. The worker checks job ownership and artifact integrity; the download route reads through the authenticated Storage endpoint and verifies the stored bytes again.
-- PR #300: storage persistence is isolated in a testable helper. Regression tests cover owner mismatch, hash mismatch, malformed/oversized input, and upload failure.
-- PR #301: artifact writes are bound to the active assistant job lease. A stale worker or a job no longer in the running state cannot write an artifact.
+The repository contains the task-execution pipeline and private artifact storage implementation from PRs #297, #298, #300, and #301. The five assistant roles are exercised by synthetic tests. The current follow-up PR stack is:
 
-All required GitHub checks for these changes passed, including TypeScript, unit/API tests, browser E2E, and Android debug APK build. The APK workflow is a CI artifact, not a signed production release.
+- **PR #320** — owner-only assistant pipeline access, owner-bound queue/review/delivery/ledger policies, authenticated artifact download, and E2E coverage.
+- **PR #322** — global/multilingual TinyFish research, with up to five country regions, deduplicated sources, and up to five fetched evidence pages. Uses free Hobby Search/Fetch only.
+- **PR #323** — synchronize the deployed worker's strict model-cost/consent gate into GitHub source and retain exact-decimal earnings regression coverage.
+- **PR #324** — fail-closed pause for opportunity discovery and opportunity-task routing at the public API, task API, UI, and background worker.
 
-## Production state (read-only verification)
+Latest PR #324 CI (commit `7b9fc45a7391cb623a85c0ead0095fed3a81a040`) passed:
+- 610/610 Node unit and assistant-pipeline tests.
+- 27/27 Playwright browser E2E tests.
+- TypeScript, production build, opportunity-triage tests, opportunity-filter validation, and live five-assistant synthetic review.
+- Android debug APK build and artifact upload (about 5.29 MB). This is a debug APK, not a signed production release.
+
+These are branch/CI results, not proof that the current production Vercel app has received the pending PR changes.
+
+## Current production state (read-only verification, 2026-12-20)
 
 - Supabase project: `hkbyijbvkymwnsgyoqmm`.
-- Latest recorded production migration: `20261216203713` (`in_app_text_task_lifecycle`).
-- The source migration `20261217000200_private_assistant_task_artifacts.sql` is not applied.
-- A read-only query found no `assistant-task-artifacts` bucket and no corresponding Storage read policy.
-- The deployed `assistant-jobs-worker` is version 68. Its deployed source does not include `task-artifact-storage.mjs` or the persistence callback.
-- Opportunity discovery remains hard-disabled in the deployed worker (`OPPORTUNITY_DISCOVERY_ENABLED = false`).
-- The repo and production migration histories are not fully aligned. Do not apply migrations by timestamp alone or attempt an automatic reset/reconciliation.
+- Production migration history now includes `20261219223205_private_assistant_task_artifacts`. The older statement that this migration was unapplied is obsolete.
+- Storage bucket `assistant-task-artifacts` exists, is private, and has owner/job-scoped read access.
+- A controlled synthetic worker job successfully persisted one Markdown artifact in that bucket. The object path and SHA-256 were verified.
+- The synthetic job remains `review_required`. Its artifact metadata requires human review. No human approval, external delivery, or payment verification has been recorded; deliverable-review, manual-delivery, and earnings-ledger rows for that test remain zero.
+- Supabase `assistant-jobs-worker` is ACTIVE at version 74. The quarter-hour worker cron is scheduled and recent executions succeeded.
+- Current queue query shows no `queued`, `running`, or `paused_for_human` jobs. Historical `review_required` rows remain untouched.
+- Opportunity discovery remains hard-disabled in the deployed worker. The app's opportunity section is also paused.
+- The live worker has the stricter model-cost/unique-consent gate, while GitHub source is being reconciled in PR #323. The repository already contains exact-decimal earnings aggregation; the deployed worker still needs a separately approved deployment to receive that version.
+- Vercel production has the owner allowlist variable for the private owner-only pages. The new `OPPORTUNITY_WORKFLOW_ENABLED` and `OPPORTUNITY_DISCOVERY_ENABLED` variables are not configured in Vercel, so the proposed API gates default closed.
+- TinyFish Hobby Search/Fetch are free. Browser/Agent remain metered; no Browser/Agent execution, top-up, or auto-reload was used.
 
-## Activation sequence
+## Remaining release gates
 
-1. Reconcile the repository migration history with the actual production migration history. Preserve existing production data and policies; no reset or destructive repair.
-2. Review the resulting migration plan and obtain explicit approval before applying the private bucket migration.
-3. After the bucket and RLS policy are confirmed in production, obtain explicit approval before deploying the updated worker.
-4. Run a controlled owner-scoped test job with no external delivery. Verify the stored object path, active lease check, owner isolation, SHA-256, authenticated download, and rejection of cross-owner access.
-5. Verify human review and manual delivery gates still block delivery until the owner approves.
-6. Only after those checks pass may the task execution package be considered ready for a first real opportunity. Opportunity discovery and real task acceptance stay paused until then.
+1. Review and merge the dependent code stack: #320 → #322 → #324, plus #323 source/runtime reconciliation. Resolve shared `test-map.json` and worker-file conflicts before merging.
+2. Apply the owner-only assistant queue/review/delivery/ledger migration from PR #320 only after explicit approval. The latest production migration history does not yet include `20261220000100_owner_only_assistant_job_queue`.
+3. Deploy the reconciled worker source and app only after explicit approval. Do not deploy #320 or #322 by themselves; include the opportunity pause from #324.
+4. Verify owner-only assistant panel/API access, artifact download, and cross-owner denial against the deployed routes.
+5. Run a controlled synthetic owner-scoped task. Verify artifact path, SHA-256, authenticated download, review approval, and that manual delivery/earnings recording remain blocked until the owner takes the corresponding human action.
+6. Keep external delivery and payment verification disabled until their separate authorization and verification paths are confirmed.
+7. Only after the complete execution package is verified may the first real opportunity be selected. Until then, opportunity discovery, acceptance, registration, external delivery, and payment actions remain paused.
 
-## Non-claims
+## Non-claims and safety boundaries
 
-- No production migration was applied.
-- No Edge Function or Vercel deployment was made.
-- No paid model call, external delivery, publication, withdrawal, or payment was performed.
-- Source readiness and CI success do not prove that the production runtime has the new artifact-storage capability.
+- No PR in the stack has been merged as part of this work.
+- No Vercel deployment or Supabase Edge Function deployment was performed.
+- No new production migration, queue mutation, cleanup, or historical-job reset was performed.
+- The existing synthetic artifact is not a human-approved deliverable.
+- No external delivery, publication, withdrawal, or payment was performed.
+- No paid model tier, TinyFish Browser/Agent usage, wallet top-up, or auto-reload was approved or initiated.
+
+Source readiness and CI success do not replace the remaining production release gates.
