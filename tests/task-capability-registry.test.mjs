@@ -76,7 +76,7 @@ test("video and audio model routes create production plans, not media files", ()
     const item = getTaskCapability(id, { modelClient: { status: "ready", connectionVerified: true } });
     assert.equal(item.executionStatus, "provider_ready_requires_job_approval", id);
     assert.equal(item.outputMode, "production_plan_draft", id);
-    assert.deepEqual(item.outputs, ["production_plan"], id);
+    assert.deepEqual(item.outputs, ["production_plan_draft"], id);
     assert.equal(item.canExecute, false, id);
     assert.equal(item.humanApprovalRequired, true, id);
   }
@@ -148,5 +148,35 @@ test("client and worker capability registries expose matching execution gates", 
         assert.equal(client[field], worker[field], `${id} ${field}`);
       }
     }
+  }
+});
+
+
+test("capability outputs describe draft artifacts instead of claiming completed external deliverables", () => {
+  const expected = {
+    video: ["production_plan_draft"],
+    audio: ["production_plan_draft"],
+    text: ["text_draft"],
+    translation: ["text_draft"],
+    research: ["research_report_draft"],
+    survey: ["questionnaire_design_draft"],
+    data_labeling: ["labeled_data_draft"],
+    document: ["document_text_draft"],
+    coding: ["code_draft"]
+  };
+  for (const [id, outputs] of Object.entries(expected)) {
+    assert.deepEqual(getTaskCapability(id).outputs, outputs, id);
+    assert.deepEqual(getWorkerTaskCapability(id).outputs, outputs, id);
+  }
+  assert.notDeepEqual(getTaskCapability("survey").outputs, ["survey_response"]);
+  assert.notDeepEqual(getTaskCapability("coding").outputs, ["code_changes"]);
+});
+
+test("unavailable task families expose no deliverable outputs until executors exist", () => {
+  for (const id of ["transcription", "design", "software_qa", "browser_task"]) {
+    assert.deepEqual(getTaskCapability(id).outputs, [], id);
+    assert.deepEqual(getWorkerTaskCapability(id).outputs, [], id);
+    assert.equal(getTaskCapability(id).executionStatus, "executor_not_connected", id);
+    assert.equal(getWorkerTaskCapability(id).executionStatus, "executor_not_connected", id);
   }
 });

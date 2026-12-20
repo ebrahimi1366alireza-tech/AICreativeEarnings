@@ -16,6 +16,8 @@ export const runtime = "nodejs";
 export const revalidate = 900;
 export const maxDuration = 60;
 
+const OPPORTUNITY_DISCOVERY_ENABLED = process.env.OPPORTUNITY_DISCOVERY_ENABLED === "true";
+
 type DiscoveredItem = {
   id: string; title: string; company: string; url: string; sourceUrl?: string; location: string;
   types: string[]; salary: string; description: string; postedAt: string | null;
@@ -343,6 +345,15 @@ async function fetchSuperteam(warnings: string[]): Promise<DiscoveredItem[]> {
 
 
 export async function GET() {
+  if (!OPPORTUNITY_DISCOVERY_ENABLED) {
+    return NextResponse.json({
+      paused: true,
+      error: "گردش‌کار کشف فرصت‌های درآمدی تا تکمیل و آزمایش بسته اجرای تسک متوقف است.",
+      count: 0,
+      jobs: [],
+      warnings: []
+    }, { status: 423, headers: { "Cache-Control": "no-store" } });
+  }
   const warnings: string[] = [];
   const sourceTasks = [
     fetchOpenRadar(warnings), fetchLaborX(warnings), fetchSubnano(warnings), fetchSuperteam(warnings),

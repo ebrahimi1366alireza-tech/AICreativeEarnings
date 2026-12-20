@@ -107,7 +107,8 @@
         "tests/assistant-image-aspect-ratio.test.mjs",
         "tests/task-execution-integration.test.mjs",
         "tests/job-bound-human-handoff.test.mjs",
-        "tests/global-research-locale-ui.test.mjs"
+        "tests/global-research-locale-ui.test.mjs",
+        "tests/assistant-workflow-policy.test.mjs"
       ]
     },
     {
@@ -441,7 +442,11 @@
       "tests": [
         "tests/task-execution-integration.test.mjs",
         "tests/assistant-pipeline.test.mjs",
-        "tests/assistant-checkpoint-resume.test.mjs"
+        "tests/assistant-checkpoint-resume.test.mjs",
+        "tests/opportunity-task-routing.test.mjs",
+        "tests/automation-policy.test.mjs",
+        "tests/platform-review-pipeline.test.mjs",
+        "tests/assistant-internal-consent.test.mjs"
       ]
     },
     {
@@ -451,7 +456,9 @@
         "tests/job-bound-human-handoff.test.mjs",
         "tests/assistant-job-lease.test.mjs",
         "tests/assistant-checkpoint-resume.test.mjs",
-        "tests/assistant-consent.test.mjs"
+        "tests/assistant-consent.test.mjs",
+        "tests/opportunity-task-routing.test.mjs",
+        "tests/assistant-workflow-policy.test.mjs"
       ]
     },
     {
@@ -461,7 +468,8 @@
         "tests/job-bound-human-handoff.test.mjs",
         "e2e/app-smoke.spec.ts",
         "tests/assistant-pipeline-media-approval.test.mjs",
-        "tests/global-research-locale-ui.test.mjs"
+        "tests/global-research-locale-ui.test.mjs",
+        "tests/assistant-workflow-policy.test.mjs"
       ]
     },
     {
@@ -640,6 +648,30 @@
       "pattern": "^supabase/functions/assistant-jobs-worker/assistant-consent\\\\.mjs$",
       "tests": [
         "tests/assistant-consent.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/opportunities/discover/route\\.ts$",
+      "tests": [
+        "tests/assistant-workflow-policy.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/opportunity-task-routing\\.test\\.mjs$",
+      "tests": [
+        "tests/opportunity-task-routing.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/assistant-workflow-policy\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-workflow-policy.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/assistant-workflow-policy\\.mjs$",
+      "tests": [
+        "tests/assistant-workflow-policy.test.mjs"
       ]
     }
   ],
