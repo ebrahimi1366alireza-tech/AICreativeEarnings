@@ -509,7 +509,8 @@
       "pattern": "^app/page\\.tsx$",
       "tests": [
         "tests/verification-push.test.mjs",
-        "e2e/app-smoke.spec.ts"
+        "e2e/app-smoke.spec.ts",
+        "tests/public-browser-audit-scope.test.mjs"
       ]
     },
     {
@@ -672,6 +673,12 @@
       "pattern": "^lib/assistant-workflow-policy\\.mjs$",
       "tests": [
         "tests/assistant-workflow-policy.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^browser-agent/public-browser-audit\\.py$",
+      "tests": [
+        "tests/public-browser-audit-scope.test.mjs"
       ]
     }
   ],
