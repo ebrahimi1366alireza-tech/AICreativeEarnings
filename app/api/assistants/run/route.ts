@@ -10,6 +10,15 @@ const WINDOW_MS = 60_000;
 const MAX_RUNS_PER_WINDOW = 10;
 const runCounts = new Map<string, { count: number; resetAt: number }>();
 
+function isAssistantOwner(user: { email?: string | null }) {
+  const ownerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL?.trim().toLowerCase();
+  return Boolean(ownerEmail && user.email?.trim().toLowerCase() === ownerEmail);
+}
+
+function ownerOnlyResponse() {
+  return NextResponse.json({ error: "این بخش فقط برای حساب مالک فعال است." }, { status: 403 });
+}
+
 function isLimited(userId: string) {
   const now = Date.now();
   const current = runCounts.get(userId);
@@ -92,6 +101,7 @@ export async function GET(request: NextRequest) {
   if (!user || !accessToken) {
     return NextResponse.json({ error: "برای مشاهده صف دستیارها ابتدا وارد حساب شو." }, { status: 401 });
   }
+  if (!isAssistantOwner(user)) return ownerOnlyResponse();
 
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -181,6 +191,7 @@ export async function POST(request: NextRequest) {
   if (!user || !accessToken) {
     return NextResponse.json({ error: "برای اجرای دستیارها ابتدا وارد حساب شو." }, { status: 401 });
   }
+  if (!isAssistantOwner(user)) return ownerOnlyResponse();
   if (isLimited(user.id)) {
     return NextResponse.json({ error: "حداکثر ده اجرای زنجیره در هر دقیقه مجاز است." }, { status: 429 });
   }
@@ -315,6 +326,7 @@ export async function PATCH(request: NextRequest) {
   if (!user || !accessToken) {
     return NextResponse.json({ error: "برای تغییر رضایت پردازش ابتدا وارد حساب شو." }, { status: 401 });
   }
+  if (!isAssistantOwner(user)) return ownerOnlyResponse();
   const raw = await request.text();
   if (raw.length > 2_000) return NextResponse.json({ error: "حجم درخواست بیش از حد مجاز است." }, { status: 413 });
   let body: any;
