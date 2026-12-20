@@ -86,10 +86,16 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   }
 
   const required = REQUIRED_INPUTS[capability.id] || ["brief"];
+  const rawResearchLocation = String(input.researchLocation || "").trim();
+  const rawResearchLanguage = String(input.researchLanguage || "").trim();
   const researchLocale = {
-    location: normalizeResearchLocation(input.researchLocation),
-    language: normalizeResearchLanguage(input.researchLanguage)
+    location: normalizeResearchLocation(rawResearchLocation),
+    language: normalizeResearchLanguage(rawResearchLanguage)
   };
+  const researchLocaleInvalid = Boolean(
+    (rawResearchLocation && !researchLocale.location) ||
+    (rawResearchLanguage && !researchLocale.language)
+  );
   const inputValues = {
     brief: input.brief || input.message,
     sourceText: input.sourceText || input.message,
@@ -110,6 +116,9 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   const missingInputs = required.filter((key) => !nonEmpty(inputValues[key]));
   if (capability.id === "research" && !nonEmpty(inputValues.researchLocationOrLanguage)) {
     missingInputs.push("researchLocationOrLanguage");
+  }
+  if (capability.id === "research" && researchLocaleInvalid) {
+    missingInputs.push("researchLocaleFormat");
   }
   const budget = String(input.budget ?? "0").trim();
   const zeroBudget = /^(0|0\.0+|free|رایگان|صفر)$/i.test(budget);
