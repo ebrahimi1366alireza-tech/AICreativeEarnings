@@ -99,3 +99,17 @@ test("scheduled worker forwards only the explicit server-side opportunity releas
   const source = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   assert.match(source, /opportunityWorkflowEnabled: Deno\.env\.get\("OPPORTUNITY_WORKFLOW_ENABLED"\) === "true"/);
 });
+
+test("worker normalizes task type before dispatch so whitespace cannot fall through to opportunity routing", async () => {
+  const result = await runWorker({
+    title: "Whitespace-safe task execution",
+    taskType: " task_execution ",
+    contentType: "text",
+    message: "Prepare a short original paragraph.",
+    rights: "owned",
+    allowExternalProcessing: false
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.taskType, "task_execution");
+  assert.equal(result.capability.id, "text");
+});
