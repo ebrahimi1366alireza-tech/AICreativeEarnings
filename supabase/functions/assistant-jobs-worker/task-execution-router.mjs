@@ -22,6 +22,16 @@ function nonEmpty(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function normalizeResearchLocation(value) {
+  const raw = String(value || "").trim();
+  return raw && /^[A-Za-z]{2}$/.test(raw) ? raw.toUpperCase() : "";
+}
+
+function normalizeResearchLanguage(value) {
+  const raw = String(value || "").trim();
+  return raw && /^[A-Za-z]{2}$/.test(raw) ? raw.toLowerCase() : "";
+}
+
 export function normalizeHumanCheckpoint(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const allowed = new Set([
@@ -72,6 +82,10 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   }
 
   const required = REQUIRED_INPUTS[capability.id] || ["brief"];
+  const researchLocale = {
+    location: normalizeResearchLocation(input.researchLocation),
+    language: normalizeResearchLanguage(input.researchLanguage)
+  };
   const inputValues = {
     brief: input.brief || input.message,
     sourceText: input.sourceText || input.message,
@@ -86,9 +100,13 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     testCases: input.testCases || input.message,
     taskInstructions: input.taskInstructions || input.message,
     requirements: input.requirements || input.message,
-    repositoryOrFiles: input.repositoryOrFiles || input.repository || input.repoContext || input.sourceAsset || input.existingAssets
+    repositoryOrFiles: input.repositoryOrFiles || input.repository || input.repoContext || input.sourceAsset || input.existingAssets,
+    researchLocationOrLanguage: researchLocale.location || researchLocale.language ? "provided" : ""
   };
   const missingInputs = required.filter((key) => !nonEmpty(inputValues[key]));
+  if (capability.id === "research" && !nonEmpty(inputValues.researchLocationOrLanguage)) {
+    missingInputs.push("researchLocationOrLanguage");
+  }
   const budget = String(input.budget ?? "0").trim();
   const zeroBudget = /^(0|0\.0+|free|رایگان|صفر)$/i.test(budget);
   const budgetApprovalRequired = !zeroBudget && input.budgetApproved !== true;
@@ -112,7 +130,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   let researchResult = null;
   if (capability.id === "research" && externalConsent && tinyFishClient?.status === "ready" &&
     !missingInputs.length && !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired) {
-    researchResult = await tinyFishClient.searchAndFetch(inputValues.question, { location: "AM", language: "en" });
+    researchResult = await tinyFishClient.searchAndFetch(inputValues.question, researchLocale);
   }
   const researchReady = capability.id !== "research" || (researchResult?.ok === true && Array.isArray(researchResult.sources) && researchResult.sources.length > 0);
   if (missingInputs.length) executionStatus = "needs_input";
@@ -442,7 +460,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       generatedMedia: generatedMedia || null
     },
     eventLog: stages.map((stage) => ({ event: generatedMedia && stage.id === "creative_production" ? "task_media_generated" : generatedDraft && stage.id === "creative_production" ? "task_draft_generated" : "task_stage_routed", stage: stage.id, status: stage.status })),
-    researchEvidence: capability.id === "research" ? { provider: "TinyFish", status: researchResult?.status || "not_run", sources: researchResult?.sources || [] } : null,
+    researchEvidence: capability.id === "research" ? { provider: "TinyFish", status: researchResult?.status || "not_run", location: researchLocale.location || null, language: researchLocale.language || null, sources: researchResult?.sources || [] } : null,
     modelExecution: { status: generatedMedia ? "image_generated" : generatedDraft ? modelReviews.status : executionStatus, consentGranted: externalConsent, mediaGenerationApproved: input.mediaGenerationApproved === true, providerStatus: imageCapable ? imageExecutor?.status || "not_connected" : modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? (generatedMedia ? "The five role-scoped requests and one image-generation request received only the task type, sanitized brief, and generated prompt; account, identity, and wallet fields were excluded." : "five role-scoped requests received only the task type, target language, instructions, and sanitized brief; account, identity, and wallet fields were excluded") : "no external model processing" },
     limitations: [
       "این مسیر از ارزیابی فرصت درآمدی جداست و نوع تسک را به قابلیت متناظر هدایت می‌کند.",
