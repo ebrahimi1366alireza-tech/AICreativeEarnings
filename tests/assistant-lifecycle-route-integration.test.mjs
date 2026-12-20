@@ -39,7 +39,9 @@ function loadRoute(path, fetchImpl) {
     if (id === "@/lib/supabase-auth") return {
       getSupabaseUser: async (accessToken) => accessToken === token
         ? { id: ownerId, email: "synthetic@example.invalid", name: "Synthetic" }
-        : null
+        : accessToken === "synthetic-non-owner-token"
+          ? { id: "another-user-002", email: "another@example.invalid", name: "Another user" }
+          : null
     };
     if (id === "@/lib/earnings-auditor.mjs") return require("../lib/earnings-auditor.mjs");
     return require(id);
@@ -53,7 +55,8 @@ function request(body = {}, { origin = null, accessToken = token } = {}) {
     headers: { get: (name) => name === "origin" ? origin : null },
     nextUrl: { origin: "https://app.example.invalid" },
     cookies: { get: (name) => name === "creativeops_supabase_access" && accessToken ? { value: accessToken } : undefined },
-    json: async () => body
+    json: async () => body,
+    text: async () => JSON.stringify(body)
   };
 }
 
@@ -80,6 +83,30 @@ function mockSupabase({ approved = true, delivered = true, artifact = job } = {}
 function response(data, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => data };
 }
+
+test("assistant queue APIs reject non-owner accounts before any database access", async () => {
+  const previousOwnerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL;
+  const previousFetch = globalThis.fetch;
+  let databaseCalls = 0;
+  process.env.JOB_INTELLIGENCE_OWNER_EMAIL = "synthetic@example.invalid";
+  globalThis.fetch = async () => { databaseCalls += 1; throw new Error("non-owner request must not reach Supabase"); };
+  try {
+    const route = loadRoute("app/api/assistants/run/route.ts");
+    const nonOwnerRequest = request({ title: "Non-owner synthetic task", runId: jobId, confirmExternalProcessing: true }, { accessToken: "synthetic-non-owner-token" });
+    const results = await Promise.all([
+      route.GET(nonOwnerRequest),
+      route.POST(nonOwnerRequest),
+      route.PATCH(nonOwnerRequest)
+    ]);
+    assert.deepEqual(results.map(result => result.status), [403, 403, 403]);
+    assert.ok(results.every(result => result.body.error.includes("حساب مالک")));
+    assert.equal(databaseCalls, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousOwnerEmail === undefined) delete process.env.JOB_INTELLIGENCE_OWNER_EMAIL;
+    else process.env.JOB_INTELLIGENCE_OWNER_EMAIL = previousOwnerEmail;
+  }
+});
 
 test("real review, manual-delivery and earnings route handlers complete the owner- and artifact-bound synthetic lifecycle", async () => {
   const previousFetch = globalThis.fetch;
