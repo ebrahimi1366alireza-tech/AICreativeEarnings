@@ -24,7 +24,11 @@ function nonEmpty(value) {
 
 function normalizeResearchLocation(value) {
   const raw = String(value || "").trim();
-  return raw && /^[A-Za-z]{2}$/.test(raw) ? raw.toUpperCase() : "";
+  if (!raw) return "";
+  const codes = raw.split(/[,;\\s]+/).filter(Boolean).map(code => code.toUpperCase());
+  return codes.length > 0 && codes.length <= 5 && codes.every(code => /^[A-Z]{2}$/.test(code))
+    ? codes.join(",")
+    : "";
 }
 
 function normalizeResearchLanguage(value) {
