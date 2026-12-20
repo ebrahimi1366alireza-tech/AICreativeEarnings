@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^app/api/opportunities/discover/route\\.ts$",
+      "tests": [
+        "tests/assistant-workflow-policy.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/opportunity-task-routing\\.test\\.mjs$",
       "tests": [
         "tests/opportunity-task-routing.test.mjs"
