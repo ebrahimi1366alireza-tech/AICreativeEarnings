@@ -95,35 +95,23 @@ export function auditEarning(input) {
   };
 }
 
-/** Summarize audited records with exact decimal totals; numeric aliases remain for older UI consumers. */
+/** Summarize audited records without treating pending or unverified entries as confirmed income. */
 export function summarizeEarnings(records = []) {
-  const totals = new Map();
+  const totals = {};
   for (const record of records) {
     if (!record || !record.currency) continue;
     const currency = String(record.currency).toUpperCase();
-    if (!totals.has(currency)) {
-      totals.set(currency, { expected: 0n, received: 0n, pending: 0n, mismatches: 0, records: 0 });
-    }
-    const row = totals.get(currency);
+    if (!totals[currency]) totals[currency] = { expected: 0, received: 0, pending: 0, mismatches: 0, records: 0 };
+    const row = totals[currency];
     row.records += 1;
     const expected = parseAmount(record.expectedAmount);
-    if (expected !== null && expected > 0n) row.expected += expected;
-    if (record.status === "pending_payment" && expected !== null && expected > 0n) row.pending += expected;
+    if (expected !== null && expected > 0n) row.expected += Number(expected) / Number(FACTOR);
+    if (record.status === "pending_payment") row.pending += expected === null ? 0 : Number(expected) / Number(FACTOR);
     if (record.status === "amount_mismatch") row.mismatches += 1;
     if (["received_reference_recorded", "received_unreferenced", "amount_mismatch"].includes(record.status)) {
       const net = parseAmount(record.netReceivedAmount);
-      if (net !== null) row.received += net;
+      if (net !== null) row.received += Number(net) / Number(FACTOR);
     }
   }
-  return [...totals.entries()].map(([currency, values]) => ({
-    currency,
-    expected: Number(values.expected) / Number(FACTOR),
-    received: Number(values.received) / Number(FACTOR),
-    pending: Number(values.pending) / Number(FACTOR),
-    expectedExact: formatAmount(values.expected),
-    receivedExact: formatAmount(values.received),
-    pendingExact: formatAmount(values.pending),
-    mismatches: values.mismatches,
-    records: values.records
-  }));
+  return Object.entries(totals).map(([currency, values]) => ({ currency, ...values }));
 }
