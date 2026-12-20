@@ -135,6 +135,9 @@ test("owner can see saved assistant history and download its stored Markdown art
       ] }
     }] }) });
   });
+  await page.route(`**/api/assistants/jobs/${jobId}/delivery`, async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, reviewApproved: false, delivery: null, earnings: null }) });
+  });
   await page.route(`**/api/assistants/jobs/${jobId}/deliverable`, async route => {
     downloadRequested = true;
     await route.fulfill({
