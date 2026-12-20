@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/assistant-workflow-policy\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-workflow-policy.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/assistant-workflow-policy\\.mjs$",
+      "tests": [
+        "tests/assistant-workflow-policy.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/assistant-jobs-worker/assistant-worker-diagnostics\\.mjs$",
       "tests": [
         "tests/assistant-worker-diagnostics.test.mjs"
@@ -106,7 +118,8 @@
         "tests/assistant-image-aspect-ratio.test.mjs",
         "tests/task-execution-integration.test.mjs",
         "tests/job-bound-human-handoff.test.mjs",
-        "tests/global-research-locale-ui.test.mjs"
+        "tests/global-research-locale-ui.test.mjs",
+        "tests/assistant-workflow-policy.test.mjs"
       ]
     },
     {
@@ -115,7 +128,8 @@
         "tests/assistant-pipeline-media-approval.test.mjs",
         "tests/global-research-locale-ui.test.mjs",
         "tests/task-execution-integration.test.mjs",
-        "tests/job-bound-human-handoff.test.mjs"
+        "tests/job-bound-human-handoff.test.mjs",
+        "tests/assistant-workflow-policy.test.mjs"
       ]
     },
     {
