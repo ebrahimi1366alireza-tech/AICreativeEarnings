@@ -20,6 +20,7 @@ test("TinyFish searches and fetches at most five public HTTPS pages", async () =
         { title: "Two", snippet: "Second", url: "https://two.example/b" },
         { title: "Three", snippet: "Third", url: "https://three.example/c" },
         { title: "Four", snippet: "Fourth", url: "https://four.example/d" },
+        { title: "Five", snippet: "Fifth", url: "https://five.example/e" },
         { title: "Unsafe", url: "http://unsafe.example/" }
       ]
     }), { status: 200, headers: { "content-type": "application/json" } });
