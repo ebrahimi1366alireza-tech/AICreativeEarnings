@@ -106,6 +106,57 @@ test("assistant pipeline batch consent only authorizes the explicitly selected v
   expect(authorizedIds).toEqual(["c9a03d8e-3e2b-4c3f-8f30-22f5ab0e7c01"]);
 });
 
+test("owner can see saved assistant history and download its stored Markdown artifact", async ({ page }) => {
+  const jobId = "d307138e-3e2b-48b7-9a2b-6f9e8f6f5c10";
+  let downloadRequested = false;
+  await page.route("**/api/job-intelligence/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: true }) });
+  });
+  await page.route("**/api/assistants/consents", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ consents: [] }) });
+  });
+  await page.route("**/api/assistants/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: true }) });
+  });
+  await page.route("**/api/assistants/run", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ runs: [{
+      id: jobId,
+      title: "Owner history artifact fixture",
+      status: "review_required",
+      createdAt: "2026-12-20T03:14:08.000Z",
+      updatedAt: "2026-12-20T03:14:26.000Z",
+      payload: { taskType: "task_execution" },
+      result: { ok: true, taskType: "task_execution", stages: [
+        { id: "opportunity_triage", assistant: "Task Intake Assistant", status: "intake_validated", output: {}, handoff: "Validated" },
+        { id: "creative_production", assistant: "Creative Producer", status: "draft_generated", output: { kind: "text_draft", content: "Synthetic Markdown output", artifact: { sha256: "a".repeat(64), storageBucket: "assistant-task-artifacts", storagePath: "fixture/path.md" } }, handoff: "Draft ready" },
+        { id: "quality_review", assistant: "Quality Reviewer", status: "draft_needs_human_review", output: {}, handoff: "Human review required" },
+        { id: "delivery_preparation", assistant: "Delivery Assistant", status: "private_text_artifact_saved_not_delivered", output: {}, handoff: "Not delivered" },
+        { id: "earnings_audit", assistant: "Earnings Auditor", status: "not_started_no_payment", output: {}, handoff: "No payment" }
+      ] }
+    }] }) });
+  });
+  await page.route(`**/api/assistants/jobs/${jobId}/deliverable`, async route => {
+    downloadRequested = true;
+    await route.fulfill({
+      status: 200,
+      headers: { "Content-Type": "text/markdown; charset=utf-8", "Content-Disposition": 'attachment; filename="owner-history-artifact-fixture.md"' },
+      body: "# Synthetic Markdown output"
+    });
+  });
+
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "دستیارهای هوشمند" }).click();
+  const panel = page.locator("#assistant-pipeline");
+  await expect(panel).toBeVisible();
+  const history = panel.getByRole("region", { name: "تاریخچه اجرای دستیارها" });
+  await expect(history.getByText("Owner history artifact fixture")).toBeVisible();
+  const downloadPromise = page.waitForEvent("download");
+  await history.getByRole("link", { name: "دانلود خروجی ذخیره‌شده (Markdown)" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("owner-history-artifact-fixture.md");
+  expect(downloadRequested).toBe(true);
+});
+
 test("assistant execution pipeline remains hidden from non-owner accounts", async ({ page }) => {
   await page.route("**/api/job-intelligence/status", async route => {
     await route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: false }) });
