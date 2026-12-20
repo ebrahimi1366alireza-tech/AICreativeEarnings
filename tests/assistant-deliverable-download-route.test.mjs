@@ -38,7 +38,11 @@ function loadRoute() {
   const routeRequire = id => {
     if (id === "next/server") return { NextResponse: FakeNextResponse };
     if (id === "@/lib/supabase-auth") return {
-      getSupabaseUser: async accessToken => accessToken === token ? { id: ownerId } : null
+      getSupabaseUser: async accessToken => accessToken === token
+        ? { id: ownerId, email: "synthetic@example.invalid" }
+        : accessToken === "synthetic-non-owner-token"
+          ? { id: "another-user-002", email: "another@example.invalid" }
+          : null
     };
     if (id === "@/lib/assistant-deliverable-export.mjs") return require("../lib/assistant-deliverable-export.mjs");
     return require(id);
@@ -89,9 +93,11 @@ async function withRoute({ rows = [makeJob()], storedBytes = bytes, accessToken 
   const previousFetch = globalThis.fetch;
   const previousUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const previousKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const previousOwnerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL;
   const calls = [];
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://synthetic.supabase.invalid";
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "synthetic-publishable-key";
+  process.env.JOB_INTELLIGENCE_OWNER_EMAIL = "synthetic@example.invalid";
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url: String(url), init });
     if (String(url).includes("/rest/v1/assistant_jobs?")) return jsonResponse(rows);
@@ -114,6 +120,8 @@ async function withRoute({ rows = [makeJob()], storedBytes = bytes, accessToken 
     else process.env.NEXT_PUBLIC_SUPABASE_URL = previousUrl;
     if (previousKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = previousKey;
+    if (previousOwnerEmail === undefined) delete process.env.JOB_INTELLIGENCE_OWNER_EMAIL;
+    else process.env.JOB_INTELLIGENCE_OWNER_EMAIL = previousOwnerEmail;
   }
 }
 
