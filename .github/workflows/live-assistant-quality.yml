@@ -1,17 +1,17 @@
-name: Live task execution smoke (Gemini Free Tier)
+name: Live five-assistant quality test
 
 on:
   workflow_dispatch:
   pull_request:
     paths:
-      - "scripts/live-task-execution-smoke.mjs"
+      - "scripts/live-assistant-quality-check.mjs"
       - "supabase/functions/assistant-jobs-worker/**"
       - "lib/assistant-llm.mjs"
       - ".github/workflows/live-assistant-quality.yml"
   push:
     branches: [main]
     paths:
-      - "scripts/live-task-execution-smoke.mjs"
+      - "scripts/live-assistant-quality-check.mjs"
       - "supabase/functions/assistant-jobs-worker/**"
       - "lib/assistant-llm.mjs"
       - ".github/workflows/live-assistant-quality.yml"
@@ -20,14 +20,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: live-task-execution-smoke
+  group: live-assistant-quality
   cancel-in-progress: false
 
 jobs:
-  task-execution-smoke:
+  # Provider-backed quality checks require an explicit repository-variable opt-in.
+  # PR pushes must not silently consume model API quota.
+  live-model-review:
     if: vars.LIVE_ASSISTANT_QUALITY_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -35,10 +37,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run synthetic text, translation, and survey task executions
+      - name: Run five real model reviews with synthetic, privacy-safe data
         env:
           GEMINI_API_KEY: ${{ secrets.AI_MODEL_API_KEY || secrets.GEMINI_API_KEY }}
           AI_MODEL_FREE_TIER_CONFIRMED: ${{ vars.AI_MODEL_FREE_TIER_CONFIRMED }}
           AI_MODEL_PAID_USAGE_APPROVED: ${{ vars.AI_MODEL_PAID_USAGE_APPROVED }}
           AI_MODEL_NAME: gemini-3.1-flash-lite
-        run: node scripts/live-task-execution-smoke.mjs
+        run: node scripts/live-assistant-quality-check.mjs
