@@ -4,6 +4,17 @@
 -- The service-role worker continues to process owner jobs as before.
 begin;
 
+-- Direct PostgREST reads must be owner-only too; hiding the app route is not enough.
+drop policy if exists "Users read own assistant jobs" on public.assistant_jobs;
+create policy "Owner reads own assistant jobs"
+on public.assistant_jobs
+for select
+to authenticated
+using (
+  (select auth.uid()) = '39ff2a4a-5852-4a95-8313-984014098dd6'::uuid
+  and owner_id = (select auth.uid())
+);
+
 drop policy if exists "Users enqueue own assistant jobs" on public.assistant_jobs;
 create policy "Owner enqueues own assistant jobs"
 on public.assistant_jobs
