@@ -322,10 +322,18 @@ export default function AssistantPipeline() {
 
   async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (form.taskType === "task_execution" && form.contentType === "research" &&
-        !form.researchLocation.trim() && !form.researchLanguage.trim()) {
-      setNotice("برای تحقیق، حداقل کد دوحرفی زبان نتایج یا کشور هدف را وارد کن؛ جست‌وجوی پیش‌فرض آمریکا/انگلیسی اجرا نمی‌شود.");
-      return;
+    if (form.taskType === "task_execution" && form.contentType === "research") {
+      const researchCountries = form.researchLocation.split(/[,;\\s]+/).filter(Boolean);
+      const researchLanguage = form.researchLanguage.trim();
+      if (researchCountries.length > 5 || researchCountries.some(code => !/^[A-Za-z]{2}$/.test(code)) ||
+          (researchLanguage && !/^[A-Za-z]{2}$/.test(researchLanguage))) {
+        setNotice("زبان باید کد دوحرفی باشد و کشورها حداکثر پنج کد دوحرفی جداشده با کاما باشند.");
+        return;
+      }
+      if (!researchCountries.length && !researchLanguage) {
+        setNotice("برای تحقیق، حداقل کد دوحرفی زبان نتایج یا کشور هدف را وارد کن؛ جست‌وجوی پیش‌فرض آمریکا/انگلیسی اجرا نمی‌شود.");
+        return;
+      }
     }
     if (submitLock.current) return;
     submitLock.current = true;
