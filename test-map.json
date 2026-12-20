@@ -54,7 +54,8 @@
       "pattern": "^app/api/assistants/jobs/\\[id\\]/deliverable/route\\.ts$",
       "tests": [
         "tests/assistant-deliverable-export.test.mjs",
-        "tests/task-execution-integration.test.mjs"
+        "tests/task-execution-integration.test.mjs",
+        "tests/assistant-deliverable-download-route.test.mjs"
       ]
     },
     {
@@ -600,6 +601,12 @@
       "pattern": "^supabase/migrations/20261217000100_serialize_assistant_review_delivery_gates\\.sql$",
       "tests": [
         "tests/assistant-review-delivery-race-guard.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/assistant-deliverable-download-route\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-deliverable-download-route.test.mjs"
       ]
     }
   ],
