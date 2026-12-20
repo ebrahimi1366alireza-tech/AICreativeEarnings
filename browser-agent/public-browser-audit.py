@@ -9,9 +9,10 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+# Keep this uptime check strictly read-only: do not call opportunity discovery,
+# task execution, registration, or any endpoint that scans external listings.
 TARGETS = [
     "https://ai-creative-earnings.vercel.app/",
-    "https://ai-creative-earnings.vercel.app/api/opportunities/discover",
 ]
 
 results = []
