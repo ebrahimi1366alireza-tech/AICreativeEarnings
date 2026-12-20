@@ -35,6 +35,7 @@ console.log(JSON.stringify({
 }));
 
 const ownerId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const testLeaseToken = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const tasks = [
   {
     name: "article_text",
@@ -95,12 +96,12 @@ for (const task of tasks) {
     tinyFishClient: { status: "authorization_required", configured: false },
     ownerId,
     requireDurableArtifactPersistence: true,
-    // A deterministic persistence stub verifies the artifact contract without writing to production.
+    // This mock mirrors the owner/job/lease/hash path contract without writing to production Storage.
     persistTextArtifact: async (artifact) => ({
       ok: true,
       sha256: artifact.metadata.sha256,
       bucket: "assistant-task-artifacts",
-      path: ownerId + "/" + artifact.jobId + "/" + artifact.metadata.sha256 + ".md"
+      path: ownerId + "/" + artifact.jobId + "/" + testLeaseToken + "/" + artifact.metadata.sha256 + ".md"
     })
   });
 
@@ -112,11 +113,12 @@ for (const task of tasks) {
     assistant: id,
     passed: reviews.get(id)?.status === expected
   }));
+  const pathParts = String(producer?.artifact?.storagePath || "").split("/");
   const checks = [
     { check: "pipeline completed", passed: result?.ok === true && result?.assistantTeam?.status === "five_assistants_completed" },
     { check: "five role calls", passed: result?.assistantTeam?.externalCalls === 5 },
     { check: "real text draft generated", passed: result?.execution?.performed === true && result?.execution?.outputKind === "text_draft" && typeof producer?.content === "string" && producer.content.length >= 120 },
-    { check: "durable-artifact contract and SHA-256", passed: producer?.fileCreated === true && producer?.artifact?.storageBucket === "assistant-task-artifacts" && /^[a-f0-9]{64}$/.test(String(producer?.artifact?.sha256 || "")) && typeof producer?.artifact?.storagePath === "string" },
+    { check: "durable-artifact contract and SHA-256", passed: producer?.fileCreated === true && producer?.artifact?.storageBucket === "assistant-task-artifacts" && /^[a-f0-9]{64}$/.test(String(producer?.artifact?.sha256 || "")) && pathParts.length === 4 && pathParts[0] === ownerId && pathParts[1] === task.input.id && /^[0-9a-f-]{36}$/.test(pathParts[2]) && pathParts[3] === producer.artifact.sha256 + ".md" },
     { check: "task-specific content", passed: typeof producer?.content === "string" && task.outputCheck.test(producer.content) },
     { check: "no external delivery or payment", passed: result?.project?.externalActionsPerformed === false && producer?.externallyDelivered === false && delivery?.sendPerformed === false && earnings?.paymentVerificationPerformed === false },
     ...roleChecks
