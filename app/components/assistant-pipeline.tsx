@@ -323,7 +323,7 @@ export default function AssistantPipeline() {
   async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (form.taskType === "task_execution" && form.contentType === "research") {
-      const researchCountries = form.researchLocation.split(/[,;\\s]+/).filter(Boolean);
+      const researchCountries = form.researchLocation.split(/[,;\s]+/).filter(Boolean);
       const researchLanguage = form.researchLanguage.trim();
       if (researchCountries.length > 5 || researchCountries.some(code => !/^[A-Za-z]{2}$/.test(code)) ||
           (researchLanguage && !/^[A-Za-z]{2}$/.test(researchLanguage))) {
