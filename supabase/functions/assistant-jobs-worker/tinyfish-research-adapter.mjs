@@ -51,7 +51,7 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
       const rawLocation = String(location || "").trim();
       const rawLanguage = String(language || "").trim();
       const locationCodes = rawLocation
-        ? rawLocation.split(/[,;\\s]+/).filter(Boolean).map(code => code.toUpperCase())
+        ? rawLocation.split(/[,;\s]+/).filter(Boolean).map(code => code.toUpperCase())
         : [];
       const normalizedLanguage = rawLanguage.toLowerCase();
       if (!locationCodes.length && !rawLanguage) {
@@ -113,7 +113,7 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
           const page = fetchedByUrl.get(item.url);
           const text = typeof page?.text === "string" ? page.text.slice(0, Math.min(4_000, remaining)) : "";
           remaining -= text.length;
-          return { title: page?.title || item.title, url: item.url, snippet: item.snippet, content: text, fetchStatus: page ? "fetched" : "search_snippet_only" };
+          return { title: page?.title || item.title, url: item.url, snippet: item.snippet, content: text, location: item.location, fetchStatus: page ? "fetched" : "search_snippet_only" };
         });
         const context = sources.map((item, index) => [
           "[" + (index + 1) + "] " + item.title,
