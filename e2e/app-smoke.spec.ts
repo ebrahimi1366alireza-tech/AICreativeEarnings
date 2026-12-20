@@ -168,7 +168,8 @@ test("assistant execution pipeline remains hidden from non-owner accounts", asyn
     await route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: false }) });
   });
   await page.goto("/");
-  await page.locator("button.nav-item").filter({ hasText: "دستیارهای هوشمند" }).click();
+  await expect(page.locator("button.nav-item").filter({ hasText: "دستیارهای هوشمند" })).toHaveCount(0);
+  await expect(page.locator("button.mobile-bottom-nav-item").filter({ hasText: "دستیارها" })).toHaveCount(0);
   await expect(page.locator("#assistant-pipeline")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "مدیر هماهنگی دستیارها" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "حسابرسی درآمد و تطبیق پرداخت" })).toHaveCount(0);
