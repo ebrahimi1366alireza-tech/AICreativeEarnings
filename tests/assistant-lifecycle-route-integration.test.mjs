@@ -260,7 +260,7 @@ test("assistant job RLS migration restricts queue reads, inserts and consent res
   const migration = readFileSync("supabase/migrations/20261220000100_owner_only_assistant_job_queue.sql", "utf8");
   const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
   assert.match(migration, /drop policy if exists "Users read own assistant jobs"/);
-  assert.match(migration, /create policy "Owner reads own assistant jobs"[\\s\\S]*?using \\([\\s\\S]*?auth\\.uid\\(\\)\\) = '39ff2a4a-5852-4a95-8313-984014098dd6'/);
+  assert.match(migration, /create policy "Owner reads own assistant jobs"[\s\S]*?using \([\s\S]*?auth\.uid\(\)\) = '39ff2a4a-5852-4a95-8313-984014098dd6'/);
   assert.match(migration, /drop policy if exists "Users enqueue own assistant jobs"/);
   assert.match(migration, /drop policy if exists "Owners create in-app text tasks"/);
   assert.match(migration, /drop policy if exists "Users consent to model processing for own assistant jobs"/);
