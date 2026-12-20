@@ -101,3 +101,38 @@ test("TinyFish rejects unsupported locale values instead of guessing", async () 
   assert.equal(result.status, "invalid_locale");
   assert.equal(calls, 0);
 });
+
+test("TinyFish fans out across selected countries, deduplicates results, and fetches a multi-region evidence set", async () => {
+  const searchLocations = [];
+  let fetchUrls = [];
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async (url, init = {}) => {
+    const parsed = new URL(String(url));
+    if (parsed.host === "api.search.tinyfish.ai") {
+      const location = parsed.searchParams.get("location");
+      searchLocations.push(location);
+      return new Response(JSON.stringify({ results: [
+        { title: "Source " + location, url: "https://" + location.toLowerCase() + ".example/source", snippet: "Evidence " + location }
+      ] }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    fetchUrls = JSON.parse(init.body).urls;
+    return new Response(JSON.stringify({ results: fetchUrls.map(url => ({ url, title: url, text: "Fetched " + url })) }), { status: 200, headers: { "content-type": "application/json" } });
+  } });
+  const result = await client.searchAndFetch("global research topic", { location: "US,GB,DE", language: "fa" });
+  assert.deepEqual(searchLocations.sort(), ["DE", "GB", "US"]);
+  assert.equal(fetchUrls.length, 3);
+  assert.equal(result.sources.length, 3);
+  assert.deepEqual(result.sources.map(source => source.location).sort(), ["DE", "GB", "US"]);
+});
+
+test("TinyFish rejects more than five country targets", async () => {
+  let calls = 0;
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async () => { calls += 1; return new Response("{}", { status: 200 }); } });
+  const result = await client.searchAndFetch("global research topic", { location: "US,GB,DE,IN,CA,AU", language: "en" });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "invalid_locale");
+  assert.equal(calls, 0);
+});
