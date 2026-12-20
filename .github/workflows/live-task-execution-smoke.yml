@@ -1,0 +1,39 @@
+name: Live task execution smoke (Gemini Free Tier)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/live-task-execution-smoke.mjs"
+      - ".github/workflows/live-task-execution-smoke.yml"
+      - "supabase/functions/assistant-jobs-worker/task-execution-router.mjs"
+      - "supabase/functions/assistant-jobs-worker/five-assistant-model-reviews.mjs"
+      - "supabase/functions/assistant-jobs-worker/task-capability-registry.mjs"
+      - "supabase/functions/assistant-jobs-worker/task-deliverable-artifact.mjs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-task-execution-smoke
+  cancel-in-progress: false
+
+jobs:
+  task-execution-smoke:
+    if: vars.LIVE_ASSISTANT_QUALITY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run synthetic text, translation, and survey task executions
+        env:
+          GEMINI_API_KEY: ${{ secrets.AI_MODEL_API_KEY || secrets.GEMINI_API_KEY }}
+          AI_MODEL_FREE_TIER_CONFIRMED: ${{ vars.AI_MODEL_FREE_TIER_CONFIRMED }}
+          AI_MODEL_PAID_USAGE_APPROVED: ${{ vars.AI_MODEL_PAID_USAGE_APPROVED }}
+          AI_MODEL_NAME: gemini-3.1-flash-lite
+        run: node scripts/live-task-execution-smoke.mjs
