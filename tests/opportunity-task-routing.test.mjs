@@ -95,9 +95,14 @@ test("worker opportunity execution requires the explicit server-side workflow en
   assert.equal(enabled.ok, true);
 });
 
-test("scheduled worker forwards only the explicit server-side opportunity release flag", () => {
-  const source = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
-  assert.match(source, /opportunityWorkflowEnabled: Deno\.env\.get\("OPPORTUNITY_WORKFLOW_ENABLED"\) === "true"/);
+test("opportunity discovery and workflow submission remain hard-disabled until the full earning package is verified", () => {
+  const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  const api = readFileSync("app/api/assistants/run/route.ts", "utf8");
+  const discovery = readFileSync("app/api/opportunities/discover/route.ts", "utf8");
+  assert.match(worker, /opportunityWorkflowEnabled:\s*false/);
+  assert.match(worker, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
+  assert.match(api, /opportunityWorkflowEnabled:\s*false/);
+  assert.match(discovery, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
 });
 
 test("worker normalizes task type before dispatch so whitespace cannot fall through to opportunity routing", async () => {
