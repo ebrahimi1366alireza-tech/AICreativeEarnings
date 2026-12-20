@@ -46,6 +46,7 @@ function loadRoute(path, fetchImpl) {
     };
     if (id === "@/lib/earnings-auditor.mjs") return require("../lib/earnings-auditor.mjs");
     if (id === "@/lib/assistant-job-dedupe.mjs") return require("../lib/assistant-job-dedupe.mjs");
+    if (id === "@/lib/assistant-workflow-policy.mjs") return require("../lib/assistant-workflow-policy.mjs");
     return require(id);
   };
   new Function("require", "module", "exports", compiled)(routeRequire, mod, mod.exports);
