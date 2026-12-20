@@ -4,6 +4,7 @@ import { runAssistantPipeline } from "../supabase/functions/assistant-jobs-worke
 
 const brief = {
   id: "consent-independent-1",
+  taskType: "opportunity",
   title: "Sample paid creative order",
   sourceUrl: "https://example.test/order",
   contentType: "image",
@@ -32,7 +33,7 @@ test("runs all deterministic assistant stages when external model consent is abs
 
   const result = await runAssistantPipeline(
     { ...brief, allowExternalProcessing: false },
-    { modelClient }
+    { modelClient, opportunityWorkflowEnabled: true }
   );
 
   assert.equal(result.ok, true);
@@ -50,7 +51,7 @@ test("runs all deterministic assistant stages when external model consent is abs
 test("marks external model reviews as skipped when consent is absent", async () => {
   const result = await runAssistantPipeline(
     { ...brief, allowExternalProcessing: false },
-    { modelClient: { enabled: true, status: "ready", async complete() {
+    { opportunityWorkflowEnabled: true, modelClient: { enabled: true, status: "ready", async complete() {
       throw new Error("External model call must not happen");
     } } }
   );
