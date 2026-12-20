@@ -680,6 +680,7 @@ test("text-capable task categories all produce review-gated drafts after per-job
     assert.equal(production.externallyDelivered, false, task.contentType);
     if (task.contentType === "survey") {
       assert.ok(requests.every(request => request.user.includes("در نظرسنجی پولیِ شخص ثالث شرکت نکن یا پاسخی ارسال نکن")));
+      assert.ok(requests.some(request => request.system.includes("create the requested questionnaire and analysis plan only")));
     }
   }
 });
