@@ -480,7 +480,8 @@
         "tests/job-bound-human-handoff.test.mjs",
         "tests/assistant-job-lease.test.mjs",
         "tests/assistant-checkpoint-resume.test.mjs",
-        "tests/opportunity-task-routing.test.mjs"
+        "tests/opportunity-task-routing.test.mjs",
+        "tests/assistant-workflow-policy.test.mjs"
       ]
     },
     {
