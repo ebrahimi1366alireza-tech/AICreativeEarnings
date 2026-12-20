@@ -45,4 +45,5 @@ test("assistant UI defaults to general task execution and disables the opportuni
   const ui = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
   assert.match(ui, /taskType: "task_execution"/);
   assert.match(ui, /<option value="opportunity" disabled>/);
+  assert.match(ui, /restored\.taskType = "task_execution"/);
 });
