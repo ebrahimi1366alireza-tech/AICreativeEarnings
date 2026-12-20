@@ -678,6 +678,9 @@ test("text-capable task categories all produce review-gated drafts after per-job
     assert.equal(production.kind, "text_draft", task.contentType);
     assert.match(production.artifact.sha256, /^[a-f0-9]{64}$/, task.contentType);
     assert.equal(production.externallyDelivered, false, task.contentType);
+    if (task.contentType === "survey") {
+      assert.ok(requests.every(request => request.user.includes("در نظرسنجی پولیِ شخص ثالث شرکت نکن یا پاسخی ارسال نکن")));
+    }
   }
 });
 
