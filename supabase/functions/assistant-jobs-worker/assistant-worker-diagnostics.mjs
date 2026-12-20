@@ -57,6 +57,29 @@ export async function buildAssistantWorkerDiagnostics({
     ergoConnectivity = "not_ready";
   }
 
+  let tinyFishResearchConnectivity = "not_tested";
+  let tinyFishResearchTestStatus = "not_tested";
+  let tinyFishResearchSourceCount = 0;
+  if (requestBody.testTinyFish === true) {
+    if (tinyFishResearchClient?.status === "ready" && typeof tinyFishResearchClient.searchAndFetch === "function") {
+      try {
+        const probe = await tinyFishResearchClient.searchAndFetch(
+          "TinyFish Search API documentation",
+          { location: "US", language: "en" }
+        );
+        tinyFishResearchConnectivity = probe?.ok === true ? "connected" : probe?.status || "connection_failed";
+        tinyFishResearchTestStatus = probe?.status || "unknown";
+        tinyFishResearchSourceCount = Array.isArray(probe?.sources) ? probe.sources.length : 0;
+      } catch {
+        tinyFishResearchConnectivity = "connection_failed";
+        tinyFishResearchTestStatus = "request_failed";
+      }
+    } else {
+      tinyFishResearchConnectivity = "not_ready";
+      tinyFishResearchTestStatus = "not_ready";
+    }
+  }
+
   const providerProbe = await runProviderDiagnosticProbe({
     testProvider: requestBody.testProvider === true,
     providerReady,
@@ -101,6 +124,9 @@ export async function buildAssistantWorkerDiagnostics({
     ergoHttpStatus,
     ergoProviderRestriction: ["bedrock"],
     tinyFishResearchStatus: tinyFishResearchClient?.status || "not_connected",
-    tinyFishResearchConfigured: tinyFishResearchClient?.configured === true
+    tinyFishResearchConfigured: tinyFishResearchClient?.configured === true,
+    tinyFishResearchConnectivity,
+    tinyFishResearchTestStatus,
+    tinyFishResearchSourceCount
   };
 }
