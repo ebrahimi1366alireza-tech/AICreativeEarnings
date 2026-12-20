@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const jobId = "123e4567-e89b-42d3-a456-426614174000";
 const ownerId = "owner-user-001";
 const token = "synthetic-access-token";
-process.env.JOB_INTELLIGENCE_OWNER_EMAIL ??= "synthetic@example.invalid";
+process.env.JOB_INTELLIGENCE_OWNER_EMAIL = "synthetic@example.invalid";
 const draft = "A synthetic deliverable\nwith a second line.";
 const sha = createHash("sha256").update(draft, "utf8").digest("hex");
 const job = {
@@ -46,6 +46,7 @@ function loadRoute(path, fetchImpl) {
     };
     if (id === "@/lib/earnings-auditor.mjs") return require("../lib/earnings-auditor.mjs");
     if (id === "@/lib/assistant-job-dedupe.mjs") return require("../lib/assistant-job-dedupe.mjs");
+    if (id === "@/lib/assistant-workflow-policy.mjs") return require("../lib/assistant-workflow-policy.mjs");
     return require(id);
   };
   new Function("require", "module", "exports", compiled)(routeRequire, mod, mod.exports);

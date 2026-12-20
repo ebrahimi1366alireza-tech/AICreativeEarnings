@@ -587,7 +587,7 @@ test("video and audio tasks produce clearly labeled text preproduction plans, ne
     assert.equal(result.execution.outputKind, "text_draft", contentType);
     assert.equal(result.execution.generatedMedia, null, contentType);
     assert.equal(result.capability.outputMode, "production_plan_draft", contentType);
-    assert.equal(result.capability.outputs[0], "production_plan", contentType);
+    assert.equal(result.capability.outputs[0], "production_plan_draft", contentType);
     assert.equal(result.stages[1].output.content, output, contentType);
     assert.equal(result.stages[2].output.humanReviewRequired, true, contentType);
     assert.equal(result.stages[3].output.fileCreated, true, contentType);
@@ -678,6 +678,10 @@ test("text-capable task categories all produce review-gated drafts after per-job
     assert.equal(production.kind, "text_draft", task.contentType);
     assert.match(production.artifact.sha256, /^[a-f0-9]{64}$/, task.contentType);
     assert.equal(production.externallyDelivered, false, task.contentType);
+    if (task.contentType === "survey") {
+      assert.ok(requests.every(request => request.user.includes("در نظرسنجی پولیِ شخص ثالث شرکت نکن یا پاسخی ارسال نکن")));
+      assert.ok(requests.some(request => request.system.includes("create the requested questionnaire and analysis plan only")));
+    }
   }
 });
 

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { runAssistantPipeline as runLocal } from "../lib/assistant-pipeline.mjs";
 import { runAssistantPipeline as runWorker } from "../supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs";
 
@@ -36,7 +37,7 @@ const expectedStages = [
 test("discovered opportunity jobs run all five deterministic assistant stages without external processing", async () => {
   const local = runLocal(opportunity);
   let calls = 0;
-  const worker = await runWorker(opportunity, {
+  const worker = await runWorker(opportunity, { opportunityWorkflowEnabled: true,
     modelClient: { enabled: true, status: "ready", complete: async () => { calls++; return { ok: true, content: "advisory" }; } }
   });
   assert.equal(local.ok, true);
@@ -54,7 +55,7 @@ test("discovered opportunity jobs run all five deterministic assistant stages wi
 
 test("five model advisers run only when the individual opportunity job has explicit consent", async () => {
   const requests = [];
-  const result = await runWorker({ ...opportunity, allowExternalProcessing: true }, {
+  const result = await runWorker({ ...opportunity, allowExternalProcessing: true }, { opportunityWorkflowEnabled: true,
     modelClient: {
       enabled: true,
       status: "ready",
@@ -71,10 +72,49 @@ test("five model advisers run only when the individual opportunity job has expli
 });
 
 test("legacy opportunity_scan also runs five local stages but never overrides review-required status", async () => {
-  const result = await runWorker({ ...opportunity, taskType: "opportunity_scan" }, {
+  const result = await runWorker({ ...opportunity, taskType: "opportunity_scan" }, { opportunityWorkflowEnabled: true,
     modelClient: { enabled: true, status: "ready", complete: async () => ({ ok: true, content: "advisory" }) }
   });
   assert.deepEqual(result.stages.map(stage => stage.id), expectedStages);
   assert.equal(result.project.status, "review_required");
   assert.equal(result.modelExecution.externalCalls, 0);
+});
+
+test("worker fails closed for opportunity and unknown workflow jobs while the release gate is off", async () => {
+  for (const taskType of ["opportunity", "client_opportunity", "platform_review", "opportunity_scan", "unknown", undefined]) {
+    const result = await runWorker({ ...opportunity, taskType });
+    assert.equal(result.ok, false);
+    assert.ok(["opportunity_workflow_paused", "unsupported_workflow_type"].includes(result.status));
+  }
+});
+
+test("worker opportunity execution requires the explicit server-side workflow enable flag", async () => {
+  const paused = await runWorker(opportunity);
+  const enabled = await runWorker(opportunity, { opportunityWorkflowEnabled: true });
+  assert.equal(paused.status, "opportunity_workflow_paused");
+  assert.equal(enabled.ok, true);
+});
+
+test("opportunity discovery and workflow submission remain hard-disabled until the full earning package is verified", () => {
+  const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  const api = readFileSync("app/api/assistants/run/route.ts", "utf8");
+  const discovery = readFileSync("app/api/opportunities/discover/route.ts", "utf8");
+  assert.match(worker, /opportunityWorkflowEnabled:\s*false/);
+  assert.match(worker, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
+  assert.match(api, /opportunityWorkflowEnabled:\s*false/);
+  assert.match(discovery, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
+});
+
+test("worker normalizes task type before dispatch so whitespace cannot fall through to opportunity routing", async () => {
+  const result = await runWorker({
+    title: "Whitespace-safe task execution",
+    taskType: " task_execution ",
+    contentType: "text",
+    message: "Prepare a short original paragraph.",
+    rights: "owned",
+    allowExternalProcessing: false
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.taskType, "task_execution");
+  assert.equal(result.capability.id, "text");
 });

@@ -50,7 +50,7 @@ test("live opportunity pipeline exposes internal automation separately from elig
     sourceUrl: "https://market.example/task", countryCheck: "unknown",
     citizenshipAcceptance: "unknown", phoneVerification: "unknown", payout: "unknown",
     deposit: "unknown", kyc: "unknown", minimum: "unknown", fee: "unknown"
-  });
+  }, { opportunityWorkflowEnabled: true });
   assert.equal(result.ok, true);
   assert.equal(result.automationPolicy.decision, "review_required");
   assert.equal(result.automationPolicy.autoApproved, false);

@@ -425,6 +425,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const result = await runAssistantPipeline(payload, {
+        opportunityWorkflowEnabled: false,
         modelClient,
         tinyFishClient: tinyFishResearchClient,
         imageExecutor,
