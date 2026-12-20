@@ -44,6 +44,7 @@ test("assistant API enforces the workflow policy before writing to the queue", (
 test("assistant UI defaults to general task execution and disables the opportunity workflow", () => {
   const ui = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
   assert.match(ui, /taskType: "task_execution"/);
+  assert.match(ui, /contentType: "text"/);
   assert.match(ui, /<option value="opportunity" disabled>/);
   assert.match(ui, /restored\.taskType = "task_execution"/);
   assert.match(ui, /restored\.contentType = "text"/);
