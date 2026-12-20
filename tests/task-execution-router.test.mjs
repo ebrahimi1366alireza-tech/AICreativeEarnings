@@ -951,3 +951,18 @@ test("research passes the selected language and optional country through to Tiny
   assert.equal(result.researchEvidence.location, "US,GB,DE");
   assert.equal(result.execution.status, "draft_generated_needs_review");
 });
+
+test("research rejects malformed country codes even when a valid language was supplied", async () => {
+  let researchCalls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Invalid research locale", contentType: "research",
+    question: "Public research question", researchLanguage: "fa", researchLocation: "WORLD",
+    rights: "owned", allowExternalProcessing: true, budget: "0"
+  }, {
+    tinyFishClient: { status: "ready", async searchAndFetch() { researchCalls += 1; return { ok: true, sources: [{ url: "https://example.com" }], context: "evidence" }; } },
+    modelClient: { status: "ready", connectionVerified: true, async complete() { throw new Error("model must not run"); } }
+  });
+  assert.equal(result.project.status, "needs_input");
+  assert.ok(result.missingInputs.includes("researchLocaleFormat"));
+  assert.equal(researchCalls, 0);
+});
