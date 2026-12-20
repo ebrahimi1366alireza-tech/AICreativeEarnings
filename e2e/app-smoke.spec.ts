@@ -523,6 +523,9 @@ test("mobile drawer and bottom navigation switch the selected workspace and clos
 
 
 test("mobile 3D navigation icons report WebGL rendering versus text fallback", async ({ page }, testInfo) => {
+  await page.route("**/api/job-intelligence/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: true }) });
+  });
   const browserDiagnostics: string[] = [];
   page.on("pageerror", error => browserDiagnostics.push(`pageerror: ${error.message}`));
   page.on("console", message => {
