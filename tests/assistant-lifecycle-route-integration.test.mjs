@@ -110,6 +110,8 @@ test("assistant queue APIs reject non-owner accounts before any database access"
 
 test("real review, manual-delivery and earnings route handlers complete the owner- and artifact-bound synthetic lifecycle", async () => {
   const previousFetch = globalThis.fetch;
+  const previousOwnerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL;
+  process.env.JOB_INTELLIGENCE_OWNER_EMAIL = "synthetic@example.invalid";
   const previousUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const previousKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const mock = mockSupabase({ delivered: false });
@@ -156,6 +158,8 @@ test("real review, manual-delivery and earnings route handlers complete the owne
     assert.ok(mock.calls.every(call => call.url.includes("owner_id=eq." + ownerId) || call.method === "POST"));
   } finally {
     globalThis.fetch = previousFetch;
+    if (previousOwnerEmail === undefined) delete process.env.JOB_INTELLIGENCE_OWNER_EMAIL;
+    else process.env.JOB_INTELLIGENCE_OWNER_EMAIL = previousOwnerEmail;
     if (previousUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL; else process.env.NEXT_PUBLIC_SUPABASE_URL = previousUrl;
     if (previousKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = previousKey;
   }
