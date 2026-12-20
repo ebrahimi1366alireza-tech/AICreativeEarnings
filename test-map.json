@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/opportunity-task-routing\\.test\\.mjs$",
+      "tests": [
+        "tests/opportunity-task-routing.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/assistant-workflow-policy\\.test\\.mjs$",
       "tests": [
         "tests/assistant-workflow-policy.test.mjs"
@@ -454,7 +460,8 @@
       "tests": [
         "tests/task-execution-integration.test.mjs",
         "tests/assistant-pipeline.test.mjs",
-        "tests/assistant-checkpoint-resume.test.mjs"
+        "tests/assistant-checkpoint-resume.test.mjs",
+        "tests/opportunity-task-routing.test.mjs"
       ]
     },
     {
@@ -463,7 +470,8 @@
         "tests/task-execution-integration.test.mjs",
         "tests/job-bound-human-handoff.test.mjs",
         "tests/assistant-job-lease.test.mjs",
-        "tests/assistant-checkpoint-resume.test.mjs"
+        "tests/assistant-checkpoint-resume.test.mjs",
+        "tests/opportunity-task-routing.test.mjs"
       ]
     },
     {
