@@ -170,3 +170,21 @@ test("download route rejects a storage path outside the exact owner/job/lease/ha
     assert.equal(calls.length, 1);
   });
 });
+
+test("non-owner cannot download another account's assistant artifact through the API", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousOwnerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL;
+  let calls = 0;
+  process.env.JOB_INTELLIGENCE_OWNER_EMAIL = "synthetic@example.invalid";
+  globalThis.fetch = async () => { calls += 1; throw new Error("non-owner request must not reach Supabase"); };
+  try {
+    const route = loadRoute();
+    const result = await route.GET(request("synthetic-non-owner-token"), { params: Promise.resolve({ id: jobId }) });
+    assert.equal(result.status, 403);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousOwnerEmail === undefined) delete process.env.JOB_INTELLIGENCE_OWNER_EMAIL;
+    else process.env.JOB_INTELLIGENCE_OWNER_EMAIL = previousOwnerEmail;
+  }
+});
