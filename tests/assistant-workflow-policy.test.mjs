@@ -37,7 +37,7 @@ test("missing and unknown workflow types are rejected instead of falling through
 test("assistant API enforces the workflow policy before writing to the queue", () => {
   const route = readFileSync("app/api/assistants/run/route.ts", "utf8");
   assert.match(route, /evaluateAssistantWorkflowType\(input\.taskType/);
-  assert.match(route, /process\.env\.OPPORTUNITY_WORKFLOW_ENABLED === "true"/);
+  assert.match(route, /opportunityWorkflowEnabled:\s*false/);
   assert.match(route, /workflowDecision\.status/);
 });
 
@@ -53,9 +53,9 @@ test("assistant UI defaults to general task execution and disables the opportuni
   assert.match(ui, /پیش‌نویس کد \(بدون اعمال خودکار به مخزن\)/);
 });
 
-test("opportunity discovery API stays closed unless its explicit server-side flag is enabled", () => {
+test("opportunity discovery API stays hard-disabled until the execution package is verified", () => {
   const route = readFileSync("app/api/opportunities/discover/route.ts", "utf8");
-  assert.match(route, /process\.env\.OPPORTUNITY_DISCOVERY_ENABLED === "true"/);
+  assert.match(route, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
   assert.match(route, /if \(!OPPORTUNITY_DISCOVERY_ENABLED\)/);
   assert.match(route, /status: 423/);
   assert.match(route, /jobs: \[\]/);
