@@ -1728,3 +1728,50 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED — SOURCE GAP REPORT] CI SQL-aware source comparison found 27 active migration files and 17 recovery archive files. Important unresolved gaps include: core schema 36/38 statements with no active source match; initial assistant queue 10/18; verification handoffs 15/15; workspace sync 6/6; push devices 12/12; worker schedule 6/6 (archive has a redacted key); social metadata RPC 4/4; social metadata invoker 5/5; social analytics daily 3/3. Same-target matches are review candidates, not equivalence.
 - [DECISION] Keep all recovery SQL outside supabase/migrations/. Do not apply/repair migration history, deploy worker v68+, create buckets/policies, or enable task intake until the source/production migration plan is reviewed and the complete private-artifact → five-role QC → human approval → delivery → earnings cycle is tested.
 - [SCOPE] Read-only Supabase queries and documentation updates only. No production writes, deployment, queue changes, paid inference, external delivery, opportunity discovery, or payment.
+
+
+## Current verified state — 2026-12-20 (supersedes older production snapshots above)
+
+### Production storage and worker
+
+- [VERIFIED — MIGRATIONS] Supabase production has **45 recorded migrations**; latest is `20261219223205_private_assistant_task_artifacts`. Earlier statements that the private-artifact migration is unapplied are stale.
+- [VERIFIED — STORAGE] `assistant-task-artifacts` exists with `public=false`, a 409,600-byte object limit, and Markdown-only MIME allowlist. Exactly one object is present, written by a controlled synthetic worker job.
+- [VERIFIED — ARTIFACT] The synthetic text-task job is `review_required`; its private artifact path and SHA-256 were verified. The artifact metadata requires human review. It has not been human-approved or externally delivered.
+- [VERIFIED — WORKER] Supabase `assistant-jobs-worker` is ACTIVE at version 74. The quarter-hour cron remains scheduled; recent executions succeeded.
+- [VERIFIED — QUEUE] Current production counts: 412 `review_required`, 4 `failed`, zero `queued`, zero `running`, zero `paused_for_human`. Historical rows were not reset, deleted, reclaimed, or otherwise mutated.
+- [VERIFIED — LIFECYCLE] `assistant_deliverable_reviews`, `assistant_manual_deliveries`, and `assistant_earnings_ledger` still have zero rows for the synthetic job. Human approval, delivery, and payment verification are therefore not complete.
+
+### Source/runtime reconciliation and open PRs
+
+- [OPEN — PR #320] Owner-only assistant UI/API, owner-bound queue/review/delivery/ledger migration, authenticated artifact download, and E2E coverage. Its migration `20261220000100_owner_only_assistant_job_queue` is not yet in production migration history.
+- [OPEN — PR #321] Public browser audit scope correction.
+- [OPEN — PR #322] Multilingual/global TinyFish research; up to five regions and five fetched evidence pages, using free Hobby Search/Fetch only.
+- [OPEN — PR #323] Synchronizes the deployed worker's stricter model-cost/unique-consent gate into GitHub source. The repository already has exact-decimal earnings aggregation; the live worker still needs a separately approved deployment to receive it.
+- [OPEN — PR #324] Pauses opportunity discovery and opportunity-task routing at the public discovery API, task API, UI, and background worker. It is stacked on PR #322.
+- All five PRs remain open; no merge or production deployment was performed. Resolve shared worker/test-map branch dependencies before any merge sequence.
+
+### Latest verified CI
+
+The latest code-changing commit in PR #324 (`7b9fc45a7391cb623a85c0ead0095fed3a81a040`) passed:
+- 611/611 Node unit and assistant-pipeline tests.
+- 27/27 Playwright browser E2E tests.
+- TypeScript, production build, opportunity-triage tests, opportunity-filter validation, and live five-assistant synthetic review.
+- Android debug APK build and upload (about 5.29 MB; debug, not a signed release).
+
+A later PR #324 commit only refreshed this documentation. CI success is not a production deployment.
+
+### Opportunity and cost boundaries
+
+- [VERIFIED — DISCOVERY] The deployed worker keeps `OPPORTUNITY_DISCOVERY_ENABLED = false`; the app's opportunity section remains paused. The API/worker hard gates in PR #324 are not live until that PR is merged and deployed.
+- [VERIFIED — VERCEL] Production has the owner allowlist variable. Neither `OPPORTUNITY_WORKFLOW_ENABLED` nor `OPPORTUNITY_DISCOVERY_ENABLED` is configured in Vercel, so the proposed server gates default closed.
+- [VERIFIED — TINYFISH] Hobby Search and Fetch are free. The wallet balance is $3.856 and auto-reload is unconfigured. No new paid Browser/Agent run, top-up, or auto-reload was initiated during this work.
+- [SCOPE] No production migration, Edge Function deployment, Vercel deployment, queue mutation, cleanup, opportunity discovery, external delivery, or payment was performed.
+
+### Remaining release gates
+
+1. Review and merge the full dependency stack (#320, #322, #323, #324; #321 is separate), resolving shared-file conflicts.
+2. Apply the owner-only assistant migration only after explicit approval.
+3. Deploy the reconciled worker and app only after explicit approval; do not deploy #320 or #322 alone without the opportunity pause from #324.
+4. Verify owner-only panel/API access, authenticated artifact download, and cross-owner denial against deployed routes.
+5. Verify the full owner-controlled lifecycle: synthetic task → private artifact → QC → human approval → manual delivery record → earnings/payment record. Do not create external delivery or payment.
+6. Keep all opportunity discovery and real task acceptance paused until those checks pass.
