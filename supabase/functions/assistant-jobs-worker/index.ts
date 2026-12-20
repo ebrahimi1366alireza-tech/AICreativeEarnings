@@ -425,7 +425,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const result = await runAssistantPipeline(payload, {
-        opportunityWorkflowEnabled: Deno.env.get("OPPORTUNITY_WORKFLOW_ENABLED") === "true",
+        opportunityWorkflowEnabled: false,
         modelClient,
         tinyFishClient: tinyFishResearchClient,
         imageExecutor,
