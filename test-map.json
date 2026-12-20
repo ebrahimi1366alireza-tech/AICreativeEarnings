@@ -613,6 +613,12 @@
       "tests": [
         "tests/assistant-deliverable-download-route.test.mjs"
       ]
+    },
+    {
+      "pattern": "^supabase/migrations/.*owner_only_assistant_job_queue\\.sql$",
+      "tests": [
+        "tests/assistant-lifecycle-route-integration.test.mjs"
+      ]
     }
   ],
   "ignored": [
