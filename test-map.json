@@ -461,7 +461,9 @@
         "tests/task-execution-integration.test.mjs",
         "tests/assistant-pipeline.test.mjs",
         "tests/assistant-checkpoint-resume.test.mjs",
-        "tests/opportunity-task-routing.test.mjs"
+        "tests/opportunity-task-routing.test.mjs",
+        "tests/automation-policy.test.mjs",
+        "tests/platform-review-pipeline.test.mjs"
       ]
     },
     {
