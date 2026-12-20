@@ -51,3 +51,11 @@ These are branch/CI results, not proof that the current production Vercel app ha
 - No paid model tier, new paid TinyFish Browser/Agent usage, wallet top-up, or auto-reload was approved or initiated during this work.
 
 Source readiness and CI success do not replace the remaining production release gates.
+
+## Task-output semantics verified (2026-12-20)
+
+- Text, translation, research, questionnaire design, data-labeling drafts, document text, and code drafts are returned as text artifacts. The capability catalog labels these as drafts; it does not claim a finished DOCX/PDF, executable code change, or structured dataset export.
+- Survey work currently means designing a questionnaire and its analysis criteria. It does not complete or submit paid third-party survey responses, and assistants must not invent survey answers.
+- Video and audio work currently produces a preproduction plan only. It does not generate a finished video or audio file.
+- Actual transcription, graphic-design file generation, software QA execution, and browser/form execution remain disconnected and must stay unavailable rather than being presented as completed capabilities.
+- A generated draft is still not an approved deliverable. Owner review, manual delivery confirmation, and user-attested earnings logging remain separate steps.
