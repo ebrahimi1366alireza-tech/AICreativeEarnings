@@ -12,6 +12,7 @@ test("research UI collects a two-letter language or country and refuses implicit
   assert.match(ui, /form\.contentType === "research"/);
   assert.match(ui, /حداقل یکی از زبان یا کشور را مشخص کن/);
   assert.match(ui, /جست‌وجوی پیش‌فرض آمریکا\/انگلیسی اجرا نمی‌شود/);
+  assert.match(ui, /US,GB,DE,IN,CA/);
 });
 
 test("assistant API preserves locale fields and router uses them instead of hardcoded region or language", () => {
