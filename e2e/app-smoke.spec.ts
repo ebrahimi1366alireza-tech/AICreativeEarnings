@@ -170,6 +170,7 @@ test("assistant execution pipeline remains hidden from non-owner accounts", asyn
   await page.locator("button.nav-item").filter({ hasText: "دستیارهای هوشمند" }).click();
   await expect(page.locator("#assistant-pipeline")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "مدیر هماهنگی دستیارها" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "حسابرسی درآمد و تطبیق پرداخت" })).toHaveCount(0);
 });
 
 test("production order creation, status changes, and local persistence work", async ({ page }) => {
