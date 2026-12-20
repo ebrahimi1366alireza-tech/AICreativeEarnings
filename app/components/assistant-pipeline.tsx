@@ -421,7 +421,7 @@ export default function AssistantPipeline() {
       {form.taskType === "task_execution" && form.contentType === "research" && <div style={{display:"grid",gap:6}}>
         <label htmlFor="research-language">زبان نتایج تحقیق · کد دوحرفی</label>
         <input id="research-language" value={form.researchLanguage} onChange={e=>update("researchLanguage",e.target.value)} placeholder="مثلاً fa، en، tr، de" aria-label="زبان نتایج تحقیق" maxLength={2} pattern="[A-Za-z]{2}" title="کد دوحرفی زبان، مانند fa یا en"/>
-        <label htmlFor="research-location">کشور هدف · کد دوحرفی (اختیاری)</label>
+        <label htmlFor="research-location">کشورهای هدف · حداکثر ۵ کد دوحرفی (اختیاری)</label>
         <input id="research-location" value={form.researchLocation} onChange={e=>update("researchLocation",e.target.value)} placeholder="مثلاً US,GB,DE,IN,CA" aria-label="کشورهای هدف تحقیق" maxLength={20} title="حداکثر پنج کد دوحرفی کشور، جداشده با کاما"/>
         <small>حداقل یکی از زبان یا کشور را مشخص کن. برای پوشش چندمنطقه‌ای تا پنج کد کشور را با کاما جدا کن (US,GB,DE,IN,CA). اگر فقط زبان یا کشور را بدهی، TinyFish مقدار دیگر را بر اساس همان انتخاب می‌کند؛ هیچ پیش‌فرض ثابت آمریکا/انگلیسی یا ارمنستان/انگلیسی اعمال نمی‌شود.</small>
       </div>}
