@@ -463,7 +463,8 @@
         "tests/assistant-checkpoint-resume.test.mjs",
         "tests/opportunity-task-routing.test.mjs",
         "tests/automation-policy.test.mjs",
-        "tests/platform-review-pipeline.test.mjs"
+        "tests/platform-review-pipeline.test.mjs",
+        "tests/assistant-internal-consent.test.mjs"
       ]
     },
     {
