@@ -43,15 +43,26 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
   return {
     status: configured ? "ready" : apiKey ? "authorization_required" : "not_connected",
     configured,
-    async searchAndFetch(query, { location = "AM", language = "en" } = {}) {
+    async searchAndFetch(query, { location = "", language = "" } = {}) {
       if (!configured) return { ok: false, status: this.status, reason: "tinyfish_not_authorized" };
       const safeQuery = cleanQuery(query);
       if (!safeQuery) return { ok: false, status: "needs_query", reason: "empty_research_query" };
+      const rawLocation = String(location || "").trim();
+      const rawLanguage = String(language || "").trim();
+      const normalizedLocation = rawLocation.toUpperCase();
+      const normalizedLanguage = rawLanguage.toLowerCase();
+      if (!rawLocation && !rawLanguage) {
+        return { ok: false, status: "needs_locale", reason: "research_locale_required" };
+      }
+      if ((rawLocation && !/^[A-Z]{2}$/.test(normalizedLocation)) ||
+          (rawLanguage && !/^[a-z]{2}$/.test(normalizedLanguage))) {
+        return { ok: false, status: "invalid_locale", reason: "research_locale_must_use_two_letter_codes" };
+      }
       try {
         const searchUrl = new URL(SEARCH_URL);
         searchUrl.searchParams.set("query", safeQuery);
-        searchUrl.searchParams.set("location", location);
-        searchUrl.searchParams.set("language", language);
+        if (normalizedLocation) searchUrl.searchParams.set("location", normalizedLocation);
+        if (normalizedLanguage) searchUrl.searchParams.set("language", normalizedLanguage);
         searchUrl.searchParams.set("page", "0");
         const search = await requestJson(searchUrl, {
           method: "GET",
