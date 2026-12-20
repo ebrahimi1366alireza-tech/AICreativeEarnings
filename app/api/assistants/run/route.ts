@@ -215,7 +215,7 @@ export async function POST(request: NextRequest) {
   const input = cleanInput(body);
   if (typeof input?.title !== "string" || !input.title) return NextResponse.json({ error: "عنوان پروژه الزامی است." }, { status: 400 });
   const workflowDecision = evaluateAssistantWorkflowType(input.taskType, {
-    opportunityWorkflowEnabled: process.env.OPPORTUNITY_WORKFLOW_ENABLED === "true"
+    opportunityWorkflowEnabled: false
   });
   if (!workflowDecision.ok) {
     const message = workflowDecision.reason === "opportunity_workflow_paused"
