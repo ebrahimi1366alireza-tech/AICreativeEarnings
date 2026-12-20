@@ -150,3 +150,24 @@ test("client and worker capability registries expose matching execution gates", 
     }
   }
 });
+
+
+test("capability outputs describe draft artifacts instead of claiming completed external deliverables", () => {
+  const expected = {
+    video: ["production_plan_draft"],
+    audio: ["production_plan_draft"],
+    text: ["text_draft"],
+    translation: ["text_draft"],
+    research: ["research_report_draft"],
+    survey: ["questionnaire_design_draft"],
+    data_labeling: ["labeled_data_draft"],
+    document: ["document_text_draft"],
+    coding: ["code_draft"]
+  };
+  for (const [id, outputs] of Object.entries(expected)) {
+    assert.deepEqual(getTaskCapability(id).outputs, outputs, id);
+    assert.deepEqual(getWorkerTaskCapability(id).outputs, outputs, id);
+  }
+  assert.notDeepEqual(getTaskCapability("survey").outputs, ["survey_response"]);
+  assert.notDeepEqual(getTaskCapability("coding").outputs, ["code_changes"]);
+});
