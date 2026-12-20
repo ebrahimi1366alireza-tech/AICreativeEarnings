@@ -29,7 +29,11 @@ export default function AssistantPipeline() {
       const saved = localStorage.getItem("creativeops-assistant-form-draft-v1");
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === "object") setForm({ ...initial, ...parsed });
+        if (parsed && typeof parsed === "object") {
+          const restored = { ...initial, ...parsed };
+          if (["opportunity", "client_opportunity", "platform_review"].includes(restored.taskType)) restored.taskType = "task_execution";
+          setForm(restored);
+        }
       }
     } catch { /* ignore an invalid saved draft */ }
     setDraftLoaded(true);
