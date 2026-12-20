@@ -219,3 +219,15 @@ test("earnings route refuses to write a ledger row until the current artifact ha
     if (previousKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY; else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = previousKey;
   }
 });
+
+test("assistant job RLS migration restricts queue inserts and consent resumes to the verified owner", () => {
+  const migration = readFileSync("supabase/migrations/20261220000100_owner_only_assistant_job_queue.sql", "utf8");
+  const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
+  assert.match(migration, /drop policy if exists "Users enqueue own assistant jobs"/);
+  assert.match(migration, /drop policy if exists "Owners create in-app text tasks"/);
+  assert.match(migration, /drop policy if exists "Users consent to model processing for own assistant jobs"/);
+  assert.equal((migration.match(new RegExp(ownerId, "g")) || []).length, 3);
+  assert.match(migration, /create policy "Owner enqueues own assistant jobs"[\s\S]*?owner_id = \(select auth\.uid\(\)\)[\s\S]*?status = 'queued'/);
+  assert.match(migration, /create policy "Owner creates in-app text tasks"[\s\S]*?production_order_id = id[\s\S]*?status = 'review_required'/);
+  assert.match(migration, /create policy "Owner consents to model processing for own assistant jobs"[\s\S]*?payload ->> 'allowExternalProcessing' = 'true'/);
+});
