@@ -10,7 +10,7 @@ The repository contains the task-execution pipeline and private artifact storage
 - **PR #324** — fail-closed pause for opportunity discovery and opportunity-task routing at the public API, task API, UI, and background worker.
 
 Latest PR #324 CI (commit `7b9fc45a7391cb623a85c0ead0095fed3a81a040`) passed:
-- 610/610 Node unit and assistant-pipeline tests.
+- 611/611 Node unit and assistant-pipeline tests.
 - 27/27 Playwright browser E2E tests.
 - TypeScript, production build, opportunity-triage tests, opportunity-filter validation, and live five-assistant synthetic review.
 - Android debug APK build and artifact upload (about 5.29 MB). This is a debug APK, not a signed production release.
@@ -48,6 +48,6 @@ These are branch/CI results, not proof that the current production Vercel app ha
 - No new production migration, queue mutation, cleanup, or historical-job reset was performed.
 - The existing synthetic artifact is not a human-approved deliverable.
 - No external delivery, publication, withdrawal, or payment was performed.
-- No paid model tier, TinyFish Browser/Agent usage, wallet top-up, or auto-reload was approved or initiated.
+- No paid model tier, new paid TinyFish Browser/Agent usage, wallet top-up, or auto-reload was approved or initiated during this work.
 
 Source readiness and CI success do not replace the remaining production release gates.
