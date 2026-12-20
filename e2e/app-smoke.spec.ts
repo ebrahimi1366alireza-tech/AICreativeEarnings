@@ -388,6 +388,9 @@ test("user can enable and test browser notifications from the human verification
 });
 
 test("all primary workspaces open from navigation", async ({ page }) => {
+  await page.route("**/api/job-intelligence/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: true }) });
+  });
   await page.goto("/");
   const cases = [
     { label: "خانه", heading: "نمای کلی عملکرد" },
@@ -472,6 +475,9 @@ test("account workspace disclosures expose their intended sections", async ({ pa
 });
 
 test("mobile drawer and bottom navigation switch the selected workspace and close the drawer", async ({ page }) => {
+  await page.route("**/api/job-intelligence/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: true }) });
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
