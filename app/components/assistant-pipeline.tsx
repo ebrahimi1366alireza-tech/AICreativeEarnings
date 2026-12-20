@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import ManualDeliveryLedger from "./manual-delivery-ledger";
 import { extractSupportedTextAsset } from "../../supabase/functions/assistant-jobs-worker/text-asset-extractor.mjs";
 type PipelineResult = { ok: boolean; taskType?: string; project?: { title: string }; automationPolicy?: { decision: string; autoApproved: boolean; internalTasksAllowed: boolean; internalTasks: string[]; riskLabels: string[]; externalActionsAllowed: boolean; humanApprovalRequiredFor: string[]; explanation: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
-const initial = { title: "", taskType: "opportunity", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", repoContext: "", targetLanguage: "", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", orderId: "", assetIdsText: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "", checkpointActionType: "", checkpointTitle: "", checkpointDescription: "", checkpointProviderUrl: "", checkpointPlatform: "" };
+const initial = { title: "", taskType: "opportunity", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "image", repoContext: "", targetLanguage: "", researchLocation: "", researchLanguage: "", platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", orderId: "", assetIdsText: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "", checkpointActionType: "", checkpointTitle: "", checkpointDescription: "", checkpointProviderUrl: "", checkpointPlatform: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
 const assistantTasks = [
   { id: "opportunity_triage", title: "۱. دریافت و دسته‌بندی تسک / بررسی فرصت", description: "دریافت بریف و کنترل ورودی‌ها؛ در مسیر فرصت، ارزیابی شرایط پلتفرم و ریسک‌ها." },
@@ -322,6 +322,19 @@ export default function AssistantPipeline() {
 
   async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (form.taskType === "task_execution" && form.contentType === "research") {
+      const researchCountries = form.researchLocation.split(/[,;\s]+/).filter(Boolean);
+      const researchLanguage = form.researchLanguage.trim();
+      if (researchCountries.length > 5 || researchCountries.some(code => !/^[A-Za-z]{2}$/.test(code)) ||
+          (researchLanguage && !/^[A-Za-z]{2}$/.test(researchLanguage))) {
+        setNotice("زبان باید کد دوحرفی باشد و کشورها حداکثر پنج کد دوحرفی جداشده با کاما باشند.");
+        return;
+      }
+      if (!researchCountries.length && !researchLanguage) {
+        setNotice("برای تحقیق، حداقل کد دوحرفی زبان نتایج یا کشور هدف را وارد کن؛ جست‌وجوی پیش‌فرض آمریکا/انگلیسی اجرا نمی‌شود.");
+        return;
+      }
+    }
     if (submitLock.current) return;
     submitLock.current = true;
     setSubmitting(true);
@@ -413,6 +426,13 @@ export default function AssistantPipeline() {
       </div>}
       {form.taskType === "task_execution" && ["transcription", "design", "software_qa", "browser_task"].includes(form.contentType) && <small>این قابلیت هنوز مجری متصل و تأییدشده ندارد؛ تا تکمیل اتصال، از ثبت تسک اجرایی آن جلوگیری شده است.</small>}
       {form.taskType === "task_execution" && form.contentType === "translation" && <input required value={form.targetLanguage} onChange={e=>update("targetLanguage",e.target.value)} placeholder="زبان مقصد ترجمه" aria-label="زبان مقصد"/>}
+      {form.taskType === "task_execution" && form.contentType === "research" && <div style={{display:"grid",gap:6}}>
+        <label htmlFor="research-language">زبان نتایج تحقیق · کد دوحرفی</label>
+        <input id="research-language" value={form.researchLanguage} onChange={e=>update("researchLanguage",e.target.value)} placeholder="مثلاً fa، en، tr، de" aria-label="زبان نتایج تحقیق" maxLength={2} pattern="[A-Za-z]{2}" title="کد دوحرفی زبان، مانند fa یا en"/>
+        <label htmlFor="research-location">کشورهای هدف · حداکثر ۵ کد دوحرفی (اختیاری)</label>
+        <input id="research-location" value={form.researchLocation} onChange={e=>update("researchLocation",e.target.value)} placeholder="مثلاً US,GB,DE,IN,CA" aria-label="کشورهای هدف تحقیق" maxLength={20} title="حداکثر پنج کد دوحرفی کشور، جداشده با کاما"/>
+        <small>حداقل یکی از زبان یا کشور را مشخص کن. برای پوشش چندمنطقه‌ای تا پنج کد کشور را با کاما جدا کن (US,GB,DE,IN,CA). اگر فقط زبان را بدهی، جست‌وجو با همان زبان انجام می‌شود؛ اگر فقط کشور را بدهی، جست‌وجو به همان منطقه محدود می‌شود و زبان را سرویس جست‌وجو تعیین می‌کند. هیچ پیش‌فرض ثابت آمریکا/انگلیسی یا ارمنستان/انگلیسی اعمال نمی‌شود.</small>
+      </div>}
       {form.taskType === "task_execution" && form.contentType === "coding" && <div style={{display:"grid",gap:6}}><label htmlFor="coding-repository-context">مخزن GitHub یا مسیر فایل‌های کد</label><input id="coding-repository-context" value={form.repoContext} onChange={e=>update("repoContext",e.target.value)} placeholder="owner/repository یا پیوند مخزن/فایل" aria-label="مخزن یا فایل‌های کد" required/><small>بدون نشانی مخزن یا فایل‌های متعلق به خودت، دستیار کدنویسی اجرا نمی‌شود.</small></div>}
       {form.taskType === "task_execution" && <div style={{display:"grid",gap:6}}>
         <input value={form.orderId} onChange={e=>{setForm(current=>({...current,orderId:e.target.value,assetIdsText:""}));setAvailableAssets([]);}} placeholder="شناسه سفارش تولید" aria-label="شناسه سفارش"/>

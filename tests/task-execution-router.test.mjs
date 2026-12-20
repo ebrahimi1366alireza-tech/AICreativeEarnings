@@ -54,7 +54,7 @@ test("TinyFish research does not run before explicit budget approval", async () 
   let researchCalls = 0;
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Research", contentType: "research",
-    question: "Public research question", rights: "owned", allowExternalProcessing: true, budget: "2 USD"
+    question: "Public research question", researchLanguage: "en", rights: "owned", allowExternalProcessing: true, budget: "2 USD"
   }, {
     tinyFishClient: { status: "ready", async searchAndFetch() { researchCalls += 1; return { ok: true, sources: [{ url: "https://example.com" }], context: "evidence" }; } },
     modelClient: { status: "ready", connectionVerified: true, async complete() { throw new Error("model must not run"); } }
@@ -68,7 +68,7 @@ test("TinyFish research does not run when task rights are blocked", async () => 
   let researchCalls = 0;
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Research", contentType: "research",
-    question: "Public research question", rights: "prohibited", allowExternalProcessing: true
+    question: "Public research question", researchLanguage: "en", rights: "prohibited", allowExternalProcessing: true
   }, {
     tinyFishClient: { status: "ready", async searchAndFetch() { researchCalls += 1; return { ok: true, sources: [{ url: "https://example.com" }], context: "evidence" }; } },
     modelClient: { status: "ready", connectionVerified: true, async complete() { throw new Error("model must not run"); } }
@@ -627,7 +627,7 @@ test("text-capable task categories all produce review-gated drafts after per-job
   const cases = [
     { contentType: "text", message: "Write a product introduction." },
     { contentType: "translation", sourceText: "Hello world", targetLanguage: "Persian" },
-    { contentType: "research", question: "Explain the topic using supplied context." },
+    { contentType: "research", question: "Explain the topic using supplied context.", researchLanguage: "fa" },
     { contentType: "survey", surveySpecification: "Create a customer feedback questionnaire." },
     { contentType: "data_labeling", datasetReference: "attached-dataset.csv", labelingRules: "Classify sentiment." },
     { contentType: "document", sourceAssetOrBrief: "Create a structured project brief." },
@@ -910,4 +910,59 @@ test("production worker fails unsupported task executors instead of sending empt
   assert.equal(result.ok, false);
   assert.equal(result.status, "executor_not_connected");
   assert.match(result.error, /cannot enter human review/);
+});
+
+test("research requires an explicit language or country and does not call TinyFish or the model without one", async () => {
+  let researchCalls = 0;
+  let modelCalls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Research locale guard", contentType: "research",
+    question: "Public research question", rights: "owned", allowExternalProcessing: true, budget: "0"
+  }, {
+    tinyFishClient: { status: "ready", async searchAndFetch() { researchCalls += 1; return { ok: true, sources: [{ url: "https://example.com" }], context: "evidence" }; } },
+    modelClient: { status: "ready", connectionVerified: true, async complete() { modelCalls += 1; return { ok: true, content: "draft" }; } }
+  });
+  assert.equal(result.project.status, "needs_input");
+  assert.ok(result.missingInputs.includes("researchLocationOrLanguage"));
+  assert.equal(researchCalls, 0);
+  assert.equal(modelCalls, 0);
+});
+
+test("research passes the selected language and optional country through to TinyFish", async () => {
+  let receivedOptions;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Persian research", contentType: "research",
+    question: "موضوع پژوهش عمومی", researchLanguage: "fa", researchLocation: "US,GB,DE",
+    rights: "owned", allowExternalProcessing: true, budget: "0"
+  }, {
+    tinyFishClient: {
+      status: "ready",
+      async searchAndFetch(query, options) {
+        receivedOptions = options;
+        return { ok: true, status: "completed", query, sources: [{ title: "Source", url: "https://example.com/source" }], context: "Evidence" };
+      }
+    },
+    modelClient: { enabled: true, status: "ready", connectionVerified: true, async complete() { return { ok: true, content: "Draft research evidence summary with citations.", model: "test-model" }; } },
+    persistTextArtifact: async ({ metadata }) => ({ ok: true, bucket: "assistant-task-artifacts", path: "test/research.md", sha256: metadata.sha256 })
+  });
+  assert.equal(receivedOptions.language, "fa");
+  assert.equal(receivedOptions.location, "US,GB,DE");
+  assert.equal(result.researchEvidence.language, "fa");
+  assert.equal(result.researchEvidence.location, "US,GB,DE");
+  assert.equal(result.execution.status, "draft_generated_needs_review");
+});
+
+test("research rejects malformed country codes even when a valid language was supplied", async () => {
+  let researchCalls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Invalid research locale", contentType: "research",
+    question: "Public research question", researchLanguage: "fa", researchLocation: "WORLD",
+    rights: "owned", allowExternalProcessing: true, budget: "0"
+  }, {
+    tinyFishClient: { status: "ready", async searchAndFetch() { researchCalls += 1; return { ok: true, sources: [{ url: "https://example.com" }], context: "evidence" }; } },
+    modelClient: { status: "ready", connectionVerified: true, async complete() { throw new Error("model must not run"); } }
+  });
+  assert.equal(result.project.status, "needs_input");
+  assert.ok(result.missingInputs.includes("researchLocaleFormat"));
+  assert.equal(researchCalls, 0);
 });

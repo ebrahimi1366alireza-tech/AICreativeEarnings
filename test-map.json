@@ -104,7 +104,10 @@
     {
       "pattern": "^app/(api/assistants/run/route\\\\.ts|components/creative-media-generation\\\\.tsx)$",
       "tests": [
-        "tests/assistant-image-aspect-ratio.test.mjs"
+        "tests/assistant-image-aspect-ratio.test.mjs",
+        "tests/task-execution-integration.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs",
+        "tests/global-research-locale-ui.test.mjs"
       ]
     },
     {
@@ -429,7 +432,8 @@
       "tests": [
         "tests/task-execution-router.test.mjs",
         "tests/job-bound-human-handoff.test.mjs",
-        "tests/assistant-checkpoint-resume.test.mjs"
+        "tests/assistant-checkpoint-resume.test.mjs",
+        "tests/global-research-locale-ui.test.mjs"
       ]
     },
     {
@@ -454,7 +458,9 @@
       "tests": [
         "tests/task-execution-integration.test.mjs",
         "tests/job-bound-human-handoff.test.mjs",
-        "e2e/app-smoke.spec.ts"
+        "e2e/app-smoke.spec.ts",
+        "tests/assistant-pipeline-media-approval.test.mjs",
+        "tests/global-research-locale-ui.test.mjs"
       ]
     },
     {
@@ -462,7 +468,8 @@
       "tests": [
         "tests/task-execution-integration.test.mjs",
         "tests/job-bound-human-handoff.test.mjs",
-        "tests/assistant-lifecycle-route-integration.test.mjs"
+        "tests/assistant-lifecycle-route-integration.test.mjs",
+        "tests/global-research-locale-ui.test.mjs"
       ]
     },
     {
@@ -526,7 +533,8 @@
       "tests": [
         "e2e/app-smoke.spec.ts",
         "tests/verification-push.test.mjs",
-        "tests/verification-handoff-security.test.mjs"
+        "tests/verification-handoff-security.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs"
       ]
     },
     {
@@ -618,6 +626,13 @@
       "pattern": "^supabase/migrations/.*owner_only_assistant_job_queue\\.sql$",
       "tests": [
         "tests/assistant-lifecycle-route-integration.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/tinyfish-research-adapter\\.mjs$",
+      "tests": [
+        "tests/tinyfish-research-adapter.test.mjs",
+        "tests/global-research-locale-ui.test.mjs"
       ]
     }
   ],
