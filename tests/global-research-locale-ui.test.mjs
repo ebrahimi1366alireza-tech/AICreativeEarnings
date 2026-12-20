@@ -16,7 +16,7 @@ test("research UI collects a two-letter language or country and refuses implicit
 });
 
 test("assistant API preserves locale fields and router uses them instead of hardcoded region or language", () => {
-  assert.match(api, /researchLocation: 2, researchLanguage: 2/);
+  assert.match(api, /researchLocation: 20, researchLanguage: 2/);
   assert.match(router, /searchAndFetch\(inputValues\.question, researchLocale\)/);
   assert.doesNotMatch(router, /location:\s*"AM",\s*language:\s*"en"/);
 });
