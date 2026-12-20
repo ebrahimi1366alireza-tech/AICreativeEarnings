@@ -1,7 +1,8 @@
 const SEARCH_URL = "https://api.search.tinyfish.ai";
 const FETCH_URL = "https://api.fetch.tinyfish.ai";
 const MAX_QUERY = 500;
-const MAX_FETCH_URLS = 3;
+const MAX_FETCH_URLS = 5;
+const MAX_SEARCH_LOCATIONS = 5;
 const MAX_CONTEXT_CHARS = 12_000;
 
 function cleanQuery(value) {
@@ -49,29 +50,58 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
       if (!safeQuery) return { ok: false, status: "needs_query", reason: "empty_research_query" };
       const rawLocation = String(location || "").trim();
       const rawLanguage = String(language || "").trim();
-      const normalizedLocation = rawLocation.toUpperCase();
+      const locationCodes = rawLocation
+        ? rawLocation.split(/[,;\\s]+/).filter(Boolean).map(code => code.toUpperCase())
+        : [];
       const normalizedLanguage = rawLanguage.toLowerCase();
-      if (!rawLocation && !rawLanguage) {
+      if (!locationCodes.length && !rawLanguage) {
         return { ok: false, status: "needs_locale", reason: "research_locale_required" };
       }
-      if ((rawLocation && !/^[A-Z]{2}$/.test(normalizedLocation)) ||
+      if (locationCodes.length > MAX_SEARCH_LOCATIONS ||
+          locationCodes.some(code => !/^[A-Z]{2}$/.test(code)) ||
           (rawLanguage && !/^[a-z]{2}$/.test(normalizedLanguage))) {
-        return { ok: false, status: "invalid_locale", reason: "research_locale_must_use_two_letter_codes" };
+        return { ok: false, status: "invalid_locale", reason: "research_locale_must_use_two_letter_codes_and_at_most_five_countries" };
       }
       try {
-        const searchUrl = new URL(SEARCH_URL);
-        searchUrl.searchParams.set("query", safeQuery);
-        if (normalizedLocation) searchUrl.searchParams.set("location", normalizedLocation);
-        if (normalizedLanguage) searchUrl.searchParams.set("language", normalizedLanguage);
-        searchUrl.searchParams.set("page", "0");
-        const search = await requestJson(searchUrl, {
-          method: "GET",
-          headers: { "X-API-Key": apiKey, Accept: "application/json" }
-        }, fetchImpl, 20_000);
-        const candidates = (Array.isArray(search.results) ? search.results : [])
-          .map(item => ({ title: String(item.title || "").slice(0, 240), snippet: String(item.snippet || "").slice(0, 900), url: safeResultUrl(item.url) }))
-          .filter(item => item.url).slice(0, MAX_FETCH_URLS);
-        if (!candidates.length) return { ok: true, status: "no_results", query: safeQuery, sources: [], context: "" };
+        const searchLocations = locationCodes.length ? locationCodes : [""];
+        const searchAttempts = await Promise.allSettled(searchLocations.map(async code => {
+          const searchUrl = new URL(SEARCH_URL);
+          searchUrl.searchParams.set("query", safeQuery);
+          if (code) searchUrl.searchParams.set("location", code);
+          if (normalizedLanguage) searchUrl.searchParams.set("language", normalizedLanguage);
+          searchUrl.searchParams.set("page", "0");
+          const search = await requestJson(searchUrl, {
+            method: "GET",
+            headers: { "X-API-Key": apiKey, Accept: "application/json" }
+          }, fetchImpl, 20_000);
+          const candidates = (Array.isArray(search.results) ? search.results : [])
+            .map(item => ({
+              title: String(item.title || "").slice(0, 240),
+              snippet: String(item.snippet || "").slice(0, 900),
+              url: safeResultUrl(item.url),
+              location: code || null
+            }))
+            .filter(item => item.url);
+          return candidates;
+        }));
+        const successfulSearches = searchAttempts.filter(item => item.status === "fulfilled").map(item => item.value);
+        const searchErrorCount = searchAttempts.length - successfulSearches.length;
+        if (!successfulSearches.length) throw searchAttempts.find(item => item.status === "rejected")?.reason || new Error("tinyfish_search_failed");
+        const candidates = [];
+        const seenUrls = new Set();
+        for (let index = 0; candidates.length < MAX_FETCH_URLS; index += 1) {
+          let addedAtThisDepth = false;
+          for (const regionalResults of successfulSearches) {
+            const item = regionalResults[index];
+            if (!item || seenUrls.has(item.url)) continue;
+            seenUrls.add(item.url);
+            candidates.push(item);
+            addedAtThisDepth = true;
+            if (candidates.length >= MAX_FETCH_URLS) break;
+          }
+          if (!addedAtThisDepth) break;
+        }
+        if (!candidates.length) return { ok: true, status: searchErrorCount ? "partial_no_results" : "no_results", query: safeQuery, sources: [], context: "", searchErrorCount };
         const fetched = await requestJson(FETCH_URL, {
           method: "POST",
           headers: { "X-API-Key": apiKey, "Content-Type": "application/json", Accept: "application/json" },
@@ -87,10 +117,11 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
         });
         const context = sources.map((item, index) => [
           "[" + (index + 1) + "] " + item.title,
+          "Region: " + (item.location || "language-inferred"),
           "URL: " + item.url,
           item.content || item.snippet
         ].join("\n")).join("\n\n").slice(0, MAX_CONTEXT_CHARS);
-        return { ok: true, status: "completed", query: safeQuery, sources: sources.map(({ title, url, fetchStatus }) => ({ title, url, fetchStatus })), context };
+        return { ok: true, status: searchErrorCount ? "partial_results" : "completed", query: safeQuery, searchErrorCount, sources: sources.map(({ title, url, fetchStatus, location }) => ({ title, url, fetchStatus, location })), context };
       } catch (error) {
         const code = typeof error?.code === "string" ? error.code : "request_failed";
         return { ok: false, status: code, reason: code };
