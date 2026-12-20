@@ -10,7 +10,7 @@ test("TinyFish remains disabled unless API key, enabled flag and verified Hobby 
   assert.equal((await client.searchAndFetch("public research topic")).reason, "tinyfish_not_authorized");
 });
 
-test("TinyFish searches and fetches at most three public HTTPS pages", async () => {
+test("TinyFish searches and fetches at most five public HTTPS pages", async () => {
   const calls = [];
   const fetchImpl = async (url, init) => {
     calls.push({ url: String(url), init });
@@ -20,6 +20,7 @@ test("TinyFish searches and fetches at most three public HTTPS pages", async () 
         { title: "Two", snippet: "Second", url: "https://two.example/b" },
         { title: "Three", snippet: "Third", url: "https://three.example/c" },
         { title: "Four", snippet: "Fourth", url: "https://four.example/d" },
+        { title: "Five", snippet: "Fifth", url: "https://five.example/e" },
         { title: "Unsafe", url: "http://unsafe.example/" }
       ]
     }), { status: 200, headers: { "content-type": "application/json" } });
@@ -27,7 +28,9 @@ test("TinyFish searches and fetches at most three public HTTPS pages", async () 
       results: calls.at(-1).init.body && [
         { url: "https://one.example/a", title: "One", text: "Page one text" },
         { url: "https://two.example/b", title: "Two", text: "Page two text" },
-        { url: "https://three.example/c", title: "Three", text: "Page three text" }
+        { url: "https://three.example/c", title: "Three", text: "Page three text" },
+        { url: "https://four.example/d", title: "Four", text: "Page four text" },
+        { url: "https://five.example/e", title: "Five", text: "Page five text" }
       ], errors: []
     }), { status: 200, headers: { "content-type": "application/json" } });
   };
@@ -36,10 +39,10 @@ test("TinyFish searches and fetches at most three public HTTPS pages", async () 
   }), { fetchImpl });
   const result = await client.searchAndFetch("public research topic", { location: "AM", language: "en" });
   assert.equal(result.ok, true);
-  assert.equal(result.sources.length, 3);
+  assert.equal(result.sources.length, 5);
   assert.equal(calls.length, 2);
   assert.equal(calls[0].init.headers["X-API-Key"], "test-key");
-  assert.equal(JSON.parse(calls[1].init.body).urls.length, 3);
+  assert.equal(JSON.parse(calls[1].init.body).urls.length, 5);
   assert.match(result.context, /Page one text/);
 });
 
@@ -52,7 +55,7 @@ test("TinyFish strips obvious personal and credential values from outgoing searc
   const client = createTinyFishResearchClient(env({
     TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
   }), { fetchImpl });
-  await client.searchAndFetch("public topic email user@example.com password=hunter2");
+  await client.searchAndFetch("public topic email user@example.com password=hunter2", { language: "en" });
   assert.doesNotMatch(decodeURIComponent(searchedUrl), /user@example.com|hunter2/);
 });
 
@@ -60,7 +63,79 @@ test("TinyFish reports wallet and rate-limit failures without retrying or upgrad
   const client = createTinyFishResearchClient(env({
     TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
   }), { fetchImpl: async () => new Response("{}", { status: 402 }) });
-  const result = await client.searchAndFetch("public research topic");
+  const result = await client.searchAndFetch("public research topic", { language: "en" });
   assert.equal(result.ok, false);
   assert.equal(result.status, "wallet_payment_required");
+});
+
+test("TinyFish requires an explicit locale and never silently falls back to US English", async () => {
+  let calls = 0;
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async () => { calls += 1; return new Response(JSON.stringify({ results: [] }), { status: 200 }); } });
+  const result = await client.searchAndFetch("public research topic");
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "needs_locale");
+  assert.equal(result.reason, "research_locale_required");
+  assert.equal(calls, 0);
+});
+
+test("TinyFish supports a language-only search without forcing a country", async () => {
+  let searchedUrl;
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async url => {
+    searchedUrl = new URL(String(url));
+    return new Response(JSON.stringify({ results: [] }), { status: 200, headers: { "content-type": "application/json" } });
+  } });
+  const result = await client.searchAndFetch("تحقیق عمومی", { language: "FA" });
+  assert.equal(result.ok, true);
+  assert.equal(searchedUrl.searchParams.get("language"), "fa");
+  assert.equal(searchedUrl.searchParams.has("location"), false);
+});
+
+test("TinyFish rejects unsupported locale values instead of guessing", async () => {
+  let calls = 0;
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async () => { calls += 1; return new Response(JSON.stringify({ results: [] }), { status: 200 }); } });
+  const result = await client.searchAndFetch("public research topic", { location: "WORLD", language: "English" });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "invalid_locale");
+  assert.equal(calls, 0);
+});
+
+test("TinyFish fans out across selected countries, deduplicates results, and fetches a multi-region evidence set", async () => {
+  const searchLocations = [];
+  let fetchUrls = [];
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async (url, init = {}) => {
+    const parsed = new URL(String(url));
+    if (parsed.host === "api.search.tinyfish.ai") {
+      const location = parsed.searchParams.get("location");
+      searchLocations.push(location);
+      return new Response(JSON.stringify({ results: [
+        { title: "Source " + location, url: "https://" + location.toLowerCase() + ".example/source", snippet: "Evidence " + location }
+      ] }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    fetchUrls = JSON.parse(init.body).urls;
+    return new Response(JSON.stringify({ results: fetchUrls.map(url => ({ url, title: url, text: "Fetched " + url })) }), { status: 200, headers: { "content-type": "application/json" } });
+  } });
+  const result = await client.searchAndFetch("global research topic", { location: "US,GB,DE", language: "fa" });
+  assert.deepEqual(searchLocations.sort(), ["DE", "GB", "US"]);
+  assert.equal(fetchUrls.length, 3);
+  assert.equal(result.sources.length, 3);
+  assert.deepEqual(result.sources.map(source => source.location).sort(), ["DE", "GB", "US"]);
+});
+
+test("TinyFish rejects more than five country targets", async () => {
+  let calls = 0;
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async () => { calls += 1; return new Response("{}", { status: 200 }); } });
+  const result = await client.searchAndFetch("global research topic", { location: "US,GB,DE,IN,CA,AU", language: "en" });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "invalid_locale");
+  assert.equal(calls, 0);
 });
