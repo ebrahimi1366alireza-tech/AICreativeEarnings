@@ -84,3 +84,17 @@ No production review, delivery, payment, opportunity discovery, paid provider ge
 - No account sign-in, form submission, registration, or data mutation was performed.
 - Wallet balance was observed at USD 3.248 before the run and USD 3.17 after it. Auto-reload remains unconfigured. No top-up or subscription was made.
 - This is a public-homepage browser smoke check only. It does not prove that browser automation is wired into the in-app task router, nor that authenticated task execution, external delivery, or payment is enabled.
+
+
+## Superseding production browser-executor correction — 2026-12-21
+
+This section supersedes the earlier statement above that the app had no connected browser executor. That statement was accurate for the earlier verification point but became stale after the guarded TinyFish browser adapter was deployed.
+
+- Production `assistant-jobs-worker` is ACTIVE at version 81. Its deployed source imports and invokes `tinyfish-browser-adapter.mjs`; the repository main branch contains the same adapter and router integration.
+- A production `browser_task` smoke job completed a six-step, read-only public-page inspection. It saved a 1,948-byte Markdown report to the private `assistant-task-artifacts` bucket. The stored artifact includes SHA-256 integrity metadata and remains human-review-only.
+- That browser-only job had browser consent enabled, model-processing consent disabled, and zero external model calls. It did not sign in, submit forms, pay, upload, or deliver anything externally.
+- The browser capability is therefore connected for guarded public-page inspection. It does **not** provide interactive user takeover/resume, CAPTCHA handling, or unrestricted browser automation. Issue #316 remains blocked on a provider-supported secure same-session handoff. The separate `software_qa` capability remains unavailable.
+- Current read-only production queue snapshot: 417 jobs total; 413 `review_required`, 4 `failed`, and no queued/running jobs. Three jobs are `task_execution`: one five-assistant text draft, one consent-blocked task, and one completed browser-inspection report. All three remain `review_required`.
+- Current production row counts remain zero for `assistant_deliverable_reviews`, `assistant_manual_deliveries`, `assistant_earnings_ledger`, `production_orders`, `earnings`, and `assets`. Thus the authenticated human-review → manual-delivery → earnings lifecycle is still not proven end to end.
+- The active worker cron remains `*/15 * * * *`. Opportunity discovery remains paused. No opportunity, paid task, human review, delivery, ledger entry, payment, or wallet top-up was initiated during this verification.
+
