@@ -51,3 +51,26 @@ Read-only aggregate query:
 ## Verification scope
 
 All database queries and browser inspection for this snapshot were read-only. No opportunity discovery, paid task, registration, external submission, delivery, payout, secret change, or production configuration change was initiated. A TinyFish Search/Fetch connectivity probe ran under the confirmed free-tier authorization. No paid model generation or media generation was initiated.
+
+
+## Follow-up CI, Android, and production verification
+
+Verified against commit `629634aa9fbe71fe88e84e7ab1171a85d164ec2e`:
+
+- App quality workflow completed successfully. Its Node test output reports 634 passing tests and 0 failures; TypeScript, production build, Playwright Chromium installation, and browser end-to-end tests all completed successfully.
+- Opportunity triage workflow completed successfully. This is test coverage only; the production discovery pause remains in place.
+- The APK workflow completed successfully and produced `ai-creative-earnings-android-debug`. The merged APK was checked with Android `aapt`: package `com.aicreativeearnings.app` and `android.permission.INTERNET` are present.
+- The APK artifact was downloaded and extracted for inspection. APK size: 5,851,052 bytes. SHA-256: `6b25591f2c19fb4cb3f9c418f05b7069f5eadab81e7dabbf12615cfa757eee5b`.
+- The separate Android emulator workflow completed successfully. It installed and launched the APK on an Android 36 emulator, verified the production site response, confirmed the remote WebView page title, and captured rendered UI evidence. The smoke log explicitly reports: install, launch, and rendered remote WebView UI test passed.
+- Vercel production deployment for this commit is `READY`. A direct fetch of the deployment homepage returned HTTP 200 and the Persian RTL application shell.
+- The production homepage still explicitly shows opportunity discovery paused, zero recorded opportunities/orders/deliveries/income, production and quality infrastructure in progress, and remote push notification delivery not yet active when the app is fully closed. A successful page response is not proof of the authenticated task lifecycle.
+
+## Remaining blockers after this verification
+
+- The synthetic review → manual-delivery → earnings route integration tests are included in the passing app-quality test run. They use mocked Supabase responses and synthetic identities; they do not create production reviews, deliveries, or ledger entries.
+- Production tables for reviews, manual deliveries, and earnings ledger exist, and the relevant migrations are applied. Their production row counts remain zero.
+- The browser-task and software-QA capabilities still have no connected in-app browser executor. The worker's TinyFish adapter is Search/Fetch research only; it is not a browser-control adapter. Do not label browser tasks or website QA as executable until a separately authorized and tested executor is connected.
+- The scheduled cloud-browser wake workflow completed, but its log says `snapshot-expires-before-free-quota-reset` and `currentSnapshotPreservedUntilReset=false`; it deferred resuming Chrome. Browser/CDP availability is therefore not verified by that scheduled run. No paid resume or quota upgrade was attempted.
+- Supabase security advisors currently report: the `pg_net` extension is in the `public` schema; six social-OAuth `SECURITY DEFINER` RPCs are executable by authenticated users; and leaked-password protection is disabled. These are follow-up review items, not proof of an exploit. No security settings or RPC permissions were changed in this verification.
+
+No production review, delivery, payment, opportunity discovery, paid provider generation, wallet transaction, or paid quota upgrade was performed.
