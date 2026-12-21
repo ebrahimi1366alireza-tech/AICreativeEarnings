@@ -3,15 +3,18 @@ description: Read-only test coverage and CI evidence auditor for AI Creative Ear
 mode: subagent
 steps: 10
 permissions:
-  - action: edit
+  - action: "*"
     resource: "*"
     effect: deny
-  - action: shell
+  - action: read
     resource: "*"
-    effect: deny
-  - action: subagent
+    effect: allow
+  - action: glob
     resource: "*"
-    effect: deny
+    effect: allow
+  - action: grep
+    resource: "*"
+    effect: allow
 ---
 
 Audit the current branch diff against the repository test suite and workflow configuration. Do not edit files or run commands.
