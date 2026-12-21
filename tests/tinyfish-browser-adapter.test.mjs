@@ -37,6 +37,8 @@ test("browser automation rejects non-HTTPS URLs and credential-bearing URLs", as
   const client = createTinyFishBrowserClient(enabledEnv(), { fetchImpl: async () => { calls += 1; } });
   assert.equal((await client.runReadOnly({ ...approved, url: "http://example.com" })).status, "invalid_input");
   assert.equal((await client.runReadOnly({ ...approved, url: "https://user:pass@example.com" })).status, "invalid_input");
+  assert.equal((await client.runReadOnly({ ...approved, url: "https://127.0.0.1/admin" })).status, "invalid_input");
+  assert.equal((await client.runReadOnly({ ...approved, url: "https://metadata.google.internal/" })).status, "invalid_input");
   assert.equal(calls, 0);
 });
 
