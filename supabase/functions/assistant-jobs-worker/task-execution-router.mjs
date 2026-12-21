@@ -345,7 +345,14 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       resumeCheckpoint.resumeData.modelReviews.some(review => review?.id === "quality_review" &&
         ["task_quality_reviewed", "advisory_generated"].includes(review.status) && nonEmpty(review.output));
     const qualityReviewPassed = qualityReviewer?.status === "task_quality_reviewed" && nonEmpty(qualityReviewer.output);
-    if (!qualityReviewPassed && !resumedQualityReview) {
+    const resumedCreativeProduction = resumeCheckpoint?.stage === "task_execution_review" &&
+      Array.isArray(resumeCheckpoint?.resumeData?.modelReviews) &&
+      resumeCheckpoint.resumeData.modelReviews.some(review => review?.id === "creative_production" &&
+        ["task_output_generated", "advisory_generated"].includes(review.status) && nonEmpty(review.output));
+    const creativeProductionReady = producer?.status === "task_output_generated" && nonEmpty(producer.output);
+    if (!creativeProductionReady && !resumedCreativeProduction) {
+      executionStatus = producer?.error || "task_generation_failed";
+    } else if (!qualityReviewPassed && !resumedQualityReview) {
       executionStatus = qualityReviewer?.error || "quality_provider_unavailable";
     } else if (resumedGeneratedMedia) {
       generatedMedia = resumedGeneratedMedia;
