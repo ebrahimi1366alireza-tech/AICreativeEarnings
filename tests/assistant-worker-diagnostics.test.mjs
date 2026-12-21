@@ -198,3 +198,40 @@ test("Ergo diagnostic cannot make a generative request without explicit usage au
   assert.equal(diagnostics.ergoConnectivity, "not_ready");
   assert.equal(calls, 0);
 });
+
+
+test("browser readiness diagnostics report configuration without starting a browser run", async () => {
+  let browserCalls = 0;
+  const configured = await buildAssistantWorkerDiagnostics({
+    env: envFrom({
+      TINYFISH_API_KEY: "secret",
+      TINYFISH_BROWSER_ENABLED: "true",
+      TINYFISH_BROWSER_USAGE_AUTHORIZED: "true"
+    }),
+    modelClient: { status: "disabled" },
+    imageExecutor: { status: "disabled" },
+    ergoModelClient: { status: "disabled" },
+    tinyFishBrowserClient: {
+      status: "ready_requires_per_job_approval",
+      configured: true,
+      async runReadOnly() { browserCalls += 1; }
+    }
+  });
+  assert.equal(configured.tinyFishBrowserStatus, "ready_requires_per_job_approval");
+  assert.equal(configured.tinyFishBrowserConfigured, true);
+  assert.equal(configured.tinyFishBrowserApiKeyConfigured, true);
+  assert.equal(configured.tinyFishBrowserEnabled, true);
+  assert.equal(configured.tinyFishBrowserUsageAuthorized, true);
+  assert.equal(browserCalls, 0);
+
+  const blocked = await buildAssistantWorkerDiagnostics({
+    env: envFrom({ TINYFISH_API_KEY: "secret", TINYFISH_BROWSER_ENABLED: "true" }),
+    modelClient: { status: "disabled" },
+    imageExecutor: { status: "disabled" },
+    ergoModelClient: { status: "disabled" },
+    tinyFishBrowserClient: { status: "authorization_required", configured: false }
+  });
+  assert.equal(blocked.tinyFishBrowserStatus, "authorization_required");
+  assert.equal(blocked.tinyFishBrowserConfigured, false);
+  assert.equal(blocked.tinyFishBrowserUsageAuthorized, false);
+});
