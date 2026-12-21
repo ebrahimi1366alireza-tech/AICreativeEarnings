@@ -6,7 +6,7 @@ const env = (values) => ({ get: (key) => values[key] || "" });
 const enabledEnv = () => env({
   TINYFISH_API_KEY: "test-key",
   TINYFISH_BROWSER_ENABLED: "true",
-  TINYFISH_BROWSER_FREE_TIER_CONFIRMED: "true"
+  TINYFISH_BROWSER_USAGE_AUTHORIZED: "true"
 });
 const approved = {
   url: "https://example.com/public",
