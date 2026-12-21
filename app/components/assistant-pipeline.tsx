@@ -54,6 +54,9 @@ export default function AssistantPipeline() {
   const [aiConsent, setAiConsent] = useState(false);
   const [mediaGenerationApproved, setMediaGenerationApproved] = useState(false);
   const [mediaBudgetApproved, setMediaBudgetApproved] = useState(false);
+  const [browserAutomationApproved, setBrowserAutomationApproved] = useState(false);
+  const [meteredBrowserUsageApproved, setMeteredBrowserUsageApproved] = useState(false);
+  const [browserBudgetApproved, setBrowserBudgetApproved] = useState(false);
   const [aiAdvice, setAiAdvice] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiStatus, setAiStatus] = useState<"checking" | "ready" | "disabled" | "login_required" | "error">("checking");
@@ -130,7 +133,7 @@ export default function AssistantPipeline() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); };
+  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setBrowserAutomationApproved(false); setMeteredBrowserUsageApproved(false); setBrowserBudgetApproved(false); };
   async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -339,6 +342,12 @@ export default function AssistantPipeline() {
         return;
       }
     }
+    if (form.taskType === "task_execution" && form.contentType === "browser_task") {
+      let target: URL;
+      try { target = new URL(form.sourceUrl); } catch { setNotice("برای کار مرورگری، نشانی کامل HTTPS لازم است."); return; }
+      if (target.protocol !== "https:" || target.username || target.password) { setNotice("فقط نشانی HTTPS عمومی و بدون نام کاربری یا رمز پذیرفته می‌شود."); return; }
+      if (!browserAutomationApproved || !meteredBrowserUsageApproved || !browserBudgetApproved) { setNotice("برای همین تسک باید اجازه مرورگر فقط‌خواندنی، مصرف اعتبار TinyFish و بودجه احتمالی را جداگانه تأیید کنی."); return; }
+    }
     if (submitLock.current) return;
     submitLock.current = true;
     setSubmitting(true);
@@ -349,7 +358,7 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: aiConsent, mediaGenerationApproved, budgetApproved: mediaBudgetApproved, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform } : undefined })
+        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: form.contentType === "browser_task" ? false : aiConsent, mediaGenerationApproved, browserAutomationApproved, meteredBrowserUsageApproved, budgetApproved: form.contentType === "browser_task" ? browserBudgetApproved : mediaBudgetApproved, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform } : undefined })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
@@ -377,6 +386,9 @@ export default function AssistantPipeline() {
       setAiConsent(false);
       setMediaGenerationApproved(false);
       setMediaBudgetApproved(false);
+      setBrowserAutomationApproved(false);
+      setMeteredBrowserUsageApproved(false);
+      setBrowserBudgetApproved(false);
     }
   }
   return <section className="panel" id="assistant-pipeline">
@@ -415,7 +427,7 @@ export default function AssistantPipeline() {
       </>}
       {/* Worker v66 supports text-only video/audio preproduction; actual media files still require a separate provider. */}
       <strong>{form.taskType === "project_ops" ? "۳. محدودیت‌ها و اطلاعات تکمیلی (اختیاری)" : form.taskType === "task_execution" ? "۳. نوع و شرح تسک" : "۲. بریف تولید محتوا"}</strong>
-      <select value={form.contentType} onChange={e=>update("contentType",e.target.value)} aria-label="نوع تسک">{form.taskType === "task_execution" ? <><option value="image">تولید تصویر</option><option value="video">طرح تولید ویدئو (متنی)</option><option value="audio">طرح تولید صدا و موسیقی (متنی)</option><option value="text">مقاله و متن</option><option value="translation">ترجمه</option><option value="transcription" disabled>تبدیل صوت و ویدئو به متن · هنوز آماده نیست</option><option value="research">تحقیق</option><option value="survey">طراحی پرسشنامه (نه تکمیل نظرسنجی‌های ثالث)</option><option value="data_labeling">برچسب‌گذاری داده</option><option value="document">ساخت سند متنی Markdown</option><option value="design" disabled>طراحی گرافیک · هنوز آماده نیست</option><option value="software_qa" disabled>تست وب‌سایت، اپ و بازی · هنوز آماده نیست</option><option value="browser_task" disabled>کار مرورگری و فرم‌ها · هنوز آماده نیست</option><option value="coding">پیش‌نویس کد (بدون اعمال خودکار به مخزن)</option></> : <><option value="image">تصویر</option><option value="video">ویدئو</option><option value="audio">صوت</option><option value="text">متن</option></>}</select>
+      <select value={form.contentType} onChange={e=>update("contentType",e.target.value)} aria-label="نوع تسک">{form.taskType === "task_execution" ? <><option value="image">تولید تصویر</option><option value="video">طرح تولید ویدئو (متنی)</option><option value="audio">طرح تولید صدا و موسیقی (متنی)</option><option value="text">مقاله و متن</option><option value="translation">ترجمه</option><option value="transcription" disabled>تبدیل صوت و ویدئو به متن · هنوز آماده نیست</option><option value="research">تحقیق</option><option value="survey">طراحی پرسشنامه (نه تکمیل نظرسنجی‌های ثالث)</option><option value="data_labeling">برچسب‌گذاری داده</option><option value="document">ساخت سند متنی Markdown</option><option value="design" disabled>طراحی گرافیک · هنوز آماده نیست</option><option value="software_qa" disabled>تست وب‌سایت، اپ و بازی · هنوز آماده نیست</option><option value="browser_task">بازرسی مرورگری فقط‌خواندنی</option><option value="coding">پیش‌نویس کد (بدون اعمال خودکار به مخزن)</option></> : <><option value="image">تصویر</option><option value="video">ویدئو</option><option value="audio">صوت</option><option value="text">متن</option></>}</select>
       {form.taskType === "task_execution" && ["video", "audio"].includes(form.contentType) && <small>این مسیر پیش‌نویس متنیِ سناریو، استوری‌بورد یا طرح تولید را آماده می‌کند؛ فایل ویدئو یا صوت واقعی ساخته نمی‌شود.</small>}
       <input value={form.platform} onChange={e=>update("platform",e.target.value)} placeholder={form.taskType === "task_execution" ? "نشانی یا پلتفرم هدف، برای تست و مرورگر" : "پلتفرم مقصد"} aria-label="پلتفرم مقصد" required={form.taskType === "opportunity" || (form.taskType === "task_execution" && form.contentType === "software_qa")}/>
       <input value={form.product} onChange={e=>update("product",e.target.value)} placeholder="محصول یا خدمت" aria-label="محصول" required={form.taskType === "opportunity"}/>
@@ -428,7 +440,8 @@ export default function AssistantPipeline() {
         <small>متن فایل در صف ابری همین تسک ذخیره می‌شود. ارسال آن به مدل خارجی فقط با رضایت جداگانه انجام می‌شود؛ اطلاعات محرمانه وارد نکن.</small>
         {sourceAttachmentText && <button type="button" onClick={() => { setSourceAttachmentText(""); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setNotice("متن فایل از این درخواست برداشته شد."); }}>حذف متن فایل از تسک</button>}
       </div>}
-      {form.taskType === "task_execution" && ["transcription", "design", "software_qa", "browser_task"].includes(form.contentType) && <small>این قابلیت هنوز مجری متصل و تأییدشده ندارد؛ تا تکمیل اتصال، از ثبت تسک اجرایی آن جلوگیری شده است.</small>}
+      {form.taskType === "task_execution" && ["transcription", "design", "software_qa"].includes(form.contentType) && <small>این قابلیت هنوز مجری متصل و تأییدشده ندارد؛ تا تکمیل اتصال، از ثبت تسک اجرایی آن جلوگیری شده است.</small>}
+      {form.taskType === "task_execution" && form.contentType === "browser_task" && <div style={{display:"grid",gap:8}}><label htmlFor="browser-task-url">نشانی عمومی HTTPS برای بازرسی</label><input id="browser-task-url" type="url" required value={form.sourceUrl} onChange={e=>update("sourceUrl",e.target.value)} placeholder="https://example.com" aria-label="نشانی مرورگر"/><small>فقط خواندن اطلاعات عمومی و ذخیره گزارش خصوصی. ورود، ثبت‌نام، CAPTCHA، KYC، ارسال فرم، پرداخت، دانلود خصوصی و تحویل خارجی مسدود می‌ماند.</small></div>}
       {form.taskType === "task_execution" && form.contentType === "translation" && <input required value={form.targetLanguage} onChange={e=>update("targetLanguage",e.target.value)} placeholder="زبان مقصد ترجمه" aria-label="زبان مقصد"/>}
       {form.taskType === "task_execution" && form.contentType === "research" && <div style={{display:"grid",gap:6}}>
         <label htmlFor="research-language">زبان نتایج تحقیق · کد دوحرفی</label>
@@ -477,10 +490,11 @@ export default function AssistantPipeline() {
       <select value={form.rights} onChange={e=>update("rights",e.target.value)} aria-label="حقوق محتوا"><option value="unknown">حقوق نامشخص</option><option value="owned">مالکیت خودم</option><option value="licensed">دارای مجوز</option><option value="client_supplied">ارائه‌شده توسط مشتری</option></select>
       <input value={form.rightsEvidenceReference} onChange={e=>update("rightsEvidenceReference",e.target.value)} placeholder="مرجع مجوز یا مالکیت" aria-label="مدرک حقوق محتوا"/>
       <input value={form.budget} onChange={e=>update("budget",e.target.value)} placeholder="بودجه ابزار، صفر یعنی رایگان" aria-label="بودجه ابزار"/>
-      {form.taskType === "task_execution" && <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
+      {form.taskType === "task_execution" && form.contentType !== "browser_task" && <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
         <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
         <span>رضایت می‌دهم نوع تسک، زبان مقصد، دستورهای لازم و بریف همین تسک پس از فیلتر الگوهای رایج ایمیل، شماره تماس و اطلاعات حساس به مدل خارجی ارسال شود. این فیلتر کامل و تضمینی نیست؛ گذرنامه، اطلاعات بانکی، رمز عبور، کلید خصوصی، عبارت بازیابی یا اطلاعات محرمانه را در بریف ننویس. ممکن است از اعتبار یا بودجه API استفاده شود؛ بدون این تأیید هیچ درخواست خارجی انجام نمی‌شود. این اجازه به معنی اجازه پرداخت، ثبت‌نام یا ارسال خروجی نیست.</span>
       </label>}
+      {form.taskType === "task_execution" && form.contentType === "browser_task" && <div style={{display:"grid",gap:8,margin:"12px 0"}}><label style={{display:"flex",gap:8,alignItems:"flex-start"}}><input type="checkbox" checked={browserAutomationApproved} onChange={event=>setBrowserAutomationApproved(event.target.checked)} /><span>اجازه می‌دهم TinyFish فقط صفحه عمومی مشخص‌شده را در حالت فقط‌خواندنی بازرسی کند؛ هیچ ورود یا اقدام خارجی مجاز نیست.</span></label><label style={{display:"flex",gap:8,alignItems:"flex-start"}}><input type="checkbox" checked={meteredBrowserUsageApproved} onChange={event=>setMeteredBrowserUsageApproved(event.target.checked)} /><span>مصرف اعتبار اندازه‌گیری‌شده TinyFish برای همین بازرسی را تأیید می‌کنم.</span></label><label style={{display:"flex",gap:8,alignItems:"flex-start"}}><input type="checkbox" checked={browserBudgetApproved} onChange={event=>setBrowserBudgetApproved(event.target.checked)} /><span>بودجه یا هزینه احتمالی همین اجرای مرورگر را جداگانه تأیید می‌کنم.</span></label><small>این مجوزها فقط برای همین تسک هستند و رضایت ارسال بریف به مدل Gemini را فعال نمی‌کنند. اگر مرورگر در سرور متصل و مجاز نباشد، تسک بدون اجرای مرورگر متوقف می‌شود.</small></div>}
       {form.taskType === "task_execution" && form.contentType === "image" && <>
         <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
           <input type="checkbox" checked={mediaGenerationApproved} onChange={event=>setMediaGenerationApproved(event.target.checked)} />
