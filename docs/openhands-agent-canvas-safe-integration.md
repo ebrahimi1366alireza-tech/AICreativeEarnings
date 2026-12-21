@@ -17,7 +17,7 @@ Keep the three roles distinct:
 2. **OpenHands Agent Canvas**: optional agent workspace/control plane for isolated coding tasks and task history.
 3. **OpenCode**: coding agent used inside the development workspace. Agent Canvas supports third-party ACP-compatible agents including OpenCode.
 
-Use GitHub as the handoff boundary: each coding task gets a scoped issue, a dedicated branch, a small PR, exact-head CI, and a human-reviewed merge. Do not let an agent merge to `main`, deploy production, alter Supabase production state, or handle credentials.
+Agent Canvas can run OpenCode as an ACP agent, but this requires a local or self-hosted Agent Server backend. OpenHands Cloud currently lists Claude Code, Codex, and Gemini CLI for ACP and does not expose OpenCode there. For the desired OpenHands + OpenCode pairing, use a local/self-hosted backend rather than assuming the hosted Cloud backend can launch OpenCode.\n\nUse GitHub as the handoff boundary: each coding task gets a scoped issue, a dedicated branch, a small PR, exact-head CI, and a human-reviewed merge. Do not let an agent merge to `main`, deploy production, alter Supabase production state, or handle credentials.
 
 ## Installation requirements and isolation
 
@@ -30,7 +30,7 @@ Do not add Agent Canvas to the production Next.js runtime or the Android APK. Do
 ## Model and cost controls
 
 - OpenHands is open source; model inference and hosted sandboxes are not automatically free.
-- Before configuring a model provider, verify the actual free-tier quota and usage limits. Never assume that a model name means free usage.
+- Before configuring a model provider, verify the actual free-tier quota and usage limits. Never assume that a model name means free usage. For OpenCode ACP, the official Agent Canvas default command is `npx -y opencode-ai acp`; the selected backend launches that CLI and must have the provider login or API credentials available in its own environment. Do not copy credentials into the repository or assume a host login is available inside a container.
 - Do not paste paid API keys, OAuth tokens, passwords, OTPs, wallet seed phrases, or private keys into agent prompts, repository files, or logs.
 - No paid model, hosted sandbox, cloud VM, subscription, or API overage without explicit owner approval.
 - Keep agent confirmation enabled. Never use `--always-approve`, `--yolo`, or equivalent unrestricted execution mode for this project.
