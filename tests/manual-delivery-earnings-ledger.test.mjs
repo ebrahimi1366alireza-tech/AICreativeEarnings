@@ -22,11 +22,10 @@ test("manual delivery records are owner-scoped and can only reference the exact 
 test("manual delivery endpoint requires owner authentication, current artifact hash and explicit user confirmation", () => {
   assert.match(deliveryRoute, /getSupabaseUser\(token\)/);
   assert.match(deliveryRoute, /owner_id=eq\.\$\{encodeURIComponent\(ownerId\)\}/);
-  assert.match(deliveryRoute, /job\.status !== "review_required"/);
+  assert.match(deliveryRoute, /resolveOwnedDeliverable/);
   assert.match(deliveryRoute, /reviewApproved|decision=eq\.approved_for_manual_delivery/);
   assert.match(deliveryRoute, /body\?\.confirmed !== true/);
   assert.match(deliveryRoute, /externalDeliveryPerformed: false/);
-  assert.ok(deliveryRoute.includes(String.raw`content.replace(/\r\n/g, "\n")`));
   assert.match(deliveryRoute, /userConfirmedManualDelivery: true/);
   assert.match(reviewRoute, /assistant_manual_deliveries\?owner_id=eq/);
   assert.match(reviewRoute, /پس از ثبت تحویل دستی، تغییر تصمیم بازبینی مجاز نیست/);
@@ -45,8 +44,7 @@ test("earnings ledger keeps payment claims user-attested and uses exact decimal 
   assert.match(earningsRoute, /assistant_deliverable_reviews\?owner_id=eq/);
   assert.match(earningsRoute, /artifact_sha256=eq\.\$\{artifactSha256\}/);
   assert.match(earningsRoute, /delivery_status=eq\.user_confirmed_manual_delivery/);
-  assert.match(earningsRoute, /job\.status !== "review_required"/);
-  assert.ok(earningsRoute.includes(String.raw`content.replace(/\r\n/g, "\n")`));
+  assert.match(earningsRoute, /resolveOwnedDeliverable/);
 });
 
 test("manual delivery and earnings UI is connected to task history and does not send externally", () => {
@@ -56,4 +54,10 @@ test("manual delivery and earnings UI is connected to task history and does not 
   assert.match(ui, /paymentStatus/);
   assert.match(ui, /هیچ پیامی ارسال یا فایلی بارگذاری نمی‌شود/);
   assert.match(ui, /کیف پول یا بلاکچین بررسی نمی‌شود/);
+});
+test("manual delivery and earnings endpoints reject production-plan-only outputs", () => {
+  assert.match(deliveryRoute, /loaded\.deliveryEligible === false/);
+  assert.match(deliveryRoute, /ثبت تحویل مسدود است/);
+  assert.match(earningsRoute, /deliverable\.deliveryEligible === false/);
+  assert.match(earningsRoute, /فایل نهایی قابل تحویل یا ثبت درآمد نیست/);
 });
