@@ -336,10 +336,13 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     });
     providerInvocationCount = modelReviews.externalCalls;
     const producer = modelReviews.reviews.find(review => review.id === "creative_production");
+    const qualityReviewer = modelReviews.reviews.find(review => review.id === "quality_review");
     const imagePrompt = typeof producer?.output === "string" && producer.output.trim()
       ? producer.output.slice(0, 7000)
       : taskBrief;
-    if (resumedGeneratedMedia) {
+    if (qualityReviewer?.status !== "task_quality_reviewed" || typeof qualityReviewer.output !== "string" || !qualityReviewer.output.trim()) {
+      executionStatus = qualityReviewer?.error || "quality_provider_unavailable";
+    } else if (resumedGeneratedMedia) {
       generatedMedia = resumedGeneratedMedia;
       executionStatus = "media_generated_needs_human_review";
     } else if (imageGenerationOutcomeUnknown) {
