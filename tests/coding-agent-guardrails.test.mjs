@@ -31,7 +31,10 @@ for (const name of ["reviewer", "test-auditor"]) {
     assert.match(frontmatter, /action:\s*"\*"\s*\n\s*resource:\s*"\*"\s*\n\s*effect:\s*deny/);
     assert.match(frontmatter, /action:\s*read[\s\S]*?effect:\s*allow/);
     assert.match(frontmatter, /action:\s*glob[\s\S]*?effect:\s*allow/);
-    assert.match(frontmatter, /action:\s*grep[\s\S]*?effect:\s*allow/);
+    assert.doesNotMatch(frontmatter, /action:\s*grep/);
+    for (const secretPath of ["*.env", "*.env.*", "**/.env*", "**/secrets/**", "**/credentials/**", "**/private/**", "**/keys/**", "**/*.pem", "**/*.key", "**/*.p12", "**/*.pfx"]) {
+      assert.ok(source.includes(secretPath), `${name} does not block ${secretPath}`);
+    }
     assert.doesNotMatch(frontmatter, /model:/);
     assert.match(source, /Do not edit files/);
   });
