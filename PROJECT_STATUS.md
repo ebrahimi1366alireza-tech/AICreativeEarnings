@@ -1857,3 +1857,16 @@ A synthetic research task executed through the production worker completed all f
 - [VERIFIED — CI ON EXACT HEAD] App quality checks passed (unit/pipeline tests, changed-file mapping, TypeScript, production build, browser E2E); opportunity triage and filter validation passed; Android debug APK build/package verification passed.
 - [LIMITATION] The design executor produces raster image files (PNG/JPEG/WebP), not editable layered PSD/AI files or full presentation decks.
 - [SCOPE] Source and test changes only. No production worker deployment, migration, model image-generation call, queue mutation, human review, external delivery, earnings entry, wallet action, or payment was performed. Production worker remains ACTIVE at version 80 and does not yet contain PR #350/#357 changes.
+
+
+## Superseding owner continuation — 2026-12-21 (production worker v81)
+
+- [DEPLOYED] Supabase `assistant-jobs-worker` was upgraded from ACTIVE version 80 to ACTIVE version 81. The deployment used the 30-file runtime bundle and brought in the merged main-branch changes from PR #350 (mandatory successful five-assistant QC before text persistence/image generation) and PR #357 (private raster graphic-design executor). The three changed runtime modules were verified byte-for-byte against main after deployment.
+- [VERIFIED] Supabase project status is ACTIVE_HEALTHY. No database migration, queue record, credential, or provider secret was changed by the deployment.
+- [VERIFIED] All five saved assistant consents remain granted. The existing worker schedule remains `*/15 * * * *` UTC. The last recorded cron run before deployment succeeded; the first scheduled invocation after version 81 is still pending verification.
+- [VERIFIED — PRODUCTION SNAPSHOT] The task queue snapshot remains three task-execution jobs in `review_required`; there are zero human review rows, zero manual delivery records, and zero earnings-ledger entries. The existing browser report and synthetic research artifact remain private and human-review-only.
+- [LIMITATION] This deployment does not make video/audio files, binary transcription, or software-QA automation available. Video/audio remain text-only plans; browser inspection remains read-only. Image/design generation still requires its separate provider configuration, usage gate, per-job approval, and budget approval.
+- [BUDGET] TinyFish wallet balance was $2.992 USD at the 2026-12-21 17:03 UTC read-only check; auto-reload was unconfigured and no top-up was initiated. Paid model usage remains unauthorized.
+- [CLOSED WITHOUT MERGE] PR #359 was closed after production evidence confirmed that the existing browser path already works with browser consent while model consent remains false. Its proposed code change was not deployed.
+- [DOCUMENTATION] PR #360 updated `docs/assistant-worker-operations.md` to describe the v81 runtime and current human-review/delivery boundaries.
+- [NOT VERIFIED] No post-deployment cron invocation, new production task execution, human approval, manual delivery, earnings reconciliation, or payment has yet been observed. Do not begin paid-opportunity discovery or task acceptance until the full owner-controlled task-to-income lifecycle is verified.
