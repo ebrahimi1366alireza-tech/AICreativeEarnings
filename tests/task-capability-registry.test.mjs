@@ -28,7 +28,7 @@ test("unknown task types are not silently routed to another executor", () => {
 test("catalog never claims a job can execute before per-job approvals", () => {
   for (const item of listTaskCapabilities()) {
     assert.equal(item.canExecute, false);
-    assert.ok(["provider_not_connected", "executor_not_connected"].includes(item.executionStatus));
+    assert.ok(["provider_not_connected", "executor_not_connected", "browser_not_connected_or_authorized", "browser_ready_requires_per_job_approval"].includes(item.executionStatus));
     assert.equal(item.humanApprovalRequired, true);
   }
 });
