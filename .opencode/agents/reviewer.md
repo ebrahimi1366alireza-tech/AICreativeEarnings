@@ -12,9 +12,39 @@ permissions:
   - action: glob
     resource: "*"
     effect: allow
-  - action: grep
-    resource: "*"
-    effect: allow
+  - action: read
+    resource: "*.env"
+    effect: deny
+  - action: read
+    resource: "*.env.*"
+    effect: deny
+  - action: read
+    resource: "**/.env*"
+    effect: deny
+  - action: read
+    resource: "**/secrets/**"
+    effect: deny
+  - action: read
+    resource: "**/credentials/**"
+    effect: deny
+  - action: read
+    resource: "**/private/**"
+    effect: deny
+  - action: read
+    resource: "**/keys/**"
+    effect: deny
+  - action: read
+    resource: "**/*.pem"
+    effect: deny
+  - action: read
+    resource: "**/*.key"
+    effect: deny
+  - action: read
+    resource: "**/*.p12"
+    effect: deny
+  - action: read
+    resource: "**/*.pfx"
+    effect: deny
 ---
 
 Review the current branch diff and relevant surrounding code. Do not edit files or run commands.
