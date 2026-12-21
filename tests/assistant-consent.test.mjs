@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { REQUIRED_ASSISTANT_CONSENTS, isModelCostApproved, shouldAllowExternalProcessing } from "../supabase/functions/assistant-jobs-worker/assistant-consent.mjs";
+import { REQUIRED_ASSISTANT_CONSENTS, isModelCostApproved, shouldAllowExternalProcessing, shouldAllowBrowserProcessing } from "../supabase/functions/assistant-jobs-worker/assistant-consent.mjs";
 
 const allGranted = REQUIRED_ASSISTANT_CONSENTS.map((assistant_id) => ({ assistant_id, granted: true }));
 
@@ -41,4 +41,20 @@ test("duplicate assistant-consent rows fail closed instead of letting the last r
 test("worker always supplies the current text-model cost authorization policy", () => {
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   assert.match(worker, /shouldAllowExternalProcessing\(job\.payload, consentRows, assistantUsagePolicy\.textModel\)/);
+});
+
+\ntest("read-only browser processing requires all three explicit per-job approvals", () => {
+  const base = { taskType: "task_execution", contentType: "browser_task", allowExternalProcessing: false };
+  assert.equal(shouldAllowBrowserProcessing(base), false);
+  assert.equal(shouldAllowBrowserProcessing({ ...base, browserAutomationApproved: true }), false);
+  assert.equal(shouldAllowBrowserProcessing({ ...base, browserAutomationApproved: true, meteredBrowserUsageApproved: true }), false);
+  assert.equal(shouldAllowBrowserProcessing({ ...base, browserAutomationApproved: true, meteredBrowserUsageApproved: true, budgetApproved: true }), true);
+  assert.equal(shouldAllowBrowserProcessing({ ...base, browserAutomationApproved: true, meteredBrowserUsageApproved: true, budgetApproved: true, contentType: "text" }), false);
+  assert.equal(shouldAllowBrowserProcessing({ ...base, browserAutomationApproved: true, meteredBrowserUsageApproved: true, budgetApproved: true, taskType: "opportunity" }), false);
+});
+
+test("worker routes browser jobs through separate browser consent without granting model consent", () => {
+  const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  assert.match(worker, /shouldAllowBrowserProcessing\(job\.payload\)/);
+  assert.match(worker, /shouldAllowBrowserProcessing\(job\.payload\)[\\s\\S]*?shouldAllowExternalProcessing\(job\.payload, consentRows, assistantUsagePolicy\.textModel\)/);
 });
