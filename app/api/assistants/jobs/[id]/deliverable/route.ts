@@ -37,7 +37,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     ownerId: user.id,
     job
   });
-  if (!resolved.ok || !["text", "production_plan"].includes(resolved.kind) ||
+  if (!resolved.ok || !["text", "production_plan", "browser_report"].includes(resolved.kind) ||
       typeof resolved.output?.content !== "string") {
     return NextResponse.json({ error: resolved.ok ? "برای این تسک خروجی متنی قابل دانلود ثبت نشده است." : resolved.error }, { status: resolved.status || 409 });
   }
