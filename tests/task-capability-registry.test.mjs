@@ -91,7 +91,7 @@ test("worker registry leaves browser, video, audio and binary transcription disc
     });
     assert.equal(item.providerConnected, false, id);
     assert.equal(item.canExecute, false, id);
-    assert.equal(item.executionStatus, "executor_not_connected", id);
+    assert.equal(item.executionStatus, id === "browser_task" ? "browser_not_connected_or_authorized" : "executor_not_connected", id);
   }
 });
 
@@ -176,7 +176,8 @@ test("unavailable task families expose no deliverable outputs until executors ex
   for (const id of ["transcription", "design", "software_qa", "browser_task"]) {
     assert.deepEqual(getTaskCapability(id).outputs, [], id);
     assert.deepEqual(getWorkerTaskCapability(id).outputs, [], id);
-    assert.equal(getTaskCapability(id).executionStatus, "executor_not_connected", id);
-    assert.equal(getWorkerTaskCapability(id).executionStatus, "executor_not_connected", id);
+    const expectedStatus = id === "browser_task" ? "browser_not_connected_or_authorized" : "executor_not_connected";
+    assert.equal(getTaskCapability(id).executionStatus, expectedStatus, id);
+    assert.equal(getWorkerTaskCapability(id).executionStatus, expectedStatus, id);
   }
 });
