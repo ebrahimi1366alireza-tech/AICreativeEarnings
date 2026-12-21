@@ -1122,3 +1122,42 @@ test("image generation fails closed when the creative producer does not return a
   assert.equal(result.ok, false);
   assert.equal(result.status, "creative_producer_unavailable");
 });
+
+
+test("approved graphic-design task generates and persists a private design image", async () => {
+  let imageCalls = 0;
+  let persisted = null;
+  const modelClient = {
+    enabled: true, status: "ready", connectionVerified: true,
+    async complete() { return { ok: true, content: "A polished graphic-design poster prompt.", model: "test-text-model" }; }
+  };
+  const imageExecutor = {
+    status: "ready", connectionVerified: true,
+    async generate(args) {
+      imageCalls += 1;
+      assert.match(args.prompt, /graphic-design poster prompt/);
+      return { ok: true, bytes: new Uint8Array([1, 2, 3, 4]), mimeType: "image/png", model: "test-image-model" };
+    }
+  };
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Brand poster", contentType: "design",
+    brief: "Create a graphic poster for an original brand.", rights: "owned",
+    allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient, imageExecutor, ownerId: "owner-1",
+    persistMedia: async input => {
+      persisted = input;
+      return { ok: true, assetId: "design-asset-1", orderId: "design-order-1", fileName: "brand-poster.png", sha256: "b".repeat(64), generatedAt: "2026-12-21T00:00:00.000Z" };
+    }
+  });
+
+  assert.equal(imageCalls, 1);
+  assert.equal(persisted.capability, "design");
+  assert.equal(result.ok, true);
+  assert.equal(result.execution.outputKind, "design");
+  assert.equal(result.execution.generatedMedia.kind, "design");
+  assert.equal(result.execution.generatedMedia.humanVisualReviewRequired, true);
+  assert.equal(result.execution.generatedMedia.externallyDelivered, false);
+  assert.equal(result.capability.canGenerateDesign, true);
+});
