@@ -28,9 +28,10 @@ These instructions apply to coding agents working in this repository, including 
 2. OpenHands may inspect, plan, and implement isolated tasks only after its runtime, workspace boundary, model access, and GitHub authentication are verified.
 3. OpenCode is the existing coding agent in the shared Dev Container. It may implement scoped changes on a dedicated branch.
 4. Use GitHub issues and pull requests as the handoff record. Each task must state its scope, files, acceptance tests, and prohibited side effects.
-5. Prefer parallel read-only review. Do not let two agents edit the same file or branch concurrently. Assign separate worktrees/branches for independent changes.
-6. Every implementation must include tests or explain why tests are not applicable. Run exact-head CI and inspect the diff before merge.
-7. Never merge directly to main. Never auto-merge, deploy, run a production migration, alter production secrets, or mutate production queue/user data without explicit owner authorization.
+5. Avoid repetitive interim status reports. Report only verified completed work, and raise a blocker only when owner action is genuinely required.
+6. Prefer parallel read-only review. Do not let two agents edit the same file or branch concurrently. Assign separate worktrees/branches for independent changes.
+7. Every implementation must include tests or explain why tests are not applicable. Run exact-head CI and inspect the diff before merge.
+8. Never merge directly to main. Never auto-merge, deploy, run a production migration, alter production secrets, or mutate production queue/user data without explicit owner authorization.
 
 ## Cost, privacy, and security
 
