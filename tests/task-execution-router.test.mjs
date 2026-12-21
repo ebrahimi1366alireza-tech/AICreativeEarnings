@@ -1027,3 +1027,32 @@ test("TinyFish browser task does not run when deployment adapter is disabled", a
   assert.equal(result.project.status, "browser_provider_unavailable");
   assert.equal(calls, 0);
 });
+
+
+test("text deliverables fail closed when the five-assistant quality review does not complete", async () => {
+  let calls = 0;
+  let persisted = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "QC must pass", contentType: "text",
+    message: "Write a short factual summary.", rights: "owned", allowExternalProcessing: true
+  }, {
+    modelClient: {
+      enabled: true, status: "ready", connectionVerified: true,
+      async complete(request) {
+        calls += 1;
+        if (request.user?.includes("پیش‌نویس تولیدشده را با بریف تطبیق بده")) {
+          return { ok: false, reason: "quality_provider_unavailable" };
+        }
+        return { ok: true, content: "Producer draft", model: "test-model" };
+      }
+    },
+    persistTextArtifact: async () => { persisted += 1; return { ok: true }; }
+  });
+
+  assert.equal(calls, 5);
+  assert.equal(persisted, 0);
+  assert.equal(result.execution.performed, false);
+  assert.equal(result.execution.status, "quality_provider_unavailable");
+  assert.equal(result.execution.outputKind, "none");
+  assert.equal(result.project.status, "quality_provider_unavailable");
+});
