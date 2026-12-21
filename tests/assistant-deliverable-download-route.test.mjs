@@ -58,7 +58,7 @@ async function loadDownloadRoute(fetchImpl) {
     };
     if (id === "@/lib/assistant-deliverable.mjs") return deliverable;
     if (id === "@/lib/assistant-deliverable-export.mjs") return exportHelpers;
-    return require(id);
+    throw new Error("Unexpected route dependency: " + id);
   };
   new Function("require", "module", "exports", compiled)(routeRequire, mod, mod.exports);
   return mod.exports;
