@@ -226,10 +226,8 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     providerInvocationCount = modelReviews.externalCalls;
     const producer = modelReviews.reviews.find(review => review.id === "creative_production");
     const qualityReviewer = modelReviews.reviews.find(review => review.id === "quality_review");
-    if (producer?.status === "task_output_generated" && typeof producer.output === "string" && producer.output.trim()) {
-      const finalContent = qualityReviewer?.status === "task_quality_reviewed" && typeof qualityReviewer.output === "string" && qualityReviewer.output.trim()
-        ? qualityReviewer.output
-        : producer.output;
+    if (producer?.status === "task_output_generated" && typeof producer.output === "string" && producer.output.trim() && qualityReviewer?.status === "task_quality_reviewed" && typeof qualityReviewer.output === "string" && qualityReviewer.output.trim()) {
+      const finalContent = qualityReviewer.output;
       const artifact = await buildTaskDeliverableArtifact({
         title: input.title || capability.label,
         capability: capability.id,
@@ -284,7 +282,9 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
         executionStatus = artifact.ok ? "task_artifact_storage_unavailable" : artifact.reason;
       }
     } else {
-      executionStatus = producer?.error || "task_generation_failed";
+      executionStatus = qualityReviewer && qualityReviewer.status !== "task_quality_reviewed"
+        ? qualityReviewer.error || "quality_provider_unavailable"
+        : producer?.error || "task_generation_failed";
     }
     }
   } else if (imageCapable && imageExecutor?.status === "ready" && typeof persistMedia === "function") {
