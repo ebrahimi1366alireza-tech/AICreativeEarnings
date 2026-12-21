@@ -223,6 +223,7 @@ test("private TinyFish browser reports resolve only from owner-scoped storage an
     result: {
       ok: true,
       execution: { outputKind: "browser_report", browser: { readOnly: true, externallyDelivered: false } },
+      modelExecution: { browserConsentGranted: true },
       stages: [{ id: "creative_production", output: {
         kind: "browser_inspection",
         artifact: {
@@ -230,6 +231,8 @@ test("private TinyFish browser reports resolve only from owner-scoped storage an
           mediaType: "text/markdown; charset=utf-8",
           capability: "browser_task",
           externallyDelivered: false,
+          humanReviewRequired: true,
+          modelReviewIsNotHumanApproval: true,
           storedInProjectAssets: true,
           storageBucket: "assistant-task-artifacts",
           storagePath: `${ownerId}/${jobId}/${leaseToken}/${sha256}.md`
@@ -267,7 +270,7 @@ test("private TinyFish browser reports fail closed when the stored path or read-
         kind: "browser_inspection",
         artifact: {
           sha256, mediaType: "text/markdown; charset=utf-8", capability: "browser_task",
-          externallyDelivered: false, storedInProjectAssets: true, storageBucket: "assistant-task-artifacts",
+          externallyDelivered: false, humanReviewRequired: true, modelReviewIsNotHumanApproval: true, storedInProjectAssets: true, storageBucket: "assistant-task-artifacts",
           storagePath: `another-owner/${jobId}/${leaseToken}/${sha256}.md`
         }
       } }]
