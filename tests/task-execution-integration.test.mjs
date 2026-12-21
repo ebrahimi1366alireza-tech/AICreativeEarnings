@@ -112,6 +112,8 @@ test("task execution UI exposes general task types and explicit external-process
   assert.match(source, /عبارت بازیابی/);
   assert.match(source, /allowExternalProcessing: form\.contentType === "browser_task" \? false : aiConsent/);
   assert.match(source, /downloadTaskDraft/);
+  assert.match(source, /outputKind === "browser_report"/);
+  assert.match(source, /دانلود گزارش خصوصی مرورگر/);
   assert.match(source, /api\/assistants\/jobs\/\$\{encodeURIComponent\(item\.id\)\}\/deliverable/);
   assert.match(source, /importTaskTextAttachment/);
   assert.match(source, /accept=".txt,.md,.csv,.json/);
