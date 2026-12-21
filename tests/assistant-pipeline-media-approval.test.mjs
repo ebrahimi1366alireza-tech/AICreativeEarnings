@@ -44,3 +44,10 @@ test("generated private images receive a signed preview and explicit human-revie
   assert.match(component, /item\.result\?\.execution\?\.generatedMedia\?\.kind === "image"/);
   assert.match(component, /<ManualDeliveryLedger runId=\{item\.id\} \/>/);
 });
+
+
+test("private design assets use the same owner-scoped preview, human review and manual ledger path", () => {
+  assert.match(component, /\["image", "design"\]\.includes\(media\?\.kind\)/);
+  assert.match(component, /kind === "design" \? "پیش‌نمایش طراحی خصوصی"/);
+  assert.match(component, /\["image", "design"\]\.includes\(item\.result\?\.execution\?\.generatedMedia\?\.kind\)/);
+});
