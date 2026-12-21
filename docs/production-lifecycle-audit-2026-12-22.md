@@ -36,17 +36,17 @@ The two private bucket objects were counted without exposing object paths. A sep
 
 The 11 incomplete rows are not ordinary queued tasks and must not be retried blindly:
 
-| Status | Payload task type | Rows |
-|---|---|---:|
-| `review_required` | `client_opportunity` | 5 |
-| `review_required` | `platform_review` | 3 |
-| `failed` | `opportunity` | 3 |
+| Status | Payload task type | Rows | Creation window (UTC) |
+|---|---|---:|---|
+| `review_required` | `client_opportunity` | 5 | Dec 11, 02:34–02:48 |
+| `review_required` | `platform_review` | 3 | Dec 7–11 |
+| `failed` | `opportunity` | 3 | Dec 8, 07:22–15:00 |
 
-The classification is based on status, payload task type, and the absence of `completed_at`; it does not establish that any row is safe to resume. Inspect each row's checkpoint and result before considering a recovery action. No rows were changed during this audit.
+All 3 incomplete `failed` opportunity rows share the error: “Stopped before processing: outside AI Creative Earnings scope (licensed engineering or general software/platform development).” They were deliberately stopped as out-of-scope work, not transient infrastructure failures. The 8 incomplete `review_required` rows have no stored error or checkpoint stage. This does not establish that any row is safe to resume. Inspect each row's payload and result before considering a recovery action. No rows were changed during this audit.
 
 ## Release gates still open
 
-1. **Reconcile the 8 incomplete review-required jobs and 3 incomplete failed jobs individually.** Do not bulk-reset, retry, or mutate historical rows. Determine from each job's payload, checkpoint, and result whether it is recoverable, intentionally held, or stale.
+1. **Reconcile the 8 incomplete review-required jobs individually.** Do not bulk-reset, retry, or mutate historical rows. Determine from each job's payload and result whether it is recoverable, intentionally held, or stale. Keep the 3 explicitly out-of-scope failed rows closed.
 2. **Run a controlled owner-authenticated lifecycle test** using a synthetic in-app task with the correct per-job consent. Verify creation, private artifact association, authenticated download, SHA-256 integrity, owner isolation, and the human review gate. Do not create a real paid task.
 3. **Verify human review and manual delivery end to end.** A job must not be marked delivered without an explicit owner review decision and user-confirmed manual delivery. Keep the earnings ledger user-attested; never represent it as independent payment verification.
 4. **Verify remote push registration on an actual Android install.** The function is deployed, but there are no registered push devices. Test token registration, permission denial, token refresh/revocation, and delivery only after a real device is registered. Do not claim remote notifications work while the device count is zero.
