@@ -18,3 +18,15 @@ export function shouldAllowExternalProcessing(jobPayload, consentRows, costPolic
     return matches.length === 1 && matches[0]?.granted === true;
   });
 }
+
+/**
+ * Read-only browser work uses a separate provider and a separate, explicit
+ * per-job authorization. It must not be coupled to consent for AI model calls.
+ */
+export function shouldAllowBrowserProcessing(jobPayload) {
+  return jobPayload?.taskType === "task_execution" &&
+    jobPayload?.contentType === "browser_task" &&
+    jobPayload?.browserAutomationApproved === true &&
+    jobPayload?.meteredBrowserUsageApproved === true &&
+    jobPayload?.budgetApproved === true;
+}
