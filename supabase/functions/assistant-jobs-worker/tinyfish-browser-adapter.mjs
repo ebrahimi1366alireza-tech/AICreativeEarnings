@@ -4,8 +4,8 @@ const MAX_GOAL = 2_000;
 const DEFAULT_TIMEOUT_MS = 75_000;
 const MAX_DURATION_SECONDS = 60;
 
-// This adapter is deliberately opt-in twice: deployment configuration and per-job
-// owner approval. It never uses saved profiles or vault credentials.
+// The API key enables the provider. Every run still requires explicit per-job
+// owner approval for read-only browsing, metered usage, and budget. No saved profiles or vault credentials.
 const BLOCKED_GOAL_PATTERNS = [
   /\b(?:sign\s*in|log\s*in|login|sign\s*up|register|create\s+account|password|passcode|otp|captcha|kyc|identity|passport|upload\s+(?:a\s+)?(?:file|document)|submit|send|publish|post|comment|message|apply|purchase|buy|checkout|pay|payment|transfer|withdraw|redeem|claim\s+reward|connect\s+wallet|accept\s+(?:the\s+)?(?:terms|contract))\b/i,
   /(?:ورود|ثبت.?نام|رمز|گذرواژه|کد.?تأیید|کپچا|احراز.?هویت|گذرنامه|ارسال|ثبت.?نهایی|انتشار|پیام|درخواست.?کار|خرید|پرداخت|انتقال|برداشت|دریافت.?جایزه|اتصال.?کیف.?پول|پذیرش.?قرارداد)/u
@@ -33,12 +33,10 @@ function cleanGoal(value) {
 export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   const read = (name) => env?.get?.(name) || "";
   const apiKey = String(read("TINYFISH_API_KEY")).trim();
-  const enabled = read("TINYFISH_BROWSER_ENABLED") === "true";
-  const usageAuthorized = read("TINYFISH_BROWSER_USAGE_AUTHORIZED") === "true";
-  const configured = Boolean(apiKey && enabled && usageAuthorized);
+  const configured = Boolean(apiKey);
 
   return {
-    status: configured ? "ready_requires_per_job_approval" : apiKey ? "authorization_required" : "not_connected",
+    status: configured ? "ready_requires_per_job_approval" : "not_connected",
     configured,
     async runReadOnly(input = {}) {
       if (!configured) return { ok: false, status: this.status, reason: "tinyfish_browser_not_authorized" };
