@@ -386,6 +386,9 @@ export default function AssistantPipeline() {
       setAiConsent(false);
       setMediaGenerationApproved(false);
       setMediaBudgetApproved(false);
+      setBrowserAutomationApproved(false);
+      setMeteredBrowserUsageApproved(false);
+      setBrowserBudgetApproved(false);
     }
   }
   return <section className="panel" id="assistant-pipeline">
