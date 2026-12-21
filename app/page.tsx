@@ -211,6 +211,14 @@ export default function Home() {
     };
   }, [menuOpen, messagesOpen]);
 
+  useEffect(() => {
+    if (activeTab !== "assistants") return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById("assistants")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeTab]);
+
   const receivedByAsset = income.filter(item => item.received).reduce<Record<string, number>>((totals, item) => { const asset = item.currency.toUpperCase(); totals[asset] = (totals[asset] || 0) + item.amount; return totals; }, {});
   const receivedSummary = Object.entries(receivedByAsset).map(([asset, amount]) => `${amount.toFixed(4)} ${asset}`).join(" · ") || "هنوز دریافتی ثبت نشده";
   useEffect(() => {
@@ -679,7 +687,7 @@ export default function Home() {
         <button type="button" className={`nav-item ${activeTab === "home" ? "active" : ""}`} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => { setActiveTab("home"); setMenuOpen(false); window.scrollTo({top:0,behavior:"smooth"}); }}><Menu3DIcon name="star"/><span className="nav-label">خانه و نمای کلی</span><span className="nav-chevron">‹</span></button>
         <button type="button" className={`nav-item ${activeTab === "opportunities" ? "active" : ""}`} aria-current={activeTab === "opportunities" ? "page" : undefined} onClick={() => { setActiveTab("opportunities"); setMenuOpen(false); document.getElementById("opportunities")?.scrollIntoView({behavior:"smooth",block:"start"}); }}><Menu3DIcon name="cart"/><span className="nav-label">فرصت‌های درآمدی</span><span className="nav-chevron">‹</span></button>
         <button type="button" className={`nav-item ${activeTab === "production" ? "active" : ""}`} aria-current={activeTab === "production" ? "page" : undefined} onClick={() => { setActiveTab("production"); setMenuOpen(false); document.getElementById("production")?.scrollIntoView({behavior:"smooth",block:"start"}); }}><Menu3DIcon name="briefcase"/><span className="nav-label">Production Studio</span><span className="legacy-nav-alias">کارها و سفارش‌ها</span><span className="nav-chevron">‹</span></button>
-        {isOwner && <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); document.getElementById("workflow")?.scrollIntoView({behavior:"smooth",block:"start"}); }}><Menu3DIcon name="fire"/><span className="nav-label">دستیارهای هوشمند</span><span className="nav-chevron">‹</span></button>}
+        {isOwner && <button type="button" className={`nav-item ${activeTab === "assistants" ? "active" : ""}`} aria-current={activeTab === "assistants" ? "page" : undefined} onClick={() => { setActiveTab("assistants"); setMenuOpen(false); }}><Menu3DIcon name="fire"/><span className="nav-label">دستیارهای هوشمند</span><span className="nav-chevron">‹</span></button>}
         <button type="button" className="nav-item" onClick={() => { setActiveTab("account"); setMenuOpen(false); const el=document.getElementById("income-hub"); if(el){el.removeAttribute("hidden");(el as HTMLDetailsElement).open=true;el.scrollIntoView({behavior:"smooth",block:"start"});} }}><Menu3DIcon name="chart"/><span className="nav-label">Income Hub · مرکز درآمد</span><span className="legacy-nav-alias">درآمد و کیف پول</span><span className="nav-chevron">‹</span></button>
         <button type="button" className="nav-item" onClick={() => { setActiveTab("account"); setMenuOpen(false); const el=document.getElementById("tools"); if(el){el.removeAttribute("hidden");(el as HTMLDetailsElement).open=true;el.scrollIntoView({behavior:"smooth",block:"start"});} }}><Menu3DIcon name="star"/><span className="nav-label">ابزارهای هوش مصنوعی</span><span className="nav-chevron">‹</span></button>
         <div className="drawer-divider" />
@@ -812,7 +820,7 @@ export default function Home() {
 
         {loaded && <div hidden={activeTab !== "opportunities"}>{OPPORTUNITY_WORKFLOW_PAUSED ? <section className="panel" role="status"><strong>گردش‌کار فرصت‌های درآمدی موقتاً متوقف است.</strong><p className="hub-intro">تا تکمیل اپلیکیشن، هیچ جست‌وجو، افزودن فرصت، ارزیابی دسته‌ای یا بررسی پلتفرم اجرا نمی‌شود. فرصت‌های ذخیره‌شده حذف یا بازنویسی نمی‌شوند.</p></section> : <><OpportunityBatchReview opportunities={opportunities} onUpdate={(reviewedRows) => setOpportunities(current => current.map(item => { const reviewed = reviewedRows.find(row => row.id === item.id); return reviewed ? { ...item, ...reviewed } : item; }))} /><OpportunityDiscovery enabled={loaded && cloudSyncReady} onAdd={(lead) => setOpportunities(current => upsertDiscoveredOpportunity(current, lead))} /></>}</div>}
         <div hidden={activeTab !== "production"}><CreativeProducer /><QualityReviewer /><DeliveryAssistant /></div>
-        <div hidden={activeTab !== "assistants"}>{isOwner && <EarningsAuditor />}{isOwner && <AssistantPipeline />}{isOwner && adminMode && <OrchestrationManager />}</div>
+        <div id="assistants" hidden={activeTab !== "assistants"}>{isOwner && <EarningsAuditor />}{isOwner && <AssistantPipeline />}{isOwner && adminMode && <OrchestrationManager />}</div>
 
         {!OPPORTUNITY_WORKFLOW_PAUSED && isOwner && adminMode && activeTab === "opportunities" && <PlatformReviewCatalog
           existingPlatforms={opportunities.map(item => item.platform)}
