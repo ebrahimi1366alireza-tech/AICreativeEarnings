@@ -41,7 +41,7 @@ test("browser automation rejects non-HTTPS URLs and credential-bearing URLs", as
 test("browser automation blocks sign-in, submissions, payments and identity actions", async () => {
   let calls = 0;
   const client = createTinyFishBrowserClient(enabledEnv(), { fetchImpl: async () => { calls += 1; } });
-  for (const goal of ["Log in and inspect my dashboard", "Submit this application", "Pay the invoice", "Complete KYC verification"]) {
+  for (const goal of ["Log in and inspect my dashboard", "Submit this application", "Pay the invoice", "Complete KYC verification", "Download a private file", "Delete my account"]) {
     const result = await client.runReadOnly({ ...approved, goal });
     assert.equal(result.status, "human_approval_required");
   }
