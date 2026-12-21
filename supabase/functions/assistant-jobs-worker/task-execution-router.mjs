@@ -9,7 +9,7 @@ const REQUIRED_INPUTS = {
   transcription: ["sourceAsset"], research: ["question"],
   survey: ["surveySpecification"], data_labeling: ["datasetReference", "labelingRules"],
   document: ["sourceAssetOrBrief"], design: ["brief"],
-  software_qa: ["target", "testCases"], browser_task: ["taskInstructions"],
+  software_qa: ["target", "testCases"], browser_task: ["taskInstructions", "browserUrl"],
   coding: ["requirements", "repositoryOrFiles"]
 };
 
@@ -109,6 +109,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     target: input.target || input.platform || input.sourceUrl,
     testCases: input.testCases || input.message,
     taskInstructions: input.taskInstructions || input.message,
+    browserUrl: input.sourceUrl || input.target,
     requirements: input.requirements || input.message,
     repositoryOrFiles: input.repositoryOrFiles || input.repository || input.repoContext || input.sourceAsset || input.existingAssets,
     researchLocationOrLanguage: researchLocale.location || researchLocale.language ? "provided" : ""
