@@ -9,7 +9,7 @@ const CAPABILITIES = [
   { id: "survey", label: "پرسش‌نامه و نظرسنجی", inputs: ["survey_specification"], outputs: ["questionnaire_design_draft"] },
   { id: "data_labeling", label: "برچسب‌گذاری و ارزیابی داده", inputs: ["dataset", "labeling_rules"], outputs: ["labeled_data_draft"] },
   { id: "document", label: "ساخت، ویرایش و تبدیل اسناد", inputs: ["source_file_or_brief"], outputs: ["document_text_draft"] },
-  { id: "design", label: "طراحی گرافیک و ارائه", inputs: ["brief", "brand_assets"], outputs: [] },
+  { id: "design", label: "طراحی گرافیک (خروجی تصویر خصوصی؛ بدون فایل لایه‌باز)", inputs: ["brief", "brand_assets"], outputs: ["image"] },
   { id: "software_qa", label: "آزمایش وب‌سایت، اپلیکیشن و بازی", inputs: ["target", "test_cases"], outputs: [] },
   { id: "browser_task", label: "اجرای کارهای مرورگری و فرم‌ها", inputs: ["task_instructions"], outputs: [] },
   { id: "coding", label: "برنامه‌نویسی و رفع اشکال", inputs: ["requirements", "repository_or_files"], outputs: ["code_draft"] }
@@ -47,7 +47,7 @@ function readinessFor(capability, providers = {}) {
       outputMode: ["video", "audio"].includes(capability.id) ? "production_plan_draft" : "text_draft"
     };
   }
-  if (capability.id === "image") {
+  if (["image", "design"].includes(capability.id)) {
     const configured = providers.imageExecutor?.status === "ready";
     const verified = providers.imageExecutor?.connectionVerified === true;
     const storageConnected = typeof providers.persistMedia === "function";
@@ -66,7 +66,7 @@ function readinessFor(capability, providers = {}) {
       providerConnected: verified,
       storageConnected,
       canExecute: false,
-      outputMode: "private_media_draft"
+      outputMode: capability.id === "design" ? "private_image_draft" : "private_media_draft"
     };
   }
   if (capability.id === "browser_task") {
