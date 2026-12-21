@@ -223,7 +223,7 @@ test("private design media completes owner-bound review, manual delivery and ear
           externallyDelivered: false, humanVisualReviewRequired: true
         }
       },
-      stages: []
+      stages: [{ id: "quality_review", status: "task_quality_reviewed", output: { contentPresent: true, review: "Synthetic design QC passed." } }]
     }
   };
   let approved = false;
@@ -323,7 +323,7 @@ test("private media review resolver rejects mismatched asset metadata and MIME t
   const assetId = "823e4567-e89b-42d3-a456-426614174007";
   const baseJob = {
     id: jobId, status: "review_required",
-    result: { ok: true, execution: { outputKind: "image", generatedMedia: {
+    result: { ok: true, stages: [{ id: "quality_review", status: "task_quality_reviewed", output: { contentPresent: true, review: "Synthetic image QC passed." } }], execution: { outputKind: "image", generatedMedia: {
       kind: "image", assetId, orderId,
       sha256: mediaHash, externallyDelivered: false, humanVisualReviewRequired: true
     } } }
