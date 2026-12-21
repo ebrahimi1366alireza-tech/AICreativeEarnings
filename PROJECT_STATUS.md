@@ -1814,3 +1814,11 @@ This section supersedes the earlier worker/CI snapshots above for the items list
 ### Production worker-path smoke evidence — 2026-12-20
 
 A synthetic research task executed through the production worker completed all five runtime stages with five model calls on the configured Gemini Free Tier. The stage outcomes were: intake validated, creative draft generated, quality reviewed, private text artifact saved (not delivered), and earnings advisory generated. The worker persisted a 3,210-byte private Markdown artifact in `assistant-task-artifacts` with SHA-256 metadata and three fetched research sources. This is stronger evidence than a mocked persistence test: it confirms the live worker path, five-stage execution, and production artifact write. It still does not establish an authenticated artifact-download round-trip, human approval, manual delivery, or earnings-ledger completion.
+
+## Private deliverable download verification — 2026-12-21
+
+- PR #346 added runtime integration tests for the authenticated text-deliverable download route: owner-scoped job lookup, authenticated private Storage read, SHA-256 round-trip, tampered-byte rejection, and unauthenticated-request rejection.
+- PR #347 added runtime integration tests for the read-only browser-report download path, including the same-job browser-consent gate and explicit human-review / no-external-delivery labels.
+- Both PRs merged after CI passed. Latest verification: 651/651 Node tests, TypeScript, production build, and 29/29 Playwright E2E tests passed. Opportunity-triage and filter-validation workflows also passed.
+- Android debug APK artifact from the same PR: `ai-creative-earnings-android-debug`, artifact ID `17451060901`, 5,288,981 bytes, expires 2027-01-04.
+- These were test-only changes. No production Supabase or Vercel deployment, task queue mutation, browser run, human review, external delivery, or earnings entry was performed. Production `assistant-jobs-worker` remains ACTIVE at version 80.
