@@ -1822,3 +1822,12 @@ A synthetic research task executed through the production worker completed all f
 - Both PRs merged after CI passed. Latest verification: 651/651 Node tests, TypeScript, production build, and 29/29 Playwright E2E tests passed. Opportunity-triage and filter-validation workflows also passed.
 - Android debug APK artifact from the same PR: `ai-creative-earnings-android-debug`, artifact ID `17451060901`, 5,288,981 bytes, expires 2027-01-04.
 - These were test-only changes. No production Supabase or Vercel deployment, task queue mutation, browser run, human review, external delivery, or earnings entry was performed. Production `assistant-jobs-worker` remains ACTIVE at version 80.
+
+
+## Owner continuation — 2026-12-21 (five-assistant QC enforcement)
+
+- [DONE — PR #350 MERGED] Commit `d5e8037dcdede260c398b60691a4798318182a40` now requires a successful, non-empty five-assistant quality-review result before a text artifact can be persisted. The previous fallback that stored the producer draft when quality review failed has been removed.
+- [DONE — IMAGE SAFETY] Image generation now also requires both a usable creative-producer prompt and a successful quality-review result before invoking the image provider or persisting media. Already-reviewed legacy image checkpoints remain recoverable; ambiguous prior image submissions are not repeated.
+- [VERIFIED — REGRESSION TESTS] Added tests proving failed text QC prevents artifact persistence, failed image QC prevents image generation and persistence, and a missing creative-producer output blocks image generation. Existing interrupted-image checkpoint recovery tests pass.
+- [VERIFIED — CI ON EXACT HEAD] App quality checks passed (unit/assistant pipeline tests, changed-file mapping, TypeScript, production build, browser E2E); opportunity triage tests passed; opportunity-filter validation passed; Android debug APK build and package verification passed; live five-assistant provider test passed with synthetic privacy-safe data (5/5 roles). The first live attempt encountered a transient Gemini HTTP 503 on the creative producer; rerunning that failed job passed 5/5. No paid model usage was approved.
+- [SCOPE] Source/test/doc changes only. No production worker deployment, migration, queue mutation, production task execution, browser run, human review, external delivery, earnings entry, wallet action, or payment was performed. Production worker remains ACTIVE at version 80.
