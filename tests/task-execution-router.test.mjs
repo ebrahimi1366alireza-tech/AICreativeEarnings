@@ -1007,6 +1007,11 @@ test("TinyFish browser task stores an approved read-only report privately", asyn
   assert.equal(result.capability.canExecute, true);
   assert.equal(result.execution.browser.readOnly, true);
   assert.equal(result.execution.browser.externallyDelivered, false);
+  assert.equal(result.stages[2].status, "browser_artifact_integrity_verified_needs_human_review");
+  assert.equal(result.stages[2].output.browserArtifactIntegrityVerified, true);
+  assert.equal(result.stages[2].output.browserContentAccuracyVerified, false);
+  assert.equal(result.stages[2].output.humanReviewRequired, true);
+  assert.equal(result.stages[4].status, "not_started_no_deliverable");
   assert.equal(result.modelExecution.consentGranted, false);
   assert.equal(result.modelExecution.browserConsentGranted, true);
   assert.equal(result.assistantTeam.externalCalls, 0);
