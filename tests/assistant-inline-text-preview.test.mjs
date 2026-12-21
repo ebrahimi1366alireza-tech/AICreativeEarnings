@@ -6,7 +6,7 @@ const source = readFileSync(new URL("../app/components/assistant-pipeline.tsx", 
 const route = readFileSync(new URL("../app/api/assistants/jobs/[id]/deliverable/route.ts", import.meta.url), "utf8");
 
 test("review-required text drafts use the verified private-artifact preview component", () => {
-  assert.match(source, /<VerifiedTextPreview runId=\{item\.id\} \/>/);
+  assert.match(source, /<VerifiedTextPreview runId=\{item\.id\} onVerifiedChange=\{/);
   const start = source.indexOf("function VerifiedTextPreview");
   const end = source.indexOf("export default function AssistantPipeline", start);
   assert.ok(start >= 0 && end > start);
