@@ -272,6 +272,7 @@ Deno.serve(async (req: Request) => {
       imageExecutor,
       ergoModelClient,
       tinyFishResearchClient,
+      tinyFishBrowserClient,
       requestBody
     });
     return Response.json({ ok: true, diagnostics });
