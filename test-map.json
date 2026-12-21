@@ -15,7 +15,7 @@
       ]
     },
     {
-      "pattern": "^app/api/assistants/jobs/\\[id\\]/(review|delivery|earnings)/route\\.ts$",
+      "pattern": "^app/api/assistants/jobs/\\[id\\]/(review|deliverable|delivery|earnings)/route\\.ts$",
       "tests": [
         "tests/assistant-owner-lifecycle-access.test.mjs"
       ]
