@@ -331,3 +331,22 @@ test("passes complete long producer and quality drafts into the next assistant r
   assert.equal(deliveryPayload.qualityReviewOutput, qualityDraft.trimEnd());
   assert.ok(deliveryPayload.reviewedDraft.length > 1_800);
 });
+
+
+test("creative producer returns a graphic-design generation prompt for design tasks", async () => {
+  const requests = [];
+  await runFiveAssistantReviews({
+    input: { ...input, taskType: "task_execution", contentType: "design", message: "Create a graphic poster with clear typography." },
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        requests.push(request);
+        return { ok: true, content: "Graphic design prompt", model: "test-model" };
+      }
+    }
+  });
+  const producer = requests.find(request => request.system?.includes("graphic-design generation prompt"));
+  assert.ok(producer);
+  assert.match(producer.system, /visual hierarchy, layout, typography treatment, assets, palette/);
+  assert.doesNotMatch(producer.system, /For video, audio, design, browser/);
+});
