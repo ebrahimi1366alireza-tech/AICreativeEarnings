@@ -1943,3 +1943,29 @@ This section corrects the interpretation of the user's instruction. The items be
 ### Scope and next gate
 - [SCOPE] This run performed read-only GitHub, Supabase, and Vercel inspection, plus this status-only update on `automation/project-status`. No application code, migration, database row, queue, bucket/object, Edge Function, Vercel deployment, sandbox, model call, external platform, opportunity, approval, delivery, or payment was changed by this audit.
 - [BLOCKED] The lifecycle remains not production-verified end to end. Keep opportunity discovery, real task acceptance/execution, external delivery, and payment disabled until the owner-controlled synthetic lifecycle and artifact-byte integrity checks are demonstrably complete.
+
+## Scheduled infrastructure continuation — 2026-12-21 15:36 Yerevan
+
+### GitHub and CI — read-only
+- [VERIFIED] Main HEAD is `ccb31362481df54369668e8d7de84b01f945ef85` (2026-12-21 06:21:57Z), merged PR #341, “Enable guarded TinyFish browser tasks with separate per-job consent”. The preceding main commits are `b5245486427aa737b8f8c80e2e043419e69384be` (TinyFish readiness diagnostics), `f9e155373d38374be5d32ddb5bdcf7d443fe2982` (guarded browser task routing), and `4c37c1abdb55fe6b9d94df1ad02d848394500ecb` (guarded browser adapter).
+- [VERIFIED] Current open PRs relevant to infrastructure are #314 (execution-gate/security documentation), #309 (graphic-design executor, draft), and #307 (private-artifact fail-closed tests, draft). Older unrelated research/UI PRs also remain open; no PR was merged or modified in this continuation.
+- [VERIFIED] Main-commit CI runs #50742318443 (app quality), #50742318417 (opportunity triage), #50742318434 (filter validation), #50742318478 (live five-assistant quality), #50742318467 (Android APK), and #50742496630 (emulator smoke) report completed/success. These remain distinct evidence types: CI success and synthetic checks do not establish an owner-approved production task lifecycle, provider-backed model execution, successful APK build/install, emulator rendering, physical-device behavior, or delivery/payment. No new workflow was triggered.
+- [VERIFIED] The status-only branch `automation/project-status` exists at prior HEAD `785f29f3b14ac3e505e87de75992f2c27af460bd`. This entry is being committed only to that branch; main and application source are untouched.
+
+### Supabase production — read-only
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` is ACTIVE_HEALTHY. Production migration history lists 43 applied migrations; latest is `20261220234316_owner_only_assistant_job_queue`. Protected migrations `20261217000100` and `20261217000200` are absent from the applied history. No migration or SQL write was executed.
+- [VERIFIED] Bucket `assistant-task-artifacts` exists with `public=false`, a 409,600-byte size limit, and `text/markdown` allowlist.
+- [BLOCKED] Live `storage.objects` policy inspection shows an owner-scoped SELECT policy for `assistant-task-artifacts`, but no INSERT/upload policy for that bucket. The private artifact write round-trip and complete policy set therefore remain unverified. Do not deploy another worker or mark private artifact persistence ready based on bucket existence alone.
+- [VERIFIED] Edge Function `assistant-jobs-worker` is ACTIVE at version 79. Read-only grouped queue counts are 413 `review_required` and 4 `failed`; no `queued` or `running` rows were returned. No row or queue mutation was performed.
+- [NOT_VERIFIED] Private artifact byte download and SHA-256 recomputation are not available through the exposed read-only surfaces. No provider-backed task, human approval, manual delivery, or earnings/payment-ledger cycle was run.
+
+### Vercel and cloud browser — read-only
+- [VERIFIED] Latest Vercel production deployment `dpl_3vbiMARgG5wCaVwav12p7SY6Bu99` is READY and targets main commit `ccb31362481df54369668e8d7de84b01f945ef85`. This is deployment metadata, not lifecycle proof.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` is STOPPED. Current snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` exists, status `created`, expiry timestamp `1800288203187` (2027-01-18). Last session stopped by timeout. No resume, extend, new sandbox, or paid resource action was taken.
+- [VERIFIED] Browser wake workflow run `50754977244` completed successfully; job `156620327880` reports the “Resume sandbox and restore Chrome if needed” step successful. Despite that historical workflow result, the current named-sandbox read still reports STOPPED.
+- [NOT_VERIFIED] No live evidence that OpenHands or OpenCode is currently connected or executing. Sandbox/snapshot existence and a successful workflow step do not prove either coding agent is running.
+
+### Scope and release gates
+- [DONE] Rechecked main status/source context, latest commits, open PRs, CI runs, migration history, private bucket configuration, storage and ownership policies, worker version, queue counts, production deployment, named sandbox, snapshot expiry, and browser-wake workflow evidence.
+- [BLOCKED] Full task lifecycle remains unverified because private artifact INSERT policy is absent from the inspected policy set and artifact byte read-back/hash validation is unavailable. Continue to block production worker changes and any real task execution until policy definitions are reconciled statement-by-statement and the controlled synthetic lifecycle is evidenced.
+- [SCOPE] No source code, application configuration, secret, Supabase schema/data, migration, queue, Storage object, Edge Function, Vercel deployment, sandbox, model call, external platform, opportunity, approval, delivery, or payment was changed or triggered. Only this status file is updated on `automation/project-status`.
