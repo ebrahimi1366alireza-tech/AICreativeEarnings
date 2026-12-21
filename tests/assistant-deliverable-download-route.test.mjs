@@ -68,6 +68,19 @@ function makeRequest(token = accessToken) {
   return { cookies: { get: (name) => name === "creativeops_supabase_access" && token ? { value: token } : undefined } };
 }
 
+function configureDownloadEnv() {
+  const previousUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const previousKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://synthetic.supabase.invalid";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "synthetic-publishable-key";
+  return () => {
+    if (previousUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = previousKey;
+  };
+}
+
 function storedResponse(bytes) {
   return {
     ok: true,
@@ -106,6 +119,7 @@ function makeJob() {
 
 test("download route returns the current owner-bound private artifact only after storage hash verification", async () => {
   const previousFetch = globalThis.fetch;
+  const restoreEnv = configureDownloadEnv();
   const calls = [];
   const bytes = new TextEncoder().encode(content);
   globalThis.fetch = async (url, init = {}) => {
@@ -133,11 +147,13 @@ test("download route returns the current owner-bound private artifact only after
     assert.equal(calls[1].init.headers.Authorization, "Bearer " + accessToken);
   } finally {
     globalThis.fetch = previousFetch;
+    restoreEnv();
   }
 });
 
 test("download route refuses storage content whose bytes do not match the recorded SHA-256", async () => {
   const previousFetch = globalThis.fetch;
+  const restoreEnv = configureDownloadEnv();
   const alteredBytes = new TextEncoder().encode("tampered content");
   globalThis.fetch = async (url) => {
     if (String(url).includes("/rest/v1/assistant_jobs?")) return {
@@ -153,6 +169,7 @@ test("download route refuses storage content whose bytes do not match the record
     assert.doesNotMatch(await response.text(), /Verified synthetic private task draft/);
   } finally {
     globalThis.fetch = previousFetch;
+    restoreEnv();
   }
 });
 
