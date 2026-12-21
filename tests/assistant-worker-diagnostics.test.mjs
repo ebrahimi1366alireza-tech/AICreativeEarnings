@@ -198,3 +198,24 @@ test("Ergo diagnostic cannot make a generative request without explicit usage au
   assert.equal(diagnostics.ergoConnectivity, "not_ready");
   assert.equal(calls, 0);
 });
+
+
+test("browser readiness diagnostics expose API-key readiness without starting a browser run", async () => {
+  let browserCalls = 0;
+  const diagnostics = await buildAssistantWorkerDiagnostics({
+    env: envFrom({ TINYFISH_API_KEY: "secret" }),
+    modelClient: { status: "disabled" },
+    imageExecutor: { status: "disabled" },
+    ergoModelClient: { status: "disabled" },
+    tinyFishBrowserClient: {
+      status: "ready_requires_per_job_approval",
+      configured: true,
+      async runReadOnly() { browserCalls += 1; }
+    }
+  });
+  assert.equal(diagnostics.tinyFishBrowserStatus, "ready_requires_per_job_approval");
+  assert.equal(diagnostics.tinyFishBrowserConfigured, true);
+  assert.equal(diagnostics.tinyFishBrowserApiKeyConfigured, true);
+  assert.equal(diagnostics.tinyFishBrowserPerJobApprovalRequired, true);
+  assert.equal(browserCalls, 0);
+});
