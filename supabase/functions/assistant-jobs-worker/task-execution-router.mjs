@@ -132,7 +132,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   const humanApprovalActions = externalActions.filter((action) => HUMAN_ONLY_ACTIONS.has(String(action)));
 
   const draftCapableTypes = new Set(["video", "audio", "text", "translation", "research", "survey", "data_labeling", "document", "coding"]);
-  const imageCapable = capability.id === "image";
+  const imageCapable = ["image", "design"].includes(capability.id);
   const draftCapable = draftCapableTypes.has(capability.id);
   const externalConsent = input.allowExternalProcessing === true;
   const browserExecutionConsent = input.browserAutomationApproved === true && input.meteredBrowserUsageApproved === true && input.budgetApproved === true;
@@ -386,13 +386,13 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
           mimeType: image.mimeType,
           bytes: image.bytes,
           model: image.model,
-          capability: "image"
+          capability: capability.id
         });
         if (!stored?.ok) {
           executionStatus = stored?.reason || "image_storage_failed";
         } else {
           generatedMedia = {
-            kind: "image",
+            kind: capability.id === "design" ? "design" : "image",
             assetId: stored.assetId,
             orderId: stored.orderId,
             fileName: stored.fileName,
@@ -476,7 +476,8 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       executionStatus: capability.executionStatus,
       canExecute: Boolean(generatedMedia || browserArtifact),
       canGenerateTextDraft: Boolean(generatedDraft),
-      canGenerateImage: Boolean(generatedMedia)
+      canGenerateImage: capability.id === "image" && Boolean(generatedMedia),
+      canGenerateDesign: capability.id === "design" && Boolean(generatedMedia)
     },
     attachedAssets: {
       count: Array.isArray(input.assetRefs) ? input.assetRefs.length : 0,
@@ -504,13 +505,13 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       performed: Boolean(generatedDraft || generatedMedia || browserArtifact),
       status: executionStatus,
       providerInvocationCount: providerInvocationCount + (browserResult?.ok ? 1 : 0),
-      outputKind: browserArtifact ? "browser_report" : generatedMedia ? "image" : generatedDraft ? "text_draft" : "none",
+      outputKind: browserArtifact ? "browser_report" : generatedMedia ? (capability.id === "design" ? "design" : "image") : generatedDraft ? "text_draft" : "none",
       generatedMedia: generatedMedia || null,
       browser: browserResult?.ok ? { status: "completed", runId: browserResult.runId || null, steps: browserResult.steps ?? null, readOnly: true, externallyDelivered: false, artifact: browserArtifact } : browserResult ? { status: browserResult.status, reason: browserResult.reason || null, readOnly: true } : null
     },
     eventLog: stages.map((stage) => ({ event: generatedMedia && stage.id === "creative_production" ? "task_media_generated" : generatedDraft && stage.id === "creative_production" ? "task_draft_generated" : "task_stage_routed", stage: stage.id, status: stage.status })),
     researchEvidence: capability.id === "research" ? { provider: "TinyFish", status: researchResult?.status || "not_run", location: researchLocale.location || null, language: researchLocale.language || null, searchErrorCount: researchResult?.searchErrorCount || 0, sources: researchResult?.sources || [] } : null,
-    modelExecution: { status: generatedMedia ? "image_generated" : generatedDraft ? modelReviews.status : executionStatus, consentGranted: externalConsent, browserConsentGranted: browserExecutionConsent, mediaGenerationApproved: input.mediaGenerationApproved === true, providerStatus: capability.id === "browser_task" ? (tinyFishBrowserClient?.configured ? "ready_requires_per_job_approval" : "not_connected_or_authorized") : imageCapable ? imageExecutor?.status || "not_connected" : modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? (generatedMedia ? "The five role-scoped requests and one image-generation request received only the task type, sanitized brief, and generated prompt; account, identity, and wallet fields were excluded." : "five role-scoped requests received only the task type, target language, instructions, and sanitized brief; account, identity, and wallet fields were excluded") : browserResult?.ok === true ? "no external model processing; a separate per-job approval authorized read-only browser processing" : "no external model processing" },
+    modelExecution: { status: generatedMedia ? (capability.id === "design" ? "design_generated" : "image_generated") : generatedDraft ? modelReviews.status : executionStatus, consentGranted: externalConsent, browserConsentGranted: browserExecutionConsent, mediaGenerationApproved: input.mediaGenerationApproved === true, providerStatus: capability.id === "browser_task" ? (tinyFishBrowserClient?.configured ? "ready_requires_per_job_approval" : "not_connected_or_authorized") : imageCapable ? imageExecutor?.status || "not_connected" : modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? (generatedMedia ? "The five role-scoped requests and one image-generation request received only the task type, sanitized brief, and generated prompt; account, identity, and wallet fields were excluded." : "five role-scoped requests received only the task type, target language, instructions, and sanitized brief; account, identity, and wallet fields were excluded") : browserResult?.ok === true ? "no external model processing; a separate per-job approval authorized read-only browser processing" : "no external model processing" },
     limitations: [
       "این مسیر از ارزیابی فرصت درآمدی جداست و نوع تسک را به قابلیت متناظر هدایت می‌کند.",
       "برای تسک‌های متنی و طرح پیش‌تولید ویدئو/صدا، پنج نقش مدل به‌ترتیب ورودی را بررسی، پیش‌نویس را تولید، کیفیت را بازبینی، بسته تحویل را آماده و وضعیت درآمد را حسابرسی می‌کنند؛ فایل رسانه‌ای واقعی فقط با executor متصل و تأیید جداگانه ساخته می‌شود.",
