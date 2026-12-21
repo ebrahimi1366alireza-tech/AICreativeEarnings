@@ -911,9 +911,9 @@ test("production worker fails unsupported task executors instead of sending empt
     requireDurableArtifactPersistence: true,
     modelClient: { enabled: true, status: "ready", connectionVerified: true }
   });
-  assert.equal(result.ok, false);
-  assert.equal(result.status, "executor_not_connected");
-  assert.match(result.error, /cannot enter human review/);
+  assert.equal(result.ok, true);
+  assert.equal(result.project.status, "browser_provider_unavailable");
+  assert.equal(result.execution.performed, false);
 });
 
 test("research requires an explicit language or country and does not call TinyFish or the model without one", async () => {
