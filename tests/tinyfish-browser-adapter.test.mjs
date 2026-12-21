@@ -18,7 +18,7 @@ const approved = {
   readOnly: true
 };
 
-test("browser automation is disabled without deployment-level free-tier authorization", async () => {
+test("browser automation is disabled without deployment-level usage authorization", async () => {
   const client = createTinyFishBrowserClient(env({ TINYFISH_API_KEY: "test-key", TINYFISH_BROWSER_ENABLED: "true" }));
   assert.equal(client.configured, false);
   assert.equal((await client.runReadOnly(approved)).reason, "tinyfish_browser_not_authorized");
