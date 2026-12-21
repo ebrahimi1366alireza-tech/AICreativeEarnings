@@ -14,7 +14,7 @@ const BLOCKED_GOAL_PATTERNS = [
 function safeHttpsUrl(value) {
   try {
     const url = new URL(String(value || ""));
-    const host = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+    const host = url.hostname.toLowerCase();
     const localHost = host === "localhost" || host.endsWith(".localhost") ||
       host.endsWith(".local") || host.endsWith(".internal") ||
       host === "metadata.google.internal" || host === "metadata";
