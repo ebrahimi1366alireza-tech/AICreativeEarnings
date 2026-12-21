@@ -1996,3 +1996,29 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED — METERED BROWSER TASK] No new TinyFish browser automation was started. The application adapter requires explicit per-job browser, metered-usage, and budget consent; the owner's general authorization to continue did not supply a specific metered budget or a job-level consent record. Do not spend the remaining wallet balance or top it up without the required explicit approval.
 - [NOT_VERIFIED — AGENT CONNECTIVITY] No live evidence that OpenHands or OpenCode is connected and executing in the named sandbox. The existing stopped sandbox and saved profile do not establish agent readiness.
 - [SCOPE] Read-only TinyFish profile/run/wallet inspection and one authorized resume attempt were performed. The resume attempt was rejected by Vercel before state change. No source code, application data, migration, queue, Storage object, worker, deployment, secret, wallet top-up, auto-reload, external task, opportunity, approval, delivery, or payment was changed or initiated. This status entry is committed only on `automation/project-status`; main remains untouched.
+
+
+# Owner continuation — Vercel-independent TinyFish and assistant verification — 2026-12-21
+
+> Read-only checks only. No Vercel API, deployment, browser sandbox, resume, or billing action was used in this pass. Only this status file is updated on the non-production status branch.
+
+## TinyFish free Search/Fetch
+
+- [VERIFIED] TinyFish Search returned 10 public results for a documentation-focused test query. TinyFish Fetch successfully extracted three public documentation pages; all three returned results and the response reported no per-URL errors.
+- [VERIFIED] Current TinyFish documentation states Hobby Search and Fetch are free up to a daily allowance; exceeding the allowance returns HTTP 429. They are not unlimited. The app research adapter's canonical endpoints match the documented endpoints: GET `https://api.search.tinyfish.ai` and POST `https://api.fetch.tinyfish.ai`.
+- [VERIFIED] The app's deployed worker source includes `tinyfish-research-adapter.mjs`, requires the API key, explicit enabled flag, and free-tier confirmation, requires a two-letter language or up to five two-letter country codes, deduplicates results, and fetches at most five evidence pages.
+- [SAFETY] No TinyFish Browser/Agent run, paid Research run, dataset fill, monitor creation, wallet top-up, or auto-reload was initiated. No Vercel endpoint was called.
+
+## Current Supabase production snapshot — read-only
+
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` is ACTIVE_HEALTHY. The deployed `assistant-jobs-worker` is ACTIVE at version 79. Applied migrations currently reach `20261220234316_owner_only_assistant_job_queue`.
+- [VERIFIED] Queue aggregate: 417 jobs total; 0 queued; 0 running; 413 review_required; 3 jobs with payload taskType `task_execution`, all 3 currently `review_required`.
+- [VERIFIED] Private bucket `assistant-task-artifacts` contains 2 objects. Production counts: 0 deliverable-review rows, 0 manual-delivery rows, and 0 earnings-ledger rows.
+- [BLOCKED] The only matching Storage policy returned for assistant artifacts is owner-scoped SELECT. The worker's service-role path is responsible for upload; no authenticated INSERT policy was observed. Do not infer a complete user-side upload policy or a verified readback/hash round-trip from object count alone.
+- [NOT_VERIFIED] This pass did not run a live provider-backed five-assistant task, private artifact byte readback/hash recomputation, human approval, external delivery, or earnings/payment reconciliation.
+
+## GitHub release state
+
+- [VERIFIED] Main HEAD is `ccb31362481df54369668e8d7de84b01f945ef85`, commit title `Enable guarded TinyFish browser tasks with separate per-job consent (#341)`.
+- [VERIFIED] PR #320 is merged. PRs #322, #323, and #324 are closed but unmerged; their proposed changes must not be described as released solely from their former CI results. The deployed worker version and current main source were inspected separately.
+- [SCOPE] No source code, app configuration, secret, database schema/data, Edge Function, Vercel setting, queue row, PR state, external account, delivery, or payment was changed. No opportunity discovery or income-task execution was performed.
