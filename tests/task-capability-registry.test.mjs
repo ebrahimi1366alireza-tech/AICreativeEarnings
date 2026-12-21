@@ -83,7 +83,7 @@ test("video and audio model routes create production plans, not media files", ()
 });
 
 test("worker registry leaves browser, video, audio and binary transcription disconnected", () => {
-  for (const id of ["browser_task", "transcription", "software_qa", "design"]) {
+  for (const id of ["browser_task", "transcription", "software_qa"]) {
     const item = getWorkerTaskCapability(id, {
       modelClient: { status: "ready" },
       imageExecutor: { status: "ready" },
@@ -162,6 +162,7 @@ test("capability outputs describe draft artifacts instead of claiming completed 
     survey: ["questionnaire_design_draft"],
     data_labeling: ["labeled_data_draft"],
     document: ["document_text_draft"],
+    design: ["image"],
     coding: ["code_draft"]
   };
   for (const [id, outputs] of Object.entries(expected)) {
@@ -173,11 +174,25 @@ test("capability outputs describe draft artifacts instead of claiming completed 
 });
 
 test("unavailable task families expose no deliverable outputs until executors exist", () => {
-  for (const id of ["transcription", "design", "software_qa", "browser_task"]) {
+  for (const id of ["transcription", "software_qa", "browser_task"]) {
     assert.deepEqual(getTaskCapability(id).outputs, [], id);
     assert.deepEqual(getWorkerTaskCapability(id).outputs, [], id);
     const expectedStatus = id === "browser_task" ? "browser_not_connected_or_authorized" : "executor_not_connected";
     assert.equal(getTaskCapability(id).executionStatus, expectedStatus, id);
     assert.equal(getWorkerTaskCapability(id).executionStatus, expectedStatus, id);
   }
+});
+
+
+test("graphic design is routed to the verified private image executor with separate approvals", () => {
+  const design = getTaskCapability("design", {
+    imageExecutor: { status: "ready", connectionVerified: true },
+    persistMedia: async () => ({ ok: true })
+  });
+  assert.equal(design.executionStatus, "provider_ready_requires_job_approval");
+  assert.equal(design.providerConnectionVerified, true);
+  assert.equal(design.storageConnected, true);
+  assert.equal(design.outputMode, "private_image_draft");
+  assert.equal(design.canExecute, false);
+  assert.deepEqual(design.outputs, ["image"]);
 });
