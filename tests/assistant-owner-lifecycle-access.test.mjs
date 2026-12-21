@@ -27,6 +27,6 @@ test("all assistant review, delivery, and earnings routes enforce the server-sid
     assert.match(source, /import \{ isAssistantOwner \} from "@\/lib\/assistant-owner\.mjs"/);
     assert.match(source, /if \(!isAssistantOwner\(user\)\) return NextResponse\.json\([\s\S]*?status: 403/);
   }
-  const deliveryRoute = readFileSync(routes[1], "utf8");
+  const deliveryRoute = readFileSync(routes[2], "utf8");
   assert.equal((deliveryRoute.match(/if \(!isAssistantOwner\(user\)\)/g) || []).length, 2);
 });
