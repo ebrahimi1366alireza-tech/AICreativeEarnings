@@ -9,7 +9,7 @@ test("assistant owner check is case-insensitive and trims the configured email",
 
 test("assistant owner check fails closed for missing, blank, or mismatched identity", () => {
   assert.equal(isAssistantOwner({ email: "owner@example.com" }, ""), false);
-  assert.equal(isAssistantOwner({ email: "owner@example.com" }, undefined), false);
+  assert.equal(isAssistantOwner({ email: "owner@example.com" }, null), false);
   assert.equal(isAssistantOwner({ email: "other@example.com" }, "owner@example.com"), false);
   assert.equal(isAssistantOwner(null, "owner@example.com"), false);
   assert.equal(isAssistantOwner({ email: null }, "owner@example.com"), false);
