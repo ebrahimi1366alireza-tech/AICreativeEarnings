@@ -114,7 +114,7 @@ function makeJob() {
             storagePath: `${ownerId}/${jobId}/${leaseId}/${sha256}.md`
           }
         }},
-        { id: "quality_review", status: "task_quality_reviewed" }
+        { id: "quality_review", status: "task_quality_reviewed", output: { contentPresent: true, review: "Synthetic quality review passed." } }
       ]
     }
   };
