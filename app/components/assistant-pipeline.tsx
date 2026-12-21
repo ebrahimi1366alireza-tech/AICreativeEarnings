@@ -54,6 +54,9 @@ export default function AssistantPipeline() {
   const [aiConsent, setAiConsent] = useState(false);
   const [mediaGenerationApproved, setMediaGenerationApproved] = useState(false);
   const [mediaBudgetApproved, setMediaBudgetApproved] = useState(false);
+  const [browserAutomationApproved, setBrowserAutomationApproved] = useState(false);
+  const [meteredBrowserUsageApproved, setMeteredBrowserUsageApproved] = useState(false);
+  const [browserBudgetApproved, setBrowserBudgetApproved] = useState(false);
   const [aiAdvice, setAiAdvice] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiStatus, setAiStatus] = useState<"checking" | "ready" | "disabled" | "login_required" | "error">("checking");
@@ -130,7 +133,7 @@ export default function AssistantPipeline() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); };
+  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setBrowserAutomationApproved(false); setMeteredBrowserUsageApproved(false); setBrowserBudgetApproved(false); };
   async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -339,6 +342,12 @@ export default function AssistantPipeline() {
         return;
       }
     }
+    if (form.taskType === "task_execution" && form.contentType === "browser_task") {
+      let target: URL;
+      try { target = new URL(form.sourceUrl); } catch { setNotice("برای کار مرورگری، نشانی کامل HTTPS لازم است."); return; }
+      if (target.protocol !== "https:" || target.username || target.password) { setNotice("فقط نشانی HTTPS عمومی و بدون نام کاربری یا رمز پذیرفته می‌شود."); return; }
+      if (!browserAutomationApproved || !meteredBrowserUsageApproved || !browserBudgetApproved) { setNotice("برای همین تسک باید اجازه مرورگر فقط‌خواندنی، مصرف اعتبار TinyFish و بودجه احتمالی را جداگانه تأیید کنی."); return; }
+    }
     if (submitLock.current) return;
     submitLock.current = true;
     setSubmitting(true);
@@ -349,7 +358,7 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: aiConsent, mediaGenerationApproved, budgetApproved: mediaBudgetApproved, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform } : undefined })
+        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: form.contentType === "browser_task" ? false : aiConsent, mediaGenerationApproved, browserAutomationApproved, meteredBrowserUsageApproved, budgetApproved: form.contentType === "browser_task" ? browserBudgetApproved : mediaBudgetApproved, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform } : undefined })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
