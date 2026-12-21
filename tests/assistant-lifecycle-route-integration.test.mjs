@@ -20,7 +20,7 @@ const job = {
     stages: [{ id: "creative_production", output: {
       kind: "text_draft", content: draft,
       artifact: { sha256: sha, mediaType: "text/markdown; charset=utf-8", storedInProjectAssets: true, storageBucket: "assistant-task-artifacts", storagePath: `${ownerId}/${jobId}/${leaseToken}/${sha}.md` }
-    }}]
+    }}, { id: "quality_review", status: "task_quality_reviewed", output: { contentPresent: true, review: "Synthetic quality review passed." } }]
   }
 };
 
