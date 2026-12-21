@@ -63,6 +63,7 @@ test("private text task artifact storage is owner-bound and read-only to authent
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   const migration = readFileSync("supabase/migrations/20261217000200_private_assistant_task_artifacts.sql", "utf8");
   const route = readFileSync("app/api/assistants/jobs/[id]/deliverable/route.ts", "utf8");
+  const resolver = readFileSync("lib/assistant-deliverable.mjs", "utf8");
   const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
   const storage = readFileSync("supabase/functions/assistant-jobs-worker/task-artifact-storage.mjs", "utf8");
   assert.match(worker, /persistGeneratedTextArtifact/);
@@ -80,9 +81,10 @@ test("private text task artifact storage is owner-bound and read-only to authent
   assert.match(migration, /j\.owner_id = \(select auth\.uid\(\)\)/);
   assert.doesNotMatch(migration, /for insert to authenticated/i);
   assert.match(route, /getSupabaseUser\(accessToken\)/);
-  assert.match(route, /assistant-task-artifacts/);
-  assert.match(route, /createHash\("sha256"\)/);
-  assert.match(route, /storedHash !== producerOutput\?\.artifact\?\.sha256/);
+  assert.match(route, /resolveOwnedDeliverable\(/);
+  assert.match(resolver, /assistant-task-artifacts/);
+  assert.match(resolver, /storedInProjectAssets !== true/);
+  assert.match(resolver, /storedHash !== hash/);
   assert.match(router, /persistTextArtifact\(/);
   assert.match(router, /storagePath: stored\.path/);
 });
@@ -250,7 +252,7 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
   assert.equal(humanDecision, "approved_for_manual_delivery");
   assert.match(reviewRoute, /getSupabaseUser\(accessToken\)/);
   assert.match(reviewRoute, /owner_id=eq\.\$\{encodeURIComponent\(user\.id\)\}/);
-  assert.match(reviewRoute, /artifact_sha256: artifact\.sha256/);
+  assert.match(reviewRoute, /artifact_sha256: deliverable\.artifactSha256/);
   assert.match(reviewRoute, /decision/);
   assert.match(reviewRoute, /externalDeliveryPerformed: false/);
 
@@ -264,7 +266,8 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
   // Earnings are accepted only after the exact current artifact has both approvals.
   assert.match(earningsRoute, /decision=eq\.approved_for_manual_delivery/);
   assert.match(earningsRoute, /delivery_status=eq\.user_confirmed_manual_delivery/);
-  assert.match(earningsRoute, /artifactSha256 !== output\.artifact\.sha256/);
+  assert.match(earningsRoute, /resolveOwnedDeliverable/);
+  assert.match(earningsRoute, /artifactSha256/);
   assert.match(earningsRoute, /verification_status: "user_attested_only"/);
   assert.match(earningsRoute, /independentlyVerified: false/);
 
