@@ -1775,3 +1775,27 @@ A later PR #324 commit only refreshed this documentation. CI success is not a pr
 4. Verify owner-only panel/API access, authenticated artifact download, and cross-owner denial against deployed routes.
 5. Verify the full owner-controlled lifecycle: synthetic task → private artifact → QC → human approval → manual delivery record → earnings/payment record. Do not create external delivery or payment.
 6. Keep all opportunity discovery and real task acceptance paused until those checks pass.
+
+
+## Superseding continuation verification — 2026-12-21
+
+This section supersedes the earlier worker/CI snapshots above for the items listed here.
+
+### Browser report QC and production worker
+- PR #342 was merged to main (squash commit `ce12ea89cccc111f050107f2a304f9e681a07652`).
+- The deterministic task router now gives a privately persisted TinyFish browser report an explicit QC state, confirms the storage/hash metadata boundary, leaves content accuracy unverified, and keeps human review mandatory. Earnings audit remains pending; no external delivery or payment is enabled.
+- Supabase `assistant-jobs-worker` was deployed as ACTIVE version 80. The deployed function contains 30 files; its `task-execution-router.mjs` matches main exactly. The other inspected runtime files (`index.ts`, `assistant-pipeline.mjs`, `tinyfish-browser-adapter.mjs`, `deno.json`) matched the pre-deployment version 79 snapshot. No migrations or queue records were changed by this deployment.
+
+### Live five-assistant model check
+- PR #343 was merged to main (squash commit `53c33a5203c9788aa458434609ef7169ec0368e3`).
+- The provider-backed CI check now uses `gemini-3.5-flash-lite`, the model that previously passed this privacy-safe test. This changes CI verification only; it does not change the production Supabase worker model or secrets.
+- Exact PR-head live run `50824355496` completed successfully: provider connectivity probe HTTP 200, `five_assistants_completed`, 5/5 role reviews passed. Synthetic, privacy-safe test data was used. `AI_MODEL_FREE_TIER_CONFIRMED=true`; paid-usage approval was empty.
+- Exact PR-head App quality run `50824355514` passed: 646/646 Node tests, 0 failed, 0 skipped; TypeScript and production build passed; Playwright browser E2E 29/29 passed.
+- Opportunity triage run `50824355621` passed.
+- Android debug APK run `50824355565` passed and uploaded artifact `ai-creative-earnings-android-debug` (5,288,986 bytes; artifact ID `17446887984`, expires 2027-01-04). This is a debug APK, not a signed release APK.
+- These checks prove the CI model-review flow and code paths, not continuous availability of the production Gemini model or a full live owner-approved delivery/payment cycle.
+
+### Boundaries still in force
+- No paid model usage, TinyFish top-up, opportunity discovery, task acceptance, public submission, external delivery, wallet action, or payment was initiated.
+- The TinyFish browser path remains read-only and per-job approval gated. Production human approval, manual delivery, and earnings/payment verification remain separate gates.
+- OpenHands/OpenCode active sessions were not established by this continuation; the persistent Vercel sandbox `aicreative-opencode-memory` was observed stopped and was not resumed.
