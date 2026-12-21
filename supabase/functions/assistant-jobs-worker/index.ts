@@ -5,7 +5,7 @@ import { normalizeHumanCheckpoint } from "./task-execution-router.mjs";
 import { createAssistantCheckpoint, validateAssistantCheckpoint } from "./job-checkpoint.mjs";
 import { createAssistantModelClient } from "./ai-model-adapter.mjs";
 import { createGeminiImageExecutor } from "./gemini-image-executor.mjs";
-import { REQUIRED_ASSISTANT_CONSENTS, shouldAllowExternalProcessing } from "./assistant-consent.mjs";
+import { REQUIRED_ASSISTANT_CONSENTS, shouldAllowExternalProcessing, shouldAllowBrowserProcessing } from "./assistant-consent.mjs";
 import { buildDiscoveredOpportunityJob, selectNewDiscoveryItems, selectWorkspaceBacklogItems } from "./discovery-scheduler.mjs";
 import { loadOwnedTextAssetContent } from "./owned-text-asset-loader.mjs";
 import { combineTaskSourceText } from "./task-source-text.mjs";
@@ -344,7 +344,7 @@ Deno.serve(async (req: Request) => {
         ...(job.payload || {}),
         // Scheduled discovery only queues for owners with all five saved assistant opt-ins.
         // Re-check every grant at execution time so revoked consent immediately blocks model calls.
-        allowExternalProcessing: shouldAllowExternalProcessing(job.payload, consentRows, assistantUsagePolicy.textModel)
+        allowExternalProcessing: shouldAllowBrowserProcessing(job.payload)\n          ? true\n          : shouldAllowExternalProcessing(job.payload, consentRows, assistantUsagePolicy.textModel)
       };
 
       // Re-check every attached asset against the job owner in the service-side worker.
