@@ -12,11 +12,15 @@
 
 ## Five assistant stages
 
-1. Opportunity Triage — evidence gaps and human verification checklist only.
-2. Creative Producer — production plan and prompt; does not create a media file.
-3. Quality Reviewer — reviews the plan, not an actual media file.
-4. Delivery Assistant — prepares a checklist and draft; does not upload or send.
-5. Earnings Auditor — bookkeeping checklist; does not verify receipt of funds.
+For opportunity-review jobs, the five roles remain advisory and do not accept work or contact a platform. For task-execution jobs, the roles are:
+
+1. Opportunity Triage — validates task intake, inputs, rights, and missing evidence.
+2. Creative Producer — produces the requested text/data draft or the prompt/plan required by the selected executor.
+3. Quality Reviewer — reviews the full producer output. A successful, non-empty QC result is mandatory before text artifacts are persisted or image/design generation proceeds.
+4. Delivery Assistant — prepares the delivery package and persists eligible private artifacts; it does not submit or send them externally.
+5. Earnings Auditor — prepares an advisory payment/fee record; it does not verify receipt of funds.
+
+These are five role-scoped stages in one orchestrated pipeline, not five independent autonomous agents with separate credentials. Every task remains subject to human review.
 
 All model outputs are advisory. They cannot override deterministic eligibility, rights, quality, delivery, or payment gates. Every completed run remains in human review; review_required is not approval or delivery completion.
 
@@ -41,10 +45,12 @@ All model outputs are advisory. They cannot override deterministic eligibility, 
 
 ## Current task-execution boundaries
 
-- Text, translation, research, survey, data-labeling, document, and coding task types can produce an actual text/Markdown draft through the five-role pipeline when all consent, provider, rights, and storage gates pass. The quality stage reviews the full draft; the worker requires durable private storage before the job can enter human review.
-- Video and audio tasks produce text-only preproduction plans; no video or audio file is rendered. Image tasks use a separate native image executor and require separate per-job media and budget approvals plus the image-provider usage gate.
-- Browser automation, software QA, binary transcription, and other categories without a connected executor must remain `executor_not_connected`; they must not be represented as completed work or sent to human review with empty output.
-- Human review, manual delivery confirmation, and earnings reconciliation remain separate steps. No external delivery or payment verification is automated.
+- Text, translation, research, survey-design, data-labeling, document, and coding tasks can produce text/Markdown drafts when the per-job model consent, all five saved role consents, model usage authorization, required inputs, rights checks, provider verification, successful QC, and durable private-storage gates pass. Survey tasks design questionnaires only; they do not fabricate responses or submit third-party surveys.
+- Video and audio tasks currently produce text-only preproduction plans. They do not render video or audio files.
+- Image and graphic-design tasks use the separate Gemini image executor only when that provider is configured, its usage gate is authorized, and the user separately approves media generation and the budget for that job. Outputs are private raster images, not editable layered source files; human visual review remains mandatory.
+- TinyFish browser inspection is connected in read-only mode. It requires three separate per-job approvals: browser inspection, metered TinyFish usage, and budget. It can inspect public pages and save a private report, but it does not log in, fill or submit forms, upload, pay, register accounts, perform KYC/OTP/CAPTCHA, or externally deliver. Browser consent does not authorize Gemini/model processing.
+- Binary transcription and software QA remain unavailable until their dedicated executors are connected. They must not be represented as completed work or sent to review with empty output.
+- Every artifact is owner-scoped and SHA-256 checked. Human approval, user-confirmed manual delivery, and earnings-ledger recording are separate steps. The ledger records user-attested amounts and does not independently verify payment. No external delivery or payment is automated.
 
 ## Tests
 
@@ -61,3 +67,13 @@ All model outputs are advisory. They cannot override deterministic eligibility, 
 - `completed` counts jobs saved to `review_required`.
 - `pausedForHuman` counts jobs only after the lease-scoped pause RPC confirms durable `paused_for_human` state, including interrupted provider requests that must not be replayed automatically.
 - `failed` counts jobs whose checkpoint could not be safely paused and was sent to quarantine, or whose processing failed outside the human-pause path. A pause confirmation failure is never reported as a successful human pause.
+
+
+## Superseding production runtime state — 2026-12-21
+
+- Production `assistant-jobs-worker` is ACTIVE at version 81. Version 81 includes the merged five-assistant QC enforcement and private graphic-design capability from main. The existing 15-minute UTC worker schedule remains active; ordinary processing does not start opportunity discovery.
+- The five saved assistant consents are currently granted. Model inference still requires separate per-job consent and the free-tier/paid-usage authorization gate. Paid model usage is not approved.
+- A production TinyFish browser smoke job completed as `browser_inspection_saved_needs_review`, with a private report saved, browser consent granted, model consent false, and zero external model calls. The report remains human-review-only.
+- A synthetic production research task completed all five roles and saved a private Markdown artifact. This verifies the worker and artifact-write path, not factual correctness or a human-approved delivery.
+- The production task queue currently contains three task-execution jobs, all in `review_required`. No human review, manual delivery, or earnings-ledger entry has been recorded. The complete task-to-income lifecycle is not yet proven end to end.
+- TinyFish wallet auto-reload remains unconfigured. No top-up, paid model usage, opportunity discovery, external submission, delivery, or payment was initiated during this continuation.
