@@ -12,14 +12,14 @@ test("review-required text drafts use the verified private-artifact preview comp
   assert.ok(start >= 0 && end > start);
   const preview = source.slice(start, end);
   assert.match(preview, /\?preview=1/);
-  assert.match(preview, /data\.content/);
-  assert.match(preview, /data\.artifactSha256/);
+  assert.match(preview, /data\?\.content/);
+  assert.match(preview, /data\?\.artifactSha256/);
   assert.doesNotMatch(preview, /draft\.content/);
 });
 
 test("preview API uses the same owner-scoped hash-verified resolver as Markdown download", () => {
   assert.match(route, /resolveOwnedDeliverable\(/);
-  assert.match(route, /ownerId,\s*job/);
+  assert.match(route, /ownerId: user\.id,\s*job/);
   assert.match(route, /searchParams\.get\("preview"\) === "1"/);
   assert.match(route, /artifactSha256: resolved\.artifactSha256/);
   assert.match(route, /Cache-Control": "private, no-store"/);
