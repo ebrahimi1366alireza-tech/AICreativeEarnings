@@ -74,3 +74,13 @@ Verified against commit `629634aa9fbe71fe88e84e7ab1171a85d164ec2e`:
 - Supabase security advisors currently report: the `pg_net` extension is in the `public` schema; six social-OAuth `SECURITY DEFINER` RPCs are executable by authenticated users; and leaked-password protection is disabled. These are follow-up review items, not proof of an exploit. No security settings or RPC permissions were changed in this verification.
 
 No production review, delivery, payment, opportunity discovery, paid provider generation, wallet transaction, or paid quota upgrade was performed.
+
+
+## Live TinyFish browser smoke check
+
+- A single read-only TinyFish Lite browser run opened the public production home page at `https://ai-creative-earnings.vercel.app/`.
+- Run completed in 47 seconds across 5 agent steps.
+- It confirmed the public Persian RTL home page loaded without a sign-in wall, blank page, visible loading state, or runtime error. It reported the page title, hero, and primary navigation.
+- No account sign-in, form submission, registration, or data mutation was performed.
+- Wallet balance was observed at USD 3.248 before the run and USD 3.17 after it. Auto-reload remains unconfigured. No top-up or subscription was made.
+- This is a public-homepage browser smoke check only. It does not prove that browser automation is wired into the in-app task router, nor that authenticated task execution, external delivery, or payment is enabled.
