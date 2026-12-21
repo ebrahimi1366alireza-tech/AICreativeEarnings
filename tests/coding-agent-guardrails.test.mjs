@@ -28,9 +28,10 @@ for (const name of ["reviewer", "test-auditor"]) {
     const source = read(`.opencode/agents/${name}.md`);
     const frontmatter = source.split("---")[1] || "";
     assert.match(frontmatter, /mode:\s*subagent/);
-    assert.match(frontmatter, /action:\s*edit[\s\S]*?effect:\s*deny/);
-    assert.match(frontmatter, /action:\s*shell[\s\S]*?effect:\s*deny/);
-    assert.match(frontmatter, /action:\s*subagent[\s\S]*?effect:\s*deny/);
+    assert.match(frontmatter, /action:\s*"\*"\s*\n\s*resource:\s*"\*"\s*\n\s*effect:\s*deny/);
+    assert.match(frontmatter, /action:\s*read[\s\S]*?effect:\s*allow/);
+    assert.match(frontmatter, /action:\s*glob[\s\S]*?effect:\s*allow/);
+    assert.match(frontmatter, /action:\s*grep[\s\S]*?effect:\s*allow/);
     assert.doesNotMatch(frontmatter, /model:/);
     assert.match(source, /Do not edit files/);
   });
