@@ -186,3 +186,90 @@ test("download route requires an authenticated owner before querying Supabase", 
     globalThis.fetch = previousFetch;
   }
 });
+
+const browserContent = "Read-only browser report awaiting owner review.";
+const browserSha256 = createHash("sha256").update(browserContent, "utf8").digest("hex");
+
+function makeBrowserJob({ consent = true } = {}) {
+  return {
+    id: jobId,
+    title: "Synthetic browser report",
+    status: "review_required",
+    result: {
+      ok: true,
+      taskType: "task_execution",
+      stages: [{ id: "creative_production", output: {
+        kind: "browser_inspection",
+        artifact: {
+          sha256: browserSha256,
+          mediaType: "text/markdown; charset=utf-8",
+          capability: "browser_task",
+          storedInProjectAssets: true,
+          storageBucket: "assistant-task-artifacts",
+          storagePath: `${ownerId}/${jobId}/${leaseId}/${browserSha256}.md`,
+          externallyDelivered: false,
+          humanReviewRequired: true,
+          modelReviewIsNotHumanApproval: true
+        }
+      }}],
+      execution: {
+        outputKind: "browser_report",
+        browser: { readOnly: true, externallyDelivered: false }
+      },
+      modelExecution: { browserConsentGranted: consent }
+    }
+  };
+}
+
+test("download route returns an owner-bound read-only browser report while preserving the human-review gate", async () => {
+  const previousFetch = globalThis.fetch;
+  const restoreEnv = configureDownloadEnv();
+  const calls = [];
+  const bytes = new TextEncoder().encode(browserContent);
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url).includes("/rest/v1/assistant_jobs?")) return {
+      ok: true, status: 200, json: async () => [makeBrowserJob()]
+    };
+    if (String(url).includes("/storage/v1/object/authenticated/assistant-task-artifacts/")) return storedResponse(bytes);
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const route = await loadDownloadRoute(globalThis.fetch);
+    const response = await route.GET(makeRequest(), { params: Promise.resolve({ id: jobId }) });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") || "", /text\/markdown/);
+    assert.match(response.headers.get("content-disposition") || "", /Synthetic-browser-report\.md/);
+    const body = await response.text();
+    assert.match(body, /Read-only browser report awaiting owner review/);
+    assert.match(body, /نیازمند بازبینی انسانی/);
+    assert.match(body, /تحویل خارجی: انجام نشده/);
+    assert.equal(calls.length, 2);
+    assert.match(calls[1].url, new RegExp(ownerId + "/" + jobId + "/" + leaseId));
+  } finally {
+    globalThis.fetch = previousFetch;
+    restoreEnv();
+  }
+});
+
+test("download route rejects a browser report without this job's browser consent before reading storage", async () => {
+  const previousFetch = globalThis.fetch;
+  const restoreEnv = configureDownloadEnv();
+  let storageReads = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/rest/v1/assistant_jobs?")) return {
+      ok: true, status: 200, json: async () => [makeBrowserJob({ consent: false })]
+    };
+    if (String(url).includes("/storage/v1/object/authenticated/assistant-task-artifacts/")) storageReads++;
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const route = await loadDownloadRoute(globalThis.fetch);
+    const response = await route.GET(makeRequest(), { params: Promise.resolve({ id: jobId }) });
+    assert.equal(response.status, 409);
+    assert.equal(storageReads, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    restoreEnv();
+  }
+});
