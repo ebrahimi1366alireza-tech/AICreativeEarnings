@@ -31,3 +31,9 @@ test("preview is read-only and does not approve or deliver a draft", () => {
   const preview = source.slice(start, end);
   assert.doesNotMatch(preview, /reviewDeliverable|approved_for_manual_delivery|assistant_manual_deliveries/);
 });
+
+test("text review decisions stay disabled until the exact private artifact hash is previewed", () => {
+  assert.match(source, /onVerifiedChange\(data\.artifactSha256\)/);
+  assert.match(source, /onVerifiedChange\(null\)/);
+  assert.match(source, /verifiedTextPreviews\[item\.id\] !== draft\?\.artifact\?\.sha256/);
+});
