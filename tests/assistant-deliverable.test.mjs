@@ -212,3 +212,77 @@ test("video/audio capabilities remain non-deliverable when outputMode is unknown
   assert.equal(inconsistentResult.kind, "production_plan");
   assert.equal(inconsistentResult.deliveryEligible, false);
 });
+
+
+test("private TinyFish browser reports resolve only from owner-scoped storage and are never delivery-eligible", async () => {
+  const content = "# TinyFish public-page inspection\n\nTitle: Example";
+  const sha256 = createHash("sha256").update(content).digest("hex");
+  const job = {
+    id: jobId,
+    status: "review_required",
+    result: {
+      ok: true,
+      execution: { outputKind: "browser_report", browser: { readOnly: true, externallyDelivered: false } },
+      modelExecution: { browserConsentGranted: true },
+      stages: [{ id: "creative_production", output: {
+        kind: "browser_inspection",
+        artifact: {
+          sha256,
+          mediaType: "text/markdown; charset=utf-8",
+          capability: "browser_task",
+          externallyDelivered: false,
+          humanReviewRequired: true,
+          modelReviewIsNotHumanApproval: true,
+          storedInProjectAssets: true,
+          storageBucket: "assistant-task-artifacts",
+          storagePath: `${ownerId}/${jobId}/${leaseToken}/${sha256}.md`
+        }
+      } }]
+    }
+  };
+  const bytes = new TextEncoder().encode(content);
+  const urls = [];
+  const result = await resolveOwnedDeliverable({
+    base, headers, ownerId, job,
+    fetchImpl: async (url, options) => {
+      urls.push({ url: String(url), options });
+      return binaryResponse(bytes);
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.kind, "browser_report");
+  assert.equal(result.deliveryEligible, false);
+  assert.equal(result.output.content, content);
+  assert.match(urls[0].url, new RegExp(`assistant-task-artifacts/${ownerId}/${jobId}/`));
+  assert.equal(urls[0].options.headers.Authorization, "Bearer user-token");
+});
+
+test("private TinyFish browser reports fail closed when the stored path or read-only proof is invalid", async () => {
+  const content = "Private report";
+  const sha256 = createHash("sha256").update(content).digest("hex");
+  const job = {
+    id: jobId,
+    status: "review_required",
+    result: {
+      ok: true,
+      execution: { outputKind: "browser_report", browser: { readOnly: true, externallyDelivered: false } },
+      modelExecution: { browserConsentGranted: true },
+      stages: [{ id: "creative_production", output: {
+        kind: "browser_inspection",
+        artifact: {
+          sha256, mediaType: "text/markdown; charset=utf-8", capability: "browser_task",
+          externallyDelivered: false, humanReviewRequired: true, modelReviewIsNotHumanApproval: true, storedInProjectAssets: true, storageBucket: "assistant-task-artifacts",
+          storagePath: `another-owner/${jobId}/${leaseToken}/${sha256}.md`
+        }
+      } }]
+    }
+  };
+  const result = await resolveOwnedDeliverable({ base, headers, ownerId, job, fetchImpl: async () => { throw new Error("must not fetch"); } });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 409);
+
+  job.result.execution.browser.readOnly = false;
+  const unsafe = await resolveOwnedDeliverable({ base, headers, ownerId, job, fetchImpl: async () => { throw new Error("must not fetch"); } });
+  assert.equal(unsafe.ok, false);
+  assert.equal(unsafe.status, 409);
+});

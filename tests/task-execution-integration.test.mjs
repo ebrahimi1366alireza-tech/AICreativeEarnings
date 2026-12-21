@@ -110,8 +110,10 @@ test("task execution UI exposes general task types and explicit external-process
   assert.match(source, /value="task_execution"/);
   assert.match(source, /فیلتر الگوهای رایج/);
   assert.match(source, /عبارت بازیابی/);
-  assert.match(source, /allowExternalProcessing: aiConsent/);
+  assert.match(source, /allowExternalProcessing: form\.contentType === "browser_task" \? false : aiConsent/);
   assert.match(source, /downloadTaskDraft/);
+  assert.match(source, /outputKind === "browser_report"/);
+  assert.match(source, /دانلود گزارش خصوصی مرورگر/);
   assert.match(source, /api\/assistants\/jobs\/\$\{encodeURIComponent\(item\.id\)\}\/deliverable/);
   assert.match(source, /importTaskTextAttachment/);
   assert.match(source, /accept=".txt,.md,.csv,.json/);
@@ -309,7 +311,11 @@ test("task form blocks unavailable executors and requires capability-specific in
   assert.match(source, /value="transcription" disabled/);
   assert.match(source, /value="design" disabled/);
   assert.match(source, /value="software_qa" disabled/);
-  assert.match(source, /value="browser_task" disabled/);
+  assert.match(source, /value="browser_task">بازرسی مرورگری فقط‌خواندنی/);
+  assert.match(source, /browserAutomationApproved/);
+  assert.match(source, /meteredBrowserUsageApproved/);
+  assert.match(source, /browserBudgetApproved/);
+  assert.match(source, /browser-task-url/);
   assert.match(source, /contentType === "translation" && <input required/);
   assert.match(source, /required=\{form\.taskType === "task_execution" && form\.contentType === "data_labeling"\}/);
 });
