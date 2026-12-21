@@ -1799,3 +1799,14 @@ This section supersedes the earlier worker/CI snapshots above for the items list
 - No paid model usage, TinyFish top-up, opportunity discovery, task acceptance, public submission, external delivery, wallet action, or payment was initiated.
 - The TinyFish browser path remains read-only and per-job approval gated. Production human approval, manual delivery, and earnings/payment verification remain separate gates.
 - OpenHands/OpenCode active sessions were not established by this continuation; the persistent Vercel sandbox `aicreative-opencode-memory` was observed stopped and was not resumed.
+
+## Superseding live runtime verification — 2026-12-21 (read-only)
+
+- Production `assistant-jobs-worker` is ACTIVE at version 80. Its scheduled 15-minute cron remains active and invokes the worker successfully (HTTP 200). Recent function logs contain no function-level error entries.
+- A production diagnostics request returned HTTP 200. The Gemini text model is configured and ready; its read-only provider connectivity probe returned HTTP 200. Free-tier use is confirmed and paid model usage remains unauthorized.
+- TinyFish Search/Fetch is configured and ready. A read-only diagnostics probe completed successfully and returned 5 sources. This validates the free research adapter path, not a full research task or any paid browser run.
+- TinyFish Browser is configured but remains gated by explicit per-job read-only consent, metered-usage consent, and budget approval. No new browser run or wallet top-up was initiated during this verification. Wallet auto-reload remains unconfigured.
+- The owner has all five required assistant-consent grants. Production Storage currently contains two private Markdown task artifacts (5,158 bytes total): one synthetic research draft and one read-only browser report. The browser report is SHA-256 recorded and remains human-review-only; it is not eligible for external delivery.
+- The task queue contains three task-execution records, all in `review_required`; there are no queued/running task executions. The remaining records are historical opportunity/platform/project items and are not evidence of completed paid work.
+- No human approval, external delivery, earnings-ledger entry, opportunity discovery, or payment was performed. The production task-to-earnings lifecycle is therefore still not proven end to end.
+- Supabase advisor warnings remain: leaked-password protection is disabled; six social OAuth SECURITY DEFINER RPCs are callable by authenticated users (review their intended authorization separately); and `assistant_jobs` has two permissive INSERT policies. These findings were recorded, not changed, because they require a separate security review and the social OAuth functions are outside the current assistant-completion scope.
