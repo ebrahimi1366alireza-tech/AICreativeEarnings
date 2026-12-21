@@ -5,7 +5,7 @@
 - OpenCode CLI is installed by the shared Dev Container post-create command.
 - No OpenHands runtime, Agent Canvas service, OpenHands Cloud session, or OpenHands-to-GitHub automation is configured by this repository.
 - A root-level `AGENTS.md` now provides shared project, cost, privacy, safety, and handoff rules for OpenCode and OpenHands-compatible agents. This is instruction scaffolding, not proof that OpenHands is installed or running.
-- OpenCode also has two read-only subagents under `.opencode/agents/`: a security/correctness reviewer and a test-evidence auditor. Both explicitly deny edits, shell execution, and nested subagents.
+- OpenCode also has two read-only subagents under `.opencode/agents/`: a security/correctness reviewer and a test-evidence auditor. Both use default-deny permissions and allow only read, glob, and grep; shell, edits, MCP tools, web tools, and nested agents remain blocked.
 - The five in-app assistants are a separate deterministic task pipeline. They are not OpenHands agents and must not be conflated with the coding-agent workspace.
 - OpenHands' legacy CLI is marked no longer actively maintained. Use the maintained Agent Canvas product for a new setup.
 
