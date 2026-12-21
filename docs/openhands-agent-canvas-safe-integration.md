@@ -1,0 +1,65 @@
+# OpenHands and OpenCode: safe collaboration setup
+
+## Current repository state
+
+- OpenCode CLI is installed by the shared Dev Container post-create command.
+- No OpenHands runtime, Agent Canvas service, OpenHands Cloud session, or OpenHands-to-GitHub automation is configured by this repository.
+- The five in-app assistants are a separate deterministic task pipeline. They are not OpenHands agents and must not be conflated with the coding-agent workspace.
+- OpenHands' legacy CLI is marked no longer actively maintained. Use the maintained Agent Canvas product for a new setup.
+
+## Recommended architecture
+
+Keep the three roles distinct:
+
+1. **ChatGPT**: task decomposition, code review, safety review, test evidence review, and PR acceptance.
+2. **OpenHands Agent Canvas**: optional agent workspace/control plane for isolated coding tasks and task history.
+3. **OpenCode**: coding agent used inside the development workspace. Agent Canvas supports third-party ACP-compatible agents including OpenCode.
+
+Use GitHub as the handoff boundary: each coding task gets a scoped issue, a dedicated branch, a small PR, exact-head CI, and a human-reviewed merge. Do not let an agent merge to `main`, deploy production, alter Supabase production state, or handle credentials.
+
+## Installation requirements and isolation
+
+The current Agent Canvas quickstart requires Node.js 24 or later and npm. The Docker-sandbox path additionally requires Docker Engine/Desktop. Agent Canvas can also run without a sandbox, but its official documentation warns that the agent server then has full access to the host filesystem.
+
+For this repository, prefer a separate, disposable development workspace with a Docker sandbox. Mount only a clone/worktree of this repository. Do not mount home directories, browser profiles, credential stores, wallet files, or production secret files. Keep any forwarded UI port private and bound to localhost unless an authenticated reverse proxy has been reviewed.
+
+Do not add Agent Canvas to the production Next.js runtime or the Android APK. Do not silently change the existing Dev Container's Node version or install a second agent in its post-create hook: that could change the working OpenCode environment and Codespaces resource use. Prepare it as an optional separate workspace first.
+
+## Model and cost controls
+
+- OpenHands is open source; model inference and hosted sandboxes are not automatically free.
+- Before configuring a model provider, verify the actual free-tier quota and usage limits. Never assume that a model name means free usage.
+- Do not paste paid API keys, OAuth tokens, passwords, OTPs, wallet seed phrases, or private keys into agent prompts, repository files, or logs.
+- No paid model, hosted sandbox, cloud VM, subscription, or API overage without explicit owner approval.
+- Keep agent confirmation enabled. Never use `--always-approve`, `--yolo`, or equivalent unrestricted execution mode for this project.
+
+## First safe integration test
+
+1. Create a separate development workspace from the current `main` commit.
+2. Start Agent Canvas with a Docker sandbox and mount only that workspace.
+3. Configure a provider only after its cost and quota have been verified.
+4. Add OpenCode as an ACP-compatible agent if the Agent Canvas version in use supports the installed OpenCode ACP command.
+5. Assign a read-only task first: inspect the assistant pipeline and produce a findings report without editing files.
+6. Next, assign a test-only change on a disposable branch. Require CI and review the diff before any merge.
+7. Confirm that the agent cannot access production secrets, browser sessions, user data, or deployment credentials.
+
+## Current acceptance status
+
+| Item | Status |
+|---|---|
+| OpenCode CLI in shared Dev Container | Configured in repository |
+| OpenHands Agent Canvas installed | Not verified |
+| OpenHands workspace authenticated to GitHub | Not configured/verified |
+| Docker-isolated workspace for this repository | Not configured/verified |
+| OpenCode connected to Agent Canvas through ACP | Not configured/verified |
+| Model provider and zero-cost quota verified for OpenHands | Not configured/verified |
+| Safe read-only collaboration test | Not run |
+
+This document is an integration plan, not a claim that OpenHands has been installed or connected. The current supported work remains in the existing GitHub/Codespaces/OpenCode path until the separate Agent Canvas workspace is verified.
+
+## Official references
+
+- OpenHands product overview: https://docs.openhands.dev/overview/introduction
+- Agent Canvas overview: https://docs.openhands.dev/openhands/usage/agent-canvas/overview
+- OpenHands source and current quickstart: https://github.com/OpenHands/OpenHands
+- Legacy OpenHands CLI status: https://github.com/OpenHands/OpenHands-CLI
