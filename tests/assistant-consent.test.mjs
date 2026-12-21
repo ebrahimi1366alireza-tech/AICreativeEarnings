@@ -43,7 +43,7 @@ test("worker always supplies the current text-model cost authorization policy", 
   assert.match(worker, /shouldAllowExternalProcessing\(job\.payload, consentRows, assistantUsagePolicy\.textModel\)/);
 });
 
-\ntest("read-only browser processing requires all three explicit per-job approvals", () => {
+test("read-only browser processing requires all three explicit per-job approvals", () => {
   const base = { taskType: "task_execution", contentType: "browser_task", allowExternalProcessing: false };
   assert.equal(shouldAllowBrowserProcessing(base), false);
   assert.equal(shouldAllowBrowserProcessing({ ...base, browserAutomationApproved: true }), false);
