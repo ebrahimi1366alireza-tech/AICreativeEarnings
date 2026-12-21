@@ -51,3 +51,11 @@ test("private design assets use the same owner-scoped preview, human review and 
   assert.match(component, /kind === "design" \? "پیش‌نمایش طراحی خصوصی"/);
   assert.match(component, /\["image", "design"\]\.includes\(item\.result\?\.execution\?\.generatedMedia\?\.kind\)/);
 });
+
+
+test("graphic design is enabled only with separate one-request media and budget approvals", () => {
+  assert.match(component, /<option value="design">طراحی گرافیک \(خروجی تصویر خصوصی\)<\/option>/);
+  assert.match(component, /\["image", "design"\]\.includes\(form\.contentType\)/);
+  assert.match(component, /اجازه تولید واقعی تصویر یا طرح گرافیکی با مدل Gemini/);
+  assert.match(component, /بودجه یا هزینه احتمالی API برای تولید همین تصویر یا طرح را جداگانه تأیید می‌کنم/);
+});
