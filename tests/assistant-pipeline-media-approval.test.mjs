@@ -33,3 +33,14 @@ test("browser reports clearly remain blocked from delivery and earnings until co
   assert.match(component, /بازبینی انسانی محتوا لازم است/);
   assert.match(component, /تأیید تحویل، تحویل دستی و ثبت درآمد برای این گزارش مجاز نیست/);
 });
+
+
+test("generated private images receive a signed preview and explicit human-review controls", () => {
+  assert.match(component, /function PrivateMediaReview/);
+  assert.match(component, /\/api\/production-orders\/.*\/assets/);
+  assert.match(component, /\["image\/png", "image\/jpeg", "image\/webp"\]/);
+  assert.match(component, /بازبینی انسانی تصویر تولیدشده/);
+  assert.match(component, /تأیید فقط مجوز تحویل دستی همین فایل خصوصی است/);
+  assert.match(component, /item\.result\?\.execution\?\.generatedMedia\?\.kind === "image"/);
+  assert.match(component, /<ManualDeliveryLedger runId=\{item\.id\} \/>/);
+});
