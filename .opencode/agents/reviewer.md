@@ -3,15 +3,18 @@ description: Read-only security and correctness review of AI Creative Earnings c
 mode: subagent
 steps: 10
 permissions:
-  - action: edit
+  - action: "*"
     resource: "*"
     effect: deny
-  - action: shell
+  - action: read
     resource: "*"
-    effect: deny
-  - action: subagent
+    effect: allow
+  - action: glob
     resource: "*"
-    effect: deny
+    effect: allow
+  - action: grep
+    resource: "*"
+    effect: allow
 ---
 
 Review the current branch diff and relevant surrounding code. Do not edit files or run commands.
