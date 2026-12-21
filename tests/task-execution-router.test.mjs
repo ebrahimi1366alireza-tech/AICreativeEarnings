@@ -1089,3 +1089,36 @@ test("image generation fails closed when the five-assistant quality review does 
   assert.equal(result.ok, false);
   assert.equal(result.status, "quality_provider_unavailable");
 });
+
+
+test("image generation fails closed when the creative producer does not return a usable prompt", async () => {
+  let imageCalls = 0;
+  let persisted = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Producer output is required", contentType: "image",
+    brief: "Create an original editorial poster.", rights: "owned",
+    allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true
+  }, {
+    modelClient: {
+      enabled: true, status: "ready", connectionVerified: true,
+      async complete(request) {
+        if (request.user?.includes("این تسک را با داده‌های ارائه‌شده واقعاً انجام بده")) {
+          return { ok: false, reason: "creative_producer_unavailable" };
+        }
+        return { ok: true, content: "Quality reviewer cannot replace the missing producer output.", model: "test-model" };
+      }
+    },
+    imageExecutor: {
+      status: "ready", connectionVerified: true,
+      async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1, 2, 3]), mimeType: "image/png", model: "test-image-model" }; }
+    },
+    persistMedia: async () => { persisted += 1; return { ok: true, assetId: "asset-1", orderId: "order-1", sha256: "a".repeat(64) }; },
+    requireDurableArtifactPersistence: true,
+    ownerId: "owner-1"
+  });
+
+  assert.equal(imageCalls, 0);
+  assert.equal(persisted, 0);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "creative_producer_unavailable");
+});
