@@ -25,3 +25,11 @@ test("video and audio task execution is enabled for text-only preproduction draf
   assert.match(component, /فایل ویدئو یا صوت واقعی ساخته نمی‌شود/);
   assert.doesNotMatch(component, /در انتظار انتشار worker/);
 });
+
+
+test("browser reports clearly remain blocked from delivery and earnings until content review", () => {
+  assert.match(component, /این گزارش فقط از نظر یکپارچگی فایل و ذخیره‌سازی بررسی شده است/);
+  assert.match(component, /صحت محتوای آن هنوز تأیید نشده/);
+  assert.match(component, /بازبینی انسانی محتوا لازم است/);
+  assert.match(component, /تأیید تحویل، تحویل دستی و ثبت درآمد برای این گزارش مجاز نیست/);
+});
