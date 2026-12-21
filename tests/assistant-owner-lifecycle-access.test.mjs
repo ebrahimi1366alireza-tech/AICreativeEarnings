@@ -18,6 +18,7 @@ test("assistant owner check fails closed for missing, blank, or mismatched ident
 test("all assistant review, delivery, and earnings routes enforce the server-side owner allowlist", () => {
   const routes = [
     "app/api/assistants/jobs/[id]/review/route.ts",
+    "app/api/assistants/jobs/[id]/deliverable/route.ts",
     "app/api/assistants/jobs/[id]/delivery/route.ts",
     "app/api/assistants/jobs/[id]/earnings/route.ts"
   ];
