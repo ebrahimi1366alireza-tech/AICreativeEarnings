@@ -14,7 +14,12 @@ const BLOCKED_GOAL_PATTERNS = [
 function safeHttpsUrl(value) {
   try {
     const url = new URL(String(value || ""));
-    if (url.protocol !== "https:" || url.username || url.password || url.href.length > MAX_URL) return null;
+    const host = url.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+    const localHost = host === "localhost" || host.endsWith(".localhost") ||
+      host.endsWith(".local") || host.endsWith(".internal") ||
+      host === "metadata.google.internal" || host === "metadata";
+    const ipLiteral = host.includes(":") || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host);
+    if (url.protocol !== "https:" || url.username || url.password || url.href.length > MAX_URL || localHost || ipLiteral) return null;
     return url.toString();
   } catch {
     return null;
