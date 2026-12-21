@@ -970,3 +970,46 @@ test("research rejects malformed country codes even when a valid language was su
   assert.ok(result.missingInputs.includes("researchLocaleFormat"));
   assert.equal(researchCalls, 0);
 });
+
+test("TinyFish browser task stays disabled without per-job browser and metered-usage approval", async () => {
+  let calls = 0;
+  const result = await routeTaskExecution({ taskType: "task_execution", title: "Inspect public page", contentType: "browser_task", sourceUrl: "https://example.com", taskInstructions: "Read the public page title", rights: "owned", allowExternalProcessing: true }, {
+    tinyFishBrowserClient: { configured: true, async runReadOnly() { calls += 1; return { ok: true, status: "completed", result: { title: "Example" } }; } }
+  });
+  assert.equal(result.project.status, "browser_consent_required");
+  assert.equal(result.execution.performed, false);
+  assert.equal(calls, 0);
+});
+
+test("TinyFish browser task stores an approved read-only report privately", async () => {
+  let calls = 0;
+  let saved = null;
+  const result = await routeTaskExecution({
+    id: "browser-job-1", taskType: "task_execution", title: "Inspect public page", contentType: "browser_task",
+    sourceUrl: "https://example.com", taskInstructions: "Read the public page title and summarize visible content",
+    rights: "owned", allowExternalProcessing: true, browserAutomationApproved: true,
+    meteredBrowserUsageApproved: true, budgetApproved: true, budget: "0"
+  }, {
+    tinyFishBrowserClient: { configured: true, async runReadOnly(input) { calls += 1; assert.equal(input.readOnly, true); return { ok: true, status: "completed", runId: "test-run", steps: 2, result: { title: "Example" } }; } },
+    persistTextArtifact: async (input) => { saved = input; return { ok: true, sha256: input.metadata.sha256, bucket: "private", path: "owner/job/report.md" }; },
+    requireDurableArtifactPersistence: true, ownerId: "owner-1"
+  });
+  assert.equal(calls, 1);
+  assert.equal(saved.jobId, "browser-job-1");
+  assert.equal(result.project.status, "browser_inspection_saved_needs_review");
+  assert.equal(result.execution.performed, true);
+  assert.equal(result.execution.outputKind, "browser_report");
+  assert.equal(result.execution.browser.readOnly, true);
+  assert.equal(result.execution.browser.externallyDelivered, false);
+});
+
+test("TinyFish browser task does not run when deployment adapter is disabled", async () => {
+  let calls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "Inspect public page", contentType: "browser_task", sourceUrl: "https://example.com",
+    taskInstructions: "Read the public page", rights: "owned", allowExternalProcessing: true, browserAutomationApproved: true,
+    meteredBrowserUsageApproved: true, budgetApproved: true
+  }, { tinyFishBrowserClient: { configured: false, async runReadOnly() { calls += 1; } } });
+  assert.equal(result.project.status, "browser_provider_unavailable");
+  assert.equal(calls, 0);
+});
