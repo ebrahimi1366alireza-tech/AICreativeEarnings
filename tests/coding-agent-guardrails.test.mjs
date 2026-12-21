@@ -39,6 +39,6 @@ for (const name of ["reviewer", "test-auditor"]) {
 test("OpenHands setup guide does not claim runtime installation or connection", () => {
   const guide = read("docs/openhands-agent-canvas-safe-integration.md");
   assert.match(guide, /OpenHands Agent Canvas installed \| Not verified/);
-  assert.match(guide, /GitHub authentication for it \| Not configured\/verified/);
+  assert.match(guide, /OpenHands workspace authenticated to GitHub \\| Not configured\\/verified/);
   assert.match(guide, /not a claim that OpenHands has been installed or connected/);
 });
