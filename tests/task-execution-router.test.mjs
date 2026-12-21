@@ -907,7 +907,10 @@ test("production worker fails unsupported task executors instead of sending empt
     taskInstructions: "Inspect the supplied public page in read-only mode.",
     message: "Open the supplied site and complete the form.",
     rights: "owned",
-    allowExternalProcessing: true
+    allowExternalProcessing: true,
+    browserAutomationApproved: true,
+    meteredBrowserUsageApproved: true,
+    budgetApproved: true
   }, {
     requireDurableArtifactPersistence: true,
     modelClient: { enabled: true, status: "ready", connectionVerified: true }
