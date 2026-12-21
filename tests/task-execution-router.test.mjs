@@ -1007,6 +1007,9 @@ test("TinyFish browser task stores an approved read-only report privately", asyn
   assert.equal(result.capability.canExecute, true);
   assert.equal(result.execution.browser.readOnly, true);
   assert.equal(result.execution.browser.externallyDelivered, false);
+  assert.equal(result.modelExecution.consentGranted, false);
+  assert.equal(result.modelExecution.browserConsentGranted, true);
+  assert.equal(result.assistantTeam.externalCalls, 0);
 });
 
 test("TinyFish browser task does not run when deployment adapter is disabled", async () => {
