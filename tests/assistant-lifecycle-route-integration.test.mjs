@@ -299,7 +299,7 @@ test("private media review resolver rejects a foreign production order before lo
     ownerId,
     job: {
       id: jobId, status: "review_required",
-      result: { ok: true, execution: { outputKind: "design", generatedMedia: {
+      result: { ok: true, stages: [{ id: "quality_review", status: "task_quality_reviewed", output: { contentPresent: true, review: "Synthetic design QC passed." } }], execution: { outputKind: "design", generatedMedia: {
         kind: "design", assetId: foreignAssetId, orderId: foreignOrderId,
         sha256: mediaHash, externallyDelivered: false, humanVisualReviewRequired: true
       } } }
