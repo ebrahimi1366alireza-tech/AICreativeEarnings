@@ -903,7 +903,8 @@ test("production worker fails unsupported task executors instead of sending empt
     taskType: "task_execution",
     title: "Browser task not connected",
     contentType: "browser_task",
-    taskInstructions: "Open the supplied site and complete the form.",
+    sourceUrl: "https://example.com",
+    taskInstructions: "Inspect the supplied public page in read-only mode.",
     message: "Open the supplied site and complete the form.",
     rights: "owned",
     allowExternalProcessing: true
