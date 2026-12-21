@@ -1056,3 +1056,36 @@ test("text deliverables fail closed when the five-assistant quality review does 
   assert.equal(result.execution.outputKind, "none");
   assert.equal(result.project.status, "quality_provider_unavailable");
 });
+
+
+test("image generation fails closed when the five-assistant quality review does not complete", async () => {
+  let imageCalls = 0;
+  let persisted = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "QC must pass before image generation", contentType: "image",
+    brief: "Create an original editorial poster.", rights: "owned",
+    allowExternalProcessing: true, mediaGenerationApproved: true, budgetApproved: true
+  }, {
+    modelClient: {
+      enabled: true, status: "ready", connectionVerified: true,
+      async complete(request) {
+        if (request.user?.includes("پیش‌نویس تولیدشده را با بریف تطبیق بده")) {
+          return { ok: false, reason: "quality_provider_unavailable" };
+        }
+        return { ok: true, content: "A clean original editorial poster prompt.", model: "test-model" };
+      }
+    },
+    imageExecutor: {
+      status: "ready", connectionVerified: true,
+      async generate() { imageCalls += 1; return { ok: true, bytes: new Uint8Array([1, 2, 3]), mimeType: "image/png", model: "test-image-model" }; }
+    },
+    persistMedia: async () => { persisted += 1; return { ok: true, assetId: "asset-1", orderId: "order-1", sha256: "a".repeat(64) }; },
+    requireDurableArtifactPersistence: true,
+    ownerId: "owner-1"
+  });
+
+  assert.equal(imageCalls, 0);
+  assert.equal(persisted, 0);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "quality_provider_unavailable");
+});
