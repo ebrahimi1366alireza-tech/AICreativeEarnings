@@ -98,3 +98,16 @@ This section supersedes the earlier statement above that the app had no connecte
 - Current production row counts remain zero for `assistant_deliverable_reviews`, `assistant_manual_deliveries`, `assistant_earnings_ledger`, `production_orders`, `earnings`, and `assets`. Thus the authenticated human-review → manual-delivery → earnings lifecycle is still not proven end to end.
 - The active worker cron remains `*/15 * * * *`. Opportunity discovery remains paused. No opportunity, paid task, human review, delivery, ledger entry, payment, or wallet top-up was initiated during this verification.
 
+## Post-merge navigation, CI, and Android verification — 2026-12-21
+
+Verified after merge of PR #375, commit `c4ed9366d2020fce26452c48046aad0ca8d4cc57`:
+
+- PR #375 (`Fix Smart Assistants navigation target`) is merged into `main`. The assistant navigation now targets the actual owner-only assistant section with id `assistants`, and scrolls after React commits the selected tab. Desktop and mobile selection share this state-driven behavior.
+- GitHub Actions app-quality checks passed, including unit and assistant-pipeline tests, TypeScript, production build, Playwright Chromium installation, and browser E2E. The uploaded JUnit report contains 29 tests, 0 failures, 0 skipped, and 0 errors. The assistant navigation, batch consent, owner-only visibility, stored artifact history, and mobile navigation tests all passed.
+- Opportunity-triage tests passed. This does not resume discovery; the opportunity workflow remains paused.
+- Android debug APK build passed. The merged APK permission/package verification and artifact upload steps both passed. Artifact: `ai-creative-earnings-android-debug`, 5,288,979 bytes, available until 2027-01-04. This is an installable debug APK artifact, not a signed production release.
+- Vercel production deployment for this exact commit is `READY` at `dpl_J9SHzSbuEYVyAVXH2HaSYT8RUVe6`. A live fetch of the public production URL returned the Persian RTL application shell. Production runtime error-log query for the deployment returned no error/fatal records in the inspected 45-minute window.
+- Latest read-only production queue snapshot remains 417 jobs: 413 `review_required`, 4 `failed`, no queued/running jobs, and 3 `task_execution` jobs. Exactly one task-execution record reports `five_assistants_completed`; it is the synthetic text-draft run described above. Reviews, manual deliveries, and earnings-ledger tables each remain at 0 rows.
+- The APK and Playwright artifacts were produced by CI only. No production job was created, no external model generation or paid media generation was initiated, and no delivery, payout, or wallet top-up occurred.
+
+The navigation fix is therefore deployed and tested. The full authenticated execution → human QC → manual delivery → earnings reconciliation lifecycle remains unproven in production and must not be represented as complete.
