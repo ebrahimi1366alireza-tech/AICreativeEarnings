@@ -999,6 +999,7 @@ test("TinyFish browser task stores an approved read-only report privately", asyn
   assert.equal(result.project.status, "browser_inspection_saved_needs_review");
   assert.equal(result.execution.performed, true);
   assert.equal(result.execution.outputKind, "browser_report");
+  assert.equal(result.capability.canExecute, true);
   assert.equal(result.execution.browser.readOnly, true);
   assert.equal(result.execution.browser.externallyDelivered, false);
 });
