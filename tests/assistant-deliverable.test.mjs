@@ -27,6 +27,7 @@ function textJob(content = "A reviewed text deliverable") {
           storagePath: `${ownerId}/${jobId}/${leaseToken}/${sha256}.md`
         }
       } }
+      ,{ id: "quality_review", status: "task_quality_reviewed", output: { contentPresent: true, review: "Synthetic quality review passed." } }
     ] }
   };
 }
@@ -109,7 +110,7 @@ test("private design deliverables require owner-scoped order, asset metadata and
     base, headers, ownerId,
     job: {
       status: "review_required",
-      result: { ok: true, execution: { outputKind: "design", generatedMedia: {
+      result: { ok: true, stages: [{ id: "quality_review", status: "task_quality_reviewed", output: { contentPresent: true, review: "Synthetic design QC passed." } }], execution: { outputKind: "design", generatedMedia: {
         kind: "design", assetId: "33333333-3333-4333-8333-333333333333", orderId: "44444444-4444-4444-8444-444444444444", sha256, externallyDelivered: false, humanVisualReviewRequired: true
       } } }
     },
@@ -141,7 +142,7 @@ test("private media deliverables reject object bytes that no longer match the st
     base, headers, ownerId,
     job: {
       status: "review_required",
-      result: { ok: true, execution: { outputKind: "image", generatedMedia: {
+      result: { ok: true, stages: [{ id: "quality_review", status: "task_quality_reviewed", output: { contentPresent: true, review: "Synthetic image QC passed." } }], execution: { outputKind: "image", generatedMedia: {
         kind: "image", assetId: "55555555-5555-4555-8555-555555555555", orderId: "66666666-6666-4666-8666-666666666666", sha256, externallyDelivered: false, humanVisualReviewRequired: true
       } } }
     },
@@ -165,7 +166,7 @@ test("private media deliverables fail closed on hash, ownership or signature mis
     base, headers, ownerId,
     job: {
       status: "review_required",
-      result: { ok: true, execution: { outputKind: "image", generatedMedia: {
+      result: { ok: true, stages: [{ id: "quality_review", status: "task_quality_reviewed", output: { contentPresent: true, review: "Synthetic image QC passed." } }], execution: { outputKind: "image", generatedMedia: {
         kind: "image", assetId: "77777777-7777-4777-8777-777777777777", orderId: "88888888-8888-4888-8888-888888888888", sha256, externallyDelivered: false, humanVisualReviewRequired: true
       } } }
     },
