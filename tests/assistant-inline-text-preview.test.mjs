@@ -6,7 +6,7 @@ const source = readFileSync(new URL("../app/components/assistant-pipeline.tsx", 
 const route = readFileSync(new URL("../app/api/assistants/jobs/[id]/deliverable/route.ts", import.meta.url), "utf8");
 
 test("review-required text drafts use the verified private-artifact preview component", () => {
-  assert.match(source, /<VerifiedTextPreview runId=\{item\.id\} \/>/);
+  assert.match(source, /<VerifiedTextPreview runId=\{item\.id\} onVerifiedChange=\{/);
   const start = source.indexOf("function VerifiedTextPreview");
   const end = source.indexOf("export default function AssistantPipeline", start);
   assert.ok(start >= 0 && end > start);
@@ -30,4 +30,10 @@ test("preview is read-only and does not approve or deliver a draft", () => {
   const end = source.indexOf("export default function AssistantPipeline", start);
   const preview = source.slice(start, end);
   assert.doesNotMatch(preview, /reviewDeliverable|approved_for_manual_delivery|assistant_manual_deliveries/);
+});
+
+test("text review decisions stay disabled until the exact private artifact hash is previewed", () => {
+  assert.match(source, /onVerifiedChange\(data\.artifactSha256\)/);
+  assert.match(source, /onVerifiedChange\(null\)/);
+  assert.match(source, /verifiedTextPreviews\[item\.id\] !== draft\?\.artifact\?\.sha256/);
 });
