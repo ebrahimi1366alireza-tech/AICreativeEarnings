@@ -1839,3 +1839,11 @@ A synthetic research task executed through the production worker completed all f
 - [DONE — DELIVERY UI] The existing manual-delivery and earnings ledger panel is now available for image deliverables only after the same human-review gate. The backend continues to require owner-scoped asset resolution, matching artifact SHA-256, explicit approval for the current artifact, and user-confirmed manual delivery. No automatic external send or payment was added.
 - [VERIFIED — CI ON EXACT HEAD] App quality checks passed, including unit/pipeline tests, TypeScript, production build, and browser E2E; opportunity triage and filter validation passed; Android debug APK build/package verification passed.
 - [SCOPE] UI and regression tests only. No production worker deployment, migration, queue mutation, image generation, browser run, human review, external delivery, earnings entry, wallet action, or payment was performed. Production worker remains ACTIVE at version 80; the new QC enforcement from PR #350 is merged in source but has not been deployed to the production worker.
+
+
+## Owner continuation — 2026-12-21 (private design review compatibility)
+
+- [DONE — PR #354 MERGED] Private media review UI now recognizes both `image` and `design` deliverable kinds, uses the same owner-scoped signed preview route, and exposes manual-delivery/earnings UI only behind the existing human-review gate.
+- [VERIFIED — CI ON EXACT HEAD] App quality checks, opportunity triage tests, opportunity-filter validation, and Android debug APK build/package verification all passed.
+- [LIMITATION] This change does not enable the design-generation executor. The current worker capability registry still lists `design` with no executable outputs; this UI only handles design media when an approved backend path has already produced a valid private design artifact.
+- [SCOPE] UI/test changes only. No production deployment, migration, queue mutation, image/design generation, human review, external delivery, earnings entry, wallet action, or payment was performed. Production worker remains ACTIVE at version 80.
