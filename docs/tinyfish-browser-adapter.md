@@ -14,13 +14,7 @@ The adapter is wired into the production `browser_task` route in the assistant w
 
 ## Required deployment configuration
 
-All three values must be configured before the adapter reports ready:
-
-- `TINYFISH_API_KEY`
-- `TINYFISH_BROWSER_ENABLED=true`
-- `TINYFISH_BROWSER_USAGE_AUTHORIZED=true`
-
-The usage-authorization flag must be set only after the owner has verified the account's current browser pricing and explicitly authorized its use. Browser runs may be metered and can incur charges.
+The `TINYFISH_API_KEY` must be configured. Provider readiness does not authorize a run. Every job separately requires the owner to approve read-only browser use, metered TinyFish usage, and its budget in the app. Browser runs may be metered and can incur charges.
 
 ## Required per-job approval
 
