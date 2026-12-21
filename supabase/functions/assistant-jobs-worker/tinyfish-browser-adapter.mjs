@@ -29,8 +29,8 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
   const read = (name) => env?.get?.(name) || "";
   const apiKey = String(read("TINYFISH_API_KEY")).trim();
   const enabled = read("TINYFISH_BROWSER_ENABLED") === "true";
-  const freeTierConfirmed = read("TINYFISH_BROWSER_FREE_TIER_CONFIRMED") === "true";
-  const configured = Boolean(apiKey && enabled && freeTierConfirmed);
+  const usageAuthorized = read("TINYFISH_BROWSER_USAGE_AUTHORIZED") === "true";
+  const configured = Boolean(apiKey && enabled && usageAuthorized);
 
   return {
     status: configured ? "ready_requires_per_job_approval" : apiKey ? "authorization_required" : "not_connected",
