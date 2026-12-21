@@ -1,17 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHash } from "node:crypto";
 import { getSupabaseUser } from "@/lib/supabase-auth";
+import { resolveOwnedDeliverable } from "@/lib/assistant-deliverable.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const ACCESS_COOKIE = "creativeops_supabase_access";
-function isAssistantOwner(user: { email?: string | null }) {
-  const ownerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL?.trim().toLowerCase();
-  return Boolean(ownerEmail && user.email?.trim().toLowerCase() === ownerEmail);
-}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const SHA256 = /^[a-f0-9]{64}$/;
 const clean = (value: unknown, max: number) => typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max) : "";
 
 function headers(key: string, token: string) {
@@ -19,27 +14,20 @@ function headers(key: string, token: string) {
 }
 
 async function loadOwnedJob(base: string, h: Record<string, string>, ownerId: string, id: string) {
-  const response = await fetch(`${base}/rest/v1/assistant_jobs?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(ownerId)}&select=id,status,result&limit=1`, { headers: h, cache: "no-store" });
+  const response = await fetch(`${base}/rest/v1/assistant_jobs?id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(ownerId)}&select=id,status,result,payload&limit=1`, { headers: h, cache: "no-store" });
   if (!response.ok) return { error: "خواندن تسک انجام نشد.", status: 502 };
   const rows = await response.json().catch(() => null);
   if (!Array.isArray(rows) || !rows.length) return { error: "تسک پیدا نشد.", status: 404 };
   const job = rows[0];
-  const stage = Array.isArray(job.result?.stages) ? job.result.stages.find((entry: any) => entry?.id === "creative_production") : null;
-  const output = stage?.output;
-  const hash = typeof output?.content === "string"
-    ? createHash("sha256").update(output.content.replace(/\r\n/g, "\n").trim(), "utf8").digest("hex")
-    : "";
-  if (job.status !== "review_required" || job.result?.ok !== true || output?.kind !== "text_draft" ||
-      typeof output.content !== "string" || !output.content.trim() || !SHA256.test(String(output.artifact?.sha256 || "")) ||
-      hash !== output.artifact.sha256) return { error: "خروجی معتبر و دارای اثرانگشت تأییدشده پیدا نشد.", status: 409 };
-  return { job, artifactSha256: hash };
+  const deliverable = await resolveOwnedDeliverable({ base, headers: h, ownerId, job });
+  if (!deliverable.ok) return { error: deliverable.error, status: deliverable.status };
+  return { job, artifactSha256: deliverable.artifactSha256, deliverableKind: deliverable.kind, deliveryEligible: deliverable.deliveryEligible !== false };
 }
 
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const token = request.cookies.get(ACCESS_COOKIE)?.value;
   const user = await getSupabaseUser(token);
   if (!user || !token) return NextResponse.json({ error: "ابتدا وارد حساب شو." }, { status: 401 });
-  if (!isAssistantOwner(user)) return NextResponse.json({ error: "این بخش فقط برای حساب مالک فعال است." }, { status: 403 });
   const { id } = await context.params;
   if (!UUID.test(id)) return NextResponse.json({ error: "شناسه تسک معتبر نیست." }, { status: 400 });
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
@@ -63,7 +51,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     const rows = await earningsResponse.json();
     earnings = Array.isArray(rows) ? rows[0] || null : null;
   }
-  return NextResponse.json({ ok: true, reviewApproved: review?.decision === "approved_for_manual_delivery", delivery, earnings, artifactSha256: loaded.artifactSha256 }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ok: true, reviewApproved: review?.decision === "approved_for_manual_delivery", delivery, earnings, artifactSha256: loaded.artifactSha256, deliverableKind: loaded.deliverableKind, deliveryEligible: loaded.deliveryEligible }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
@@ -71,7 +59,6 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const token = request.cookies.get(ACCESS_COOKIE)?.value;
   const user = await getSupabaseUser(token);
   if (!user || !token) return NextResponse.json({ error: "ابتدا وارد حساب شو." }, { status: 401 });
-  if (!isAssistantOwner(user)) return NextResponse.json({ error: "این بخش فقط برای حساب مالک فعال است." }, { status: 403 });
   const { id } = await context.params;
   if (!UUID.test(id)) return NextResponse.json({ error: "شناسه تسک معتبر نیست." }, { status: 400 });
   const body = await request.json().catch(() => null);
@@ -84,6 +71,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const h = headers(key, token);
   const loaded = await loadOwnedJob(base, h, user.id, id);
   if ("error" in loaded) return NextResponse.json({ error: loaded.error }, { status: loaded.status });
+  if (loaded.deliveryEligible === false) return NextResponse.json({ error: "طرح تولید ویدئو/صدا فایل نهایی قابل تحویل نیست؛ ثبت تحویل مسدود است." }, { status: 409 });
   const reviewResponse = await fetch(`${base}/rest/v1/assistant_deliverable_reviews?owner_id=eq.${encodeURIComponent(user.id)}&job_id=eq.${encodeURIComponent(id)}&artifact_sha256=eq.${loaded.artifactSha256}&decision=eq.approved_for_manual_delivery&select=id&limit=1`, { headers: h, cache: "no-store" });
   if (!reviewResponse.ok) return NextResponse.json({ error: "بررسی تأیید انسانی انجام نشد." }, { status: 502 });
   const reviews = await reviewResponse.json();
