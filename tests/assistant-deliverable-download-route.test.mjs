@@ -64,8 +64,11 @@ async function loadDownloadRoute(fetchImpl) {
   return mod.exports;
 }
 
-function makeRequest(token = accessToken) {
-  return { cookies: { get: (name) => name === "creativeops_supabase_access" && token ? { value: token } : undefined } };
+function makeRequest(token = accessToken, preview = false) {
+  return {
+    nextUrl: { searchParams: new URLSearchParams(preview ? "preview=1" : "") },
+    cookies: { get: (name) => name === "creativeops_supabase_access" && token ? { value: token } : undefined }
+  };
 }
 
 function configureDownloadEnv() {
@@ -268,6 +271,52 @@ test("download route rejects a browser report without this job's browser consent
     const response = await route.GET(makeRequest(), { params: Promise.resolve({ id: jobId }) });
     assert.equal(response.status, 409);
     assert.equal(storageReads, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    restoreEnv();
+  }
+});
+
+test("inline preview returns only storage-verified private text after owner and SHA-256 checks", async () => {
+  const previousFetch = globalThis.fetch;
+  const restoreEnv = configureDownloadEnv();
+  const calls = [];
+  const bytes = new TextEncoder().encode(content);
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url).includes("/rest/v1/assistant_jobs?")) return { ok: true, status: 200, json: async () => [makeJob()] };
+    if (String(url).includes("/storage/v1/object/authenticated/assistant-task-artifacts/")) return storedResponse(bytes);
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const route = await loadDownloadRoute(globalThis.fetch);
+    const response = await route.GET(makeRequest(accessToken, true), { params: Promise.resolve({ id: jobId }) });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    const data = await response.json();
+    assert.equal(data.ok, true);
+    assert.equal(data.content, content);
+    assert.equal(data.artifactSha256, sha256);
+    assert.equal(calls.length, 2);
+  } finally {
+    globalThis.fetch = previousFetch;
+    restoreEnv();
+  }
+});
+
+test("inline preview refuses tampered private bytes instead of showing unverified job JSON", async () => {
+  const previousFetch = globalThis.fetch;
+  const restoreEnv = configureDownloadEnv();
+  globalThis.fetch = async url => {
+    if (String(url).includes("/rest/v1/assistant_jobs?")) return { ok: true, status: 200, json: async () => [makeJob()] };
+    if (String(url).includes("/storage/v1/object/authenticated/assistant-task-artifacts/")) return storedResponse(new TextEncoder().encode("tampered"));
+    throw new Error("Unexpected request: " + url);
+  };
+  try {
+    const route = await loadDownloadRoute(globalThis.fetch);
+    const response = await route.GET(makeRequest(accessToken, true), { params: Promise.resolve({ id: jobId }) });
+    assert.equal(response.status, 409);
+    assert.doesNotMatch(await response.text(), /Verified synthetic private task draft/);
   } finally {
     globalThis.fetch = previousFetch;
     restoreEnv();

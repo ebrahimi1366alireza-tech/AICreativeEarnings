@@ -65,6 +65,15 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     ""
   ].join("\n");
 
+  if (request.nextUrl.searchParams.get("preview") === "1") {
+    return NextResponse.json({
+      ok: true,
+      content: deliverableContent,
+      artifactSha256: resolved.artifactSha256,
+      kind: resolved.kind
+    }, { headers: { "Cache-Control": "private, no-store" } });
+  }
+
   return new NextResponse(markdown, {
     status: 200,
     headers: {
