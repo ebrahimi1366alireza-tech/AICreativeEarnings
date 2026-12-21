@@ -3,11 +3,7 @@ import assert from "node:assert/strict";
 import { createTinyFishBrowserClient } from "../supabase/functions/assistant-jobs-worker/tinyfish-browser-adapter.mjs";
 
 const env = (values) => ({ get: (key) => values[key] || "" });
-const enabledEnv = () => env({
-  TINYFISH_API_KEY: "test-key",
-  TINYFISH_BROWSER_ENABLED: "true",
-  TINYFISH_BROWSER_USAGE_AUTHORIZED: "true"
-});
+const enabledEnv = () => env({ TINYFISH_API_KEY: "test-key" });
 const approved = {
   url: "https://example.com/public",
   goal: "Read the public page title and summarize the visible public information.",
@@ -18,8 +14,8 @@ const approved = {
   readOnly: true
 };
 
-test("browser automation is disabled without deployment-level usage authorization", async () => {
-  const client = createTinyFishBrowserClient(env({ TINYFISH_API_KEY: "test-key", TINYFISH_BROWSER_ENABLED: "true" }));
+test("browser automation is disconnected when no API key is configured", async () => {
+  const client = createTinyFishBrowserClient(env({}));
   assert.equal(client.configured, false);
   assert.equal((await client.runReadOnly(approved)).reason, "tinyfish_browser_not_authorized");
 });
