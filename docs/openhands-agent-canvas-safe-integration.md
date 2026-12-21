@@ -17,6 +17,8 @@ Keep the three roles distinct:
 2. **OpenHands Agent Canvas**: optional agent workspace/control plane for isolated coding tasks and task history.
 3. **OpenCode**: coding agent used inside the development workspace. Agent Canvas supports third-party ACP-compatible agents including OpenCode.
 
+Agent Canvas can run OpenCode as an ACP agent, but this requires a local or self-hosted Agent Server backend. OpenHands Cloud currently lists Claude Code, Codex, and Gemini CLI for ACP and does not expose OpenCode there. For the desired OpenHands + OpenCode pairing, use a local/self-hosted backend rather than assuming the hosted Cloud backend can launch OpenCode.
+
 Use GitHub as the handoff boundary: each coding task gets a scoped issue, a dedicated branch, a small PR, exact-head CI, and a human-reviewed merge. Do not let an agent merge to `main`, deploy production, alter Supabase production state, or handle credentials.
 
 ## Installation requirements and isolation
@@ -30,7 +32,7 @@ Do not add Agent Canvas to the production Next.js runtime or the Android APK. Do
 ## Model and cost controls
 
 - OpenHands is open source; model inference and hosted sandboxes are not automatically free.
-- Before configuring a model provider, verify the actual free-tier quota and usage limits. Never assume that a model name means free usage.
+- Before configuring a model provider, verify the actual free-tier quota and usage limits. Never assume that a model name means free usage. For OpenCode ACP, the official Agent Canvas default command is `npx -y opencode-ai acp`; the selected backend launches that CLI and must have the provider login or API credentials available in its own environment. Do not copy credentials into the repository or assume a host login is available inside a container.
 - Do not paste paid API keys, OAuth tokens, passwords, OTPs, wallet seed phrases, or private keys into agent prompts, repository files, or logs.
 - No paid model, hosted sandbox, cloud VM, subscription, or API overage without explicit owner approval.
 - Keep agent confirmation enabled. Never use `--always-approve`, `--yolo`, or equivalent unrestricted execution mode for this project.
@@ -38,9 +40,9 @@ Do not add Agent Canvas to the production Next.js runtime or the Android APK. Do
 ## First safe integration test
 
 1. Create a separate development workspace from the current `main` commit.
-2. Start Agent Canvas with a Docker sandbox and mount only that workspace.
+2. Start Agent Canvas against a local/self-hosted backend with a Docker sandbox and mount only that workspace. Confirm Docker is available before choosing this path.
 3. Configure a provider only after its cost and quota have been verified.
-4. Add OpenCode as an ACP-compatible agent if the Agent Canvas version in use supports the installed OpenCode ACP command.
+4. In Agent Canvas, select OpenCode as the ACP agent (default command: `npx -y opencode-ai acp`). This option is documented for local/self-hosted backends; do not expect it to appear on OpenHands Cloud.
 5. Assign a read-only task first: inspect the assistant pipeline and produce a findings report without editing files.
 6. Next, assign a test-only change on a disposable branch. Require CI and review the diff before any merge.
 7. Confirm that the agent cannot access production secrets, browser sessions, user data, or deployment credentials.
