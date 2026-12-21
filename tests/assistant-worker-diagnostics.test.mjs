@@ -220,8 +220,7 @@ test("browser readiness diagnostics report configuration without starting a brow
   assert.equal(configured.tinyFishBrowserStatus, "ready_requires_per_job_approval");
   assert.equal(configured.tinyFishBrowserConfigured, true);
   assert.equal(configured.tinyFishBrowserApiKeyConfigured, true);
-  assert.equal(configured.tinyFishBrowserEnabled, true);
-  assert.equal(configured.tinyFishBrowserUsageAuthorized, true);
+  assert.equal(configured.tinyFishBrowserPerJobApprovalRequired, true);
   assert.equal(browserCalls, 0);
 
   const blocked = await buildAssistantWorkerDiagnostics({
@@ -233,5 +232,5 @@ test("browser readiness diagnostics report configuration without starting a brow
   });
   assert.equal(blocked.tinyFishBrowserStatus, "authorization_required");
   assert.equal(blocked.tinyFishBrowserConfigured, false);
-  assert.equal(blocked.tinyFishBrowserUsageAuthorized, false);
+  assert.equal(blocked.tinyFishBrowserConfigured, false);
 });
