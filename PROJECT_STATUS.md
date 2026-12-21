@@ -1847,3 +1847,13 @@ A synthetic research task executed through the production worker completed all f
 - [VERIFIED — CI ON EXACT HEAD] App quality checks, opportunity triage tests, opportunity-filter validation, and Android debug APK build/package verification all passed.
 - [LIMITATION] This change does not enable the design-generation executor. The current worker capability registry still lists `design` with no executable outputs; this UI only handles design media when an approved backend path has already produced a valid private design artifact.
 - [SCOPE] UI/test changes only. No production deployment, migration, queue mutation, image/design generation, human review, external delivery, earnings entry, wallet action, or payment was performed. Production worker remains ACTIVE at version 80.
+
+
+## Owner continuation — 2026-12-21 (private graphic-design executor)
+
+- [DONE — PR #357 MERGED] The app and worker capability registries now expose `design` as a private raster-image deliverable using the existing Gemini image executor. The Creative Producer now creates a standalone graphic-design prompt with hierarchy, layout, typography, assets, palette, contrast, and aspect ratio requirements.
+- [DONE — PER-JOB SAFETY] Design generation uses the same independent per-request external-model consent, media-generation approval, and budget approval as image generation. The worker requires successful producer output and five-assistant QC before invoking the image provider, then stores a private SHA-256-verified asset with human visual review required. No automatic external delivery is enabled.
+- [VERIFIED — LIVE FIVE-ASSISTANT TEST] Exact-head live provider test passed 5/5 roles on Gemini Free Tier using synthetic privacy-safe data. The first attempt hit transient HTTP 503 responses; the single job retry passed. No paid model usage was approved.
+- [VERIFIED — CI ON EXACT HEAD] App quality checks passed (unit/pipeline tests, changed-file mapping, TypeScript, production build, browser E2E); opportunity triage and filter validation passed; Android debug APK build/package verification passed.
+- [LIMITATION] The design executor produces raster image files (PNG/JPEG/WebP), not editable layered PSD/AI files or full presentation decks.
+- [SCOPE] Source and test changes only. No production worker deployment, migration, model image-generation call, queue mutation, human review, external delivery, earnings entry, wallet action, or payment was performed. Production worker remains ACTIVE at version 80 and does not yet contain PR #350/#357 changes.
