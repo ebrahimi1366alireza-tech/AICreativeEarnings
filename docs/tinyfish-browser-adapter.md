@@ -10,7 +10,7 @@
 - Maximum run duration: 60 seconds
 - Saved profiles and vault credentials are always disabled.
 
-The adapter is not wired into the production task router and does not make any live browser calls by itself. It is a separately testable integration boundary.
+The adapter is wired into the production `browser_task` route in the assistant worker. The app exposes this task type with separate, per-job browser approvals. The browser path does not require or grant model-processing consent; Gemini/model calls remain disabled unless their own consent is separately granted.
 
 ## Required deployment configuration
 
@@ -48,4 +48,4 @@ Run:
 node --test tests/tinyfish-browser-adapter.test.mjs
 ```
 
-Tests use a mocked fetch implementation. They do not contact TinyFish or spend wallet balance.
+Tests use mocked fetch implementations. They do not contact TinyFish or spend wallet balance. The live browser route remains blocked until the deployment-level flags and the three per-job approvals are present.
