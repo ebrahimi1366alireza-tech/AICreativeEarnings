@@ -340,7 +340,12 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     const imagePrompt = typeof producer?.output === "string" && producer.output.trim()
       ? producer.output.slice(0, 7000)
       : taskBrief;
-    if (qualityReviewer?.status !== "task_quality_reviewed" || typeof qualityReviewer.output !== "string" || !qualityReviewer.output.trim()) {
+    const resumedQualityReview = resumeCheckpoint?.stage === "task_execution_review" &&
+      Array.isArray(resumeCheckpoint?.resumeData?.modelReviews) &&
+      resumeCheckpoint.resumeData.modelReviews.some(review => review?.id === "quality_review" &&
+        ["task_quality_reviewed", "advisory_generated"].includes(review.status) && nonEmpty(review.output));
+    const qualityReviewPassed = qualityReviewer?.status === "task_quality_reviewed" && nonEmpty(qualityReviewer.output);
+    if (!qualityReviewPassed && !resumedQualityReview) {
       executionStatus = qualityReviewer?.error || "quality_provider_unavailable";
     } else if (resumedGeneratedMedia) {
       generatedMedia = resumedGeneratedMedia;
