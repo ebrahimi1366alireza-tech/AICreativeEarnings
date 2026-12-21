@@ -32,6 +32,18 @@ Read-only counts at audit time:
 
 The two private bucket objects were counted without exposing object paths. A separate asset-table count returned zero, so the objects must not be treated as proof of a fully reconciled, user-visible deliverable. No review decision, manual delivery, or earnings record was found.
 
+### Incomplete historical rows: read-only classification
+
+The 11 incomplete rows are not ordinary queued tasks and must not be retried blindly:
+
+| Status | Payload task type | Rows |
+|---|---|---:|
+| `review_required` | `client_opportunity` | 5 |
+| `review_required` | `platform_review` | 3 |
+| `failed` | `opportunity` | 3 |
+
+The classification is based on status, payload task type, and the absence of `completed_at`; it does not establish that any row is safe to resume. Inspect each row's checkpoint and result before considering a recovery action. No rows were changed during this audit.
+
 ## Release gates still open
 
 1. **Reconcile the 8 incomplete review-required jobs and 3 incomplete failed jobs individually.** Do not bulk-reset, retry, or mutate historical rows. Determine from each job's payload, checkpoint, and result whether it is recoverable, intentionally held, or stale.
@@ -50,4 +62,4 @@ The two private bucket objects were counted without exposing object paths. A sep
 
 ## Evidence scope
 
-Evidence was obtained from the live Supabase project: project status, applied migration history, Edge Function inventory and deployed worker file list, storage bucket metadata, RLS policy definitions, read-only queue counts, push-device count, and cron schedule. Counts are a point-in-time snapshot and may change after this audit.
+Evidence was obtained from the live Supabase project: project status, applied migration history, Edge Function inventory and deployed worker file list, storage bucket metadata, RLS policy definitions, read-only queue counts, incomplete-row classification, push-device count, and cron schedule. Counts are a point-in-time snapshot and may change after this audit.
