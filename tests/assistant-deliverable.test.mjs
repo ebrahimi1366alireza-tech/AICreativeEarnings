@@ -266,6 +266,7 @@ test("private TinyFish browser reports fail closed when the stored path or read-
     result: {
       ok: true,
       execution: { outputKind: "browser_report", browser: { readOnly: true, externallyDelivered: false } },
+      modelExecution: { browserConsentGranted: true },
       stages: [{ id: "creative_production", output: {
         kind: "browser_inspection",
         artifact: {
