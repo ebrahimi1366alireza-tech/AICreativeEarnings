@@ -53,6 +53,8 @@ function cleanInput(value: unknown) {
   if (typeof input.allowExternalProcessing === "boolean") output.allowExternalProcessing = input.allowExternalProcessing;
   if (typeof input.mediaGenerationApproved === "boolean") output.mediaGenerationApproved = input.mediaGenerationApproved;
   if (typeof input.budgetApproved === "boolean") output.budgetApproved = input.budgetApproved;
+  if (typeof input.browserAutomationApproved === "boolean") output.browserAutomationApproved = input.browserAutomationApproved;
+  if (typeof input.meteredBrowserUsageApproved === "boolean") output.meteredBrowserUsageApproved = input.meteredBrowserUsageApproved;
   if (input.humanCheckpoint !== undefined) {
     const checkpoint = input.humanCheckpoint;
     const allowedActions = new Set(["gmail_login_or_google_consent","phone_verification","passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof","captcha","legal_consent","permission_consent","final_confirmation","other_human_action"]);
