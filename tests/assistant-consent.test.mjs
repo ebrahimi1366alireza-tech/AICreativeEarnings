@@ -55,7 +55,7 @@ test("worker always supplies the current text-model cost authorization policy", 
 
 test("worker routes browser jobs through separate browser consent without granting model consent", () => {
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
-  assert.match(worker, /shouldAllowBrowserProcessing\\(job\\.payload\\)/);
-  assert.match(worker, /allowExternalProcessing: shouldAllowBrowserProcessing/);
-  assert.match(worker, /shouldAllowExternalProcessing\\(job\\.payload, consentRows, assistantUsagePolicy\\.textModel\\)/);
+  assert.ok(worker.includes("shouldAllowBrowserProcessing(job.payload)"));
+  assert.ok(worker.includes("allowExternalProcessing: shouldAllowBrowserProcessing(job.payload)"));
+  assert.ok(worker.includes("shouldAllowExternalProcessing(job.payload, consentRows, assistantUsagePolicy.textModel)"));
 });
