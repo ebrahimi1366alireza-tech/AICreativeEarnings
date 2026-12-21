@@ -8,7 +8,7 @@ const MAX_DURATION_SECONDS = 60;
 // owner approval for read-only browsing, metered usage, and budget. No saved profiles or vault credentials.
 const BLOCKED_GOAL_PATTERNS = [
   /\b(?:sign\s*in|log\s*in|login|sign\s*up|register|create\s+account|password|passcode|otp|captcha|kyc|identity|passport|upload\s+(?:a\s+)?(?:file|document)|submit|send|publish|post|comment|message|apply|purchase|buy|checkout|pay|payment|transfer|withdraw|redeem|claim\s+reward|connect\s+wallet|accept\s+(?:the\s+)?(?:terms|contract))\b/i,
-  /(?:ورود|ثبت.?نام|رمز|گذرواژه|کد.?تأیید|کپچا|احراز.?هویت|گذرنامه|ارسال|ثبت.?نهایی|انتشار|پیام|درخواست.?کار|خرید|پرداخت|انتقال|برداشت|دریافت.?جایزه|اتصال.?کیف.?پول|پذیرش.?قرارداد)/u
+  /(?:ورود|ثبت.?نام|رمز|گذرواژه|کد.?تأیید|کپچا|احراز.?هویت|گذرنامه|بارگیری|دانلود|حذف|ویرایش|ذخیره|به.?روزرسانی|دنبال.?کردن|اشتراک.?گذاری|دعوت|ارسال|ثبت.?نهایی|انتشار|پیام|درخواست.?کار|خرید|پرداخت|انتقال|برداشت|دریافت.?جایزه|اتصال.?کیف.?پول|پذیرش.?قرارداد)/u
 ];
 
 function safeHttpsUrl(value) {
