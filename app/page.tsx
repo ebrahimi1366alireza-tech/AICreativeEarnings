@@ -18,7 +18,6 @@ import OrchestrationManager from "./components/orchestration-manager";
 import AssistantPipeline from "./components/assistant-pipeline";
 import KycPaymentIntelligence from "./components/kyc-payment-intelligence";
 import PlatformReviewCatalog from "./components/platform-review-catalog";
-import RegistrationActionCenter from "./components/registration-action-center";
 import HumanVerificationCenter from "./components/human-verification-center";
 import { mapAssistantRunToOpportunity } from "../lib/assistant-opportunity-map.mjs";
 
@@ -638,7 +637,7 @@ export default function Home() {
 
   return (
     <main className="shell">
-      <RegistrationActionCenter />
+      {/* Registration remains disabled until app completion and end-to-end validation. */}
       <header className="mobile-app-header">
         <button type="button" className="mobile-menu-button" aria-label="بازکردن منوی اصلی" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><i/><i/><i/></button>
         <div className="mobile-app-brand"><span className="mobile-brand-mark">AI</span><strong>AI Creative<br/><b>Earnings</b></strong></div>
