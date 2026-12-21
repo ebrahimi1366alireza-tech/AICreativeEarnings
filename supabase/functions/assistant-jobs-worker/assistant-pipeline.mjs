@@ -147,7 +147,7 @@ async function platformReviewOnlyResult(input) {
   };
 }
 
-export async function runAssistantPipeline(input = {}, { modelClient, tinyFishClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, opportunityWorkflowEnabled = false } = {}) {
+export async function runAssistantPipeline(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, opportunityWorkflowEnabled = false } = {}) {
   const taskType = typeof input.taskType === "string" ? input.taskType.trim() : "";
   const opportunityTypes = new Set(["opportunity", "client_opportunity", "platform_review", "opportunity_scan"]);
   const supportedTypes = new Set(["task_execution", "creative_task", "general_task", "project_ops", ...opportunityTypes]);
@@ -164,7 +164,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
   if (input.taskType === "project_ops") return runProjectOpsAssistant(input);
   if (input.taskType === "platform_review") return await platformReviewOnlyResult(input);
   if (input.taskType === "task_execution" || input.taskType === "creative_task" || input.taskType === "general_task") {
-    return await routeTaskExecution(input, { modelClient, tinyFishClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence, ownerId, ...checkpointOptions });
+    return await routeTaskExecution(input, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence, ownerId, ...checkpointOptions });
   }
 
   const evidenceByField = parseOpportunityEvidence(input.evidenceText || "");
