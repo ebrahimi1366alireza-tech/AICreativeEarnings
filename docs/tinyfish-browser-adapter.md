@@ -18,9 +18,9 @@ All three values must be configured before the adapter reports ready:
 
 - `TINYFISH_API_KEY`
 - `TINYFISH_BROWSER_ENABLED=true`
-- `TINYFISH_BROWSER_FREE_TIER_CONFIRMED=true`
+- `TINYFISH_BROWSER_USAGE_AUTHORIZED=true`
 
-The free-tier confirmation flag must reflect the actual account contract. Do not set it merely to enable a feature. A metered browser call can incur charges even when the adapter is configured.
+The usage-authorization flag must be set only after the owner has verified the account's current browser pricing and explicitly authorized its use. Browser runs may be metered and can incur charges.
 
 ## Required per-job approval
 
