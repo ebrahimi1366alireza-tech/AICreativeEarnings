@@ -39,7 +39,9 @@ Read-only aggregate query:
 
 ## Capability boundaries
 
-- The worker source imports the TinyFish research adapter. The adapter requires `TINYFISH_API_KEY`, `TINYFISH_ENABLED=true`, and `TINYFISH_HOBBY_FREE_TIER_CONFIRMED=true`. The presence and authorization state of those Edge Function environment variables were not verified in this snapshot. A successful TinyFish browser session in ChatGPT does not prove the in-app worker adapter is configured.
+- The worker's TinyFish research adapter is configured and ready. A read-only worker diagnostic returned HTTP 200 and confirmed `tinyFishResearchStatus = ready`, `tinyFishResearchConfigured = true`, and a live Search/Fetch connectivity test completed with 5 sources. The adapter requires `TINYFISH_API_KEY`, `TINYFISH_ENABLED=true`, and `TINYFISH_HOBBY_FREE_TIER_CONFIRMED=true`; only boolean readiness was inspected, never secret values.
+- The text-model adapter is configured and authorized under the confirmed free-tier policy: `providerReady = true`, `modelUsageAuthorized = true`, `modelFreeTierConfirmed = true`, and `modelPaidUsageApproved = false`. A read-only model-catalog connectivity probe returned HTTP 200. It submitted no prompt and consumed no generation tokens.
+- Image generation remains disabled (`AI_IMAGE_GENERATION_ENABLED = false`); Ergo remains disabled.
 - Text, translation, research, survey, data-labeling, document, and coding tasks can produce text/Markdown drafts only when their provider, consent, rights, and private-storage gates pass.
 - Video/audio tasks currently support text-only preproduction plans, not rendered media files.
 - Image generation is a separate executor with separate per-job approval and usage authorization.
@@ -48,4 +50,4 @@ Read-only aggregate query:
 
 ## Verification scope
 
-All database queries and browser inspection for this snapshot were read-only. No opportunity discovery, paid task, registration, external submission, delivery, payout, secret change, or production configuration change was initiated. No new paid model request or media generation was initiated.
+All database queries and browser inspection for this snapshot were read-only. No opportunity discovery, paid task, registration, external submission, delivery, payout, secret change, or production configuration change was initiated. A TinyFish Search/Fetch connectivity probe ran under the confirmed free-tier authorization. No paid model generation or media generation was initiated.
