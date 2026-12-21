@@ -8,7 +8,9 @@ const resolver = readFileSync(new URL("../lib/assistant-deliverable.mjs", import
 test("text download endpoint resolves only the current owner-scoped private artifact", () => {
   assert.ok(route.includes("resolveOwnedDeliverable("));
   assert.ok(route.includes("ownerId: user.id"));
-  assert.ok(route.includes('["text", "production_plan"].includes(resolved.kind)'));
+  assert.ok(route.includes('["text", "production_plan", "browser_report"].includes(resolved.kind)'));
+  assert.ok(resolver.includes('job.result.modelExecution?.browserConsentGranted === true'));
+  assert.ok(resolver.includes('job.result.execution.browser?.readOnly === true'));
   assert.ok(route.includes("resolved.output?.content"));
   assert.ok(resolver.includes('job.status !== "review_required"'));
   assert.ok(resolver.includes("job.result?.ok !== true"));
