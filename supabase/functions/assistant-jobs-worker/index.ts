@@ -344,7 +344,9 @@ Deno.serve(async (req: Request) => {
         ...(job.payload || {}),
         // Scheduled discovery only queues for owners with all five saved assistant opt-ins.
         // Re-check every grant at execution time so revoked consent immediately blocks model calls.
-        allowExternalProcessing: shouldAllowBrowserProcessing(job.payload)\n          ? true\n          : shouldAllowExternalProcessing(job.payload, consentRows, assistantUsagePolicy.textModel)
+        allowExternalProcessing: shouldAllowBrowserProcessing(job.payload)
+          ? true
+          : shouldAllowExternalProcessing(job.payload, consentRows, assistantUsagePolicy.textModel)
       };
 
       // Re-check every attached asset against the job owner in the service-side worker.
