@@ -77,3 +77,13 @@ test("rejects untrusted hosts, custom ports, and non-HTTPS preview URLs", () => 
     assert.equal(getTinyFishBrowserPreviewUrl(row, NOW), null);
   }
 });
+
+test("rejects malformed checkpoint envelopes", () => {
+  const wrongVersion = makeRow();
+  wrongVersion.checkpoint.version = 2;
+  assert.equal(getTinyFishBrowserPreviewUrl(wrongVersion, NOW), null);
+
+  const missingKey = makeRow();
+  missingKey.checkpoint.checkpointKey = "";
+  assert.equal(getTinyFishBrowserPreviewUrl(missingKey, NOW), null);
+});
