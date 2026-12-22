@@ -19,7 +19,12 @@ function cleanQuery(value) {
 function safeResultUrl(value) {
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password) return null;
+    const host = url.hostname.toLowerCase();
+    const localHost = host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+      host.endsWith(".internal") || host === "metadata.google.internal" || host === "metadata";
+    const ipLiteral = host.includes(":") || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host);
+    const sensitiveQuery = [...url.searchParams.keys()].some(key => /^(?:access[_-]?token|api[_-]?key|auth(?:orization)?|password|passwd|secret|session(?:[_-]?id)?|signature|sig|refresh[_-]?token|token|key|credential|jwt|bearer|sid|code)$/i.test(key));
+    if (url.protocol !== "https:" || url.username || url.password || localHost || ipLiteral || sensitiveQuery) return null;
     return url.toString();
   } catch { return null; }
 }
