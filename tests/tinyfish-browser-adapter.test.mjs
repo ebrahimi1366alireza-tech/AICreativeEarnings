@@ -50,7 +50,9 @@ test("browser automation rejects URLs with credential-like query parameters", as
   for (const url of [
     "https://example.com/public?access_token=secret",
     "https://example.com/public?api_key=secret",
-    "https://example.com/public?session_id=secret"
+    "https://example.com/public?session_id=secret",
+    "https://example.com/public?token=secret",
+    "https://example.com/public?key=secret"
   ]) {
     assert.equal((await client.runReadOnly({ ...approved, url })).status, "invalid_input");
   }
