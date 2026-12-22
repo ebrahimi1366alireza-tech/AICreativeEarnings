@@ -128,6 +128,8 @@ export async function buildAssistantWorkerDiagnostics({
     tinyFishBrowserStatus: tinyFishBrowserClient?.status || "not_connected",
     tinyFishBrowserConfigured: tinyFishBrowserClient?.configured === true,
     tinyFishBrowserApiKeyConfigured: configured(read("TINYFISH_API_KEY")),
+    tinyFishBrowserEnabled: read("TINYFISH_ENABLED") === "true",
+    tinyFishBrowserHobbyFreeTierConfirmed: read("TINYFISH_HOBBY_FREE_TIER_CONFIRMED") === "true",
     tinyFishBrowserPerJobApprovalRequired: true,
     tinyFishResearchConfigured: tinyFishResearchClient?.configured === true,
     tinyFishResearchConnectivity,
