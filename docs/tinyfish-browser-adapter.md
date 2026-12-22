@@ -7,6 +7,8 @@
 - `POST https://agent.tinyfish.ai/v1/automation/run-sse`
 - Authentication: `X-API-Key`
 - Runtime: `lite`
+- Agent mode: `strict`
+- Maximum run size: 15 steps
 - Maximum run duration: 60 seconds
 - Saved profiles and vault credentials are always disabled.
 
