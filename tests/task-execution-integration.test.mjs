@@ -354,6 +354,7 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   assert.match(api, /if \(!isAssistantOwner\(user\)\) return ownerOnlyResponse\(\)/);
   assert.match(api, /select=id,owner_id,checkpoint_key,title,status/);
   assert.match(api, /browserPreviewUrl: getTinyFishBrowserPreviewUrl\(row\)/);
+  assert.match(api, /NextResponse\.json\(\{ runs \}, \{ headers: \{ "Cache-Control": "no-store" \} \}\)/);
   assert.match(api, /contentType: typeof row\.payload\?\.contentType/);
   assert.match(validator, /validateAssistantCheckpoint\(row\?\.checkpoint/);
   assert.match(validator, /checkpointKey: row\?\.checkpoint_key/);
