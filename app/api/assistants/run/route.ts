@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
   if (!base || !key) return NextResponse.json({ error: "تنظیمات ذخیره‌سازی ابری کامل نیست." }, { status: 503 });
 
   const response = await fetch(
-    `${base}/rest/v1/assistant_jobs?owner_id=eq.${encodeURIComponent(user.id)}&select=id,owner_id,title,status,created_at,updated_at,result,error,attempts,payload,checkpoint&order=created_at.desc&limit=50`,
+    `${base}/rest/v1/assistant_jobs?owner_id=eq.${encodeURIComponent(user.id)}&select=id,owner_id,checkpoint_key,title,status,created_at,updated_at,result,error,attempts,payload,checkpoint&order=created_at.desc&limit=50`,
     { headers: supabaseHeaders(accessToken, key), cache: "no-store" }
   );
   if (!response.ok) return NextResponse.json({ error: "خواندن صف دستیارها انجام نشد." }, { status: 502 });
