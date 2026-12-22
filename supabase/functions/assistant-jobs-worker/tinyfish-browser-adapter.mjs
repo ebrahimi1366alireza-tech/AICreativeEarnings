@@ -17,7 +17,7 @@ function safeHttpsUrl(value) {
       host.endsWith(".local") || host.endsWith(".internal") ||
       host === "metadata.google.internal" || host === "metadata";
     const ipLiteral = host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
-    const sensitiveQuery = [...url.searchParams.keys()].some(key => /^(?:access[_-]?token|api[_-]?key|auth(?:orization)?|password|passwd|secret|session(?:id)?|signature|sig|refresh[_-]?token|code)$/i.test(key));
+    const sensitiveQuery = [...url.searchParams.keys()].some(key => /^(?:access[_-]?token|api[_-]?key|auth(?:orization)?|password|passwd|secret|session(?:[_-]?id)?|signature|sig|refresh[_-]?token|code)$/i.test(key));
     if (url.protocol !== "https:" || url.username || url.password || url.href.length > MAX_URL || localHost || ipLiteral || sensitiveQuery) return null;
     return url.toString();
   } catch {
