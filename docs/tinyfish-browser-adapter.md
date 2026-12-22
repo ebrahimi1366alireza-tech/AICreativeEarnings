@@ -9,13 +9,13 @@
 - Browser profile: `lite`
 - `agent_config` is omitted entirely because TinyFish documents it as beta-gated; non-beta accounts can receive HTTP 403 when it is supplied.
 - The application enforces a 75-second client deadline. If the SSE stream ends or times out after a run ID is received but before `COMPLETE`, the adapter makes a best-effort call to TinyFish's run-cancel endpoint.
-- Saved profiles and vault credentials are always disabled.
+- Saved TinyFish profiles can be used only when the server-side profile-reuse flag is enabled and the owner separately approves profile use for that job. Vault credentials remain disabled.
 
 The adapter is wired into the `browser_task` route in the assistant worker source on this branch; the currently deployed Supabase Edge Function remains on its previous version until this change is approved and deployed. The app exposes this task type with separate, per-job browser approvals. The browser path does not require or grant model-processing consent; Gemini/model calls remain disabled unless their own consent is separately granted.
 
 ## Required deployment configuration
 
-Set `TINYFISH_API_KEY`, `TINYFISH_ENABLED=true`, and `TINYFISH_HOBBY_FREE_TIER_CONFIRMED=true` as server-side Supabase Edge Function secrets for `assistant-jobs-worker`; do not place the API key in client-side or public Vercel variables. The final flag confirms the intended Hobby-tier setup, not free TinyAgent usage. The browser adapter uses the same global authorization gates as TinyFish research. Provider readiness does not authorize a run. Every job separately requires the owner to approve read-only browser use, metered TinyFish usage, and its budget in the app. TinyAgent runs are billed to the wallet from the first request even on the Hobby plan; the Hobby daily free allowance applies to TinySearch and TinyFetch, not TinyAgent. Every browser job therefore requires separate browser-use, metered-usage, and budget approval.
+Set `TINYFISH_API_KEY`, `TINYFISH_ENABLED=true`, and `TINYFISH_HOBBY_FREE_TIER_CONFIRMED=true` as server-side Supabase Edge Function secrets for `assistant-jobs-worker`; do not place the API key in client-side or public Vercel variables. Saved-session reuse is optional: set `TINYFISH_PROFILE_REUSE_ENABLED=true` only after confirming the API key belongs to the TinyFish account that owns the intended TinyProfile. Optionally set `TINYFISH_PROFILE_ID` to a valid `prof_...` ID; when omitted, TinyFish uses that API key owner's default profile. Never copy a profile ID from a different TinyFish account or organization key. The final flag confirms the intended Hobby-tier setup, not free TinyAgent usage. The browser adapter uses the same global authorization gates as TinyFish research. Provider readiness does not authorize a run. Every job separately requires the owner to approve read-only browser use, metered TinyFish usage, and its budget in the app. TinyAgent runs are billed to the wallet from the first request even on the Hobby plan; the Hobby daily free allowance applies to TinySearch and TinyFetch, not TinyAgent. Every browser job therefore requires separate browser-use, metered-usage, and budget approval.
 The integration does not send a provider-side per-run dollar cap. The app's budget approval is an explicit consent gate, not a hard billing limit. The 75-second client deadline and best-effort cancellation reduce runaway risk but cannot guarantee a maximum charge; the provider wallet balance is the effective ceiling unless the provider adds a hard per-run budget control. The app does not inspect or change TinyFish auto-reload settings; verify that auto-reload is disabled before a live run.
 
 To configure the secrets after the code change is approved:
@@ -36,6 +36,8 @@ Every invocation requires all of:
 - `budgetApproved=true`
 - `readOnly=true`
 
+Saved-session reuse has a separate opt-in: the user must also set `browserProfileUseApproved=true` for that job, and the server must have `TINYFISH_PROFILE_REUSE_ENABLED=true`. Without both, the request explicitly uses a fresh anonymous browser context. A saved profile can expose authenticated/private page content to TinyFish, so the checkbox defaults off. Vault credentials are never enabled.
+
 No approval is inferred from saved assistant consent or another job.
 
 ## Live preview and security
@@ -52,7 +54,7 @@ Official provider references:
 
 ## Safety behavior
 
-The adapter accepts HTTPS target URLs only, rejects embedded credentials and credential-like query parameters, redacts common email, phone, wallet-address and secret patterns from browser goals, blocks common sign-in, registration, identity, submission, publishing, messaging, payment, wallet and reward actions, and never enables TinyFish profiles or vault credentials. HTTP 402 is surfaced as a wallet-payment-required result and is never retried or topped up automatically.
+The adapter accepts HTTPS target URLs only, rejects embedded credentials and credential-like query parameters, redacts common email, phone, wallet-address and secret patterns from browser goals, blocks common sign-in, registration, identity, submission, publishing, messaging, payment, wallet and reward actions, and never enables TinyFish profiles unless the owner explicitly approves saved-profile use for that job and the server-side profile-reuse flag is enabled; Vault credentials are always disabled. HTTP 402 is surfaced as a wallet-payment-required result and is never retried or topped up automatically.
 
 This is a first-pass guard, not a substitute for human review. It is not suitable for applications, paid task submission, account creation, KYC, CAPTCHA, checkout, wallet operations or other external side effects.
 
