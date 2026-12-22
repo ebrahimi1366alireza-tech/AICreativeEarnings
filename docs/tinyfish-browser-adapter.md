@@ -2,9 +2,9 @@
 
 ## Scope
 
-`tinyfish-browser-adapter.mjs` implements a deliberately guarded server-side adapter for TinyAgent's documented synchronous browser automation endpoint:
+`tinyfish-browser-adapter.mjs` implements a deliberately guarded server-side adapter for TinyAgent's documented SSE browser automation endpoint:
 
-- `POST https://agent.tinyfish.ai/v1/automation/run`
+- `POST https://agent.tinyfish.ai/v1/automation/run-sse`
 - Authentication: `X-API-Key`
 - Runtime: `lite`
 - Maximum run duration: 60 seconds
@@ -28,9 +28,21 @@ Every invocation requires all of:
 
 No approval is inferred from saved assistant consent or another job.
 
+## Live preview and security
+
+The SSE stream can emit a `STREAMING_URL` event. The worker stores that URL only in the active job's private checkpoint, with a short expiry. The authenticated owner-only job-history endpoint returns it only while the same job is running and the original browser, metered-usage, and budget approvals are present.
+
+The app embeds the live preview in the active job card. The preview URL is excluded from browser local storage and is not included in the final job result. The adapter accepts only HTTPS preview hosts documented by TinyFish (`stream.agent.tinyfish.ai` or TinyFish's `.unikraft.app` host family). The URL is a bearer secret: TinyFish explicitly warns that anyone holding it can control the browser session, so it must not be logged, copied into issue text, or exposed to other users.
+
+The preview expires when the run ends. This provides a live, user-controllable view during an active TinyAgent run; it does **not** establish a formal pause/resume protocol. Same-run handoff where the agent stops, waits for the user, and resumes after the user action remains unverified and must not be advertised as complete.
+
+Official provider references:
+- [SSE browser automation](https://docs.tinyfish.ai/api-reference/automation/run-browser-automation-with-sse-streaming)
+- [Live Browser Preview](https://docs.tinyfish.ai/live-preview)
+
 ## Safety behavior
 
-The adapter accepts HTTPS URLs only, rejects URLs containing embedded credentials, blocks common sign-in, registration, identity, submission, publishing, messaging, payment, wallet and reward actions, and never enables TinyFish profiles or vault credentials. HTTP 402 is surfaced as a wallet-payment-required result and is never retried or topped up automatically.
+The adapter accepts HTTPS target URLs only, rejects URLs containing embedded credentials, blocks common sign-in, registration, identity, submission, publishing, messaging, payment, wallet and reward actions, and never enables TinyFish profiles or vault credentials. HTTP 402 is surfaced as a wallet-payment-required result and is never retried or topped up automatically.
 
 This is a first-pass guard, not a substitute for human review. It is not suitable for applications, paid task submission, account creation, KYC, CAPTCHA, checkout, wallet operations or other external side effects.
 
@@ -40,6 +52,7 @@ Run:
 
 ```bash
 node --test tests/tinyfish-browser-adapter.test.mjs
+node --test tests/task-execution-integration.test.mjs
 ```
 
 Tests use mocked fetch implementations. They do not contact TinyFish or spend wallet balance. The live browser route remains blocked until the deployment-level flags and the three per-job approvals are present.
