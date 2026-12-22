@@ -25,6 +25,18 @@ test("browser automation is disconnected when no API key is configured", async (
   assert.equal((await client.runReadOnly(approved)).reason, "tinyfish_browser_not_authorized");
 });
 
+test("browser automation requires server-side enablement and Hobby-tier confirmation flags", async () => {
+  for (const values of [
+    { TINYFISH_API_KEY: "test-key" },
+    { TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true" },
+    { TINYFISH_API_KEY: "test-key", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true" }
+  ]) {
+    const client = createTinyFishBrowserClient(env(values));
+    assert.equal(client.configured, false);
+    assert.equal((await client.runReadOnly(approved)).reason, "tinyfish_browser_not_authorized");
+  }
+});
+
 test("browser automation requires explicit per-job consent and metered-usage approval", async () => {
   let calls = 0;
   const client = createTinyFishBrowserClient(enabledEnv(), { fetchImpl: async () => { calls += 1; } });
