@@ -388,3 +388,18 @@ test("browser automation does not cancel a completed TinyFish run", async () => 
   assert.equal(result.ok, true);
   assert.equal(calls, 1);
 });
+
+test("browser automation rejects events after COMPLETE and never republishes a preview", async () => {
+  const previews = [];
+  const client = createTinyFishBrowserClient(enabledEnv(), {
+    fetchImpl: async () => sseResponse([
+      { type: "STARTED", run_id: "terminal-run" },
+      { type: "COMPLETE", run_id: "terminal-run", status: "COMPLETED", result: { ok: true } },
+      { type: "STREAMING_URL", run_id: "terminal-run", streaming_url: "https://tf-test.fra0-tinyfish.unikraft.app/stream/0" }
+    ])
+  });
+  const result = await client.runReadOnly({ ...approved, onStreamingUrl: async value => previews.push(value) });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "tinyfish_run_id_mismatch");
+  assert.deepEqual(previews, []);
+});
