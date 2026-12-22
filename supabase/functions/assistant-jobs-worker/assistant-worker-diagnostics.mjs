@@ -130,6 +130,8 @@ export async function buildAssistantWorkerDiagnostics({
     tinyFishBrowserApiKeyConfigured: configured(read("TINYFISH_API_KEY")),
     tinyFishBrowserEnabled: read("TINYFISH_ENABLED") === "true",
     tinyFishBrowserHobbyFreeTierConfirmed: read("TINYFISH_HOBBY_FREE_TIER_CONFIRMED") === "true",
+    tinyFishProfileReuseEnabled: read("TINYFISH_PROFILE_REUSE_ENABLED") === "true",
+    tinyFishProfileIdConfigured: /^prof_[a-zA-Z0-9_-]{8,128}$/.test(read("TINYFISH_PROFILE_ID")),
     tinyFishBrowserPerJobApprovalRequired: true,
     tinyFishResearchConfigured: tinyFishResearchClient?.configured === true,
     tinyFishResearchConnectivity,
