@@ -33,6 +33,16 @@ test("browser automation requires explicit per-job consent and metered-usage app
   assert.equal(calls, 0);
 });
 
+test("browser automation requires every browser and budget approval", async () => {
+  let calls = 0;
+  const client = createTinyFishBrowserClient(enabledEnv(), { fetchImpl: async () => { calls += 1; } });
+  for (const field of ["allowExternalProcessing", "browserAutomationApproved", "budgetApproved", "readOnly"]) {
+    const result = await client.runReadOnly({ ...approved, [field]: false });
+    assert.equal(result.status, "consent_required", field);
+  }
+  assert.equal(calls, 0);
+});
+
 test("browser automation rejects non-HTTPS URLs and credential-bearing URLs", async () => {
   let calls = 0;
   const client = createTinyFishBrowserClient(enabledEnv(), { fetchImpl: async () => { calls += 1; } });
