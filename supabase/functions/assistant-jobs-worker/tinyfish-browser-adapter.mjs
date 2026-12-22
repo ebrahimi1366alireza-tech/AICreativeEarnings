@@ -28,7 +28,7 @@ function safeStreamingUrl(value) {
   try {
     const url = new URL(String(value || ""));
     const host = url.hostname.toLowerCase();
-    const allowedHost = host === "stream.agent.tinyfish.ai" || /^tf-[a-z0-9-]+\\.[a-z0-9]+-tinyfish\\.unikraft\\.app$/.test(host);
+    const allowedHost = host === "stream.agent.tinyfish.ai" || /^tf-[a-z0-9-]+\.[a-z0-9]+-tinyfish\.unikraft\.app$/.test(host);
     if (url.protocol !== "https:" || !allowedHost || url.username || url.password || url.port || url.href.length > MAX_URL) return null;
     return url.toString();
   } catch {
