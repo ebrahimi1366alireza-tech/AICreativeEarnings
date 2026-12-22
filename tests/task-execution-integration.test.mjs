@@ -315,6 +315,7 @@ test("task form blocks unavailable executors and requires capability-specific in
   assert.match(source, /browserAutomationApproved/);
   assert.match(source, /meteredBrowserUsageApproved/);
   assert.match(source, /browserBudgetApproved/);
+  assert.match(source, /browserProfileUseApproved/);
   assert.match(source, /browser-task-url/);
   assert.match(source, /contentType === "translation" && <input required/);
   assert.match(source, /required=\{form\.taskType === "task_execution" && form\.contentType === "data_labeling"\}/);
