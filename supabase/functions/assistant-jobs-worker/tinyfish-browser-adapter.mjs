@@ -29,7 +29,7 @@ function safeStreamingUrl(value) {
     const url = new URL(String(value || ""));
     const host = url.hostname.toLowerCase();
     const allowedHost = host === "stream.agent.tinyfish.ai" || host.endsWith(".tinyfish.unikraft.app");
-    if (url.protocol !== "https:" || !allowedHost || url.username || url.password || url.href.length > MAX_URL) return null;
+    if (url.protocol !== "https:" || !allowedHost || url.username || url.password || url.port || url.href.length > MAX_URL) return null;
     return url.toString();
   } catch {
     return null;
