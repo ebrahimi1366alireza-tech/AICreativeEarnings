@@ -14,6 +14,11 @@ const approved = {
   readOnly: true
 };
 
+function sseResponse(events) {
+  const body = events.map(event => "data: " + JSON.stringify(event) + "\n\n").join("");
+  return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
+}
+
 test("browser automation is disconnected when no API key is configured", async () => {
   const client = createTinyFishBrowserClient(env({}));
   assert.equal(client.configured, false);
@@ -48,29 +53,74 @@ test("browser automation blocks sign-in, submissions, payments and identity acti
   assert.equal(calls, 0);
 });
 
-test("browser automation uses only lite public browsing, never profiles or vault", async () => {
+test("browser automation uses SSE, publishes a validated live preview, and clears it after completion", async () => {
   let request;
+  const previews = [];
   const client = createTinyFishBrowserClient(enabledEnv(), {
     fetchImpl: async (url, init) => {
       request = { url: String(url), init };
-      return new Response(JSON.stringify({
-        run_id: "test-run",
-        status: "COMPLETED",
-        num_of_steps: 2,
-        result: { title: "Public page", text: "Visible content" }
-      }), { status: 200, headers: { "content-type": "application/json" } });
+      return sseResponse([
+        { type: "STARTED", run_id: "test-run" },
+        { type: "STREAMING_URL", run_id: "test-run", streaming_url: "https://tf-test.fra0-tinyfish.unikraft.app/stream/0" },
+        { type: "PROGRESS", run_id: "test-run", purpose: "Reading public page" },
+        { type: "COMPLETE", run_id: "test-run", status: "COMPLETED", num_of_steps: 2, result: { title: "Public page", text: "Visible content" } }
+      ]);
     }
   });
-  const result = await client.runReadOnly(approved);
+  const result = await client.runReadOnly({ ...approved, onStreamingUrl: async value => previews.push(value) });
   assert.equal(result.ok, true);
   assert.equal(result.result.title, "Public page");
-  assert.equal(request.url, "https://agent.tinyfish.ai/v1/automation/run");
+  assert.equal(result.runId, "test-run");
+  assert.equal(result.steps, 2);
+  assert.equal("streamingUrl" in result, false);
+  assert.equal(request.url, "https://agent.tinyfish.ai/v1/automation/run-sse");
+  assert.equal(request.init.headers.Accept, "text/event-stream");
   const body = JSON.parse(request.init.body);
   assert.equal(body.browser_profile, "lite");
   assert.equal(body.use_profile, false);
   assert.equal(body.use_vault, false);
   assert.equal(body.agent_config.max_duration_seconds, 60);
   assert.equal(request.init.headers["X-API-Key"], "test-key");
+  assert.deepEqual(previews.map(item => item.url), [
+    "https://tf-test.fra0-tinyfish.unikraft.app/stream/0",
+    null
+  ]);
+  assert.equal(previews[0].runId, "test-run");
+});
+
+test("browser automation rejects an untrusted streaming URL without exposing it", async () => {
+  const client = createTinyFishBrowserClient(enabledEnv(), {
+    fetchImpl: async () => sseResponse([
+      { type: "STARTED", run_id: "bad-run" },
+      { type: "STREAMING_URL", run_id: "bad-run", streaming_url: "https://evil.example/stream" },
+      { type: "COMPLETE", run_id: "bad-run", status: "COMPLETED", result: { title: "Should not be accepted" } }
+    ])
+  });
+  const result = await client.runReadOnly(approved);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "tinyfish_streaming_url_rejected");
+});
+
+test("browser automation handles SSE events split across network chunks", async () => {
+  const events = [
+    { type: "STARTED", run_id: "chunked-run" },
+    { type: "COMPLETE", run_id: "chunked-run", status: "COMPLETED", result: { title: "Chunked result" } }
+  ];
+  const encoded = new TextEncoder().encode(events.map(event => "data: " + JSON.stringify(event) + "\r\n\r\n").join(""));
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoded.slice(0, 17));
+      controller.enqueue(encoded.slice(17, 53));
+      controller.enqueue(encoded.slice(53));
+      controller.close();
+    }
+  });
+  const client = createTinyFishBrowserClient(enabledEnv(), {
+    fetchImpl: async () => new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } })
+  });
+  const result = await client.runReadOnly(approved);
+  assert.equal(result.ok, true);
+  assert.equal(result.result.title, "Chunked result");
 });
 
 test("browser automation maps insufficient balance without retrying", async () => {
