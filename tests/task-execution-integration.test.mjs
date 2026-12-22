@@ -316,6 +316,10 @@ test("task form blocks unavailable executors and requires capability-specific in
   assert.match(source, /meteredBrowserUsageApproved/);
   assert.match(source, /browserBudgetApproved/);
   assert.match(source, /browserProfileUseApproved/);
+  const api = readFileSync("app/api/assistants/run/route.ts", "utf8");
+  const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
+  assert.match(api, /typeof input\.browserProfileUseApproved === "boolean"/);
+  assert.match(router, /browserProfileUseApproved: input\.browserProfileUseApproved === true/);
   assert.match(source, /browser-task-url/);
   assert.match(source, /contentType === "translation" && <input required/);
   assert.match(source, /required=\{form\.taskType === "task_execution" && form\.contentType === "data_labeling"\}/);
