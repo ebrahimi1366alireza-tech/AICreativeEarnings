@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
 import { isDuplicateAssistantJob } from "@/lib/assistant-job-dedupe.mjs";
 import { evaluateAssistantWorkflowType } from "@/lib/assistant-workflow-policy.mjs";
+import { getTinyFishBrowserPreviewUrl } from "@/lib/tinyfish-preview-url.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -111,7 +112,7 @@ export async function GET(request: NextRequest) {
   if (!base || !key) return NextResponse.json({ error: "تنظیمات ذخیره‌سازی ابری کامل نیست." }, { status: 503 });
 
   const response = await fetch(
-    `${base}/rest/v1/assistant_jobs?owner_id=eq.${encodeURIComponent(user.id)}&select=id,title,status,created_at,updated_at,result,error,attempts,payload&order=created_at.desc&limit=50`,
+    `${base}/rest/v1/assistant_jobs?owner_id=eq.${encodeURIComponent(user.id)}&select=id,owner_id,title,status,created_at,updated_at,result,error,attempts,payload,checkpoint&order=created_at.desc&limit=50`,
     { headers: supabaseHeaders(accessToken, key), cache: "no-store" }
   );
   if (!response.ok) return NextResponse.json({ error: "خواندن صف دستیارها انجام نشد." }, { status: 502 });
@@ -160,6 +161,7 @@ export async function GET(request: NextRequest) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     result: row.result || undefined,
+    browserPreviewUrl: getTinyFishBrowserPreviewUrl(row),
     payload: {
       taskType: typeof row.payload?.taskType === "string" ? row.payload.taskType.slice(0, 40) : "",
       sourceUrl: typeof row.payload?.sourceUrl === "string" ? row.payload.sourceUrl.slice(0, 1000) : "",
