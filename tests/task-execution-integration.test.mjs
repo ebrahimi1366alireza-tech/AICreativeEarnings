@@ -352,7 +352,7 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   assert.match(api, /function isAssistantOwner/);
   assert.match(api, /function safeBrowserPreviewUrl/);
   assert.match(api, /select=id,owner_id,title,status/);
-  assert.match(api, /checkpoint\\?\\.ownerId !== row\\.owner_id/);
+  assert.match(api, /checkpoint\?\.ownerId !== row\.owner_id/);
   assert.match(api, /row\?\.status !== "running"/);
   assert.match(api, /row\?\.payload\?\.browserAutomationApproved !== true/);
   assert.match(api, /row\?\.payload\?\.meteredBrowserUsageApproved !== true/);
@@ -370,6 +370,6 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   assert.match(ui, /referrerPolicy="no-referrer"/);
   assert.match(ui, /pointerEvents:"none"/);
   assert.match(ui, /tabIndex={-1}/);
-  assert.match(ui, /delete safeRun\\.browserPreviewUrl/);
+  assert.match(ui, /delete safeRun\.browserPreviewUrl/);
   assert.match(ui, /creativeops-assistant-runs-v1", JSON\.stringify\(safeRuns/);
 });
