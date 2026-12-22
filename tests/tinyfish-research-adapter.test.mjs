@@ -55,7 +55,7 @@ test("TinyFish strips obvious personal and credential values from outgoing searc
   const client = createTinyFishResearchClient(env({
     TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
   }), { fetchImpl });
-  await client.searchAndFetch("public topic email user@example.com password=hunter2 phone ۰۹۱۲۳۴۵۶۷۸۹ wallet 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", { language: "en" });
+  await client.searchAndFetch("phone ۰۹۱۲۳۴۵۶۷۸۹ wallet 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa public topic email user@example.com password=hunter2", { language: "en" });
   const outgoing = decodeURIComponent(searchedUrl);
   assert.doesNotMatch(outgoing, /user@example.com|hunter2|۰۹۱۲۳۴۵۶۷۸۹|0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/);
   assert.match(outgoing, /\[phone omitted\]/);
