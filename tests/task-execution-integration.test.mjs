@@ -380,7 +380,7 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   assert.ok(ui.includes("سقف قطعی هزینه نیستند"));
   assert.ok(ui.includes("برنامه خودش کیف پول را شارژ یا اشتراک نمی‌خرد"));
   assert.ok(ui.includes("وضعیت شارژ خودکار حساب TinyFish را کنترل نمی‌کند"));
-  assert.match(ui, /form\.contentType !== "browser_task" && <input value=\{form\.budget\}/);
+  assert.match(ui, /!\(form\.taskType === "task_execution" && form\.contentType === "browser_task"\) && <input value=\{form\.budget\}/);
   assert.match(ui, /referrerPolicy="no-referrer"/);
   assert.match(ui, /pointerEvents:"none"/);
   assert.match(ui, /tabIndex=\{-1\}/);
