@@ -375,6 +375,7 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   assert.match(ui, /item\.status === "running" && typeof item\.browserPreviewUrl === "string"/);
   assert.ok(ui.includes("مهلت ۷۵ ثانیه‌ای و درخواست لغو"));
   assert.ok(ui.includes("سقف دلاری سخت برای هر اجرا"));
+  assert.ok(ui.includes("می‌پذیرم این اجرا ممکن است از موجودی کیف پول TinyFish هزینه کند و سقف دلاری سخت ندارد"));
   assert.ok(ui.includes("سقف قطعی هزینه نیستند"));
   assert.ok(ui.includes("برنامه خودش کیف پول را شارژ یا اشتراک نمی‌خرد"));
   assert.match(ui, /referrerPolicy="no-referrer"/);
