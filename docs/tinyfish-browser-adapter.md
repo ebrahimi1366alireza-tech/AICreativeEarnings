@@ -16,7 +16,7 @@ The adapter is wired into the production `browser_task` route in the assistant w
 
 ## Required deployment configuration
 
-The `TINYFISH_API_KEY` must be configured, `TINYFISH_ENABLED=true` must enable the integration, and `TINYFISH_HOBBY_FREE_TIER_CONFIRMED=true` must confirm the intended account tier. The browser adapter uses the same global authorization gates as TinyFish research. Provider readiness does not authorize a run. Every job separately requires the owner to approve read-only browser use, metered TinyFish usage, and its budget in the app. Browser runs may be metered and can incur charges.
+The `TINYFISH_API_KEY` must be configured, `TINYFISH_ENABLED=true` must enable the integration, and `TINYFISH_HOBBY_FREE_TIER_CONFIRMED=true` must confirm the intended account tier. The browser adapter uses the same global authorization gates as TinyFish research. Provider readiness does not authorize a run. Every job separately requires the owner to approve read-only browser use, metered TinyFish usage, and its budget in the app. TinyAgent runs are billed to the wallet from the first request even on the Hobby plan; the Hobby daily free allowance applies to TinySearch and TinyFetch, not TinyAgent. Every browser job therefore requires separate browser-use, metered-usage, and budget approval.
 
 ## Required per-job approval
 
