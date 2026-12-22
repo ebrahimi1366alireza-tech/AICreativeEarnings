@@ -332,6 +332,17 @@ Deno.serve(async (req: Request) => {
       latestCheckpoint = checkpoint;
       resumeCheckpoint = checkpoint;
     };
+    const onBrowserPreview = async ({ url: previewUrl, runId: browserRunId }: { url: string | null; runId: string | null }) => {
+      await onCheckpoint({
+        stage: "task_execution_prepare",
+        completedStages: [],
+        resumeData: previewUrl ? {
+          browserPreviewUrl: previewUrl,
+          browserRunId: browserRunId || null,
+          browserPreviewExpiresAt: new Date(Date.now() + 75_000).toISOString()
+        } : { browserPreviewUrl: null, browserRunId: null, browserPreviewExpiresAt: null }
+      });
+    };
     try {
       const { data: consentRows, error: consentError } = await admin
         .from("assistant_consents")
@@ -443,7 +454,8 @@ Deno.serve(async (req: Request) => {
         requireDurableArtifactPersistence: true,
         ownerId: job.owner_id,
         resumeCheckpoint,
-        onCheckpoint
+        onCheckpoint,
+        onBrowserPreview
       });
       if (!result?.ok) throw new Error(result?.error || "Assistant pipeline returned an invalid result");
       const { error } = await admin.rpc("finish_assistant_job_with_lease", {
