@@ -24,7 +24,7 @@ To configure the secrets after the code change is approved:
 2. Go to **Project Settings → Edge Functions → Secrets**.
 3. Add `TINYFISH_API_KEY` with the personal TinyFish API key, `TINYFISH_ENABLED` with `true`, and `TINYFISH_HOBBY_FREE_TIER_CONFIRMED` with `true`.
 4. Redeploy `assistant-jobs-worker` from the approved source. Do not add the API key to a `NEXT_PUBLIC_*` variable or expose it in Vercel client settings.
-5. Run the no-cost TinySearch/TinyFetch diagnostics first. A live TinyAgent browser test requires a separate explicit approval because it is wallet-billed.
+5. Run TinySearch/TinyFetch diagnostics first, using the Hobby free daily allowance when it is still available. A live TinyAgent browser test requires a separate explicit approval because it is wallet-billed.
 
 ## Required per-job approval
 
