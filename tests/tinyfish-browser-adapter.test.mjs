@@ -43,6 +43,42 @@ test("browser automation rejects non-HTTPS URLs and credential-bearing URLs", as
   assert.equal(calls, 0);
 });
 
+
+test("browser automation rejects URLs with credential-like query parameters", async () => {
+  let calls = 0;
+  const client = createTinyFishBrowserClient(enabledEnv(), { fetchImpl: async () => { calls += 1; } });
+  for (const url of [
+    "https://example.com/public?access_token=secret",
+    "https://example.com/public?api_key=secret",
+    "https://example.com/public?session_id=secret"
+  ]) {
+    assert.equal((await client.runReadOnly({ ...approved, url })).status, "invalid_input");
+  }
+  assert.equal(calls, 0);
+});
+
+test("browser automation redacts obvious personal and secret values from the external goal", async () => {
+  let requestBody;
+  const client = createTinyFishBrowserClient(enabledEnv(), {
+    fetchImpl: async (_url, init) => {
+      requestBody = JSON.parse(init.body);
+      return sseResponse([
+        { type: "STARTED", run_id: "redacted-goal-run" },
+        { type: "COMPLETE", run_id: "redacted-goal-run", status: "COMPLETED", result: { ok: true } }
+      ]);
+    }
+  });
+  const goal = "Read this public page. Contact me at person@example.com or +1 415 555 0198. password: do-not-send-this";
+  const result = await client.runReadOnly({ ...approved, goal });
+  assert.equal(result.ok, true);
+  assert.equal(requestBody.goal.includes("person@example.com"), false);
+  assert.equal(requestBody.goal.includes("415 555 0198"), false);
+  assert.equal(requestBody.goal.includes("do-not-send-this"), false);
+  assert.match(requestBody.goal, /\[email omitted\]/);
+  assert.match(requestBody.goal, /\[phone omitted\]/);
+  assert.match(requestBody.goal, /\[sensitive detail omitted\]/);
+});
+
 test("browser automation blocks sign-in, submissions, payments and identity actions", async () => {
   let calls = 0;
   const client = createTinyFishBrowserClient(enabledEnv(), { fetchImpl: async () => { calls += 1; } });
