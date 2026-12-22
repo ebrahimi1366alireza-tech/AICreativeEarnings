@@ -75,10 +75,12 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
 
       let runId = null;
       let previewPublished = false;
+      let streamReader = null;
+      let streamFinished = false;
       const publishPreview = async (previewUrl) => {
         if (typeof input.onStreamingUrl !== "function") return;
-        await input.onStreamingUrl({ url: previewUrl, runId });
         previewPublished = Boolean(previewUrl);
+        await input.onStreamingUrl({ url: previewUrl, runId });
       };
 
       try {
@@ -105,7 +107,7 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
         }
         if (!response.body) return { ok: false, status: "provider_error", reason: "tinyfish_browser_stream_missing" };
 
-        const reader = response.body.getReader();
+        streamReader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
         let complete = null;
@@ -149,7 +151,7 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
         };
 
         while (true) {
-          const { value, done } = await reader.read();
+          const { value, done } = await streamReader.read();
           buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
           let boundary;
           while ((boundary = /\r?\n\r?\n/.exec(buffer)) !== null) {
@@ -157,7 +159,7 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
             buffer = buffer.slice(boundary.index + boundary[0].length);
             await handleEvent(parseSseBlock(block));
           }
-          if (done) break;
+          if (done) { streamFinished = true; break; }
         }
         if (buffer.trim()) await handleEvent(parseSseBlock(buffer));
 
@@ -180,6 +182,9 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
           reason: error?.name === "TimeoutError" ? "tinyfish_browser_timeout" : "tinyfish_browser_request_failed"
         };
       } finally {
+        if (streamReader && !streamFinished) {
+          try { await streamReader.cancel(); } catch { /* The request may already have closed. */ }
+        }
         if (previewPublished) {
           try { await publishPreview(null); } catch { /* The owner API also hides previews once the job stops running. */ }
         }
