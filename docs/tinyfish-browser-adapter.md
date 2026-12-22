@@ -32,7 +32,7 @@ No approval is inferred from saved assistant consent or another job.
 
 The SSE stream can emit a `STREAMING_URL` event. The worker stores that URL only in the active job's private checkpoint, with a short expiry. The authenticated owner-only job-history endpoint returns it only while the same job is running and the original browser, metered-usage, and budget approvals are present.
 
-The app embeds the live preview in the active job card. The preview URL is excluded from browser local storage and is not included in the final job result. The adapter accepts only HTTPS preview hosts documented by TinyFish (`stream.agent.tinyfish.ai` or TinyFish's `.unikraft.app` host family). The URL is a bearer secret: TinyFish explicitly warns that anyone holding it can control the browser session, so it must not be logged, copied into issue text, or exposed to other users.
+The app embeds the live preview in the active job card. The preview URL is excluded from browser local storage and is not included in the final job result. The adapter accepts only HTTPS preview hosts documented by TinyFish (`stream.agent.tinyfish.ai` or TinyFish's `.tinyfish.unikraft.app` host family). The URL is a bearer secret: TinyFish explicitly warns that anyone holding it can control the browser session, so it must not be logged, copied into issue text, or exposed to other users.
 
 The preview expires when the run ends. This provides a live, user-controllable view during an active TinyAgent run; it does **not** establish a formal pause/resume protocol. Same-run handoff where the agent stops, waits for the user, and resumes after the user action remains unverified and must not be advertised as complete.
 
