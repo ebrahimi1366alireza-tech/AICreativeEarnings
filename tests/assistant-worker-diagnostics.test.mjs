@@ -220,6 +220,7 @@ test("browser readiness diagnostics report configuration without starting a brow
   assert.equal(configured.tinyFishBrowserHobbyFreeTierConfirmed, true);
   assert.equal(configured.tinyFishProfileReuseEnabled, true);
   assert.equal(configured.tinyFishProfileIdConfigured, true);
+  assert.doesNotMatch(JSON.stringify(configured), /prof_testProfile123/);
   assert.equal(configured.tinyFishBrowserPerJobApprovalRequired, true);
   assert.equal(browserCalls, 0);
 
