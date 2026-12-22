@@ -11,7 +11,7 @@
 - The application enforces a 75-second client deadline. If the SSE stream ends or times out after a run ID is received but before `COMPLETE`, the adapter makes a best-effort call to TinyFish's run-cancel endpoint.
 - Saved profiles and vault credentials are always disabled.
 
-The adapter is wired into the production `browser_task` route in the assistant worker. The app exposes this task type with separate, per-job browser approvals. The browser path does not require or grant model-processing consent; Gemini/model calls remain disabled unless their own consent is separately granted.
+The adapter is wired into the `browser_task` route in the assistant worker source on this branch; the currently deployed Supabase Edge Function remains on its previous version until this change is approved and deployed. The app exposes this task type with separate, per-job browser approvals. The browser path does not require or grant model-processing consent; Gemini/model calls remain disabled unless their own consent is separately granted.
 
 ## Required deployment configuration
 
