@@ -6,7 +6,7 @@
 
 - `POST https://agent.tinyfish.ai/v1/automation/run-sse`
 - Authentication: `X-API-Key`
-- Runtime: `lite`
+- Browser profile: `lite`
 - `agent_config` is omitted entirely because TinyFish documents it as beta-gated; non-beta accounts can receive HTTP 403 when it is supplied.
 - The application enforces a 75-second client deadline. If the SSE stream ends or times out after a run ID is received but before `COMPLETE`, the adapter makes a best-effort call to TinyFish's run-cancel endpoint.
 - Saved profiles and vault credentials are always disabled.
