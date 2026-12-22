@@ -192,6 +192,15 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
         if (streamReader && !streamFinished) {
           try { await streamReader.cancel(); } catch { /* The request may already have closed. */ }
         }
+        if (runId && !complete) {
+          try {
+            await fetchImpl("https://agent.tinyfish.ai/v1/runs/" + encodeURIComponent(runId) + "/cancel", {
+              method: "POST",
+              headers: { "X-API-Key": apiKey, Accept: "application/json" },
+              signal: AbortSignal.timeout(5000)
+            });
+          } catch { /* Best-effort cancellation prevents an abandoned SSE run from continuing to spend. */ }
+        }
         if (previewPublished) {
           try { await publishPreview(null); } catch { /* The owner API also hides previews once the job stops running. */ }
         }
