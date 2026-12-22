@@ -178,6 +178,7 @@ export async function GET(request: NextRequest) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     result: row.result || undefined,
+    browserPreviewUrl: safeBrowserPreviewUrl(row),
     payload: {
       taskType: typeof row.payload?.taskType === "string" ? row.payload.taskType.slice(0, 40) : "",
       sourceUrl: typeof row.payload?.sourceUrl === "string" ? row.payload.sourceUrl.slice(0, 1000) : "",
