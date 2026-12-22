@@ -45,6 +45,93 @@ test("browser automation requires explicit per-job consent and metered-usage app
   assert.equal(calls, 0);
 });
 
+
+
+test("saved TinyFish profile is used only after separate per-job approval and server enablement", async () => {
+  let requestBody;
+  const client = createTinyFishBrowserClient(env({
+    TINYFISH_API_KEY: "test-key",
+    TINYFISH_ENABLED: "true",
+    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true",
+    TINYFISH_PROFILE_REUSE_ENABLED: "true",
+    TINYFISH_PROFILE_ID: "prof_testProfile123"
+  }), {
+    fetchImpl: async (_url, init) => {
+      requestBody = JSON.parse(init.body);
+      return sseResponse([
+        { type: "STARTED", run_id: "profile-run" },
+        { type: "COMPLETE", run_id: "profile-run", status: "COMPLETED", result: { title: "Private dashboard" } }
+      ]);
+    }
+  });
+  const result = await client.runReadOnly({ ...approved, browserProfileUseApproved: true });
+  assert.equal(result.ok, true);
+  assert.equal(requestBody.use_profile, true);
+  assert.equal(requestBody.profile_id, "prof_testProfile123");
+  assert.equal(requestBody.use_vault, false);
+});
+
+test("saved TinyFish default profile can be used without exposing or requiring its profile id", async () => {
+  let requestBody;
+  const client = createTinyFishBrowserClient(env({
+    TINYFISH_API_KEY: "test-key",
+    TINYFISH_ENABLED: "true",
+    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true",
+    TINYFISH_PROFILE_REUSE_ENABLED: "true"
+  }), {
+    fetchImpl: async (_url, init) => {
+      requestBody = JSON.parse(init.body);
+      return sseResponse([
+        { type: "STARTED", run_id: "default-profile-run" },
+        { type: "COMPLETE", run_id: "default-profile-run", status: "COMPLETED", result: { title: "Private dashboard" } }
+      ]);
+    }
+  });
+  const result = await client.runReadOnly({ ...approved, browserProfileUseApproved: true });
+  assert.equal(result.ok, true);
+  assert.equal(requestBody.use_profile, true);
+  assert.equal("profile_id" in requestBody, false);
+});
+
+test("saved TinyFish profile use fails closed unless both server and per-job approvals are present", async () => {
+  let calls = 0;
+  const disabled = createTinyFishBrowserClient(enabledEnv(), {
+    fetchImpl: async () => { calls += 1; return sseResponse([]); }
+  });
+  const denied = await disabled.runReadOnly({ ...approved, browserProfileUseApproved: true });
+  assert.equal(denied.status, "profile_reuse_not_configured");
+  assert.equal(calls, 0);
+
+  const enabled = createTinyFishBrowserClient(env({
+    TINYFISH_API_KEY: "test-key",
+    TINYFISH_ENABLED: "true",
+    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true",
+    TINYFISH_PROFILE_REUSE_ENABLED: "true"
+  }), {
+    fetchImpl: async () => { calls += 1; return sseResponse([
+      { type: "STARTED", run_id: "no-profile-approval" },
+      { type: "COMPLETE", run_id: "no-profile-approval", status: "COMPLETED", result: { title: "Public page" } }
+    ]); }
+  });
+  const noApproval = await enabled.runReadOnly(approved);
+  assert.equal(noApproval.ok, true);
+  assert.equal(calls, 1);
+});
+
+test("saved TinyFish profile id must match the provider profile identifier format", async () => {
+  let calls = 0;
+  const client = createTinyFishBrowserClient(env({
+    TINYFISH_API_KEY: "test-key",
+    TINYFISH_ENABLED: "true",
+    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true",
+    TINYFISH_PROFILE_REUSE_ENABLED: "true",
+    TINYFISH_PROFILE_ID: "not-a-profile-id"
+  }), { fetchImpl: async () => { calls += 1; return sseResponse([]); } });
+  const result = await client.runReadOnly({ ...approved, browserProfileUseApproved: true });
+  assert.equal(result.status, "profile_reuse_not_configured");
+  assert.equal(calls, 0);
+});
+
 test("browser automation requires every browser and budget approval", async () => {
   let calls = 0;
   const client = createTinyFishBrowserClient(enabledEnv(), { fetchImpl: async () => { calls += 1; } });
