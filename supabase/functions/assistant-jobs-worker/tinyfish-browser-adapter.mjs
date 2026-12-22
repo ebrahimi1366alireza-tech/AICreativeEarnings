@@ -59,6 +59,9 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
   const apiKey = String(read("TINYFISH_API_KEY")).trim();
   const enabled = read("TINYFISH_ENABLED") === "true";
   const hobbyConfirmed = read("TINYFISH_HOBBY_FREE_TIER_CONFIRMED") === "true";
+  const profileReuseEnabled = read("TINYFISH_PROFILE_REUSE_ENABLED") === "true";
+  const profileId = String(read("TINYFISH_PROFILE_ID")).trim();
+  const profileIdValid = /^prof_[a-zA-Z0-9_-]{8,128}$/.test(profileId);
   const configured = Boolean(apiKey && enabled && hobbyConfirmed);
 
   return {
@@ -72,6 +75,12 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
           input.budgetApproved !== true ||
           input.readOnly !== true) {
         return { ok: false, status: "consent_required", reason: "explicit_read_only_browser_and_metered_usage_approval_required" };
+      }
+      if (input.browserProfileUseApproved === true && !profileReuseEnabled) {
+        return { ok: false, status: "profile_reuse_not_configured", reason: "saved_browser_profile_reuse_is_not_enabled_on_server" };
+      }
+      if (input.browserProfileUseApproved === true && profileId && !profileIdValid) {
+        return { ok: false, status: "profile_reuse_not_configured", reason: "saved_browser_profile_configuration_invalid" };
       }
       const url = safeHttpsUrl(input.url);
       const goal = cleanGoal(input.goal);
@@ -100,8 +109,8 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
             url,
             goal,
             browser_profile: "lite",
-
-            use_profile: false,
+            use_profile: input.browserProfileUseApproved === true && profileReuseEnabled,
+            ...(input.browserProfileUseApproved === true && profileReuseEnabled && profileId ? { profile_id: profileId } : {}),
             use_vault: false
           }),
           signal: AbortSignal.timeout(timeoutMs)
