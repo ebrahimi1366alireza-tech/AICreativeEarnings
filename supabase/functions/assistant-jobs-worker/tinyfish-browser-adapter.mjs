@@ -81,6 +81,7 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
       }
 
       let runId = null;
+      let complete = null;
       let previewPublished = false;
       let streamReader = null;
       let streamFinished = false;
@@ -117,7 +118,6 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
         streamReader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
-        let complete = null;
         let streamUrlRejected = false;
         let runIdMismatch = false;
         let started = false;
