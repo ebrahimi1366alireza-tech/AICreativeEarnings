@@ -1,13 +1,11 @@
-const RUN_URL = "https://agent.tinyfish.ai/v1/automation/run";
+const RUN_URL = "https://agent.tinyfish.ai/v1/automation/run-sse";
 const MAX_URL = 2_048;
 const MAX_GOAL = 2_000;
 const DEFAULT_TIMEOUT_MS = 75_000;
 const MAX_DURATION_SECONDS = 60;
 
-// The API key enables the provider. Every run still requires explicit per-job
-// owner approval for read-only browsing, metered usage, and budget. No saved profiles or vault credentials.
 const BLOCKED_GOAL_PATTERNS = [
-  /\b(?:sign\s*in|log\s*in|login|sign\s*up|register|create\s+account|password|passcode|otp|captcha|kyc|identity|passport|upload\s+(?:a\s+)?(?:file|document)|download|delete|remove|edit|modify|save|update|unsubscribe|follow|like|share|invite|submit|send|publish|post|comment|message|apply|purchase|buy|checkout|pay|payment|transfer|withdraw|redeem|claim\s+reward|connect\s+wallet|accept\s+(?:the\s+)?(?:terms|contract))\b/i,
+  /\\b(?:sign\\s*in|log\\s*in|login|sign\\s*up|register|create\\s+account|password|passcode|otp|captcha|kyc|identity|passport|upload\\s+(?:a\\s+)?(?:file|document)|download|delete|remove|edit|modify|save|update|unsubscribe|follow|like|share|invite|submit|send|publish|post|comment|message|apply|purchase|buy|checkout|pay|payment|transfer|withdraw|redeem|claim\\s+reward|connect\\s+wallet|accept\\s+(?:the\\s+)?(?:terms|contract))\\b/i,
   /(?:ورود|ثبت.?نام|رمز|گذرواژه|کد.?تأیید|کپچا|احراز.?هویت|گذرنامه|بارگیری|دانلود|حذف|ویرایش|ذخیره|به.?روزرسانی|دنبال.?کردن|اشتراک.?گذاری|دعوت|ارسال|ثبت.?نهایی|انتشار|پیام|درخواست.?کار|خرید|پرداخت|انتقال|برداشت|دریافت.?جایزه|اتصال.?کیف.?پول|پذیرش.?قرارداد)/u
 ];
 
@@ -18,7 +16,7 @@ function safeHttpsUrl(value) {
     const localHost = host === "localhost" || host.endsWith(".localhost") ||
       host.endsWith(".local") || host.endsWith(".internal") ||
       host === "metadata.google.internal" || host === "metadata";
-    const ipLiteral = host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
+    const ipLiteral = host.includes(":") || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host);
     if (url.protocol !== "https:" || url.username || url.password || url.href.length > MAX_URL || localHost || ipLiteral) return null;
     return url.toString();
   } catch {
@@ -26,8 +24,27 @@ function safeHttpsUrl(value) {
   }
 }
 
+function safeStreamingUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    const host = url.hostname.toLowerCase();
+    const allowedHost = host === "stream.agent.tinyfish.ai" || host.endsWith(".unikraft.app");
+    if (url.protocol !== "https:" || !allowedHost || url.username || url.password || url.href.length > MAX_URL) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 function cleanGoal(value) {
-  return String(value || "").replace(/[\u0000-\u001F\u007F]/g, " ").trim().slice(0, MAX_GOAL);
+  return String(value || "").replace(/[\\u0000-\\u001F\\u007F]/g, " ").trim().slice(0, MAX_GOAL);
+}
+
+function parseSseBlock(block) {
+  const dataLines = block.split(/\\r?\\n/).filter(line => line.startsWith("data:"));
+  if (!dataLines.length) return null;
+  const raw = dataLines.map(line => line.slice(5).trimStart()).join("\\n");
+  try { return JSON.parse(raw); } catch { return null; }
 }
 
 export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
@@ -54,10 +71,18 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
         return { ok: false, status: "human_approval_required", reason: "goal_contains_restricted_or_external_action" };
       }
 
+      let runId = null;
+      let previewPublished = false;
+      const publishPreview = async (previewUrl) => {
+        if (typeof input.onStreamingUrl !== "function") return;
+        await input.onStreamingUrl({ url: previewUrl, runId });
+        previewPublished = Boolean(previewUrl);
+      };
+
       try {
         const response = await fetchImpl(RUN_URL, {
           method: "POST",
-          headers: { "X-API-Key": apiKey, "Content-Type": "application/json", Accept: "application/json" },
+          headers: { "X-API-Key": apiKey, "Content-Type": "application/json", Accept: "text/event-stream" },
           body: JSON.stringify({
             url,
             goal,
@@ -76,16 +101,52 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
             reason: "tinyfish_browser_http_" + status
           };
         }
-        const data = await response.json();
-        if (data?.status !== "COMPLETED" || !data?.result || typeof data.result !== "object") {
-          return { ok: false, status: "run_not_completed", reason: "tinyfish_browser_run_not_completed", runId: data?.run_id || null };
+        if (!response.body) return { ok: false, status: "provider_error", reason: "tinyfish_browser_stream_missing" };
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let complete = null;
+        let streamUrlRejected = false;
+
+        const handleEvent = async (event) => {
+          if (!event || typeof event !== "object") return;
+          if (typeof event.run_id === "string") runId = event.run_id;
+          if (event.type === "STREAMING_URL") {
+            const previewUrl = safeStreamingUrl(event.streaming_url);
+            if (!previewUrl) {
+              streamUrlRejected = true;
+              return;
+            }
+            await publishPreview(previewUrl);
+          } else if (event.type === "COMPLETE") {
+            complete = event;
+          }
+        };
+
+        while (true) {
+          const { value, done } = await reader.read();
+          buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+          let boundary;
+          while ((boundary = /\\r?\\n\\r?\\n/.exec(buffer)) !== null) {
+            const block = buffer.slice(0, boundary.index);
+            buffer = buffer.slice(boundary.index + boundary[0].length);
+            await handleEvent(parseSseBlock(block));
+          }
+          if (done) break;
+        }
+        if (buffer.trim()) await handleEvent(parseSseBlock(buffer));
+
+        if (streamUrlRejected) return { ok: false, status: "provider_error", reason: "tinyfish_streaming_url_rejected" };
+        if (!complete || complete.status !== "COMPLETED" || !complete.result || typeof complete.result !== "object") {
+          return { ok: false, status: complete?.status === "FAILED" ? "run_failed" : "run_not_completed", reason: "tinyfish_browser_run_not_completed", runId };
         }
         return {
           ok: true,
           status: "completed",
-          runId: data.run_id || null,
-          steps: Number.isFinite(data.num_of_steps) ? data.num_of_steps : null,
-          result: data.result
+          runId,
+          steps: Number.isFinite(complete.num_of_steps) ? complete.num_of_steps : null,
+          result: complete.result
         };
       } catch (error) {
         return {
@@ -93,6 +154,10 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
           status: "request_failed",
           reason: error?.name === "TimeoutError" ? "tinyfish_browser_timeout" : "tinyfish_browser_request_failed"
         };
+      } finally {
+        if (previewPublished) {
+          try { await publishPreview(null); } catch { /* The owner API also hides previews once the job stops running. */ }
+        }
       }
     }
   };
