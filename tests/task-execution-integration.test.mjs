@@ -347,6 +347,8 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   const ui = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   const adapter = readFileSync("supabase/functions/assistant-jobs-worker/tinyfish-browser-adapter.mjs", "utf8");
+  const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
+  const pipeline = readFileSync("supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs", "utf8");
   assert.match(api, /function isAssistantOwner/);
   assert.match(api, /function safeBrowserPreviewUrl/);
   assert.match(api, /row\?\.status !== "running"/);
@@ -356,6 +358,9 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   assert.match(api, /host === "stream\.agent\.tinyfish\.ai" \|\| host\.endsWith\("\.tinyfish\.unikraft\.app"\)/);
   assert.match(api, /browserPreviewUrl: safeBrowserPreviewUrl\(row\)/);
   assert.match(worker, /browserPreviewUrl: previewUrl/);
+  assert.match(worker, /onBrowserPreview\n\s*\}\);/);
+  assert.match(router, /onStreamingUrl: onBrowserPreview/);
+  assert.match(pipeline, /checkpointOptions = \{ resumeCheckpoint, onCheckpoint, onBrowserPreview \}/);
   assert.match(worker, /browserPreviewExpiresAt: new Date\(Date\.now\(\) \+ 75_000\)/);
   assert.match(adapter, /\/v1\/automation\/run-sse/);
   assert.match(adapter, /await input\.onStreamingUrl\(\{ url: previewUrl, runId \}\)/);
