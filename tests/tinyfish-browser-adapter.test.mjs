@@ -331,3 +331,38 @@ test("browser automation clears a partially published preview and cancels the SS
   ]);
   assert.equal(cancelled, 1);
 });
+
+
+test("browser automation cancels a run when the SSE stream ends without COMPLETE", async () => {
+  const calls = [];
+  const client = createTinyFishBrowserClient(enabledEnv(), {
+    fetchImpl: async (url, init) => {
+      calls.push({ url: String(url), init });
+      if (calls.length === 1) return sseResponse([{ type: "STARTED", run_id: "abandoned-run" }]);
+      return new Response(JSON.stringify({ status: "CANCELLED" }), { status: 200 });
+    }
+  });
+  const result = await client.runReadOnly(approved);
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "run_not_completed");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].url, "https://agent.tinyfish.ai/v1/runs/abandoned-run/cancel");
+  assert.equal(calls[1].init.method, "POST");
+  assert.equal(calls[1].init.headers["X-API-Key"], "test-key");
+});
+
+test("browser automation does not cancel a completed TinyFish run", async () => {
+  let calls = 0;
+  const client = createTinyFishBrowserClient(enabledEnv(), {
+    fetchImpl: async () => {
+      calls += 1;
+      return sseResponse([
+        { type: "STARTED", run_id: "completed-run" },
+        { type: "COMPLETE", run_id: "completed-run", status: "COMPLETED", result: { ok: true } }
+      ]);
+    }
+  });
+  const result = await client.runReadOnly(approved);
+  assert.equal(result.ok, true);
+  assert.equal(calls, 1);
+});
