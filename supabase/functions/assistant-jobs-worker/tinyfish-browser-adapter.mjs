@@ -50,10 +50,12 @@ function parseSseBlock(block) {
 export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   const read = (name) => env?.get?.(name) || "";
   const apiKey = String(read("TINYFISH_API_KEY")).trim();
-  const configured = Boolean(apiKey);
+  const enabled = read("TINYFISH_ENABLED") === "true";
+  const hobbyConfirmed = read("TINYFISH_HOBBY_FREE_TIER_CONFIRMED") === "true";
+  const configured = Boolean(apiKey && enabled && hobbyConfirmed);
 
   return {
-    status: configured ? "ready_requires_per_job_approval" : "not_connected",
+    status: configured ? "ready_requires_per_job_approval" : apiKey ? "authorization_required" : "not_connected",
     configured,
     async runReadOnly(input = {}) {
       if (!configured) return { ok: false, status: this.status, reason: "tinyfish_browser_not_authorized" };
