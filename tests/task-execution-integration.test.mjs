@@ -340,3 +340,38 @@ test("worker pipeline does not report review-ready when durable artifact storage
   assert.equal(result.ok, false);
   assert.match(result.error, /durably stored/);
 });
+
+
+test("TinyFish live preview is owner-scoped, temporary, and excluded from browser local storage", () => {
+  const api = readFileSync("app/api/assistants/run/route.ts", "utf8");
+  const ui = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
+  const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  const adapter = readFileSync("supabase/functions/assistant-jobs-worker/tinyfish-browser-adapter.mjs", "utf8");
+  const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
+  const pipeline = readFileSync("supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs", "utf8");
+  const validator = readFileSync("lib/tinyfish-preview-url.mjs", "utf8");
+  assert.match(api, /function isAssistantOwner/);
+  assert.match(api, /if \(!isAssistantOwner\(user\)\) return ownerOnlyResponse\(\)/);
+  assert.match(api, /select=id,owner_id,title,status/);
+  assert.match(api, /browserPreviewUrl: getTinyFishBrowserPreviewUrl\(row\)/);
+  assert.match(validator, /checkpoint\.jobId !== row\.id/);
+  assert.match(validator, /checkpoint\.ownerId !== row\.owner_id/);
+  assert.match(validator, /row\?\.status !== "running"/);
+  assert.match(validator, /row\?\.payload\?\.browserAutomationApproved !== true/);
+  assert.match(validator, /row\?\.payload\?\.meteredBrowserUsageApproved !== true/);
+  assert.match(validator, /row\?\.payload\?\.budgetApproved !== true/);
+  assert.match(validator, /tf-\[a-z0-9-\]\+/);
+  assert.match(worker, /browserPreviewUrl: previewUrl/);
+  assert.match(worker, /onBrowserPreview\n\s*\}\);/);
+  assert.match(router, /onStreamingUrl: onBrowserPreview/);
+  assert.match(pipeline, /checkpointOptions = \{ resumeCheckpoint, onCheckpoint, onBrowserPreview \}/);
+  assert.match(worker, /browserPreviewExpiresAt: new Date\(Date\.now\(\) \+ 75_000\)/);
+  assert.match(adapter, /\/v1\/automation\/run-sse/);
+  assert.match(adapter, /await input\.onStreamingUrl\(\{ url: previewUrl, runId \}\)/);
+  assert.match(ui, /item\.status === "running" && typeof item\.browserPreviewUrl === "string"/);
+  assert.match(ui, /referrerPolicy="no-referrer"/);
+  assert.match(ui, /pointerEvents:"none"/);
+  assert.match(ui, /tabIndex=\{-1\}/);
+  assert.match(ui, /delete safeRun\.browserPreviewUrl/);
+  assert.match(ui, /creativeops-assistant-runs-v1", JSON\.stringify\(safeRuns/);
+});
