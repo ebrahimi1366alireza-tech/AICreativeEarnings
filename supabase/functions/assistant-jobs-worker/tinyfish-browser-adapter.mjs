@@ -5,7 +5,7 @@ const DEFAULT_TIMEOUT_MS = 75_000;
 const MAX_DURATION_SECONDS = 60;
 
 const BLOCKED_GOAL_PATTERNS = [
-  /\\b(?:sign\\s*in|log\\s*in|login|sign\\s*up|register|create\\s+account|password|passcode|otp|captcha|kyc|identity|passport|upload\\s+(?:a\\s+)?(?:file|document)|download|delete|remove|edit|modify|save|update|unsubscribe|follow|like|share|invite|submit|send|publish|post|comment|message|apply|purchase|buy|checkout|pay|payment|transfer|withdraw|redeem|claim\\s+reward|connect\\s+wallet|accept\\s+(?:the\\s+)?(?:terms|contract))\\b/i,
+  /\b(?:sign\s*in|log\s*in|login|sign\s*up|register|create\s+account|password|passcode|otp|captcha|kyc|identity|passport|upload\s+(?:a\s+)?(?:file|document)|download|delete|remove|edit|modify|save|update|unsubscribe|follow|like|share|invite|submit|send|publish|post|comment|message|apply|purchase|buy|checkout|pay|payment|transfer|withdraw|redeem|claim\s+reward|connect\s+wallet|accept\s+(?:the\s+)?(?:terms|contract))\b/i,
   /(?:ورود|ثبت.?نام|رمز|گذرواژه|کد.?تأیید|کپچا|احراز.?هویت|گذرنامه|بارگیری|دانلود|حذف|ویرایش|ذخیره|به.?روزرسانی|دنبال.?کردن|اشتراک.?گذاری|دعوت|ارسال|ثبت.?نهایی|انتشار|پیام|درخواست.?کار|خرید|پرداخت|انتقال|برداشت|دریافت.?جایزه|اتصال.?کیف.?پول|پذیرش.?قرارداد)/u
 ];
 
@@ -16,7 +16,7 @@ function safeHttpsUrl(value) {
     const localHost = host === "localhost" || host.endsWith(".localhost") ||
       host.endsWith(".local") || host.endsWith(".internal") ||
       host === "metadata.google.internal" || host === "metadata";
-    const ipLiteral = host.includes(":") || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host);
+    const ipLiteral = host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
     if (url.protocol !== "https:" || url.username || url.password || url.href.length > MAX_URL || localHost || ipLiteral) return null;
     return url.toString();
   } catch {
@@ -28,7 +28,7 @@ function safeStreamingUrl(value) {
   try {
     const url = new URL(String(value || ""));
     const host = url.hostname.toLowerCase();
-    const allowedHost = host === "stream.agent.tinyfish.ai" || host.endsWith(".unikraft.app");
+    const allowedHost = host === "stream.agent.tinyfish.ai" || host.endsWith(".tinyfish.unikraft.app");
     if (url.protocol !== "https:" || !allowedHost || url.username || url.password || url.href.length > MAX_URL) return null;
     return url.toString();
   } catch {
@@ -37,13 +37,13 @@ function safeStreamingUrl(value) {
 }
 
 function cleanGoal(value) {
-  return String(value || "").replace(/[\\u0000-\\u001F\\u007F]/g, " ").trim().slice(0, MAX_GOAL);
+  return String(value || "").replace(/[\u0000-\u001F\u007F]/g, " ").trim().slice(0, MAX_GOAL);
 }
 
 function parseSseBlock(block) {
-  const dataLines = block.split(/\\r?\\n/).filter(line => line.startsWith("data:"));
+  const dataLines = block.split(/\r?\n/).filter(line => line.startsWith("data:"));
   if (!dataLines.length) return null;
-  const raw = dataLines.map(line => line.slice(5).trimStart()).join("\\n");
+  const raw = dataLines.map(line => line.slice(5).trimStart()).join("\n");
   try { return JSON.parse(raw); } catch { return null; }
 }
 
@@ -128,7 +128,7 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
           const { value, done } = await reader.read();
           buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
           let boundary;
-          while ((boundary = /\\r?\\n\\r?\\n/.exec(buffer)) !== null) {
+          while ((boundary = /\r?\n\r?\n/.exec(buffer)) !== null) {
             const block = buffer.slice(0, boundary.index);
             buffer = buffer.slice(boundary.index + boundary[0].length);
             await handleEvent(parseSseBlock(block));
