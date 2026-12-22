@@ -372,6 +372,7 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   assert.match(ui, /item\.status === "running" && item\.payload\?\.contentType === "browser_task"/);
   assert.match(ui, /در حال آماده‌سازی پیش‌نمایش زنده TinyFish/);
   assert.match(ui, /item\.status === "running" && typeof item\.browserPreviewUrl === "string"/);
+  assert.ok(ui.includes("سقف هر اجرا ۱۵ گام و ۶۰ ثانیه است"));
   assert.match(ui, /referrerPolicy="no-referrer"/);
   assert.match(ui, /pointerEvents:"none"/);
   assert.match(ui, /tabIndex=\{-1\}/);
