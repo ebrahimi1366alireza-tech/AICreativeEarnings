@@ -340,3 +340,27 @@ test("worker pipeline does not report review-ready when durable artifact storage
   assert.equal(result.ok, false);
   assert.match(result.error, /durably stored/);
 });
+
+
+test("TinyFish live preview is owner-scoped, temporary, and excluded from browser local storage", () => {
+  const api = readFileSync("app/api/assistants/run/route.ts", "utf8");
+  const ui = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
+  const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  const adapter = readFileSync("supabase/functions/assistant-jobs-worker/tinyfish-browser-adapter.mjs", "utf8");
+  assert.match(api, /function isAssistantOwner/);
+  assert.match(api, /function safeBrowserPreviewUrl/);
+  assert.match(api, /row\?\.status !== "running"/);
+  assert.match(api, /row\?\.payload\?\.browserAutomationApproved !== true/);
+  assert.match(api, /row\?\.payload\?\.meteredBrowserUsageApproved !== true/);
+  assert.match(api, /row\?\.payload\?\.budgetApproved !== true/);
+  assert.match(api, /host === "stream\.agent\.tinyfish\.ai" \|\| host\.endsWith\("\.unikraft\.app"\)/);
+  assert.match(api, /browserPreviewUrl: safeBrowserPreviewUrl\(row\)/);
+  assert.match(worker, /browserPreviewUrl: previewUrl/);
+  assert.match(worker, /browserPreviewExpiresAt: new Date\(Date\.now\(\) \+ 75_000\)/);
+  assert.match(adapter, /\/v1\/automation\/run-sse/);
+  assert.match(adapter, /await input\.onStreamingUrl\(\{ url: previewUrl, runId \}\)/);
+  assert.match(ui, /item\.status === "running" && typeof item\.browserPreviewUrl === "string"/);
+  assert.match(ui, /referrerPolicy="no-referrer"/);
+  assert.match(ui, /safeRuns = data\.runs\.map\(\(\{ browserPreviewUrl: _privatePreview/);
+  assert.match(ui, /creativeops-assistant-runs-v1", JSON\.stringify\(safeRuns/);
+});
