@@ -105,7 +105,7 @@ function safeBrowserPreviewUrl(row: any) {
     const url = new URL(resume.browserPreviewUrl);
     const host = url.hostname.toLowerCase();
     if (url.protocol !== "https:" || url.username || url.password || url.port ||
-        !(host === "stream.agent.tinyfish.ai" || /^tf-[a-z0-9-]+\\.[a-z0-9]+-tinyfish\\.unikraft\\.app$/.test(host))) return null;
+        !(host === "stream.agent.tinyfish.ai" || /^tf-[a-z0-9-]+\.[a-z0-9]+-tinyfish\.unikraft\.app$/.test(host))) return null;
     return url.toString();
   } catch { return null; }
 }
