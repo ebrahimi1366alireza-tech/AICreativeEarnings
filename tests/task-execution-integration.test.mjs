@@ -354,6 +354,7 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   assert.match(api, /if \(!isAssistantOwner\(user\)\) return ownerOnlyResponse\(\)/);
   assert.match(api, /select=id,owner_id,title,status/);
   assert.match(api, /browserPreviewUrl: getTinyFishBrowserPreviewUrl\(row\)/);
+  assert.match(api, /contentType: typeof row\.payload\?\.contentType/);
   assert.match(validator, /checkpoint\?\.jobId !== row\.id/);
   assert.match(validator, /checkpoint\?\.ownerId !== row\.owner_id/);
   assert.match(validator, /row\?\.status !== "running"/);
@@ -368,6 +369,8 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   assert.match(worker, /browserPreviewExpiresAt: new Date\(Date\.now\(\) \+ 75_000\)/);
   assert.match(adapter, /\/v1\/automation\/run-sse/);
   assert.match(adapter, /await input\.onStreamingUrl\(\{ url: previewUrl, runId \}\)/);
+  assert.match(ui, /item\.status === "running" && item\.payload\?\.contentType === "browser_task"/);
+  assert.match(ui, /در حال آماده‌سازی پیش‌نمایش زنده TinyFish/);
   assert.match(ui, /item\.status === "running" && typeof item\.browserPreviewUrl === "string"/);
   assert.match(ui, /referrerPolicy="no-referrer"/);
   assert.match(ui, /pointerEvents:"none"/);
