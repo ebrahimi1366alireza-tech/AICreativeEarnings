@@ -20,9 +20,12 @@ function makeRow() {
       budgetApproved: true
     },
     checkpoint: {
+      version: 1,
       jobId: id,
       ownerId,
+      checkpointKey: "checkpoint-key-1234567890",
       stage: "task_execution_prepare",
+      completedStages: [],
       resumeData: {
         browserPreviewUrl: previewUrl,
         browserPreviewExpiresAt: new Date(NOW + 60_000).toISOString()
