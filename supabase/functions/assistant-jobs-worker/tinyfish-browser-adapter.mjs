@@ -159,8 +159,8 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
         }
         if (buffer.trim()) await handleEvent(parseSseBlock(buffer));
 
-        if (runIdMismatch) return { ok: false, status: "provider_error", reason: "tinyfish_run_id_mismatch" };
         if (streamUrlRejected) return { ok: false, status: "provider_error", reason: "tinyfish_streaming_url_rejected" };
+        if (runIdMismatch) return { ok: false, status: "provider_error", reason: "tinyfish_run_id_mismatch" };
         if (!complete || complete.status !== "COMPLETED" || !complete.result || typeof complete.result !== "object") {
           return { ok: false, status: complete?.status === "FAILED" ? "run_failed" : "run_not_completed", reason: "tinyfish_browser_run_not_completed", runId };
         }
