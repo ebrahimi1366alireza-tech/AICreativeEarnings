@@ -140,3 +140,21 @@ test("browser automation maps insufficient balance without retrying", async () =
   assert.equal(result.status, "wallet_payment_required");
   assert.equal(calls, 1);
 });
+
+test("browser automation clears a published preview when the run fails", async () => {
+  const previews = [];
+  const client = createTinyFishBrowserClient(enabledEnv(), {
+    fetchImpl: async () => sseResponse([
+      { type: "STARTED", run_id: "failed-run" },
+      { type: "STREAMING_URL", run_id: "failed-run", streaming_url: "https://tf-test.fra0-tinyfish.unikraft.app/stream/0" },
+      { type: "COMPLETE", run_id: "failed-run", status: "FAILED", result: null }
+    ])
+  });
+  const result = await client.runReadOnly({ ...approved, onStreamingUrl: async value => previews.push(value) });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "run_failed");
+  assert.deepEqual(previews.map(item => item.url), [
+    "https://tf-test.fra0-tinyfish.unikraft.app/stream/0",
+    null
+  ]);
+});
