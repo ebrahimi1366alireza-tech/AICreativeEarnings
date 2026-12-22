@@ -88,17 +88,22 @@ test("browser automation uses SSE, publishes a validated live preview, and clear
   assert.equal(previews[0].runId, "test-run");
 });
 
-test("browser automation rejects an untrusted streaming URL without exposing it", async () => {
-  const client = createTinyFishBrowserClient(enabledEnv(), {
-    fetchImpl: async () => sseResponse([
-      { type: "STARTED", run_id: "bad-run" },
-      { type: "STREAMING_URL", run_id: "bad-run", streaming_url: "https://evil.example/stream" },
-      { type: "COMPLETE", run_id: "bad-run", status: "COMPLETED", result: { title: "Should not be accepted" } }
-    ])
-  });
-  const result = await client.runReadOnly(approved);
-  assert.equal(result.ok, false);
-  assert.equal(result.reason, "tinyfish_streaming_url_rejected");
+test("browser automation rejects untrusted streaming hosts and custom ports without exposing them", async () => {
+  for (const streamingUrl of [
+    "https://evil.example/stream",
+    "https://tf-test.fra0-tinyfish.unikraft.app:8443/stream/0"
+  ]) {
+    const client = createTinyFishBrowserClient(enabledEnv(), {
+      fetchImpl: async () => sseResponse([
+        { type: "STARTED", run_id: "bad-run" },
+        { type: "STREAMING_URL", run_id: "bad-run", streaming_url: streamingUrl },
+        { type: "COMPLETE", run_id: "bad-run", status: "COMPLETED", result: { title: "Should not be accepted" } }
+      ])
+    });
+    const result = await client.runReadOnly(approved);
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, "tinyfish_streaming_url_rejected");
+  }
 });
 
 test("browser automation handles SSE events split across network chunks", async () => {
