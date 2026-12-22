@@ -196,7 +196,7 @@ export default function AssistantPipeline() {
         const data = await response.json();
         if (!active || !Array.isArray(data.runs)) return;
         setRunHistory(prioritizeConsentRuns(data.runs).slice(0, 50));
-        const safeRuns = data.runs.map(({ browserPreviewUrl: _privatePreview, ...run }: any) => run);
+        const safeRuns = data.runs.map((run: any) => { const safeRun = { ...run }; delete safeRun.browserPreviewUrl; return safeRun; });
         try { localStorage.setItem("creativeops-assistant-runs-v1", JSON.stringify(safeRuns.slice(0, 50))); } catch { /* storage is optional */ }
         const completed = data.runs.find((item:any) => item.status === "review_required" && item.result?.ok === true);
         if (completed) {
