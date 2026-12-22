@@ -127,7 +127,7 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
             return;
           }
           if (event.type === "STREAMING_URL") {
-            if (!started || !runId) {
+            if (!started || !runId || event.run_id !== runId) {
               streamUrlRejected = true;
               return;
             }
@@ -138,7 +138,7 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
             }
             await publishPreview(previewUrl);
           } else if (event.type === "COMPLETE") {
-            if (!started || !runId) {
+            if (!started || !runId || event.run_id !== runId) {
               runIdMismatch = true;
               return;
             }
