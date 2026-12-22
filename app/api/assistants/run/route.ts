@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
 import { isDuplicateAssistantJob } from "@/lib/assistant-job-dedupe.mjs";
 import { evaluateAssistantWorkflowType } from "@/lib/assistant-workflow-policy.mjs";
+import { getTinyFishBrowserPreviewUrl } from "@/lib/tinyfish-preview-url.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -92,24 +93,6 @@ function supabaseHeaders(accessToken: string, key: string) {
   };
 }
 
-function safeBrowserPreviewUrl(row: any) {
-  if (row?.status !== "running" || row?.payload?.taskType !== "task_execution" || row?.payload?.contentType !== "browser_task" ||
-      row?.payload?.browserAutomationApproved !== true || row?.payload?.meteredBrowserUsageApproved !== true || row?.payload?.budgetApproved !== true) return null;
-  const checkpoint = row?.checkpoint;
-  const resume = checkpoint?.resumeData;
-  if (checkpoint?.jobId !== row.id || checkpoint?.ownerId !== row.owner_id || checkpoint?.stage !== "task_execution_prepare" || typeof resume?.browserPreviewUrl !== "string" ||
-      typeof resume?.browserPreviewExpiresAt !== "string") return null;
-  const expiresAt = Date.parse(resume.browserPreviewExpiresAt);
-  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now() || expiresAt > Date.now() + 120_000) return null;
-  try {
-    const url = new URL(resume.browserPreviewUrl);
-    const host = url.hostname.toLowerCase();
-    if (url.protocol !== "https:" || url.username || url.password || url.port ||
-        !(host === "stream.agent.tinyfish.ai" || /^tf-[a-z0-9-]+\.[a-z0-9-]+-tinyfish\.unikraft\.app$/.test(host))) return null;
-    return url.toString();
-  } catch { return null; }
-}
-
 function stablePayload(value: Record<string, unknown>) {
   const { id: _ignoredId, ...rest } = value;
   const normalized = { ...rest, allowExternalProcessing: rest.allowExternalProcessing === true };
@@ -178,7 +161,7 @@ export async function GET(request: NextRequest) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     result: row.result || undefined,
-    browserPreviewUrl: safeBrowserPreviewUrl(row),
+    browserPreviewUrl: getTinyFishBrowserPreviewUrl(row),
     payload: {
       taskType: typeof row.payload?.taskType === "string" ? row.payload.taskType.slice(0, 40) : "",
       sourceUrl: typeof row.payload?.sourceUrl === "string" ? row.payload.sourceUrl.slice(0, 1000) : "",
