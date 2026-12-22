@@ -44,7 +44,7 @@ Official provider references:
 
 ## Safety behavior
 
-The adapter accepts HTTPS target URLs only, rejects URLs containing embedded credentials, blocks common sign-in, registration, identity, submission, publishing, messaging, payment, wallet and reward actions, and never enables TinyFish profiles or vault credentials. HTTP 402 is surfaced as a wallet-payment-required result and is never retried or topped up automatically.
+The adapter accepts HTTPS target URLs only, rejects embedded credentials and credential-like query parameters, redacts common email, phone, wallet-address and secret patterns from browser goals, blocks common sign-in, registration, identity, submission, publishing, messaging, payment, wallet and reward actions, and never enables TinyFish profiles or vault credentials. HTTP 402 is surfaced as a wallet-payment-required result and is never retried or topped up automatically.
 
 This is a first-pass guard, not a substitute for human review. It is not suitable for applications, paid task submission, account creation, KYC, CAPTCHA, checkout, wallet operations or other external side effects.
 
