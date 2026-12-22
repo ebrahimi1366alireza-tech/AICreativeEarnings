@@ -99,7 +99,7 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
             url,
             goal,
             browser_profile: "lite",
-            agent_config: { mode: "strict", cursor_style: "standard", max_steps: 15, max_duration_seconds: MAX_DURATION_SECONDS },
+            agent_config: { cursor_style: "standard", max_duration_seconds: MAX_DURATION_SECONDS },
             use_profile: false,
             use_vault: false
           }),
