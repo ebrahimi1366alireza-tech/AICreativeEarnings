@@ -469,7 +469,7 @@ export default function AssistantPipeline() {
     }
   }
   return <section className="panel" id="assistant-pipeline">
-    <div className="panel-head"><div><span className="eyebrow">CONNECTED ASSISTANT PIPELINE</span><h2>صف پایدار اجرای پنج دستیار</h2></div><span className="free-tag">پردازش ابری قواعدمحور · بدون هزینه مدل</span></div>
+    <div className="panel-head"><div><span className="eyebrow">CONNECTED ASSISTANT PIPELINE</span><h2>صف پایدار اجرای پنج دستیار</h2></div><span className="free-tag">اجرای قواعدمحور · سرویس خارجی فقط با تأیید هزینه</span></div>
     <div className="panel" style={{marginTop:14}}>
       <strong>رضایت‌های مستقل برای اجرای پنج دستیار</strong>
       <p className="hub-intro">هر دستیار رضایت جداگانه دارد. وضعیت هر انتخاب در حساب کاربری ذخیره می‌شود و پس از ورود در دستگاه دیگر نیز بازیابی خواهد شد. این رضایت‌ها فقط اجازه اجرای دستیارهای داخلی را می‌دهند و به‌معنای اجازه ارسال اطلاعات به Gemini یا سرویس خارجی نیستند.</p>
