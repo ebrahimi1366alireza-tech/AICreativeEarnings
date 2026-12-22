@@ -2022,3 +2022,28 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] Main HEAD is `ccb31362481df54369668e8d7de84b01f945ef85`, commit title `Enable guarded TinyFish browser tasks with separate per-job consent (#341)`.
 - [VERIFIED] PR #320 is merged. PRs #322, #323, and #324 are closed but unmerged; their proposed changes must not be described as released solely from their former CI results. The deployed worker version and current main source were inspected separately.
 - [SCOPE] No source code, app configuration, secret, database schema/data, Edge Function, Vercel setting, queue row, PR state, external account, delivery, or payment was changed. No opportunity discovery or income-task execution was performed.
+
+
+## Daily infrastructure audit — 2026-12-22
+
+### GitHub and CI
+- [VERIFIED] Main HEAD: `5d392d2cccbd132e974041c5212e1d79f4544a73` (2026-12-21 21:31:58Z), commit `Test assistant navigation scroll target (#376)`. Repository reports a push at 2026-12-21 22:34:33Z.
+- [VERIFIED] Open PRs include #378 (owner allowlist across assistant lifecycle APIs; head `623af27111394b46011afd182c53d3fc2f5c3552`) and #377 (production lifecycle audit docs; head `7d9745c5a6d66e7c8858bcde2bb9cc33f991ca09`). Both remain open/unmerged. PR #378's app-quality, triage, filter validation, and Android debug APK workflows completed successfully (run IDs `50915763030`, `50915763081`, `50915763181`, `50915763096`). These are PR CI results, not production deployment or lifecycle acceptance.
+- [VERIFIED] Keep-browser workflow `Wake persistent cloud browser` run `50970141346` completed successfully on main; job `157353262718` completed all steps including “Resume sandbox and restore Chrome if needed”. This is workflow evidence only; current named sandbox state remains STOPPED (see below).
+- [NOT_VERIFIED] A new app-quality run on the latest main commit was not established in this audit. CI pass evidence from PR #378 does not establish that its code is on main.
+
+### Supabase production — read-only
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` is ACTIVE_HEALTHY. Migration history contains 43 applied migrations through `20261220234316_owner_only_assistant_job_queue`; protected migrations `20261217000100` and `20261217000200` are absent from applied history.
+- [VERIFIED] `assistant-task-artifacts` bucket exists and is private (`public=false`). Only matching `storage.objects` policy observed: `Owners read own assistant task artifacts` (SELECT, authenticated). No matching INSERT/upload policy was found. The private artifact upload/readback/hash round-trip remains [BLOCKED].
+- [VERIFIED] `assistant-jobs-worker` is ACTIVE at version 81. Queue snapshot: 413 `review_required`, 4 `failed`; no queued/running rows were returned in the grouped status result. Counts for `assistant_deliverable_reviews`, `assistant_manual_deliveries`, and `assistant_earnings_ledger` are each 0.
+- [NOT_VERIFIED] No production synthetic task was submitted or run in this audit; no private artifact byte readback/hash verification, QC review, human approval, delivery, or earnings/payment lifecycle was completed. HTTP worker invocation or an ACTIVE function status is not proof of task completion.
+- [SAFETY] No SQL write, migration, secret change, queue mutation, storage write, or Edge Function deployment was performed.
+
+### Vercel and cloud browser
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` is STOPPED. Snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` exists, status `created`, expires `2027-01-20T13:09:23.313Z` (API timestamp `1800450563313`). No resume, extend, create, or paid action was performed.
+- [NOT_VERIFIED] Workflow run `50970141346` passed its “Resume sandbox and restore Chrome if needed” step, but no running session is proven by that CI result. OpenCode/OpenHands active execution is not verified.
+
+### Lifecycle gate and scope
+- [BLOCKED] Production private artifact upload policy and end-to-end storage round-trip remain unresolved; review/delivery/earnings tables are empty. Full in-app lifecycle is not production-verified.
+- [DONE] Read-only GitHub, Supabase, and Vercel audit completed; evidence IDs and current snapshots recorded above.
+- [SCOPE] No opportunity discovery, platform research, browser-game review, customer acquisition, registration, job application, income-task execution, external delivery, or payment action was performed. No source/config/secrets, production data, migration, deployment, sandbox state, or PR merge was changed.
