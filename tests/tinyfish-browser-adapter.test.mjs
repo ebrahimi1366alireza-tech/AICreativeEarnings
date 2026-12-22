@@ -265,3 +265,34 @@ test("browser automation requires global TinyFish enablement and free-tier confi
   assert.equal(result.reason, "tinyfish_browser_not_authorized");
   assert.equal(calls, 0);
 });
+
+test("browser automation clears a partially published preview and cancels the SSE reader when checkpoint publishing fails", async () => {
+  const previews = [];
+  let cancelled = 0;
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode([
+        { type: "STARTED", run_id: "callback-failure-run" },
+        { type: "STREAMING_URL", run_id: "callback-failure-run", streaming_url: "https://tf-test.fra0-tinyfish.unikraft.app/stream/0" }
+      ].map(event => "data: " + JSON.stringify(event) + "\n\n").join("")));
+    },
+    cancel() { cancelled += 1; }
+  });
+  const client = createTinyFishBrowserClient(enabledEnv(), {
+    fetchImpl: async () => new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } })
+  });
+  const result = await client.runReadOnly({
+    ...approved,
+    onStreamingUrl: async value => {
+      previews.push(value);
+      if (value.url) throw new Error("checkpoint write failed");
+    }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "request_failed");
+  assert.deepEqual(previews.map(item => item.url), [
+    "https://tf-test.fra0-tinyfish.unikraft.app/stream/0",
+    null
+  ]);
+  assert.equal(cancelled, 1);
+});
