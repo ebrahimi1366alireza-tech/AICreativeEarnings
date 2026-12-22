@@ -369,7 +369,7 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   assert.match(ui, /item\.status === "running" && typeof item\.browserPreviewUrl === "string"/);
   assert.match(ui, /referrerPolicy="no-referrer"/);
   assert.match(ui, /pointerEvents:"none"/);
-  assert.match(ui, /tabIndex={-1}/);
+  assert.match(ui, /tabIndex=\{-1\}/);
   assert.match(ui, /delete safeRun\.browserPreviewUrl/);
   assert.match(ui, /creativeops-assistant-runs-v1", JSON\.stringify\(safeRuns/);
 });
