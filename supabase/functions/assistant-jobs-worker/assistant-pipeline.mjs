@@ -147,7 +147,7 @@ async function platformReviewOnlyResult(input) {
   };
 }
 
-export async function runAssistantPipeline(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, opportunityWorkflowEnabled = false } = {}) {
+export async function runAssistantPipeline(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview, opportunityWorkflowEnabled = false } = {}) {
   const taskType = typeof input.taskType === "string" ? input.taskType.trim() : "";
   const opportunityTypes = new Set(["opportunity", "client_opportunity", "platform_review", "opportunity_scan"]);
   const supportedTypes = new Set(["task_execution", "creative_task", "general_task", "project_ops", ...opportunityTypes]);
@@ -158,7 +158,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
   if (opportunityTypes.has(taskType) && opportunityWorkflowEnabled !== true) {
     return { ok: false, status: "opportunity_workflow_paused", error: "Opportunity workflows are paused until task execution is complete and verified." };
   }
-  const checkpointOptions = { resumeCheckpoint, onCheckpoint };
+  const checkpointOptions = { resumeCheckpoint, onCheckpoint, onBrowserPreview };
   const title = String(input.title || "").trim();
   if (!title) return { ok: false, error: "عنوان پروژه الزامی است." };
   if (input.taskType === "project_ops") return runProjectOpsAssistant(input);
