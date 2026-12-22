@@ -7,9 +7,9 @@
 - `POST https://agent.tinyfish.ai/v1/automation/run-sse`
 - Authentication: `X-API-Key`
 - Runtime: `lite`
-- Agent mode: `strict`
-- Maximum run size: 15 steps
+- Cursor style: `standard`
 - Maximum run duration: 60 seconds
+- Beta-gated `mode` and `max_steps` options are intentionally omitted because TinyFish documents them as beta-only and non-beta accounts may receive HTTP 403.
 - Saved profiles and vault credentials are always disabled.
 
 The adapter is wired into the production `browser_task` route in the assistant worker. The app exposes this task type with separate, per-job browser approvals. The browser path does not require or grant model-processing consent; Gemini/model calls remain disabled unless their own consent is separately granted.
