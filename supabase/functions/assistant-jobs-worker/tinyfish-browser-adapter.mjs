@@ -95,6 +95,7 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
         const response = await fetchImpl(RUN_URL, {
           method: "POST",
           headers: { "X-API-Key": apiKey, "Content-Type": "application/json", Accept: "text/event-stream" },
+          // TinyFish gates agent_config behind beta; omit it to avoid non-beta HTTP 403 responses.
           body: JSON.stringify({
             url,
             goal,
