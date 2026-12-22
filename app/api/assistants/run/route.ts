@@ -97,7 +97,7 @@ function safeBrowserPreviewUrl(row: any) {
       row?.payload?.browserAutomationApproved !== true || row?.payload?.meteredBrowserUsageApproved !== true || row?.payload?.budgetApproved !== true) return null;
   const checkpoint = row?.checkpoint;
   const resume = checkpoint?.resumeData;
-  if (checkpoint?.stage !== "task_execution_prepare" || typeof resume?.browserPreviewUrl !== "string" ||
+  if (checkpoint?.jobId !== row.id || checkpoint?.ownerId !== row.owner_id || checkpoint?.stage !== "task_execution_prepare" || typeof resume?.browserPreviewUrl !== "string" ||
       typeof resume?.browserPreviewExpiresAt !== "string") return null;
   const expiresAt = Date.parse(resume.browserPreviewExpiresAt);
   if (!Number.isFinite(expiresAt) || expiresAt <= Date.now() || expiresAt > Date.now() + 120_000) return null;
@@ -105,7 +105,7 @@ function safeBrowserPreviewUrl(row: any) {
     const url = new URL(resume.browserPreviewUrl);
     const host = url.hostname.toLowerCase();
     if (url.protocol !== "https:" || url.username || url.password ||
-        !(host === "stream.agent.tinyfish.ai" || host.endsWith(".unikraft.app"))) return null;
+        !(host === "stream.agent.tinyfish.ai" || host.endsWith(".tinyfish.unikraft.app"))) return null;
     return url.toString();
   } catch { return null; }
 }
