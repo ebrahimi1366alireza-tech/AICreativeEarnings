@@ -117,10 +117,10 @@ test("browser automation uses SSE, publishes a validated live preview, and clear
   assert.equal(body.browser_profile, "lite");
   assert.equal(body.use_profile, false);
   assert.equal(body.use_vault, false);
-  assert.equal(body.agent_config.mode, "strict");
   assert.equal(body.agent_config.cursor_style, "standard");
-  assert.equal(body.agent_config.max_steps, 15);
   assert.equal(body.agent_config.max_duration_seconds, 60);
+  assert.equal("mode" in body.agent_config, false);
+  assert.equal("max_steps" in body.agent_config, false);
   assert.equal(request.init.headers["X-API-Key"], "test-key");
   assert.deepEqual(previews.map(item => item.url), [
     "https://tf-test.fra0-tinyfish.unikraft.app/stream/0",
