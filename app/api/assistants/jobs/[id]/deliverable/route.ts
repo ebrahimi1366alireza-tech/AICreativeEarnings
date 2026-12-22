@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
+import { isAssistantOwner } from "@/lib/assistant-owner.mjs";
 import { resolveOwnedDeliverable } from "@/lib/assistant-deliverable.mjs";
 import { safeDeliverableFileName } from "@/lib/assistant-deliverable-export.mjs";
 
@@ -13,6 +14,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
   const user = await getSupabaseUser(accessToken);
   if (!user || !accessToken) return NextResponse.json({ error: "ابتدا وارد حساب شو." }, { status: 401 });
+  if (!isAssistantOwner(user)) return NextResponse.json({ error: "این بخش فقط برای حساب مالک فعال است." }, { status: 403 });
 
   const { id } = await context.params;
   if (!UUID.test(id)) return NextResponse.json({ error: "شناسه تسک معتبر نیست." }, { status: 400 });

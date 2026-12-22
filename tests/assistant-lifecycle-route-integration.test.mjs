@@ -41,7 +41,12 @@ async function loadRoute(path, fetchImpl) {
     if (id === "@/lib/supabase-auth") return {
       getSupabaseUser: async (accessToken) => accessToken === token
         ? { id: ownerId, email: "synthetic@example.invalid", name: "Synthetic" }
-        : null
+        : accessToken === "synthetic-non-owner-token"
+          ? { id: "other-user", email: "other@example.invalid", name: "Other" }
+          : null
+    };
+    if (id === "@/lib/assistant-owner.mjs") return {
+      isAssistantOwner: (user) => user?.email === "synthetic@example.invalid"
     };
     if (id === "@/lib/earnings-auditor.mjs") return require("../lib/earnings-auditor.mjs");
     if (id === "@/lib/assistant-deliverable.mjs") return deliverableHelper;
@@ -150,6 +155,27 @@ test("delivery route refuses an unconfirmed action before any database write", a
     const route = await loadRoute("app/api/assistants/jobs/[id]/delivery/route.ts");
     const result = await route.POST(request({ confirmed: false, destinationLabel: "No delivery" }), { params: Promise.resolve({ id: jobId }) });
     assert.equal(result.status, 400);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("assistant lifecycle APIs reject a signed-in non-owner before reading or writing records", async () => {
+  const previousFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("Non-owner must be rejected before Supabase access"); };
+  try {
+    const context = { params: Promise.resolve({ id: jobId }) };
+    const reviewRoute = await loadRoute("app/api/assistants/jobs/[id]/review/route.ts");
+    const deliveryRoute = await loadRoute("app/api/assistants/jobs/[id]/delivery/route.ts");
+    const earningsRoute = await loadRoute("app/api/assistants/jobs/[id]/earnings/route.ts");
+    const review = await reviewRoute.POST(request({ decision: "approved_for_manual_delivery" }, { accessToken: "synthetic-non-owner-token" }), context);
+    const delivery = await deliveryRoute.POST(request({ confirmed: true, destinationLabel: "External client" }, { accessToken: "synthetic-non-owner-token" }), context);
+    const earnings = await earningsRoute.POST(request({ currency: "USDC", expectedAmount: "1", paymentStatus: "pending" }, { accessToken: "synthetic-non-owner-token" }), context);
+    assert.equal(review.status, 403);
+    assert.equal(delivery.status, 403);
+    assert.equal(earnings.status, 403);
     assert.equal(calls, 0);
   } finally {
     globalThis.fetch = previousFetch;

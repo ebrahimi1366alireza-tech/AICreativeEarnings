@@ -3,6 +3,24 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^lib/assistant-owner\\.mjs$",
+      "tests": [
+        "tests/assistant-owner-lifecycle-access.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/assistant-owner-lifecycle-access\\.test\\.mjs$",
+      "tests": [
+        "tests/assistant-owner-lifecycle-access.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/assistants/jobs/\\[id\\]/(review|deliverable|delivery|earnings)/route\\.ts$",
+      "tests": [
+        "tests/assistant-owner-lifecycle-access.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/coding-agent-guardrails\\.test\\.mjs$",
       "tests": [
         "tests/coding-agent-guardrails.test.mjs"

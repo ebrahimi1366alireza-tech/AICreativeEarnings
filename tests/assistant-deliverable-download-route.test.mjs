@@ -54,7 +54,12 @@ async function loadDownloadRoute(fetchImpl) {
   const routeRequire = (id) => {
     if (id === "next/server") return { NextRequest: class {}, NextResponse: TestNextResponse };
     if (id === "@/lib/supabase-auth") return {
-      getSupabaseUser: async (token) => token === accessToken ? { id: ownerId } : null
+      getSupabaseUser: async (token) => token === accessToken
+        ? { id: ownerId }
+        : token === "synthetic-non-owner-token" ? { id: "other-user" } : null
+    };
+    if (id === "@/lib/assistant-owner.mjs") return {
+      isAssistantOwner: (user) => user?.id === ownerId
     };
     if (id === "@/lib/assistant-deliverable.mjs") return deliverable;
     if (id === "@/lib/assistant-deliverable-export.mjs") return exportHelpers;
@@ -184,6 +189,20 @@ test("download route requires an authenticated owner before querying Supabase", 
     const route = await loadDownloadRoute(globalThis.fetch);
     const response = await route.GET(makeRequest(""), { params: Promise.resolve({ id: jobId }) });
     assert.equal(response.status, 401);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("download route rejects an authenticated non-owner before querying private artifacts", async () => {
+  const previousFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("No query should run"); };
+  try {
+    const route = await loadDownloadRoute(globalThis.fetch);
+    const response = await route.GET(makeRequest("synthetic-non-owner-token"), { params: Promise.resolve({ id: jobId }) });
+    assert.equal(response.status, 403);
     assert.equal(calls, 0);
   } finally {
     globalThis.fetch = previousFetch;

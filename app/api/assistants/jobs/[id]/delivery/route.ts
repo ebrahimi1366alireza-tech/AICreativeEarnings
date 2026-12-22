@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseUser } from "@/lib/supabase-auth";
+import { isAssistantOwner } from "@/lib/assistant-owner.mjs";
 import { resolveOwnedDeliverable } from "@/lib/assistant-deliverable.mjs";
 
 export const runtime = "nodejs";
@@ -28,6 +29,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
   const token = request.cookies.get(ACCESS_COOKIE)?.value;
   const user = await getSupabaseUser(token);
   if (!user || !token) return NextResponse.json({ error: "ابتدا وارد حساب شو." }, { status: 401 });
+  if (!isAssistantOwner(user)) return NextResponse.json({ error: "این بخش فقط برای حساب مالک فعال است." }, { status: 403 });
   const { id } = await context.params;
   if (!UUID.test(id)) return NextResponse.json({ error: "شناسه تسک معتبر نیست." }, { status: 400 });
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
@@ -59,6 +61,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const token = request.cookies.get(ACCESS_COOKIE)?.value;
   const user = await getSupabaseUser(token);
   if (!user || !token) return NextResponse.json({ error: "ابتدا وارد حساب شو." }, { status: 401 });
+  if (!isAssistantOwner(user)) return NextResponse.json({ error: "این بخش فقط برای حساب مالک فعال است." }, { status: 403 });
   const { id } = await context.params;
   if (!UUID.test(id)) return NextResponse.json({ error: "شناسه تسک معتبر نیست." }, { status: 400 });
   const body = await request.json().catch(() => null);
