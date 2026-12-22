@@ -6,8 +6,8 @@ const NOW = 1_800_000_000_000;
 const previewUrl = "https://tf-abc123.fra0-tinyfish.unikraft.app/stream/0";
 
 function makeRow() {
-  const id = "job-1";
-  const ownerId = "owner-1";
+  const id = "11111111-1111-4111-8111-111111111111";
+  const ownerId = "22222222-2222-4222-8222-222222222222";
   return {
     id,
     owner_id: ownerId,
@@ -42,11 +42,11 @@ test("returns a current TinyFish preview only for its approved owner-bound runni
 
 test("rejects mismatched job and owner checkpoint bindings", () => {
   const wrongJob = makeRow();
-  wrongJob.checkpoint.jobId = "another-job";
+  wrongJob.checkpoint.jobId = "33333333-3333-4333-8333-333333333333";
   assert.equal(getTinyFishBrowserPreviewUrl(wrongJob, NOW), null);
 
   const wrongOwner = makeRow();
-  wrongOwner.checkpoint.ownerId = "another-owner";
+  wrongOwner.checkpoint.ownerId = "44444444-4444-4444-8444-444444444444";
   assert.equal(getTinyFishBrowserPreviewUrl(wrongOwner, NOW), null);
 });
 
