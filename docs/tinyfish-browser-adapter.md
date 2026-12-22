@@ -32,7 +32,7 @@ No approval is inferred from saved assistant consent or another job.
 
 ## Live preview and security
 
-The SSE stream can emit a `STREAMING_URL` event. The worker stores that URL only in the active job's private checkpoint, with a short expiry. The authenticated owner-only job-history endpoint returns it only while the same job is running and the original browser, metered-usage, and budget approvals are present.
+The SSE stream can emit a `STREAMING_URL` event. The adapter requires a preceding `STARTED` event and binds every subsequent event to the same `run_id`; mismatched run IDs or an unbound preview URL are rejected. The worker stores that URL only in the active job's private checkpoint, with a short expiry. The authenticated owner-only job-history endpoint returns it only while the same job is running and the original browser, metered-usage, and budget approvals are present.
 
 The app embeds the live preview in the active job card as a **view-only iframe**; pointer and keyboard interaction are disabled until safe same-run pause/resume is implemented. The preview URL is excluded from browser local storage and is not included in the final job result. The adapter accepts only HTTPS preview hosts documented by TinyFish (`stream.agent.tinyfish.ai` or TinyFish's regional `tf-*.{region}-tinyfish.unikraft.app` host family), without custom ports. The URL is a bearer secret: TinyFish explicitly warns that anyone holding it can control the browser session, so it must not be logged, copied into issue text, or exposed to other users.
 
