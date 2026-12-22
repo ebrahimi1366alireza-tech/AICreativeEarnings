@@ -108,11 +108,22 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
         let buffer = "";
         let complete = null;
         let streamUrlRejected = false;
+        let runIdMismatch = false;
 
         const handleEvent = async (event) => {
           if (!event || typeof event !== "object") return;
-          if (typeof event.run_id === "string") runId = event.run_id;
+          if (typeof event.run_id === "string") {
+            if (runId && event.run_id !== runId) {
+              runIdMismatch = true;
+              return;
+            }
+            runId = event.run_id;
+          }
           if (event.type === "STREAMING_URL") {
+            if (!runId) {
+              streamUrlRejected = true;
+              return;
+            }
             const previewUrl = safeStreamingUrl(event.streaming_url);
             if (!previewUrl) {
               streamUrlRejected = true;
@@ -137,6 +148,7 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
         }
         if (buffer.trim()) await handleEvent(parseSseBlock(buffer));
 
+        if (runIdMismatch) return { ok: false, status: "provider_error", reason: "tinyfish_run_id_mismatch" };
         if (streamUrlRejected) return { ok: false, status: "provider_error", reason: "tinyfish_streaming_url_rejected" };
         if (!complete || complete.status !== "COMPLETED" || !complete.result || typeof complete.result !== "object") {
           return { ok: false, status: complete?.status === "FAILED" ? "run_failed" : "run_not_completed", reason: "tinyfish_browser_run_not_completed", runId };
