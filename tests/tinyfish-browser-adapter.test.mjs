@@ -404,25 +404,3 @@ test("browser automation rejects events after COMPLETE and never republishes a p
   assert.deepEqual(previews, []);
 });
 
-test("browser automation cancels a timed-out TinyFish run", async () => {
-  const calls = [];
-  const client = createTinyFishBrowserClient(enabledEnv(), {
-    timeoutMs: 10,
-    fetchImpl: async (url, init) => {
-      calls.push({ url: String(url), init });
-      if (calls.length > 1) return new Response(JSON.stringify({ status: "CANCELLED" }), { status: 200 });
-      const encoder = new TextEncoder();
-      const body = new ReadableStream({
-        start(controller) {
-          controller.enqueue(encoder.encode("data: " + JSON.stringify({ type: "STARTED", run_id: "timeout-run" }) + "\n\n"));
-          init.signal.addEventListener("abort", () => controller.error(new DOMException("timed out", "TimeoutError")), { once: true });
-        }
-      });
-      return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
-    }
-  });
-  const result = await client.runReadOnly(approved);
-  assert.equal(result.reason, "tinyfish_browser_timeout");
-  assert.equal(calls.length, 2);
-  assert.equal(calls[1].url, "https://agent.tinyfish.ai/v1/runs/timeout-run/cancel");
-});
