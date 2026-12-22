@@ -97,3 +97,9 @@ test("rejects checkpoints that do not match the database checkpoint key", () => 
   row.checkpoint_key = "different-checkpoint-key-123456";
   assert.equal(getTinyFishBrowserPreviewUrl(row, NOW), null);
 });
+
+test("rejects preview checkpoints when the database checkpoint key is absent", () => {
+  const row = makeRow();
+  delete row.checkpoint_key;
+  assert.equal(getTinyFishBrowserPreviewUrl(row, NOW), null);
+});
