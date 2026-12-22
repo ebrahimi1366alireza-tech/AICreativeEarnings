@@ -349,8 +349,9 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   const adapter = readFileSync("supabase/functions/assistant-jobs-worker/tinyfish-browser-adapter.mjs", "utf8");
   const router = readFileSync("supabase/functions/assistant-jobs-worker/task-execution-router.mjs", "utf8");
   const pipeline = readFileSync("supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs", "utf8");
+  const validator = readFileSync("lib/tinyfish-preview-url.mjs", "utf8");
   assert.match(api, /function isAssistantOwner/);
-  assert.match(api, /function safeBrowserPreviewUrl/);
+  assert.match(api, /getTinyFishBrowserPreviewUrl\\(row\\)/);
   assert.match(api, /select=id,owner_id,title,status/);
   assert.match(api, /checkpoint\?\.ownerId !== row\.owner_id/);
   assert.match(api, /row\?\.status !== "running"/);
