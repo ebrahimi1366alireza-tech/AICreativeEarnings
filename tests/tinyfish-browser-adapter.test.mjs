@@ -226,3 +226,30 @@ test("browser automation rejects duplicate STARTED events even when the run id i
   assert.equal(result.ok, false);
   assert.equal(result.reason, "tinyfish_run_id_mismatch");
 });
+
+test("browser automation rejects a streaming URL without its STARTED run id", async () => {
+  const previews = [];
+  const client = createTinyFishBrowserClient(enabledEnv(), {
+    fetchImpl: async () => sseResponse([
+      { type: "STARTED", run_id: "bound-run" },
+      { type: "STREAMING_URL", streaming_url: "https://tf-test.fra0-tinyfish.unikraft.app/stream/0" },
+      { type: "COMPLETE", run_id: "bound-run", status: "COMPLETED", result: { ok: true } }
+    ])
+  });
+  const result = await client.runReadOnly({ ...approved, onStreamingUrl: async value => previews.push(value) });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "tinyfish_streaming_url_rejected");
+  assert.deepEqual(previews, []);
+});
+
+test("browser automation rejects completion without its STARTED run id", async () => {
+  const client = createTinyFishBrowserClient(enabledEnv(), {
+    fetchImpl: async () => sseResponse([
+      { type: "STARTED", run_id: "bound-run" },
+      { type: "COMPLETE", status: "COMPLETED", result: { ok: true } }
+    ])
+  });
+  const result = await client.runReadOnly(approved);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "tinyfish_run_id_mismatch");
+});
