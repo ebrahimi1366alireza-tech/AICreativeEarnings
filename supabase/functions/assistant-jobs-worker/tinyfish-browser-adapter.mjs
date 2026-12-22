@@ -17,7 +17,8 @@ function safeHttpsUrl(value) {
       host.endsWith(".local") || host.endsWith(".internal") ||
       host === "metadata.google.internal" || host === "metadata";
     const ipLiteral = host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
-    if (url.protocol !== "https:" || url.username || url.password || url.href.length > MAX_URL || localHost || ipLiteral) return null;
+    const sensitiveQuery = [...url.searchParams.keys()].some(key => /^(?:access[_-]?token|api[_-]?key|auth(?:orization)?|password|passwd|secret|session(?:id)?|signature|sig|refresh[_-]?token|code)$/i.test(key));
+    if (url.protocol !== "https:" || url.username || url.password || url.href.length > MAX_URL || localHost || ipLiteral || sensitiveQuery) return null;
     return url.toString();
   } catch {
     return null;
@@ -37,7 +38,14 @@ function safeStreamingUrl(value) {
 }
 
 function cleanGoal(value) {
-  return String(value || "").replace(/[\u0000-\u001F\u007F]/g, " ").trim().slice(0, MAX_GOAL);
+  return String(value || "")
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email omitted]")
+    .replace(/(?:\+|00)?[0-9۰-۹٠-٩][0-9۰-۹٠-٩\s().-]{7,}[0-9۰-۹٠-٩]/g, "[phone omitted]")
+    .replace(/\b0x[a-f0-9]{40}\b|\bbc1[a-z0-9]{25,}\b|\bT[a-zA-Z0-9]{33}\b/gi, "[wallet address omitted]")
+    .replace(/\b(?:password|passcode|api[_ -]?key|access[_ -]?token|private[_ -]?key|seed[_ -]?phrase|recovery[_ -]?phrase)\b\s*[:=]\s*[^\n]*/gi, "[sensitive detail omitted]")
+    .replace(/(?:رمز\s*عبور|کلید\s*خصوصی|عبارت\s*بازیابی|گذرنامه|پاسپورت|کد\s*ملی)\s*[:：=]\s*[^\n]*/giu, "[اطلاعات حساس حذف شد]")
+    .trim().slice(0, MAX_GOAL);
 }
 
 function parseSseBlock(block) {
