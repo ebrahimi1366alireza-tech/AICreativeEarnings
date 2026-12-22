@@ -92,7 +92,7 @@ function supabaseHeaders(accessToken: string, key: string) {
   };
 }
 
-function stablePayload(value: Record<string, unknown>) {
+function safeBrowserPreviewUrl(row: any) {\n  if (row?.status !== "running" || row?.payload?.taskType !== "task_execution" || row?.payload?.contentType !== "browser_task" ||\n      row?.payload?.browserAutomationApproved !== true || row?.payload?.meteredBrowserUsageApproved !== true || row?.payload?.budgetApproved !== true) return null;\n  const checkpoint = row?.checkpoint;\n  const resume = checkpoint?.resumeData;\n  if (checkpoint?.stage !== "task_execution_prepare" || typeof resume?.browserPreviewUrl !== "string" ||\n      typeof resume?.browserPreviewExpiresAt !== "string") return null;\n  const expiresAt = Date.parse(resume.browserPreviewExpiresAt);\n  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now() || expiresAt > Date.now() + 120_000) return null;\n  try {\n    const url = new URL(resume.browserPreviewUrl);\n    const host = url.hostname.toLowerCase();\n    if (url.protocol !== "https:" || url.username || url.password ||\n        !(host === "stream.agent.tinyfish.ai" || host.endsWith(".unikraft.app"))) return null;\n    return url.toString();\n  } catch { return null; }\n}\n\nfunction stablePayload(value: Record<string, unknown>) {
   const { id: _ignoredId, ...rest } = value;
   const normalized = { ...rest, allowExternalProcessing: rest.allowExternalProcessing === true };
   return JSON.stringify(Object.fromEntries(Object.entries(normalized).sort(([a], [b]) => a.localeCompare(b))));
@@ -111,7 +111,7 @@ export async function GET(request: NextRequest) {
   if (!base || !key) return NextResponse.json({ error: "تنظیمات ذخیره‌سازی ابری کامل نیست." }, { status: 503 });
 
   const response = await fetch(
-    `${base}/rest/v1/assistant_jobs?owner_id=eq.${encodeURIComponent(user.id)}&select=id,title,status,created_at,updated_at,result,error,attempts,payload&order=created_at.desc&limit=50`,
+    `${base}/rest/v1/assistant_jobs?owner_id=eq.${encodeURIComponent(user.id)}&select=id,title,status,created_at,updated_at,result,error,attempts,payload,checkpoint&order=created_at.desc&limit=50`,
     { headers: supabaseHeaders(accessToken, key), cache: "no-store" }
   );
   if (!response.ok) return NextResponse.json({ error: "خواندن صف دستیارها انجام نشد." }, { status: 502 });
