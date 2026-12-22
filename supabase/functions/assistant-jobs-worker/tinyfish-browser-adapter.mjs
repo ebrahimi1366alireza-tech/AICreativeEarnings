@@ -109,18 +109,25 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
         let complete = null;
         let streamUrlRejected = false;
         let runIdMismatch = false;
+        let started = false;
 
         const handleEvent = async (event) => {
           if (!event || typeof event !== "object") return;
-          if (typeof event.run_id === "string") {
-            if (runId && event.run_id !== runId) {
+          if (event.type === "STARTED") {
+            if (started || typeof event.run_id !== "string" || !event.run_id.trim()) {
               runIdMismatch = true;
               return;
             }
+            started = true;
             runId = event.run_id;
+            return;
+          }
+          if (typeof event.run_id === "string" && (!started || event.run_id !== runId)) {
+            runIdMismatch = true;
+            return;
           }
           if (event.type === "STREAMING_URL") {
-            if (!runId) {
+            if (!started || !runId) {
               streamUrlRejected = true;
               return;
             }
@@ -131,6 +138,10 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
             }
             await publishPreview(previewUrl);
           } else if (event.type === "COMPLETE") {
+            if (!started || !runId) {
+              runIdMismatch = true;
+              return;
+            }
             complete = event;
           }
         };
