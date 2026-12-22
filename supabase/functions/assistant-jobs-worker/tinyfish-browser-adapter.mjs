@@ -2,7 +2,6 @@ const RUN_URL = "https://agent.tinyfish.ai/v1/automation/run-sse";
 const MAX_URL = 2_048;
 const MAX_GOAL = 2_000;
 const DEFAULT_TIMEOUT_MS = 75_000;
-const MAX_DURATION_SECONDS = 60;
 
 const BLOCKED_GOAL_PATTERNS = [
   /\b(?:sign\s*in|log\s*in|login|sign\s*up|register|create\s+account|password|passcode|otp|captcha|kyc|identity|passport|upload\s+(?:a\s+)?(?:file|document)|download|delete|remove|edit|modify|save|update|unsubscribe|follow|like|share|invite|submit|send|publish|post|comment|message|apply|purchase|buy|checkout|pay|payment|transfer|withdraw|redeem|claim\s+reward|connect\s+wallet|accept\s+(?:the\s+)?(?:terms|contract))\b/i,
