@@ -16,6 +16,7 @@ The adapter is wired into the `browser_task` route in the assistant worker sourc
 ## Required deployment configuration
 
 Set `TINYFISH_API_KEY`, `TINYFISH_ENABLED=true`, and `TINYFISH_HOBBY_FREE_TIER_CONFIRMED=true` as server-side Supabase Edge Function secrets for `assistant-jobs-worker`; do not place the API key in client-side or public Vercel variables. The final flag confirms the intended Hobby-tier setup, not free TinyAgent usage. The browser adapter uses the same global authorization gates as TinyFish research. Provider readiness does not authorize a run. Every job separately requires the owner to approve read-only browser use, metered TinyFish usage, and its budget in the app. TinyAgent runs are billed to the wallet from the first request even on the Hobby plan; the Hobby daily free allowance applies to TinySearch and TinyFetch, not TinyAgent. Every browser job therefore requires separate browser-use, metered-usage, and budget approval.
+The integration does not send a provider-side per-run dollar cap. The app's budget approval is an explicit consent gate, not a hard billing limit. The 75-second client deadline and best-effort cancellation reduce runaway risk but cannot guarantee a maximum charge; the provider wallet balance is the effective ceiling unless the provider adds a hard per-run budget control.
 
 ## Required per-job approval
 
