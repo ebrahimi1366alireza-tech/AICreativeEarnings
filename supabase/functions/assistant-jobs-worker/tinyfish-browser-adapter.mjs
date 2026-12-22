@@ -124,6 +124,7 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
 
         const handleEvent = async (event) => {
           if (!event || typeof event !== "object") return;
+          if (complete) { runIdMismatch = true; return; }
           if (event.type === "STARTED") {
             if (started || typeof event.run_id !== "string" || !event.run_id.trim()) {
               runIdMismatch = true;
