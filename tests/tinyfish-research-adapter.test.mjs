@@ -152,7 +152,7 @@ test("TinyFish never fetches private hosts or credential-bearing search result U
       { title: "IP", url: "https://127.0.0.1/private" }
     ] }), { status: 200, headers: { "content-type": "application/json" } });
   };
-  const client = createTinyFishResearchClient(enabledEnv(), { fetchImpl });
+  const client = createTinyFishResearchClient(env({ TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true" }), { fetchImpl });
   const result = await client.searchAndFetch("public research", { language: "en" });
   assert.equal(result.ok, true);
   assert.equal(result.status, "no_results");
