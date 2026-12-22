@@ -139,3 +139,22 @@ test("TinyFish rejects more than five country targets", async () => {
   assert.equal(result.status, "invalid_locale");
   assert.equal(calls, 0);
 });
+
+test("TinyFish never fetches private hosts or credential-bearing search result URLs", async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url: String(url), init });
+    return new Response(JSON.stringify({ results: [
+      { title: "Token", url: "https://public.example/page?token=secret" },
+      { title: "Key", url: "https://public.example/page?key=secret" },
+      { title: "Session", url: "https://public.example/page?session_id=secret" },
+      { title: "Local", url: "https://metadata.google.internal/latest" },
+      { title: "IP", url: "https://127.0.0.1/private" }
+    ] }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const client = createTinyFishResearchClient(enabledEnv(), { fetchImpl });
+  const result = await client.searchAndFetch("public research", { language: "en" });
+  assert.equal(result.ok, true);
+  assert.equal(result.status, "no_results");
+  assert.equal(calls.length, 1);
+});
