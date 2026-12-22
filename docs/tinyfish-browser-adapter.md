@@ -51,6 +51,7 @@ The preview expires when the run ends. This provides a live view during an activ
 Official provider references:
 - [SSE browser automation](https://docs.tinyfish.ai/api-reference/automation/run-browser-automation-with-sse-streaming)
 - [Live Browser Preview](https://docs.tinyfish.ai/live-preview)
+- [TinyProfiles: persistent browser sessions](https://docs.tinyfish.ai/key-concepts/tinyprofile)
 
 ## Safety behavior
 
