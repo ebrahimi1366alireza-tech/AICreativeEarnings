@@ -164,6 +164,7 @@ export async function GET(request: NextRequest) {
     browserPreviewUrl: getTinyFishBrowserPreviewUrl(row),
     payload: {
       taskType: typeof row.payload?.taskType === "string" ? row.payload.taskType.slice(0, 40) : "",
+      contentType: typeof row.payload?.contentType === "string" ? row.payload.contentType.slice(0, 40) : "",
       sourceUrl: typeof row.payload?.sourceUrl === "string" ? row.payload.sourceUrl.slice(0, 1000) : "",
       platform: typeof row.payload?.platform === "string" ? row.payload.platform.slice(0, 120) : "",
       message: typeof row.payload?.message === "string" ? row.payload.message.slice(0, 2400) : "",
