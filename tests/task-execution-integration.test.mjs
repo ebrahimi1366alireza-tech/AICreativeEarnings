@@ -357,7 +357,7 @@ test("TinyFish live preview is owner-scoped, temporary, and excluded from browse
   assert.match(api, /row\?\.payload\?\.browserAutomationApproved !== true/);
   assert.match(api, /row\?\.payload\?\.meteredBrowserUsageApproved !== true/);
   assert.match(api, /row\?\.payload\?\.budgetApproved !== true/);
-  assert.match(api, /host === "stream\.agent\.tinyfish\.ai" \|\| host\.endsWith\("\.tinyfish\.unikraft\.app"\)/);
+  assert.match(api, /tf-\[a-z0-9-\]\+/);
   assert.match(api, /browserPreviewUrl: safeBrowserPreviewUrl\(row\)/);
   assert.match(worker, /browserPreviewUrl: previewUrl/);
   assert.match(worker, /onBrowserPreview\n\s*\}\);/);
