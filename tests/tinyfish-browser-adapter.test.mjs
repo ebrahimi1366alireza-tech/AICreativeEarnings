@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createTinyFishBrowserClient } from "../supabase/functions/assistant-jobs-worker/tinyfish-browser-adapter.mjs";
 
 const env = (values) => ({ get: (key) => values[key] || "" });
-const enabledEnv = () => env({ TINYFISH_API_KEY: "test-key" });
+const enabledEnv = () => env({ TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true" });
 const approved = {
   url: "https://example.com/public",
   goal: "Read the public page title and summarize the visible public information.",
@@ -252,4 +252,16 @@ test("browser automation rejects completion without its STARTED run id", async (
   const result = await client.runReadOnly(approved);
   assert.equal(result.ok, false);
   assert.equal(result.reason, "tinyfish_run_id_mismatch");
+});
+
+test("browser automation requires global TinyFish enablement and free-tier confirmation", async () => {
+  let calls = 0;
+  const client = createTinyFishBrowserClient(env({ TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true" }), {
+    fetchImpl: async () => { calls += 1; return sseResponse([]); }
+  });
+  assert.equal(client.configured, false);
+  assert.equal(client.status, "authorization_required");
+  const result = await client.runReadOnly(approved);
+  assert.equal(result.reason, "tinyfish_browser_not_authorized");
+  assert.equal(calls, 0);
 });
