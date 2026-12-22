@@ -7,7 +7,7 @@ const component = readFileSync(new URL("../app/components/assistant-pipeline.tsx
 test("image generation and API budget approvals are independent controls", () => {
   assert.match(component, /const \[mediaGenerationApproved, setMediaGenerationApproved\] = useState\(false\)/);
   assert.match(component, /const \[mediaBudgetApproved, setMediaBudgetApproved\] = useState\(false\)/);
-  assert.match(component, /mediaGenerationApproved, browserAutomationApproved, meteredBrowserUsageApproved, budgetApproved: form\.contentType === "browser_task" \? browserBudgetApproved : mediaBudgetApproved/);
+  assert.match(component, /mediaGenerationApproved, browserAutomationApproved, meteredBrowserUsageApproved, browserProfileUseApproved, budgetApproved: form\.contentType === "browser_task" \? browserBudgetApproved : mediaBudgetApproved/);
   assert.match(component, /checked=\{mediaGenerationApproved\}/);
   assert.match(component, /checked=\{mediaBudgetApproved\}/);
   assert.doesNotMatch(component, /budgetApproved: mediaGenerationApproved/);
@@ -15,7 +15,7 @@ test("image generation and API budget approvals are independent controls", () =>
 
 test("changing the task and submitting it resets both one-request approvals", () => {
   assert.match(component, /setMediaGenerationApproved\(false\); setMediaBudgetApproved\(false\)/);
-  assert.match(component, /setMediaGenerationApproved\(false\);\s*setMediaBudgetApproved\(false\);\s*setBrowserAutomationApproved\(false\);\s*setMeteredBrowserUsageApproved\(false\);\s*setBrowserBudgetApproved\(false\);/);
+  assert.match(component, /setMediaGenerationApproved\(false\);\s*setMediaBudgetApproved\(false\);\s*setBrowserAutomationApproved\(false\);\s*setMeteredBrowserUsageApproved\(false\);\s*setBrowserBudgetApproved\(false\);\s*setBrowserProfileUseApproved\(false\);/);
 });
 
 test("video and audio task execution is enabled for text-only preproduction drafts", () => {
