@@ -11,6 +11,7 @@ function makeRow() {
   return {
     id,
     owner_id: ownerId,
+    checkpoint_key: "checkpoint-key-1234567890",
     status: "running",
     payload: {
       taskType: "task_execution",
@@ -89,4 +90,10 @@ test("rejects malformed checkpoint envelopes", () => {
   const missingKey = makeRow();
   missingKey.checkpoint.checkpointKey = "";
   assert.equal(getTinyFishBrowserPreviewUrl(missingKey, NOW), null);
+});
+
+test("rejects checkpoints that do not match the database checkpoint key", () => {
+  const row = makeRow();
+  row.checkpoint_key = "different-checkpoint-key-123456";
+  assert.equal(getTinyFishBrowserPreviewUrl(row, NOW), null);
 });
