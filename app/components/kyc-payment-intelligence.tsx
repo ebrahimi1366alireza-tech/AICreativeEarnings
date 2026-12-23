@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-type RequirementStatus = "required" | "not_required" | "unknown";\n\ntype KycRecord = {
+type RequirementStatus = "required" | "not_required" | "unknown";
+
+type KycRecord = {
   id: string;
   platform: string;
   url: string;
@@ -11,7 +13,12 @@ type RequirementStatus = "required" | "not_required" | "unknown";\n\ntype KycRec
   passportAcceptanceByCitizenship?: Record<string, "accepted" | "rejected" | "unknown">;
   countryAccess: "allowed" | "blocked" | "unknown";
   countryAccessByResidence?: Record<string, "allowed" | "blocked" | "unknown">;
-  paymentCountryAccessByBank?: Record<string, "allowed" | "blocked" | "unknown">;\n  addressDocumentAcceptanceByResidence?: Record<string, "accepted" | "rejected" | "unknown">;\n  emailVerification?: RequirementStatus;\n  phoneVerification?: RequirementStatus;\n  addressVerification?: RequirementStatus;\n  birthDateVerification?: RequirementStatus;
+  paymentCountryAccessByBank?: Record<string, "allowed" | "blocked" | "unknown">;
+  addressDocumentAcceptanceByResidence?: Record<string, "accepted" | "rejected" | "unknown">;
+  emailVerification?: RequirementStatus;
+  phoneVerification?: RequirementStatus;
+  addressVerification?: RequirementStatus;
+  birthDateVerification?: RequirementStatus;
   payout: "direct-crypto" | "platform-wallet" | "fiat" | "unknown";
   cost: "free" | "fee" | "deposit" | "unknown";
   asset: string;
@@ -106,7 +113,8 @@ function isKycRecord(value: unknown): value is KycRecord {
     validCountryMap(item.passportAcceptanceByCitizenship, ["accepted", "rejected", "unknown"]) &&
     oneOf(item.countryAccess, ["allowed", "blocked", "unknown"]) &&
     validCountryMap(item.countryAccessByResidence, ["allowed", "blocked", "unknown"]) &&
-    validCountryMap(item.paymentCountryAccessByBank, ["allowed", "blocked", "unknown"]) &&\n    validCountryMap(item.addressDocumentAcceptanceByResidence, ["accepted", "rejected", "unknown"]) &&
+    validCountryMap(item.paymentCountryAccessByBank, ["allowed", "blocked", "unknown"]) &&
+    validCountryMap(item.addressDocumentAcceptanceByResidence, ["accepted", "rejected", "unknown"]) &&
     ["emailVerification", "phoneVerification", "addressVerification", "birthDateVerification"].every(key =>
       item[key] === undefined || oneOf(item[key], ["required", "not_required", "unknown"])) &&
     oneOf(item.payout, ["direct-crypto", "platform-wallet", "fiat", "unknown"]) &&
@@ -117,9 +125,12 @@ function isKycRecord(value: unknown): value is KycRecord {
 function readiness(item: KycRecord, residence: string, citizenship: string, bankCountry: string) {
   const countryAccess = item.countryAccessByResidence?.[residence] ?? item.countryAccess;
   const paymentCountryAccess = item.paymentCountryAccessByBank?.[bankCountry] ?? "unknown";
-  const passportAcceptance = item.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? item.iranianPassport : "unknown");\n  const addressDocumentAcceptance = item.addressDocumentAcceptanceByResidence?.[residence] ?? "unknown";
-  const requirementsKnown = [item.emailVerification, item.phoneVerification, item.addressVerification, item.birthDateVerification].every(value => value === "required" || value === "not_required");\n  // Passport acceptance matters only when an identity document is actually required.
-  if ((item.kyc === "id" && passportAcceptance === "rejected") ||\n      (item.kyc === "address" && addressDocumentAcceptance === "rejected") || countryAccess === "blocked" ||
+  const passportAcceptance = item.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? item.iranianPassport : "unknown");
+  const addressDocumentAcceptance = item.addressDocumentAcceptanceByResidence?.[residence] ?? "unknown";
+  const requirementsKnown = [item.emailVerification, item.phoneVerification, item.addressVerification, item.birthDateVerification].every(value => value === "required" || value === "not_required");
+  // Passport acceptance matters only when an identity document is actually required.
+  if ((item.kyc === "id" && passportAcceptance === "rejected") ||
+      (item.kyc === "address" && addressDocumentAcceptance === "rejected") || countryAccess === "blocked" ||
       paymentCountryAccess === "blocked" || item.cost === "fee" || item.cost === "deposit") return "blocked";
   const payoutDetailsComplete = item.payout === "direct-crypto"
     ? Boolean(item.asset.trim() && item.network.trim())
@@ -127,7 +138,8 @@ function readiness(item: KycRecord, residence: string, citizenship: string, bank
       ? Boolean(item.asset.trim())
       : false;
   const identityRequirementSatisfied = item.kyc === "none" || item.kyc === "selfie" ||
-    (item.kyc === "id" && passportAcceptance === "accepted");
+    (item.kyc === "id" && passportAcceptance === "accepted") ||
+    (item.kyc === "address" && addressDocumentAcceptance === "accepted");
   if (identityRequirementSatisfied && countryAccess === "allowed" && paymentCountryAccess === "allowed" &&
       payoutDetailsComplete && requirementsKnown && item.cost === "free" && item.minimum.trim() &&
       item.fee.trim() && item.evidenceUrl.startsWith("https://")) return "ready";
