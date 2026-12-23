@@ -2168,3 +2168,13 @@ This section corrects the interpretation of the user's instruction. The items be
 - [LIMITS] Survey capability creates questionnaires and analysis plans; it must not fabricate responses or submit third-party paid surveys. Video/audio currently create preproduction plans, not rendered media files. Image/design generation requires separately enabled and authorized image execution. Transcription and software-QA capabilities have no connected executor in the current registry. Browser task is restricted to guarded read-only inspection and a private report; it is not interactive form submission, login, CAPTCHA handoff, or unrestricted browser control.
 - [NOT_VERIFIED] No separate end-to-end synthetic test was found for each text category (translation, research, survey, labeling, document, coding). Do not advertise all 14 categories as fully executable.
 - [SCOPE] Only deployed worker source was inspected. No provider call, new task, paid generation, opportunity research, browser interaction, code change, or production action was initiated.
+
+
+## Motor continuation — 2026-12-23 (open PR #382 review)
+
+### Earnings audit reconciliation PR — read-only review
+- [VERIFIED] Only one PR is currently open in this repository: #382, `Fix earnings audit reference reconciliation`, head `6ca3d0ff152a49ff521de8e42a36f7301381d010`, based on current main `a0323e4adfc53bc1be98e36d2e82d4a0a18d9af3` and four commits ahead.
+- [VERIFIED] PR #382 changes only the owner earnings API route, manual-delivery/earnings UI, and its focused regression test. It passes the four latest-head GitHub Actions checks: App quality checks (run 51256095902), Opportunity triage tests (51256095771), Validate opportunity filters (51256095841), and Android APK build (51256095769). These are CI results, not a production deployment or device installation test.
+- [VERIFIED] The diff forwards transaction/evidence references, payment date and notes into the earnings auditor; rejects impossible calendar dates; displays amount-mismatch and reference-verification status; and retains `user_attested_only` / `independentlyVerified=false`. It does not initiate payment or blockchain verification.
+- [NOT VERIFIED] PR #382 has no submitted reviews or inline review threads at the time of inspection. No independent code review has been recorded.
+- [SCOPE] PR #382 was inspected only. It was not approved, merged, rebased, or otherwise changed. No production deployment or payment action was performed. Its merge remains outside this audit.
