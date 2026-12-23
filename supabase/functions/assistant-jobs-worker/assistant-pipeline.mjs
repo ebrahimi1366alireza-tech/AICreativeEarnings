@@ -189,7 +189,41 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
   if (input.taskType === "project_ops") return runProjectOpsAssistant(input);
   if (input.taskType === "platform_review") return await platformReviewOnlyResult(input);
   if (input.taskType === "task_execution" || input.taskType === "creative_task" || input.taskType === "general_task") {
-    return await routeTaskExecution(input, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence, ownerId, ...checkpointOptions });
+    const result = await routeTaskExecution(input, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence, ownerId, ...checkpointOptions });
+    if (!result?.ok) return result;
+    const earningsDraft = auditEarning({
+      source: String(input.platform || input.sourceUrl || title),
+      orderId: String(input.orderId || input.id || title),
+      currency: input.currency,
+      expectedAmount: input.expectedAmount,
+      paymentStatus: "pending",
+      receivedAmount: "",
+      feeAmount: input.feeAmount || "0",
+      notes: "پیش‌نویس خودکار حساب درآمد؛ تا ثبت و راستی‌آزمایی دریافت، درآمد واقعی محسوب نمی‌شود."
+    });
+    const missingBeforeAudit = earningsDraft.missing.filter((field) => ["currency", "expectedAmount"].includes(field));
+    const deliveryStage = result.stages?.find((stage) => stage.id === "delivery_preparation");
+    const rightsEvidenceVerification = deliveryStage?.output?.rightsEvidenceVerification ||
+      (String(input.rightsEvidenceReference || "").trim() ? "reference_recorded_not_verified" : "not_provided");
+    const stages = (result.stages || []).map((stage) => stage.id === "earnings_audit" ? {
+      ...stage,
+      status: missingBeforeAudit.length ? "needs_payment_inputs" : "pending_payment_audit",
+      output: { ...(stage.output || {}), structuredLedgerDraft: earningsDraft, paymentVerificationPerformed: false }
+    } : stage);
+    return {
+      ...result,
+      stages,
+      earningsDraft,
+      intakeValidation: {
+        status: missingBeforeAudit.length ? "needs_input" : "intake_complete_for_audit",
+        missingBeforeAudit,
+        deliveryPrerequisites: rightsEvidenceVerification === "reference_recorded_not_verified"
+          ? ["rights_evidence_human_review"]
+          : ["rightsEvidenceReference", "rights_evidence_human_review"],
+        rightsEvidenceVerification,
+        externalVerificationPerformed: false
+      }
+    };
   }
 
   const evidenceByField = parseOpportunityEvidence(input.evidenceText || "");
