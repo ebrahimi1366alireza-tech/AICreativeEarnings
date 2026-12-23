@@ -39,11 +39,11 @@ test("earnings ledger keeps payment claims user-attested and uses exact decimal 
   assert.match(migration, /verification_status text not null default 'user_attested_only'/);
   assert.match(migration, /check \(verification_status = 'user_attested_only'\)/);
   assert.match(earningsRoute, /auditEarning\(/);
-  assert.match(earningsRoute, /transactionReference,\\s*evidenceReference,\\s*paymentDate,\\s*notes/);
+  assert.match(earningsRoute, /transactionReference,\s*evidenceReference,\s*paymentDate,\s*notes/);
   assert.match(earningsRoute, /referenceRecorded: audited\\.referenceRecorded/);
   assert.match(earningsRoute, /referenceVerification: audited\\.referenceVerification/);
   assert.match(earningsRoute, /audited\\.status === "amount_mismatch"/);
-  assert.match(earningsRoute, /parsedDate\\.getUTCDate\\(\\) !== day/);
+  assert.match(earningsRoute, /parsedDate\\.getUTCDate\(\) !== day/);
   assert.doesNotMatch(earningsRoute, /Number\(expectedAmount\)|Number\(receivedAmount\)|Number\(feeAmount\)/);
   assert.match(earningsRoute, /independentlyVerified: false/);
   assert.match(earningsRoute, /paymentVerification: "user_attested_only"/);
