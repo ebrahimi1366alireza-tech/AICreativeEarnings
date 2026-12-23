@@ -14,6 +14,7 @@ const assistantRunRoute = read("../app/api/assistants/run/route.ts");
 const taskRouter = read("../supabase/functions/assistant-jobs-worker/task-execution-router.mjs");
 const worker = read("../supabase/functions/assistant-jobs-worker/index.ts");
 const assistantPipelineUI = read("../app/components/assistant-pipeline.tsx");
+const page = read("../app/page.tsx");
 
 test("job-bound handoffs require the same owner and the exact paused checkpoint", () => {
   assert.match(legacyMigration, /assistant_job_id uuid/);
