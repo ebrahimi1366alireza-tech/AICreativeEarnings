@@ -7,7 +7,7 @@ const REQUIRED_INPUTS = {
   image: ["brief"], video: ["brief"], audio: ["brief"], text: ["brief"],
   translation: ["sourceText", "targetLanguage"],
   transcription: ["sourceAsset"], research: ["question"],
-  survey: ["surveySpecification"], data_labeling: ["datasetReference", "labelingRules"],
+  survey: ["surveySpecification"], survey_response: ["surveyQuestions", "respondentFacts", "surveyRulesConfirmation"], data_labeling: ["datasetReference", "labelingRules"],
   document: ["sourceAssetOrBrief"], design: ["brief"],
   software_qa: ["target", "testCases"], browser_task: ["taskInstructions", "browserUrl"],
   coding: ["requirements", "repositoryOrFiles"]
@@ -103,6 +103,9 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     sourceAsset: input.sourceAsset || input.existingAssets,
     question: input.question || input.message,
     surveySpecification: input.surveySpecification || input.message,
+    surveyQuestions: input.surveyQuestions || input.message,
+    respondentFacts: input.respondentFacts,
+    surveyRulesConfirmation: input.surveyAiAllowed === true ? "confirmed" : "",
     datasetReference: input.datasetReference || input.sourceText || input.existingAssets,
     labelingRules: input.labelingRules || input.message,
     sourceAssetOrBrief: input.sourceAssetOrBrief || input.sourceAsset || input.message || input.brief,
@@ -131,7 +134,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   const externalActions = Array.isArray(input.externalActions) ? input.externalActions : [];
   const humanApprovalActions = externalActions.filter((action) => HUMAN_ONLY_ACTIONS.has(String(action)));
 
-  const draftCapableTypes = new Set(["video", "audio", "text", "translation", "research", "survey", "data_labeling", "document", "coding"]);
+  const draftCapableTypes = new Set(["video", "audio", "text", "translation", "research", "survey", "survey_response", "data_labeling", "document", "coding"]);
   const imageCapable = ["image", "design"].includes(capability.id);
   const draftCapable = draftCapableTypes.has(capability.id);
   const externalConsent = input.allowExternalProcessing === true;
@@ -192,6 +195,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       providerStatus = "ready";
       const taskBrief = sanitizeTaskBrief([
       inputValues.brief, input.specifications, inputValues.sourceText, inputValues.question, inputValues.surveySpecification,
+      inputValues.surveyQuestions, inputValues.respondentFacts,
       inputValues.datasetReference, inputValues.labelingRules, inputValues.testCases, inputValues.taskInstructions,
       inputValues.requirements, inputValues.repositoryOrFiles, inputValues.sourceAssetOrBrief
     ].filter((value, index, values) => nonEmpty(value) && values.indexOf(value) === index).join("\n\n"));
@@ -207,6 +211,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       translation: "متن ورودی را کامل و دقیق به زبان مقصد ترجمه کن.",
       research: "بر پایه شواهد زنده TinyFish که در ورودی آمده، پاسخ تحلیلی ساختارمند بده. برای هر ادعای بیرونی URL منبع را درج کن؛ اگر شواهد کافی نیست، صریحاً نامشخص بنویس و جست‌وجوی انجام‌نشده را ادعا نکن.",
       survey: "فقط پرسش‌نامه، معیارهای سنجش و منطق تحلیل را تهیه کن؛ پاسخ جعلی نساز و در نظرسنجی پولیِ شخص ثالث شرکت نکن یا پاسخی ارسال نکن.",
+      survey_response: "پاسخ پیشنهادی را فقط بر اساس اطلاعات واقعی‌ای که خود کاربر در respondentFacts ارائه کرده بنویس. برای هر سؤال بدون داده کافی، دقیقاً [نیازمند پاسخ کاربر] درج کن؛ تجربه، هویت، ترجیح یا واقعیت شخصی جعل نکن. پیش از تولید، فرض کن فقط وقتی مجاز است که کاربر تأیید کرده باشد قوانین پلتفرم کمک هوش مصنوعی را اجازه می‌دهد. هیچ پاسخ یا فرمی را ارسال نکن و هیچ ادعای تکمیل نظرسنجی نداشته باش.",
       data_labeling: "فقط داده‌های ارائه‌شده را طبق قواعد برچسب‌گذاری کن؛ موارد مبهم را نیازمند بررسی علامت بزن.",
       document: "متن و ساختار سند درخواستی را آماده کن.",
       coding: "پیش‌نویس کد و دستورالعمل اجرا را تهیه کن؛ ادعای اجرای کد نکن."
