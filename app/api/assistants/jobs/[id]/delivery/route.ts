@@ -52,6 +52,24 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     if (!earningsResponse.ok) return NextResponse.json({ error: "خواندن دفتر درآمد انجام نشد." }, { status: 502 });
     const rows = await earningsResponse.json();
     earnings = Array.isArray(rows) ? rows[0] || null : null;
+    if (!earnings) {
+      const result = loaded.job.result || {};
+      const draft = result.earningsDraft || result.stages?.find((stage: any) => stage.id === "earnings_audit")?.output?.structuredLedgerDraft || null;
+      if (draft && typeof draft === "object") {
+        earnings = {
+          currency: clean(draft.currency, 20),
+          expected_amount: clean(draft.expectedAmount, 40),
+          received_amount: null,
+          fee_amount: clean(draft.feeAmount || "0", 40),
+          payment_status: "pending",
+          verification_status: "user_attested_only",
+          transaction_reference: "",
+          evidence_reference: "",
+          payment_date: null,
+          notes: clean(draft.notes, 2000)
+        };
+      }
+    }
   }
   return NextResponse.json({ ok: true, reviewApproved: review?.decision === "approved_for_manual_delivery", delivery, earnings, artifactSha256: loaded.artifactSha256, deliverableKind: loaded.deliverableKind, deliveryEligible: loaded.deliveryEligible }, { headers: { "Cache-Control": "no-store" } });
 }
