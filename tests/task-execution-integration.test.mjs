@@ -17,6 +17,11 @@ test("assistant pipeline dispatches general tasks to the dedicated task router",
   assert.equal(result.capability.id, "text");
   assert.equal(result.project.status, "consent_required");
   assert.equal(result.execution.performed, false);
+  assert.equal(result.intakeValidation.status, "needs_input");
+  assert.deepEqual(result.intakeValidation.missingBeforeAudit, ["currency", "expectedAmount"]);
+  assert.equal(result.earningsDraft.status, "review_required");
+  assert.equal(result.earningsDraft.paymentClaimAcceptedAsVerified, false);
+  assert.equal(result.earningsDraft.blockchainLookupPerformed, false);
 });
 
 
@@ -28,6 +33,9 @@ test("all five assistant roles execute a supported text task in sequence after p
     contentType: "text",
     message: "Write a short introduction for a travel guide.",
     rights: "owned",
+    currency: "USDC",
+    expectedAmount: "25",
+    rightsEvidenceReference: "https://client.example/rights-note",
     allowExternalProcessing: true
   }, {
     modelClient: {
@@ -55,6 +63,17 @@ test("all five assistant roles execute a supported text task in sequence after p
   assert.equal(result.stages.find(stage => stage.id === "quality_review").status, "task_quality_reviewed");
   assert.equal(result.stages.find(stage => stage.id === "delivery_preparation").status, "private_text_artifact_saved_not_delivered");
   assert.equal(result.project.externalActionsPerformed, false);
+  assert.equal(result.intakeValidation.status, "intake_complete_for_audit");
+  assert.deepEqual(result.intakeValidation.missingBeforeAudit, []);
+  assert.equal(result.earningsDraft.status, "pending_payment");
+  assert.equal(result.earningsDraft.currency, "USDC");
+  assert.equal(result.earningsDraft.expectedAmount, "25");
+  assert.equal(result.earningsDraft.paymentStatus, "pending");
+  assert.equal(result.earningsDraft.paymentVerification, "user_attested_only");
+  assert.equal(result.earningsDraft.paymentClaimAcceptedAsVerified, false);
+  assert.equal(result.earningsDraft.blockchainLookupPerformed, false);
+  assert.equal(result.earningsDraft.externalMessageSent, false);
+  assert.equal(result.stages.find(stage => stage.id === "earnings_audit").status, "pending_payment_audit");
   assert.ok(requests[2].user.includes("draftForReview"));
   assert.ok(requests[3].user.includes("reviewedDraft"));
 });
