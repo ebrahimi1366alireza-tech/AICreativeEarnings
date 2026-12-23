@@ -123,6 +123,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   if (capability.id === "survey_response" && SENSITIVE_SURVEY_PATTERN.test([input.title, input.platform, inputValues.brief, input.specifications, inputValues.sourceText, inputValues.question, inputValues.surveyQuestions, inputValues.respondentFacts].join("\n"))) {
     missingInputs.push("sensitiveSurveyContentNotSupported");
   }
+  if (capability.id === "research" && !nonEmpty(inputValues.researchLocationOrLanguage)) {
     missingInputs.push("researchLocationOrLanguage");
   }
   if (capability.id === "research" && researchLocaleInvalid) {
