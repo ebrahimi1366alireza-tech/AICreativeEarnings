@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { assessOpportunity, parseOpportunityEvidence } from "../lib/opportunity-triage.mjs";
+import { assessOpportunity as assessWorkerOpportunity } from "../supabase/functions/assistant-jobs-worker/opportunity-triage.mjs";
 const evidence = Object.fromEntries(["citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,`https://official.example/${field}`]));
 const eligibleForReview = {sourceUrl:"https://market.example/listing/123",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"No applicable sanctions restriction for Iranian nationals",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
 
@@ -104,4 +105,18 @@ test("Armenian phone acceptance is checked separately from passport and KYC", ()
  const notAccepted = assessOpportunity({...eligibleForReview,phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته نمی‌شود"});
  assert.equal(notAccepted.status,"review_required");
  assert.ok(notAccepted.missingEvidence.includes("phoneVerification"));
+});
+
+
+test("production worker rejects an explicitly documented Iranian passport ban", () => {
+ const r = assessWorkerOpportunity({...eligibleForReview, kyc:"Iranian passports are not accepted"});
+ assert.equal(r.status,"ineligible");
+ assert.match(r.reason,/پاسپورت یا مدرک هویتی ایرانی/);
+});
+
+test("production worker does not reject a generic foreign passport or Armenian residence requirement", () => {
+ const foreignPassport = assessWorkerOpportunity({...eligibleForReview, kyc:"Foreign passport required"});
+ const residence = assessWorkerOpportunity({...eligibleForReview, kyc:"A local residence permit is required"});
+ assert.equal(foreignPassport.status,"review_required");
+ assert.equal(residence.status,"review_required");
 });

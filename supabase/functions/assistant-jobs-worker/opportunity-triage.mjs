@@ -54,6 +54,21 @@ export function assessOpportunity(input = {}) {
     hardReject.push("منبع رسمی، محدودیت تحریمی قابل‌اعمال بر تابعیت، پاسپورت یا مسیر پرداخت را تأیید می‌کند.");
   }
   const kycText = String(input.kyc || "").toLowerCase();
+  const identityText = [
+    input.passportAcceptance,
+    input.identityDocumentAcceptance,
+    input.citizenshipAcceptance,
+    input.kyc
+  ].map(value => typeof value === "string" ? value : JSON.stringify(value || {})).join(" ").toLowerCase();
+  const explicitIranianDocumentBan =
+    /(?:iranian|iran|ایرانی|ایران).{0,45}(?:passport|identity document|national id|id document|پاسپورت|مدرک هویتی|کارت ملی).{0,45}(?:not accepted|not allowed|prohibited|rejected|unsupported|ممنوع|پذیرفته نمی‌شود|قبول نمی‌شود|پذیرفته نیست)|(?:passport|identity document|national id|پاسپورت|مدرک هویتی).{0,45}(?:issued in iran|from iran|صادرشده از ایران|ایرانی).{0,45}(?:not accepted|not allowed|prohibited|rejected|ممنوع|پذیرفته نمی‌شود|قبول نمی‌شود)/i.test(identityText);
+  const explicitNonIranianPassportRequirement =
+    /(?:non[- ]iranian passport|پاسپورت غیرایرانی).{0,35}(?:required|must provide|mandatory|الزامی|باید ارائه)/i.test(kycText);
+  if (explicitIranianDocumentBan || explicitNonIranianPassportRequirement ||
+      input.passportAcceptance?.status === "rejected" && input.passportAcceptance?.country === "Iran" ||
+      input.identityDocumentAcceptance?.status === "rejected" && (input.identityDocumentAcceptance?.issuingCountry === "Iran" || input.identityDocumentAcceptance?.country === "Iran")) {
+    hardReject.push("پلتفرم صراحتاً پاسپورت یا مدرک هویتی ایرانی را نمی‌پذیرد.");
+  }
   if (["سپرده یا خرید اجباری دارد","هزینه ثبت‌نام یا اشتراک اجباری دارد"].includes(input.deposit || "")) hardReject.push("هزینه ورود، اشتراک اجباری، سپرده یا خرید اجباری با سیاست پروژه سازگار نیست.");
   if (hardReject.length) return {score:0,decision:"رد خودکار",status:"ineligible",reason:hardReject.join(" "),missingEvidence:[],evidenceVerification:"not_verified",payoutType:classifyPayout(input.payout)};
   const payoutType = classifyPayout(input.payout);
