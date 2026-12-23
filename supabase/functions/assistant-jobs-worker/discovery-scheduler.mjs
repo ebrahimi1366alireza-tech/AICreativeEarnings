@@ -5,7 +5,7 @@ const clean = (value, max = 1200) =>
 
 function parseExactCompensation(value) {
   const text = clean(value, 100);
-  const match = text.match(/^\\s*(?:([A-Za-z]{3,10})\\s*)?([0-9]+(?:\\.[0-9]{1,8})?)\\s*(?:([A-Za-z]{3,10}))?\\s*$/);
+  const match = text.match(/^\s*(?:([A-Za-z]{3,10})\s*)?([0-9]+(?:\.[0-9]{1,8})?)\s*(?:([A-Za-z]{3,10}))?\s*$/);
   if (!match) return { currency: "", expectedAmount: "" };
   const prefix = String(match[1] || "").toUpperCase();
   const suffix = String(match[3] || "").toUpperCase();
