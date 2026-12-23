@@ -3,6 +3,37 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/delivery-assistant\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/delivery-assistant.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/components/delivery-assistant\\\\.tsx$",
+      "tests": [
+        "tests/delivery-assistant.test.mjs",
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/delivery-assistant\\\\.mjs$",
+      "tests": [
+        "tests/delivery-assistant.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/delivery-assistant\\\\.d\\\\.mts$",
+      "tests": [
+        "tests/delivery-assistant.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/delivery-assistant\\\\.mjs$",
+      "tests": [
+        "tests/delivery-assistant.test.mjs"
+      ]
+    },
+    {
       "pattern": "^lib/quality-reviewer\\.mjs$",
       "tests": [
         "tests/quality-reviewer.test.mjs"
