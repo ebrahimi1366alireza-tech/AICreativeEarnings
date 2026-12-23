@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 type DeliveryState = {
   reviewApproved: boolean;
   delivery: null | { id: string; delivery_status: string; destination_label: string; confirmed_at: string };
-  earnings: null | { currency: string; expected_amount: string; received_amount: string | null; fee_amount: string; payment_status: string; verification_status: string; transaction_reference: string; evidence_reference: string };
+  earnings: null | { currency: string; expected_amount: string; received_amount: string | null; fee_amount: string; payment_status: string; verification_status: string; transaction_reference: string; evidence_reference: string; payment_date: string | null; notes: string };
 };
 
 const initialDelivery = { destinationLabel: "", externalReference: "", proofReference: "", notes: "" };
@@ -34,7 +34,9 @@ export default function ManualDeliveryLedger({ runId }: { runId: string }) {
         feeAmount: data.earnings.fee_amount || "0",
         paymentStatus: data.earnings.payment_status || "pending",
         transactionReference: data.earnings.transaction_reference || "",
-        evidenceReference: data.earnings.evidence_reference || ""
+        evidenceReference: data.earnings.evidence_reference || "",
+        paymentDate: data.earnings.payment_date || "",
+        notes: data.earnings.notes || ""
       }));
     }
   }
@@ -55,7 +57,9 @@ export default function ManualDeliveryLedger({ runId }: { runId: string }) {
             feeAmount: data.earnings.fee_amount || "0",
             paymentStatus: data.earnings.payment_status || "pending",
             transactionReference: data.earnings.transaction_reference || "",
-            evidenceReference: data.earnings.evidence_reference || ""
+            evidenceReference: data.earnings.evidence_reference || "",
+            paymentDate: data.earnings.payment_date || "",
+            notes: data.earnings.notes || ""
           }));
         }
       })
