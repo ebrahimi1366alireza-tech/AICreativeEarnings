@@ -32,10 +32,32 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
       (paymentStatus === "received" && (!receivedAmount || !AMOUNT.test(receivedAmount)))) {
     return NextResponse.json({ error: "ارز، مبلغ یا وضعیت پرداخت معتبر نیست." }, { status: 400 });
   }
-  const audited = auditEarning({ source: "manual delivery", currency, expectedAmount, paymentStatus, receivedAmount, feeAmount });
-  if (audited.missing.length || audited.status === "review_required" || (paymentStatus === "received" && !/[1-9]/.test(receivedAmount.replace(".", "")))) return NextResponse.json({ error: "مبلغ مورد انتظار یا دریافتی معتبر نیست، یا کارمزد از دریافتی بیشتر است." }, { status: 400 });
   const paymentDate = clean(body?.paymentDate, 10);
   if (paymentDate && !/^\d{4}-\d{2}-\d{2}$/.test(paymentDate)) return NextResponse.json({ error: "تاریخ پرداخت معتبر نیست." }, { status: 400 });
+  if (paymentDate) {
+    const [year, month, day] = paymentDate.split("-").map(Number);
+    const parsedDate = new Date(Date.UTC(year, month - 1, day));
+    if (parsedDate.getUTCFullYear() !== year || parsedDate.getUTCMonth() !== month - 1 || parsedDate.getUTCDate() !== day) {
+      return NextResponse.json({ error: "تاریخ پرداخت معتبر نیست." }, { status: 400 });
+    }
+  }
+  const transactionReference = clean(body?.transactionReference, 1000);
+  const evidenceReference = clean(body?.evidenceReference, 2000);
+  const notes = clean(body?.notes, 3000);
+  const audited = auditEarning({
+    source: "manual delivery",
+    orderId: id,
+    currency,
+    expectedAmount,
+    paymentStatus,
+    receivedAmount,
+    feeAmount,
+    transactionReference,
+    evidenceReference,
+    paymentDate,
+    notes
+  });
+  if (audited.missing.length || audited.status === "review_required" || (paymentStatus === "received" && !/[1-9]/.test(receivedAmount.replace(".", "")))) return NextResponse.json({ error: "مبلغ مورد انتظار یا دریافتی معتبر نیست، یا کارمزد از دریافتی بیشتر است." }, { status: 400 });
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return NextResponse.json({ error: "اتصال پایگاه داده تنظیم نشده است." }, { status: 503 });
@@ -62,12 +84,28 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     body: JSON.stringify({
       owner_id: user.id, delivery_id: deliveries[0].id, currency, expected_amount: expectedAmount,
       received_amount: receivedAmount || null, fee_amount: feeAmount, payment_status: paymentStatus,
-      transaction_reference: clean(body?.transactionReference, 1000), evidence_reference: clean(body?.evidenceReference, 2000),
-      payment_date: paymentDate || null, notes: clean(body?.notes, 3000), verification_status: "user_attested_only", updated_at: new Date().toISOString()
+      transaction_reference: transactionReference, evidence_reference: evidenceReference,
+      payment_date: paymentDate || null, notes, verification_status: "user_attested_only", updated_at: new Date().toISOString()
     }),
     cache: "no-store"
   });
   const rows = await response.json().catch(() => null);
   if (!response.ok || !Array.isArray(rows) || !rows[0]?.id) return NextResponse.json({ error: "ثبت دفتر درآمد انجام نشد." }, { status: 503 });
-  return NextResponse.json({ ok: true, earning: rows[0], paymentVerification: "user_attested_only", independentlyVerified: false, message: "اطلاعات درآمد ثبت شد؛ دریافت وجه هنوز مستقل راستی‌آزمایی نشده است." }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({
+    ok: true,
+    earning: rows[0],
+    audit: {
+      status: audited.status,
+      netReceivedAmount: audited.netReceivedAmount,
+      difference: audited.difference,
+      referenceRecorded: audited.referenceRecorded,
+      referenceVerification: audited.referenceVerification,
+      followUpDraft: audited.followUpDraft
+    },
+    paymentVerification: "user_attested_only",
+    independentlyVerified: false,
+    message: audited.status === "amount_mismatch"
+      ? "درآمد ثبت شد، اما مبلغ خالص دریافتی با مبلغ مورد انتظار اختلاف دارد؛ این پرداخت فقط به اظهار کاربر ثبت شده است."
+      : "اطلاعات درآمد ثبت شد؛ دریافت وجه هنوز مستقل راستی‌آزمایی نشده است."
+  }, { headers: { "Cache-Control": "no-store" } });
 }
