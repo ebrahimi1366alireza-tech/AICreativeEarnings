@@ -25,11 +25,11 @@ export function reviewCreativeDeliverable(input) {
   const rightsEvidenceReference = String(input.rightsEvidenceReference || "").trim();
   const rightsEvidenceMissing = rightsUnclear || !rightsEvidenceReference;
   const artifactContent = String(input.artifactContent || "").trim();
-  const artifactLines = artifactContent.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
-  const artifactWords = artifactContent ? artifactContent.split(/\\s+/).filter(Boolean) : [];
-  const placeholders = artifactContent.match(/\\[(?:نام|تاریخ|لینک|منبع|توضیح|نام مشتری|insert|placeholder|todo)[^\\]]*\\]|\\b(?:TODO|TBD|Lorem ipsum)\\b/gi) || [];
+  const artifactLines = artifactContent.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const artifactWords = artifactContent ? artifactContent.split(/\s+/).filter(Boolean) : [];
+  const placeholders = artifactContent.match(/\[(?:نام|تاریخ|لینک|منبع|توضیح|نام مشتری|insert|placeholder|todo)[^\]]*\]|\b(?:TODO|TBD|Lorem ipsum)\b/gi) || [];
   const repeatedLines = artifactLines.filter((line, index) => artifactLines.indexOf(line) !== index);
-  const unsupportedCitationMarkers = artifactContent.match(/(?:\\[منبع\\s*\\d+\\]|\\(منبع:\\s*[^)]+\\)|https?:\\/\\/[^\\s)]+)/gi) || [];
+  const unsupportedCitationMarkers = artifactContent.match(/(?:\[منبع\s*\d+\]|\(منبع:\s*[^)]+\)|https?:\/\/[^\s)]+)/gi) || [];
   const artifactIssues = [];
   if (artifactContent && artifactWords.length < 80) artifactIssues.push("متن خروجی برای ارزیابی اولیه بسیار کوتاه است.");
   if (placeholders.length) artifactIssues.push("جای‌نگهدار یا عبارت تکمیل‌نشده در متن باقی مانده است.");
