@@ -107,6 +107,8 @@ function isKycRecord(value: unknown): value is KycRecord {
     oneOf(item.countryAccess, ["allowed", "blocked", "unknown"]) &&
     validCountryMap(item.countryAccessByResidence, ["allowed", "blocked", "unknown"]) &&
     validCountryMap(item.paymentCountryAccessByBank, ["allowed", "blocked", "unknown"]) &&
+    ["emailVerification", "phoneVerification", "addressVerification", "birthDateVerification"].every(key =>
+      item[key] === undefined || oneOf(item[key], ["required", "not_required", "unknown"])) &&
     oneOf(item.payout, ["direct-crypto", "platform-wallet", "fiat", "unknown"]) &&
     oneOf(item.cost, ["free", "fee", "deposit", "unknown"]) &&
     ["asset", "network", "minimum", "fee", "evidenceUrl", "checkedAt"].every(key => typeof item[key] === "string");
