@@ -39,6 +39,11 @@ test("earnings ledger keeps payment claims user-attested and uses exact decimal 
   assert.match(migration, /verification_status text not null default 'user_attested_only'/);
   assert.match(migration, /check \(verification_status = 'user_attested_only'\)/);
   assert.match(earningsRoute, /auditEarning\(/);
+  assert.match(earningsRoute, /transactionReference,\\s*evidenceReference,\\s*paymentDate,\\s*notes/);
+  assert.match(earningsRoute, /referenceRecorded: audited\\.referenceRecorded/);
+  assert.match(earningsRoute, /referenceVerification: audited\\.referenceVerification/);
+  assert.match(earningsRoute, /audited\\.status === "amount_mismatch"/);
+  assert.match(earningsRoute, /parsedDate\\.getUTCDate\\(\\) !== day/);
   assert.doesNotMatch(earningsRoute, /Number\(expectedAmount\)|Number\(receivedAmount\)|Number\(feeAmount\)/);
   assert.match(earningsRoute, /independentlyVerified: false/);
   assert.match(earningsRoute, /paymentVerification: "user_attested_only"/);
@@ -55,6 +60,10 @@ test("manual delivery and earnings UI is connected to task history and does not 
   assert.match(pipeline, /<ManualDeliveryLedger runId=\{item\.id\} \/>/);
   assert.match(ui, /تأیید می‌کنم تحویل این نسخه را شخصاً خارج از برنامه انجام داده‌ام/);
   assert.match(ui, /paymentStatus/);
+  assert.match(ui, /EarningsAuditSummary/);
+  assert.match(ui, /نتیجه حسابرسی مبلغ/);
+  assert.match(ui, /مبلغ واردشده با انتظار ثبت‌شده برابر نیست/);
+  assert.match(ui, /کیف پول یا بلاکچین بررسی نشده است/);
   assert.match(ui, /هیچ پیامی ارسال یا فایلی بارگذاری نمی‌شود/);
   assert.match(ui, /کیف پول یا بلاکچین بررسی نمی‌شود/);
 });
