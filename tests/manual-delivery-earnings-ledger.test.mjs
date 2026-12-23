@@ -26,6 +26,9 @@ test("manual delivery endpoint requires owner authentication, current artifact h
   assert.match(deliveryRoute, /reviewApproved|decision=eq\.approved_for_manual_delivery/);
   assert.match(deliveryRoute, /body\?\.confirmed !== true/);
   assert.match(deliveryRoute, /externalDeliveryPerformed: false/);
+  assert.match(deliveryRoute, /result\.earningsDraft/);
+  assert.match(deliveryRoute, /structuredLedgerDraft/);
+  assert.match(deliveryRoute, /verification_status: "user_attested_only"/);
   assert.match(deliveryRoute, /userConfirmedManualDelivery: true/);
   assert.match(reviewRoute, /assistant_manual_deliveries\?owner_id=eq/);
   assert.match(reviewRoute, /پس از ثبت تحویل دستی، تغییر تصمیم بازبینی مجاز نیست/);
