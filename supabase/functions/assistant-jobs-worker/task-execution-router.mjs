@@ -13,7 +13,7 @@ const REQUIRED_INPUTS = {
   coding: ["requirements", "repositoryOrFiles"]
 };
 
-const HUMAN_ONLY_ACTIONS = new Set([
+const SENSITIVE_SURVEY_PATTERN = /\\b(?:medical|health|diagnos(?:is|ed)|medication|mental health|religion|religious|politic(?:s|al)|party affiliation|sexual orientation|sex life|race|ethnicity|criminal history|disability|bank account|financial account|immigration status|passport|nationality|home address|password|social security)\\b|(?:سلامت|بیماری|تشخیص|دارو|سلامت روان|مذهب|دین|گرایش جنسی|زندگی جنسی|نژاد|قومیت|سابقه کیفری|معلولیت|حساب بانکی|اطلاعات مالی|وضعیت مهاجرت|پاسپورت|گذرنامه|تابعیت|آدرس منزل|رمز عبور|کد ملی)/iu;\n\nconst HUMAN_ONLY_ACTIONS = new Set([
   "identity_verification", "selfie", "passport_upload", "wallet_connection",
   "payment", "purchase", "contract_acceptance", "external_submission"
 ]);
@@ -118,7 +118,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     researchLocationOrLanguage: researchLocale.location || researchLocale.language ? "provided" : ""
   };
   const missingInputs = required.filter((key) => !nonEmpty(inputValues[key]));
-  if (capability.id === "research" && !nonEmpty(inputValues.researchLocationOrLanguage)) {
+  if (capability.id === "survey_response" && SENSITIVE_SURVEY_PATTERN.test([inputValues.surveyQuestions, inputValues.respondentFacts].join("\\n"))) {\n    missingInputs.push("sensitiveSurveyContentNotSupported");\n  }\n  if (capability.id === "research" && !nonEmpty(inputValues.researchLocationOrLanguage)) {
     missingInputs.push("researchLocationOrLanguage");
   }
   if (capability.id === "research" && researchLocaleInvalid) {
