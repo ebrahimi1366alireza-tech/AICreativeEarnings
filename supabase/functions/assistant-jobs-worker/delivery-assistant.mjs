@@ -64,7 +64,7 @@ export function prepareDeliveryPack(input) {
     qcStatus,
     rightsStatus,
     rightsEvidenceReference,
-    rightsEvidenceVerification: rightsEvidenceReference ? "reference_recorded_not_verified" : "not_provided",
+    rightsEvidenceVerification: rightsEvidenceRequired && rightsEvidenceReference ? "reference_recorded_not_verified" : "not_provided",
     revisionNotes,
     clientMessageDraft: message,
     sendPerformed: false,
