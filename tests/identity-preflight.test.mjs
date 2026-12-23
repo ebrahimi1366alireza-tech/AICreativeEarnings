@@ -8,6 +8,8 @@ const discovery = readFileSync(new URL("../app/components/opportunity-discovery.
 test("identity preflight keeps citizenship, residence, and payout country separate", () => {
   assert.match(source, /passportAcceptanceByCitizenship/);
   assert.match(source, /countryAccessByResidence/);
+  assert.match(source, /item\.countryAccessByResidence\?\.\[residence\] \?\? "unknown"/);
+  assert.doesNotMatch(source, /countryAccessByResidence\?\.\[residence\] \?\? item\.countryAccess/);
   assert.match(source, /paymentCountryAccessByBank/);
   assert.match(source, /paymentCountryAccess === "blocked"/);
   assert.match(source, /paymentCountryAccess === "allowed"/);
@@ -37,6 +39,8 @@ test("identity checks require evidence and never accept unknown passport status 
 test("registration launch is blocked until the matching platform preflight is complete", () => {
   assert.match(discovery, /function checkIdentityPreflight/);
   assert.match(discovery, /payoutCountryAccess === "allowed"/);
+  assert.match(discovery, /record\.countryAccessByResidence\?\.\[residence\] \?\? "unknown"/);
+  assert.doesNotMatch(discovery, /countryAccessByResidence\?\.\[residence\] \?\? record\.countryAccess/);
   assert.match(discovery, /if \(!preflight\.ready\)/);
   assert.match(discovery, /scrollIntoView/);
   assert.match(discovery, /requestRegistrationAction/);
