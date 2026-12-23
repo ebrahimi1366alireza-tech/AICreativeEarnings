@@ -65,7 +65,7 @@ test("text screening flags placeholders and short draft content", () => {
 
 test("text screening detects repeated lines without claiming semantic verification", () => {
   const paragraph = "این یک جمله نمونه برای بررسی اولیه کیفیت متن است و فقط ساختار ظاهری را می‌سنجد.";
-  const result = reviewCreativeDeliverable({ ...complete, artifactContent: Array(12).fill(paragraph).join("\\n") });
+  const result = reviewCreativeDeliverable({ ...complete, artifactContent: Array(12).fill(paragraph).join("\n") });
   assert.equal(result.artifactInspection.repeatedLineCount, 11);
   assert.equal(result.artifactInspection.citationVerification, "not_verified");
   assert.equal(result.artifactInspection.status, "revision_required");
