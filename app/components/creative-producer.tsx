@@ -253,7 +253,7 @@ export default function CreativeProducer() {
       {plan && <div className="discovery-assessment" role="status">
         <strong>{plan.summary}</strong>
         <p>نوع خروجی: {typeNames[plan.contentType] || "نامشخص"} · بودجه: {plan.budget} · {plan.budgetApprovalRequired ? "هزینه نیازمند تأیید صریح کاربر است" : "برنامه با فرض بودجه صفر تنظیم شده است"}</p>
-        <p>{plan.toolPolicy}</p><p>{plan.rightsWarning}</p>
+        <p>{plan.toolPolicy}</p><p>{plan.budgetWarning}</p><p>{plan.rightsWarning}</p><small>این مرحله فقط برنامه‌ریزی می‌کند؛ نه مدل را فراخوانی می‌کند و نه فایل رسانه‌ای تولید می‌کند.</small>
         {plan.missing.length > 0 && <p>اطلاعات ناقص: {plan.missing.join("، ")}</p>}
         <strong>مراحل تولید</strong><ol>{plan.stages.map(item => <li key={item}>{item}</li>)}</ol>
         <strong>چک‌لیست کیفیت و تحویل</strong><ul>{plan.quality.map(item => <li key={item}>{item}</li>)}</ul>
