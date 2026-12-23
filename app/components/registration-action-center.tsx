@@ -20,7 +20,7 @@ type RegistrationAction = {
 const STORAGE_KEY = "creativeops-registration-actions-v1";
 const EVENT_NAME = "creativeops-registration-action-required";
 // All signup and registration handoffs stay dormant while opportunity work is paused.
-const REGISTRATION_ACTIONS_ENABLED = false;
+const REGISTRATION_ACTIONS_ENABLED = true;
 
 function readActions(): RegistrationAction[] {
   try {
