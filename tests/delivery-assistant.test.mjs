@@ -69,7 +69,7 @@ test("prohibited rights block delivery", () => {
 test("missing order, brief and asset lists cannot pass", () => {
   const result = prepareDeliveryPack({ qcStatus: "ready_for_human_review", rightsStatus: "licensed" });
   assert.equal(result.status, "revision_required");
-  assert.deepEqual(result.missing.sort(), ["brief", "includedAssets", "orderId", "requiredAssets"]);
+  assert.deepEqual(result.missing.sort(), ["brief", "includedAssets", "orderId", "requiredAssets", "rightsEvidenceReference"]);
 });
 
 test("client details are not invented and draft remains unsent", () => {
