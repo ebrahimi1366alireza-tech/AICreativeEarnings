@@ -61,7 +61,7 @@ export function reviewCreativeDeliverable(input) {
   return {
     status,
     decision,
-    score: hardBlock ? 0 : Math.min(100, Math.max(0, Math.round(((REQUIRED_CHECKS.length - unchecked.length) / REQUIRED_CHECKS.length) * 85) + (rightsEvidenceMissing ? 0 : 15) - (missing.length * 10))),
+    score: hardBlock ? 0 : Math.min(100, Math.max(0, Math.round(((REQUIRED_CHECKS.length - unchecked.length) / REQUIRED_CHECKS.length) * 85) + (rightsEvidenceMissing ? 0 : 15) - (missing.length * 10) - (artifactIssues.length * 10))),
     missing,
     unchecked,
     rightsStatus,
@@ -78,8 +78,8 @@ export function reviewCreativeDeliverable(input) {
       ? "استفاده یا تحویل تجاری طبق وضعیت حقوق ثبت‌شده ممنوع است؛ تا رفع قانونی این مانع، فایل نباید ارسال شود."
       : rightsUnclear
         ? "مرجع مستند حقوق محتوا ثبت نشده یا وضعیت آن نامشخص است. تا ثبت مرجع مدرک مالکیت/مجوز و بررسی انسانی آن، تحویل تجاری مجاز نیست."
-        : unchecked.length || missing.length
-          ? "یک یا چند معیار کنترل کیفیت یا اطلاعات سفارش تکمیل نشده است. موارد باز را اصلاح و دوباره بررسی کن."
+        : unchecked.length || missing.length || artifactIssues.length
+          ? (artifactIssues.length ? artifactIssues.join(" ") : "یک یا چند معیار کنترل کیفیت یا اطلاعات سفارش تکمیل نشده است. موارد باز را اصلاح و دوباره بررسی کن.")
           : "چک‌لیست بر اساس اعلام کاربر تکمیل شده است. این نتیجه تأیید کیفیت واقعی فایل نیست؛ بازبینی مستقل فایل و تأیید نهایی کاربر همچنان لازم است.",
     limitations: [
       "فقط متنِ الصاق‌شده با قواعد ابتدایی طول، جای‌نگهدار و تکرار غربال می‌شود؛ صحت factual، منابع و کیفیت معنایی مستقلاً تأیید نمی‌شوند.",
