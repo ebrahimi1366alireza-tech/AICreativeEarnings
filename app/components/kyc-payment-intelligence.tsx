@@ -112,19 +112,21 @@ function isKycRecord(value: unknown): value is KycRecord {
     ["asset", "network", "minimum", "fee", "evidenceUrl", "checkedAt"].every(key => typeof item[key] === "string");
 }
 
-function readiness(item: KycRecord, residence: string, citizenship: string) {
+function readiness(item: KycRecord, residence: string, citizenship: string, bankCountry: string) {
   const countryAccess = item.countryAccessByResidence?.[residence] ?? item.countryAccess;
+  const paymentCountryAccess = item.paymentCountryAccessByBank?.[bankCountry] ?? "unknown";
   const passportAcceptance = item.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? item.iranianPassport : "unknown");
-  // Passport acceptance is relevant only when the platform actually requires an identity document.
-  // No-KYC and selfie/liveness-only flows must not be rejected for an unused passport check.
+  // Passport acceptance matters only when an identity document is actually required.
   if ((item.kyc === "id" && passportAcceptance === "rejected") || countryAccess === "blocked" ||
-      item.cost === "fee" || item.cost === "deposit") return "blocked";
+      paymentCountryAccess === "blocked" || item.cost === "fee" || item.cost === "deposit") return "blocked";
   const payoutDetailsComplete = item.payout === "direct-crypto"
     ? Boolean(item.asset.trim() && item.network.trim())
     : item.payout === "fiat"
       ? Boolean(item.asset.trim())
       : false;
-  if (["none", "selfie"].includes(item.kyc) && countryAccess === "allowed" &&
+  const identityRequirementSatisfied = item.kyc === "none" || item.kyc === "selfie" ||
+    (item.kyc === "id" && passportAcceptance === "accepted");
+  if (identityRequirementSatisfied && countryAccess === "allowed" && paymentCountryAccess === "allowed" &&
       payoutDetailsComplete && item.cost === "free" && item.minimum.trim() &&
       item.fee.trim() && item.evidenceUrl.startsWith("https://")) return "ready";
   return "review";
@@ -199,6 +201,14 @@ export default function KycPaymentIntelligence() {
     } : r));
   }
 
+  function updatePaymentCountryAccess(id:string, value:KycRecord["countryAccess"]) {
+    setRecords(current => current.map(r => r.id === id ? {
+      ...r,
+      paymentCountryAccessByBank: { ...(r.paymentCountryAccessByBank || {}), [bankCountry]: value },
+      checkedAt: new Date().toISOString().slice(0,10)
+    } : r));
+  }
+
   function addRecord(event:React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = newName.trim();
@@ -248,6 +258,7 @@ export default function KycPaymentIntelligence() {
         {visible.map(item => {
           const state = readiness(item,residence,citizenship,bankCountry);
           const residenceAccess = item.countryAccessByResidence?.[residence] ?? item.countryAccess;
+          const paymentCountryAccess = item.paymentCountryAccessByBank?.[bankCountry] ?? "unknown";
           const passportAcceptance = item.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? item.iranianPassport : "unknown");
           return <article className="kpi-card" key={item.id}>
             <div className="kpi-card-head"><div><strong>{item.platform}</strong><a href={item.url} target="_blank" rel="noreferrer">سایت رسمی ↗</a></div>
@@ -257,6 +268,7 @@ export default function KycPaymentIntelligence() {
               <label>KYC<select value={item.kyc} onChange={e=>update(item.id,{kyc:e.target.value as KycRecord["kyc"]})}>{Object.entries(labels.kyc).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
               <label>پذیرش مدرک تابعیت<select value={passportAcceptance} onChange={e=>updatePassportAcceptance(item.id,e.target.value as KycRecord["iranianPassport"])}>{Object.entries(labels.iranianPassport).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
               <label>دسترسی {countryName(residence)}<select value={residenceAccess} onChange={e=>updateResidenceAccess(item.id,e.target.value as KycRecord["countryAccess"])}>{Object.entries(labels.countryAccess).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
+              <label>پشتیبانی کشور دریافت: {countryName(bankCountry)}<select value={paymentCountryAccess} onChange={e=>updatePaymentCountryAccess(item.id,e.target.value as KycRecord["countryAccess"])}>{Object.entries(labels.countryAccess).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
               <label>روش برداشت<select value={item.payout} onChange={e=>update(item.id,{payout:e.target.value as KycRecord["payout"]})}>{Object.entries(labels.payout).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
               <label>هزینه ورود<select value={item.cost} onChange={e=>update(item.id,{cost:e.target.value as KycRecord["cost"]})}>{Object.entries(labels.cost).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
               <label>ارز پرداخت<input value={item.asset} onChange={e=>update(item.id,{asset:e.target.value})} placeholder="هر توکن پشتیبانی‌شده، مثلاً ETH یا SOL"/></label>
