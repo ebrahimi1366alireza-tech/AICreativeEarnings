@@ -40,6 +40,8 @@ test("does not claim received income or perform external actions", () => {
   assert.equal(result.stages[4].output.paymentClaimAcceptedAsVerified, false);
   assert.equal(result.stages[4].output.walletAccessPerformed, false);
   assert.equal(result.stages[4].output.externalMessageSent, false);
+  assert.equal(result.stages[3].output.rightsEvidenceReference, "https://example.test/license");
+  assert.equal(result.stages[3].output.rightsEvidenceVerification, "reference_recorded_not_verified");
 });
 
 test("preserves fiat payout details as a valid route requiring human verification", () => {
