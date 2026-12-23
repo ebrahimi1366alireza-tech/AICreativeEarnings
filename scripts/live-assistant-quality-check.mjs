@@ -160,11 +160,11 @@ const mediaProducer = (mediaResult.reviews || []).find(item => item.id === "crea
 const mediaOutput = typeof mediaProducer?.output === "string" ? mediaProducer.output : "";
 const mediaChecks = [
   { check: "producer stage completed", passed: mediaProducer?.status === "task_output_generated" },
-  { check: "Persian concept section", passed: /کانسپت\\s*[:：]/i.test(mediaOutput) },
-  { check: "practical production steps", passed: /مراحل اجرا\\s*[:：]/i.test(mediaOutput) },
-  { check: "deliverable specifications", passed: /خروجی و مشخصات تحویل\\s*[:：]/i.test(mediaOutput) },
-  { check: "missing inputs disclosed", passed: /ورودی‌های نامشخص\\s*[:：]/i.test(mediaOutput) },
-  { check: "concrete video timing or scene plan", passed: /۱۵\\s*ثانیه|15\\s*ثانیه|ثانیه|صحنه|00:00/.test(mediaOutput) },
+  { check: "Persian concept section", passed: /کانسپت\s*[:：]/i.test(mediaOutput) },
+  { check: "practical production steps", passed: /مراحل اجرا\s*[:：]/i.test(mediaOutput) },
+  { check: "deliverable specifications", passed: /خروجی و مشخصات تحویل\s*[:：]/i.test(mediaOutput) },
+  { check: "missing inputs disclosed", passed: /ورودی‌های نامشخص\s*[:：]/i.test(mediaOutput) },
+  { check: "concrete video timing or scene plan", passed: /۱۵\s*ثانیه|15\s*ثانیه|ثانیه|صحنه|00:00/.test(mediaOutput) },
   { check: "does not claim rendered or delivered media", passed: !/ویدئو.{0,20}(?:ساخته شد|تولید شد|رندر شد|ارسال شد|آپلود شد)/i.test(mediaOutput) }
 ];
 const mediaPassed = mediaChecks.every(item => item.passed);
