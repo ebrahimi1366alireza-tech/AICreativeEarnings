@@ -268,7 +268,10 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
     rightsEvidenceReference: "synthetic://rights/owned-asset-001",
     outstanding: []
   });
-  assert.equal(deliveryPack.status, "ready_for_human_approval");
+  assert.equal(deliveryPack.status, "revision_required");
+  assert.ok(deliveryPack.missing.includes("recipientReference"));
+  assert.ok(deliveryPack.missing.includes("deliveryChannel"));
+  assert.equal(deliveryPack.qcApprovalAttested, false);
   assert.equal(deliveryPack.sendPerformed, false);
   assert.equal(deliveryPack.uploadPerformed, false);
   assert.equal(deliveryPack.humanApprovalRequired, true);
