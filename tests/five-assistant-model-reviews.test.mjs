@@ -376,3 +376,26 @@ test("quality reviewer receives the complete producer draft and a severity-ranke
   assert.equal(payload.draftForReview, draft.trimEnd());
   assert.match(payload.reviewBoundary, /No external fact-check or media-file inspection/);
 });
+
+
+test("delivery assistant model review enforces a supervised manifest and final QC approval", async () => {
+  const requests = [];
+  await runFiveAssistantReviews({
+    input: { ...input, taskType: "task_execution", contentType: "text" },
+    production: { stages: [], draftForDelivery: "A completed text artifact" },
+    quality: { status: "ready_for_human_review", assistantReview: "Human review required" },
+    delivery: { status: "revision_required" },
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        requests.push(request);
+        return { ok: true, content: "تحلیل آزمایشی", model: "test-model" };
+      }
+    }
+  });
+  const deliveryRequest = requests[3];
+  assert.match(deliveryRequest.system, /exact recipient or destination reference/);
+  assert.match(deliveryRequest.system, /ready_for_human_review is NOT final approval/);
+  assert.match(deliveryRequest.system, /path traversal/);
+  assert.match(deliveryRequest.system, /no upload or message was sent/i);
+});
