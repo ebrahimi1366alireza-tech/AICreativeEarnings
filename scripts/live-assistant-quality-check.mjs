@@ -76,7 +76,7 @@ const rules = {
   },
   creative_production: {
     statuses: ["task_output_generated"],
-    patterns: [/[؀-ۿ]/, /عنوان|مقاله|متن/, /برنامه‌ریزی|زمان|دانشجو|جمع‌بندی/]
+    patterns: [/[؀-ۿ]/, /عنوان|مقاله|متن|مقدمه|بخش/, /برنامه‌ریزی|زمان|دانشجو|جمع‌بندی/]
   },
   quality_review: {
     statuses: ["task_quality_reviewed"],
