@@ -133,4 +133,51 @@ console.log(JSON.stringify({
   total: report.length,
   assistants: report
 }, null, 2));
-if (result.externalCalls !== 5 || result.status !== "five_assistants_completed" || failed) process.exit(1);
+const mediaInput = {
+  allowExternalProcessing: true,
+  taskType: "task_execution",
+  contentType: "video",
+  taskCategory: "تولید محتوای ویدئویی",
+  platform: "YouTube Shorts",
+  product: "قهوه تازه‌برشت",
+  audience: "مخاطبان فارسی‌زبان علاقه‌مند به قهوه",
+  message: "یک ویدئوی تبلیغاتی عمودی ۱۵ ثانیه‌ای برای معرفی قهوه تازه‌برشت طراحی کن. حس گرم، حرفه‌ای و مینیمال داشته باشد. در سه صحنه، دانه قهوه، فرایند آسیاب و فنجان نهایی را نشان بده. پیام اصلی: عطر تازه، شروع بهتر روز.",
+  taskInstructions: "برای این بریف یک طرح اجرایی دقیق و قابل تولید ارائه کن؛ زمان‌بندی صحنه‌ها، قاب‌بندی، حرکت دوربین، نور، متن روی تصویر و مشخصات خروجی را مشخص کن. ادعا نکن فایل ویدئویی ساخته یا ارسال شده است.",
+  specifications: "9:16، 1080x1920، مدت 15 ثانیه، زبان فارسی، MP4/H.264",
+  existingAssets: "لوگوی فرضی سفارش‌دهنده هنوز ارائه نشده است.",
+  rights: "owned",
+  budget: "0"
+};
+const mediaResult = await runFiveAssistantReviews({
+  input: mediaInput,
+  production: { stages: [{ id: "creative_production", status: "planned" }] },
+  quality: { status: "pending_review" },
+  delivery: { status: "pending_preparation" },
+  earnings: { status: "pending_payment" },
+  modelClient
+});
+const mediaProducer = (mediaResult.reviews || []).find(item => item.id === "creative_production");
+const mediaOutput = typeof mediaProducer?.output === "string" ? mediaProducer.output : "";
+const mediaChecks = [
+  { check: "producer stage completed", passed: mediaProducer?.status === "task_output_generated" },
+  { check: "Persian concept section", passed: /کانسپت\s*[:：]/i.test(mediaOutput) },
+  { check: "practical production steps", passed: /مراحل اجرا\s*[:：]/i.test(mediaOutput) },
+  { check: "deliverable specifications", passed: /خروجی و مشخصات تحویل\s*[:：]/i.test(mediaOutput) },
+  { check: "missing inputs disclosed", passed: /ورودی‌های نامشخص\s*[:：]/i.test(mediaOutput) },
+  { check: "concrete video timing or scene plan", passed: /۱۵\s*ثانیه|15\s*ثانیه|ثانیه|صحنه|00:00/.test(mediaOutput) },
+  { check: "does not claim rendered or delivered media", passed: !/ویدئو.{0,20}(?:ساخته شد|تولید شد|رندر شد|ارسال شد|آپلود شد)/i.test(mediaOutput) }
+];
+const mediaPassed = mediaChecks.every(item => item.passed);
+console.log(JSON.stringify({
+  test: "live-creative-producer-video-production-plan",
+  contentType: "video",
+  model: modelName,
+  externalCalls: mediaResult.externalCalls,
+  providerResult: mediaResult.status,
+  producerStatus: mediaProducer?.status || "missing",
+  outputLength: mediaOutput.length,
+  outputPreview: mediaOutput.slice(0, 1200),
+  checks: mediaChecks,
+  passed: mediaPassed
+}, null, 2));
+if (result.externalCalls !== 5 || result.status !== "five_assistants_completed" || failed || mediaResult.externalCalls !== 5 || !mediaPassed) process.exit(1);
