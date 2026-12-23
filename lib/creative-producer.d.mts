@@ -22,6 +22,11 @@ export interface CreativeProductionPlan {
   quality: string[];
   toolPolicy: string;
   rightsWarning: string;
+  budgetWarning: string;
+  planOnly: true;
+  generationPerformed: false;
+  modelCallPerformed: false;
+  humanApprovalRequired: true;
   summary: string;
 }
-export function buildCreativeProductionPlan(input: CreativeProductionInput): CreativeProductionPlan;
+export function buildCreativeProductionPlan(input?: CreativeProductionInput): CreativeProductionPlan;
