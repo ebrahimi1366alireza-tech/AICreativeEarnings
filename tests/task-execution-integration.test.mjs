@@ -134,7 +134,7 @@ test("task execution UI exposes general task types and explicit external-process
   assert.match(source, /form\.surveyQuestions/);
   assert.match(source, /form\.respondentFacts/);
   assert.match(source, /form\.surveyAiAllowed/);
-  assert.match(source, /هیچ پاسخ یا فرمی ارسال نمی‌شود/);
+  assert.match(source, /هیچ فرم یا پاسخی ارسال نمی‌شود/);
   assert.match(source, /فیلتر الگوهای رایج/);
   assert.match(source, /عبارت بازیابی/);
   assert.match(source, /allowExternalProcessing: form\.contentType === "browser_task" \? false : aiConsent/);
