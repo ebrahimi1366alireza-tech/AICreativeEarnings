@@ -13,7 +13,9 @@ const REQUIRED_INPUTS = {
   coding: ["requirements", "repositoryOrFiles"]
 };
 
-const SENSITIVE_SURVEY_PATTERN = /\b(?:medical|health|diagnos(?:is|ed)|medication|mental health|religion|religious|politic(?:s|al)|party affiliation|sexual orientation|sex life|race|ethnicity|criminal history|disability|bank account|financial account|immigration status|passport|nationality|home address|password|social security)\b|(?:سلامت|بیماری|تشخیص|دارو|سلامت روان|مذهب|دین|گرایش جنسی|زندگی جنسی|نژاد|قومیت|سابقه کیفری|معلولیت|حساب بانکی|اطلاعات مالی|وضعیت مهاجرت|پاسپورت|گذرنامه|تابعیت|آدرس منزل|رمز عبور|کد ملی)/iu;\n\nconst HUMAN_ONLY_ACTIONS = new Set([
+const SENSITIVE_SURVEY_PATTERN = /\b(?:medical|health|diagnos(?:is|ed)|medication|mental health|religion|religious|politic(?:s|al)|party affiliation|sexual orientation|sex life|race|ethnicity|criminal history|disability|bank account|financial account|immigration status|passport|nationality|home address|password|social security)\b|(?:سلامت|بیماری|تشخیص|دارو|سلامت روان|مذهب|دین|گرایش جنسی|زندگی جنسی|نژاد|قومیت|سابقه کیفری|معلولیت|حساب بانکی|اطلاعات مالی|وضعیت مهاجرت|پاسپورت|گذرنامه|تابعیت|آدرس منزل|رمز عبور|کد ملی)/iu;
+
+const HUMAN_ONLY_ACTIONS = new Set([
   "identity_verification", "selfie", "passport_upload", "wallet_connection",
   "payment", "purchase", "contract_acceptance", "external_submission"
 ]);
