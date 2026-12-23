@@ -3,7 +3,7 @@ const ALLOWED_RIGHTS = new Set(["confirmed_owned", "licensed", "client_permissio
 
 /**
  * Build a supervised delivery pack. This function never uploads or sends anything.
- * @param {{orderId?:string, brief?:string, clientName?:string, deliveryChannel?:string, version?:string, requiredAssets?:string[], includedAssets?:string[], format?:string, qcStatus?:string, rightsStatus?:string, outstanding?:string[], deadline?:string, revisionNotes?:string}} input
+ * @param {{orderId?:string, brief?:string, clientName?:string, deliveryChannel?:string, version?:string, requiredAssets?:string[], includedAssets?:string[], format?:string, qcStatus?:string, rightsStatus?:string, rightsEvidenceReference?:string, outstanding?:string[], deadline?:string, revisionNotes?:string}} input
  */
 export function prepareDeliveryPack(input) {
   const missing = [];
@@ -19,6 +19,9 @@ export function prepareDeliveryPack(input) {
   const absentAssets = requiredAssets.filter(v => !includedSet.has(v.toLocaleLowerCase()));
   const qcStatus = ALLOWED_QC.has(input.qcStatus) ? input.qcStatus : "not_reviewed";
   const rightsStatus = ALLOWED_RIGHTS.has(input.rightsStatus) ? input.rightsStatus : "unknown";
+  const rightsEvidenceReference = String(input.rightsEvidenceReference || "").trim();
+  const rightsEvidenceRequired = ["confirmed_owned", "licensed", "client_permission"].includes(rightsStatus);
+  if (rightsEvidenceRequired && !rightsEvidenceReference) missing.push("rightsEvidenceReference");
   const outstanding = (Array.isArray(input.outstanding) ? input.outstanding : []).map(v => String(v).trim()).filter(Boolean);
   const rightsBlocked = rightsStatus === "prohibited" || rightsStatus === "unknown";
   const qcBlocked = qcStatus !== "ready_for_human_review";
@@ -60,7 +63,8 @@ export function prepareDeliveryPack(input) {
     outstanding,
     qcStatus,
     rightsStatus,
-    rightsEvidenceVerification: "not_verified",
+    rightsEvidenceReference,
+    rightsEvidenceVerification: rightsEvidenceReference ? "reference_recorded_not_verified" : "not_provided",
     revisionNotes,
     clientMessageDraft: message,
     sendPerformed: false,
