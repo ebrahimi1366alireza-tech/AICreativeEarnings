@@ -3,7 +3,7 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
-      "pattern": "^lib/assistant-pipeline\\\\.mjs$",
+      "pattern": "^lib/assistant-pipeline\\.mjs$",
       "tests": [
         "tests/assistant-pipeline.test.mjs",
         "tests/opportunity-task-routing.test.mjs",
