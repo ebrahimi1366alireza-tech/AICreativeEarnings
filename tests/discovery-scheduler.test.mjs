@@ -51,6 +51,8 @@ test("scheduled opportunity payload does not imply external model consent", () =
   assert.equal(job.payload.countryCheck, "هنوز بررسی نشده");
   assert.equal(job.payload.citizenshipAcceptance, "هنوز بررسی نشده");
   assert.equal(job.payload.deposit, "نامشخص");
+  assert.equal(job.payload.currency, "USD");
+  assert.equal(job.payload.expectedAmount, "50");
   assert.equal(job.payload.sourceUrl, "https://example.com/jobs/123");
 });
 
@@ -320,4 +322,13 @@ test("does not auto-execute social actions and continues blocking fake engagemen
   assert.equal(isQueueableDiscoveryItem({ ...social, title: "Paid comment on a public Instagram post", description: "One genuine comment on a public post." }), true);
   assert.equal(isQueueableDiscoveryItem({ ...social, description: "Fake engagement and artificial engagement required" }), false);
   assert.equal(isQueueableDiscoveryItem({ ...social, description: "Publish a campaign video on TikTok" }), false);
+});
+
+test("does not guess a currency or amount from ranges and conditional compensation", () => {
+  const ranged = buildDiscoveredOpportunityJob({ ...valid, salary: "USD 700/month plus conditional bonuses" }, "123e4567-e89b-42d3-a456-426614174001");
+  assert.equal(ranged.payload.currency, "");
+  assert.equal(ranged.payload.expectedAmount, "");
+  const mismatched = buildDiscoveredOpportunityJob({ ...valid, salary: "USD 50 USDC" }, "123e4567-e89b-42d3-a456-426614174002");
+  assert.equal(mismatched.payload.currency, "");
+  assert.equal(mismatched.payload.expectedAmount, "");
 });
