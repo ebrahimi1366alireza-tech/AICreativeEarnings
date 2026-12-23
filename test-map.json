@@ -3,32 +3,32 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
-      "pattern": "^lib/quality-reviewer\\\\.mjs$",
+      "pattern": "^lib/quality-reviewer\\.mjs$",
       "tests": [
         "tests/quality-reviewer.test.mjs"
       ]
     },
     {
-      "pattern": "^lib/quality-reviewer\\\\.d\\\\.mts$",
+      "pattern": "^lib/quality-reviewer\\.d\\.mts$",
       "tests": [
         "tests/quality-reviewer.test.mjs"
       ]
     },
     {
-      "pattern": "^supabase/functions/assistant-jobs-worker/quality-reviewer\\\\.mjs$",
+      "pattern": "^supabase/functions/assistant-jobs-worker/quality-reviewer\\.mjs$",
       "tests": [
         "tests/quality-reviewer.test.mjs"
       ]
     },
     {
-      "pattern": "^app/components/quality-reviewer\\\\.tsx$",
+      "pattern": "^app/components/quality-reviewer\\.tsx$",
       "tests": [
         "tests/quality-reviewer.test.mjs",
         "e2e/app-smoke.spec.ts"
       ]
     },
     {
-      "pattern": "^tests/quality-reviewer\\\\.test\\\\.mjs$",
+      "pattern": "^tests/quality-reviewer\\.test\\.mjs$",
       "tests": [
         "tests/quality-reviewer.test.mjs"
       ]
