@@ -168,6 +168,6 @@ export default function ManualDeliveryLedger({ runId }: { runId: string }) {
       {auditSummary.followUpDraft && <details><summary>متن پیشنهادی پیگیری پرداخت</summary><p style={{ whiteSpace: "pre-wrap" }}>{auditSummary.followUpDraft}</p></details>}
       <p className="opportunity-meta">این حسابرسی فقط بر اساس اطلاعات واردشده است؛ کیف پول یا بلاکچین بررسی نشده است.</p>
     </div>}
-    {message && <p className="backup-notice" role="status">{message}</p>
+    {message && <p className="backup-notice" role="status">{message}</p>}
   </section>;
 }
