@@ -118,7 +118,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     researchLocationOrLanguage: researchLocale.location || researchLocale.language ? "provided" : ""
   };
   const missingInputs = required.filter((key) => !nonEmpty(inputValues[key]));
-  if (capability.id === "survey_response" && SENSITIVE_SURVEY_PATTERN.test([inputValues.brief, input.specifications, inputValues.surveyQuestions, inputValues.respondentFacts].join("\n"))) {\n    missingInputs.push("sensitiveSurveyContentNotSupported");\n  }\n  if (capability.id === "research" && !nonEmpty(inputValues.researchLocationOrLanguage)) {
+  if (capability.id === "survey_response" && SENSITIVE_SURVEY_PATTERN.test([input.title, input.platform, inputValues.brief, input.specifications, inputValues.surveyQuestions, inputValues.respondentFacts].join("\n"))) {\n    missingInputs.push("sensitiveSurveyContentNotSupported");\n  }\n  if (capability.id === "research" && !nonEmpty(inputValues.researchLocationOrLanguage)) {
     missingInputs.push("researchLocationOrLanguage");
   }
   if (capability.id === "research" && researchLocaleInvalid) {
