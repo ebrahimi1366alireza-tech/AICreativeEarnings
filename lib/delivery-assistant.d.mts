@@ -10,6 +10,7 @@ export interface DeliveryPackInput {
   format?: string;
   qcStatus?: string;
   rightsStatus?: string;
+  rightsEvidenceReference?: string;
   outstanding?: string[];
   deadline?: string;
   revisionNotes?: string;
@@ -32,7 +33,8 @@ export interface DeliveryPackResult {
   outstanding: string[];
   qcStatus: string;
   rightsStatus: string;
-  rightsEvidenceVerification: "not_verified";
+  rightsEvidenceReference: string;
+  rightsEvidenceVerification: "not_provided" | "reference_recorded_not_verified";
   revisionNotes: string;
   clientMessageDraft: string;
   sendPerformed: false;
