@@ -51,7 +51,7 @@ test("scheduled opportunity payload does not imply external model consent", () =
   assert.equal(job.payload.countryCheck, "هنوز بررسی نشده");
   assert.equal(job.payload.citizenshipAcceptance, "هنوز بررسی نشده");
   assert.equal(job.payload.deposit, "نامشخص");
-  assert.equal(job.payload.currency, "USD");
+  assert.equal(job.payload.currency, "USDC");
   assert.equal(job.payload.expectedAmount, "50");
   assert.equal(job.payload.sourceUrl, "https://example.com/jobs/123");
 });
