@@ -11,6 +11,7 @@ type KycRecord = {
   passportAcceptanceByCitizenship?: Record<string, "accepted" | "rejected" | "unknown">;
   countryAccess: "allowed" | "blocked" | "unknown";
   countryAccessByResidence?: Record<string, "allowed" | "blocked" | "unknown">;
+  paymentCountryAccessByBank?: Record<string, "allowed" | "blocked" | "unknown">;
   payout: "direct-crypto" | "platform-wallet" | "fiat" | "unknown";
   cost: "free" | "fee" | "deposit" | "unknown";
   asset: string;
@@ -105,6 +106,7 @@ function isKycRecord(value: unknown): value is KycRecord {
     validCountryMap(item.passportAcceptanceByCitizenship, ["accepted", "rejected", "unknown"]) &&
     oneOf(item.countryAccess, ["allowed", "blocked", "unknown"]) &&
     validCountryMap(item.countryAccessByResidence, ["allowed", "blocked", "unknown"]) &&
+    validCountryMap(item.paymentCountryAccessByBank, ["allowed", "blocked", "unknown"]) &&
     oneOf(item.payout, ["direct-crypto", "platform-wallet", "fiat", "unknown"]) &&
     oneOf(item.cost, ["free", "fee", "deposit", "unknown"]) &&
     ["asset", "network", "minimum", "fee", "evidenceUrl", "checkedAt"].every(key => typeof item[key] === "string");
@@ -174,7 +176,7 @@ export default function KycPaymentIntelligence() {
     }
   },[records,residence,citizenship,bankCountry,loaded]);
 
-  const counts = useMemo(() => records.reduce((a,r) => { a[readiness(r,residence,citizenship)]++; return a; },{ready:0,review:0,blocked:0}),[records,residence,citizenship]);
+  const counts = useMemo(() => records.reduce((a,r) => { a[readiness(r,residence,citizenship,bankCountry)]++; return a; },{ready:0,review:0,blocked:0}),[records,residence,citizenship]);
   const visible = records.filter(r => filter === "all" || readiness(r,residence,citizenship) === filter);
 
   function update(id:string, patch:Partial<KycRecord>) {
@@ -209,7 +211,7 @@ export default function KycPaymentIntelligence() {
   return (
     <section className="panel kpi-panel" id="kyc-intelligence">
       <div className="panel-head"><div><span className="eyebrow">KYC & PAYMENT INTELLIGENCE</span><h2>هوش احراز هویت و برداشت درآمد</h2></div><span className="free-tag">فقط مسیر قانونی</span></div>
-      <p className="hub-intro">برای هر پلتفرم، کشور محل اقامت، کشور تابعیت و کشور حساب بانکی را جداگانه بررسی کن. فهرست شامل کشورهای جهان است؛ پذیرش پاسپورت، دسترسی منطقه‌ای، نوع KYC، پرداخت و ریسک بلوکه‌شدن را ثبت و غربال کن. سلفی/زنده‌سنجی به‌تنهایی قابل قبول است؛ اگر پلتفرم فقط سلفی بخواهد یا اصلاً KYC نداشته باشد، پذیرش پاسپورت ملاک نیست. مدرک هویتی، آدرس و مالیات فقط در صورت درخواست واقعی پلتفرم جداگانه بررسی می‌شوند. اطلاعات اولیه عمداً «نامشخص» هستند؛ تا وقتی منبع رسمی و تاریخ بررسی ثبت نشده، هیچ گزینه‌ای تأییدشده محسوب نمی‌شود.</p>
+      <p className="hub-intro">برای هر پلتفرم، کشور محل اقامت، کشور تابعیت و کشور دریافت/حساب بانکی را جداگانه بررسی کن. هیچ پلتفرمی پیش از ثبت وضعیت کشور دریافت، واجد شرایط اعلام نمی‌شود. فهرست شامل کشورهای جهان است؛ پذیرش پاسپورت، دسترسی منطقه‌ای، نوع KYC، پرداخت و ریسک بلوکه‌شدن را ثبت و غربال کن. سلفی/زنده‌سنجی به‌تنهایی قابل قبول است؛ اگر پلتفرم فقط سلفی بخواهد یا اصلاً KYC نداشته باشد، پذیرش پاسپورت ملاک نیست. مدرک هویتی، آدرس و مالیات فقط در صورت درخواست واقعی پلتفرم جداگانه بررسی می‌شوند. اطلاعات اولیه عمداً «نامشخص» هستند؛ تا وقتی منبع رسمی و تاریخ بررسی ثبت نشده، هیچ گزینه‌ای تأییدشده محسوب نمی‌شود.</p>
       <div className="kpi-toolbar">
         <label>کشور محل اقامت
           <select value={residence} onChange={e=>setResidence(e.target.value)}>
@@ -244,7 +246,7 @@ export default function KycPaymentIntelligence() {
       </div>
       <div className="kpi-list">
         {visible.map(item => {
-          const state = readiness(item,residence,citizenship);
+          const state = readiness(item,residence,citizenship,bankCountry);
           const residenceAccess = item.countryAccessByResidence?.[residence] ?? item.countryAccess;
           const passportAcceptance = item.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? item.iranianPassport : "unknown");
           return <article className="kpi-card" key={item.id}>
@@ -263,7 +265,7 @@ export default function KycPaymentIntelligence() {
               <label>کارمزد<input value={item.fee} onChange={e=>update(item.id,{fee:e.target.value})} placeholder="مقدار / درصد"/></label>
               <label className="wide">لینک مدرک رسمی<input value={item.evidenceUrl} onChange={e=>update(item.id,{evidenceUrl:e.target.value})} placeholder="https://... (شرایط KYC، کشور یا برداشت)"/></label>
             </div>
-            <div className="kpi-card-foot"><span>آخرین ثبت: {item.checkedAt || "هنوز بررسی نشده"}</span><span>نتیجه برای {countryName(residence)}: {state==="ready"?"همه شروط ثبت شده":state==="blocked"?"حداقل یک مانع ثبت شده":"شواهد کافی نیست"}</span></div>
+            <div className="kpi-card-foot"><span>آخرین ثبت: {item.checkedAt || "هنوز بررسی نشده"}</span><span>نتیجه پیش‌بررسی: {state==="ready"?"تابعیت، اقامت و کشور دریافت با شواهد ثبت‌شده سازگارند":state==="blocked"?"حداقل یک مانع ثبت شده":"یک یا چند شرط هنوز نامشخص است"}</span></div>
           </article>;
         })}
         {visible.length===0 && <div className="empty-state">موردی در این فیلتر نیست.</div>}
