@@ -2047,3 +2047,34 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED] Production private artifact upload policy and end-to-end storage round-trip remain unresolved; review/delivery/earnings tables are empty. Full in-app lifecycle is not production-verified.
 - [DONE] Read-only GitHub, Supabase, and Vercel audit completed; evidence IDs and current snapshots recorded above.
 - [SCOPE] No opportunity discovery, platform research, browser-game review, customer acquisition, registration, job application, income-task execution, external delivery, or payment action was performed. No source/config/secrets, production data, migration, deployment, sandbox state, or PR merge was changed.
+
+
+## Daily infrastructure audit — 2026-12-23
+
+### GitHub and CI
+- [VERIFIED] Main HEAD: `a0323e4adfc53bc1be98e36d2e82d4a0a18d9af3` — “Restore payment date and notes when refreshing earnings ledger” (2026-12-23 04:44:23 UTC). Main `PROJECT_STATUS.md` blob: `71693076466f66add515887529d49514b78f60ac`.
+- [VERIFIED] Latest open lifecycle-related PR: [#382](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/382), “Fix earnings audit reference reconciliation” (opened 2026-12-23 05:25:17 UTC). It updates the auditor inputs and validation; payment remains user-attested only. No merge performed.
+- [VERIFIED] PR #382 changes only the earnings API route, manual-delivery ledger UI, and its focused test file. It is still open and is not production code.
+- [VERIFIED] Main commit combined status currently reports Vercel success. Push workflows on main: app quality run `51249662523` success; opportunity triage `51249662487` and `51255982698` success; Android APK run `51249662485` success and later run `51255982624` cancelled. These are CI/build results, not proof of live provider execution, production deployment of unmerged code, emulator installation, or physical-device testing.
+- [VERIFIED] Scheduled public browser-check workflow run `51260991157` (run number 41) completed successfully; job `158342807493` succeeded. This is a public-check workflow, not proof of an interactive browser session.
+- [SAFETY] No PR merged, no code/config/secret changed, no production deploy initiated.
+
+### Supabase production — read-only
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` remains ACTIVE_HEALTHY. Applied migration history has 43 entries through `20261220234316_owner_only_assistant_job_queue`.
+- [BLOCKED — MIGRATION RECONCILIATION] Applied history contains `20261219223205_private_assistant_task_artifacts`, but the matching source file at that version returns GitHub 404. Main contains `20261217000200_private_assistant_task_artifacts.sql`; its contents define a private `assistant-task-artifacts` bucket and owner-scoped SELECT policy, with no authenticated INSERT/UPDATE policy by design. The applied migration and source were not reconciled statement-by-statement in this run. Protected migrations `20261217000100` and `20261217000200` remain absent from applied history and were not applied.
+- [VERIFIED] `assistant-jobs-worker` is ACTIVE at version 82. Other listed active functions include `verification-handoff` v25 and `push-notification` v8.
+- [VERIFIED] `assistant_jobs` has 417 rows; `assistant_deliverable_reviews`, `assistant_manual_deliveries`, and `assistant_earnings_ledger` each have 0 rows. This confirms no recorded human review, manual delivery, or earnings lifecycle entries at audit time.
+- [NOT_VERIFIED] Current storage bucket metadata and live `storage.objects` policy inventory could not be independently queried with the available read-only Supabase tools in this run. Private artifact byte readback and SHA-256 round-trip remain unproven.
+- [SAFETY] No SQL write, migration, storage write, queue mutation, secret change, or Edge Function deployment was performed.
+
+### Vercel and cloud browser — read-only
+- [VERIFIED] Production deployment `dpl_AqefFs4HwywowMPNMc5WXhdHgFQZ` is READY and points to main commit `a0323e4adfc53bc1be98e36d2e82d4a0a18d9af3`. This deployment is separate from PR-only changes.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` is STOPPED; its current snapshot is `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX`, status created, expires `2027-01-20T13:09:23.313Z`. No resume, extend, create, or paid operation was performed.
+- [VERIFIED] Latest recorded wake-browser job `157353262718` (workflow run `50970141346`) completed successfully, but the named sandbox is currently stopped. Scheduled public-browser check `51260991157` also passed, but neither result establishes a running persistent browser session.
+- [NOT_VERIFIED] OpenCode and OpenHands active execution are not proven by these records.
+
+### Lifecycle gate and scope
+- [IN_PROGRESS] Five-assistant execution/QC source path and private deliverable UI exist in main; production worker is v82.
+- [BLOCKED] Full production lifecycle is not verified: no current synthetic task round-trip with private byte readback/hash, no QC review row, no human approval, no manual delivery record, and no earnings ledger entry.
+- [NOT_VERIFIED] Current production queue status breakdown (queued/running/review_required/failed) was not queried; only the total 417 row count is confirmed.
+- [SCOPE] No opportunity discovery or platform research, browser-game review, customer acquisition, registration, job application, income task, external delivery, or payment action was performed. No source/config/secrets, production data, migrations, deployments, sandbox state, or PR merge was changed.
