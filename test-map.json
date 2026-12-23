@@ -3,6 +3,24 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^lib/creative-producer\\.mjs$",
+      "tests": [
+        "tests/creative-producer.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/creative-producer\\.d\\.mts$",
+      "tests": [
+        "tests/creative-producer.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/creative-producer\\.mjs$",
+      "tests": [
+        "tests/creative-producer.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/assistant-jobs-worker/discovery-scheduler\\.mjs$",
       "tests": [
         "tests/discovery-scheduler.test.mjs",
