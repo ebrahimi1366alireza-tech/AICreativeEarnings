@@ -11,7 +11,7 @@ type RequirementStatus = "required" | "not_required" | "unknown";\n\ntype KycRec
   passportAcceptanceByCitizenship?: Record<string, "accepted" | "rejected" | "unknown">;
   countryAccess: "allowed" | "blocked" | "unknown";
   countryAccessByResidence?: Record<string, "allowed" | "blocked" | "unknown">;
-  paymentCountryAccessByBank?: Record<string, "allowed" | "blocked" | "unknown">;\n  emailVerification?: RequirementStatus;\n  phoneVerification?: RequirementStatus;\n  addressVerification?: RequirementStatus;\n  birthDateVerification?: RequirementStatus;
+  paymentCountryAccessByBank?: Record<string, "allowed" | "blocked" | "unknown">;\n  addressDocumentAcceptanceByResidence?: Record<string, "accepted" | "rejected" | "unknown">;\n  emailVerification?: RequirementStatus;\n  phoneVerification?: RequirementStatus;\n  addressVerification?: RequirementStatus;\n  birthDateVerification?: RequirementStatus;
   payout: "direct-crypto" | "platform-wallet" | "fiat" | "unknown";
   cost: "free" | "fee" | "deposit" | "unknown";
   asset: string;
@@ -106,7 +106,7 @@ function isKycRecord(value: unknown): value is KycRecord {
     validCountryMap(item.passportAcceptanceByCitizenship, ["accepted", "rejected", "unknown"]) &&
     oneOf(item.countryAccess, ["allowed", "blocked", "unknown"]) &&
     validCountryMap(item.countryAccessByResidence, ["allowed", "blocked", "unknown"]) &&
-    validCountryMap(item.paymentCountryAccessByBank, ["allowed", "blocked", "unknown"]) &&
+    validCountryMap(item.paymentCountryAccessByBank, ["allowed", "blocked", "unknown"]) &&\n    validCountryMap(item.addressDocumentAcceptanceByResidence, ["accepted", "rejected", "unknown"]) &&
     ["emailVerification", "phoneVerification", "addressVerification", "birthDateVerification"].every(key =>
       item[key] === undefined || oneOf(item[key], ["required", "not_required", "unknown"])) &&
     oneOf(item.payout, ["direct-crypto", "platform-wallet", "fiat", "unknown"]) &&
@@ -117,9 +117,9 @@ function isKycRecord(value: unknown): value is KycRecord {
 function readiness(item: KycRecord, residence: string, citizenship: string, bankCountry: string) {
   const countryAccess = item.countryAccessByResidence?.[residence] ?? item.countryAccess;
   const paymentCountryAccess = item.paymentCountryAccessByBank?.[bankCountry] ?? "unknown";
-  const passportAcceptance = item.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? item.iranianPassport : "unknown");
+  const passportAcceptance = item.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? item.iranianPassport : "unknown");\n  const addressDocumentAcceptance = item.addressDocumentAcceptanceByResidence?.[residence] ?? "unknown";
   const requirementsKnown = [item.emailVerification, item.phoneVerification, item.addressVerification, item.birthDateVerification].every(value => value === "required" || value === "not_required");\n  // Passport acceptance matters only when an identity document is actually required.
-  if ((item.kyc === "id" && passportAcceptance === "rejected") || countryAccess === "blocked" ||
+  if ((item.kyc === "id" && passportAcceptance === "rejected") ||\n      (item.kyc === "address" && addressDocumentAcceptance === "rejected") || countryAccess === "blocked" ||
       paymentCountryAccess === "blocked" || item.cost === "fee" || item.cost === "deposit") return "blocked";
   const payoutDetailsComplete = item.payout === "direct-crypto"
     ? Boolean(item.asset.trim() && item.network.trim())
@@ -211,6 +211,14 @@ export default function KycPaymentIntelligence() {
     } : r));
   }
 
+  function updateAddressDocumentAcceptance(id:string, value:KycRecord["iranianPassport"]) {
+    setRecords(current => current.map(r => r.id === id ? {
+      ...r,
+      addressDocumentAcceptanceByResidence: { ...(r.addressDocumentAcceptanceByResidence || {}), [residence]: value },
+      checkedAt: new Date().toISOString().slice(0,10)
+    } : r));
+  }
+
   function updateRequirement(id:string, field:"emailVerification"|"phoneVerification"|"addressVerification"|"birthDateVerification", value:RequirementStatus) {
     setRecords(current => current.map(r => r.id === id ? {
       ...r,
@@ -269,6 +277,7 @@ export default function KycPaymentIntelligence() {
           const state = readiness(item,residence,citizenship,bankCountry);
           const residenceAccess = item.countryAccessByResidence?.[residence] ?? item.countryAccess;
           const paymentCountryAccess = item.paymentCountryAccessByBank?.[bankCountry] ?? "unknown";
+          const addressDocumentAcceptance = item.addressDocumentAcceptanceByResidence?.[residence] ?? "unknown";
           const passportAcceptance = item.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? item.iranianPassport : "unknown");
           return <article className="kpi-card" key={item.id}>
             <div className="kpi-card-head"><div><strong>{item.platform}</strong><a href={item.url} target="_blank" rel="noreferrer">سایت رسمی ↗</a></div>
@@ -279,6 +288,7 @@ export default function KycPaymentIntelligence() {
               <label>پذیرش مدرک تابعیت<select value={passportAcceptance} onChange={e=>updatePassportAcceptance(item.id,e.target.value as KycRecord["iranianPassport"])}>{Object.entries(labels.iranianPassport).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
               <label>دسترسی {countryName(residence)}<select value={residenceAccess} onChange={e=>updateResidenceAccess(item.id,e.target.value as KycRecord["countryAccess"])}>{Object.entries(labels.countryAccess).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
               <label>پشتیبانی کشور دریافت: {countryName(bankCountry)}<select value={paymentCountryAccess} onChange={e=>updatePaymentCountryAccess(item.id,e.target.value as KycRecord["countryAccess"])}>{Object.entries(labels.countryAccess).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
+              {item.kyc === "address" && <label>پذیرش مدرک آدرس در {countryName(residence)}<select value={addressDocumentAcceptance} onChange={e=>updateAddressDocumentAcceptance(item.id,e.target.value as KycRecord["iranianPassport"])}>{Object.entries(labels.iranianPassport).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>}
               <label>تأیید ایمیل<select value={item.emailVerification || "unknown"} onChange={e=>updateRequirement(item.id,"emailVerification",e.target.value as RequirementStatus)}><option value="unknown">نامشخص</option><option value="required">لازم است</option><option value="not_required">لازم نیست</option></select></label>
               <label>تأیید شماره تلفن<select value={item.phoneVerification || "unknown"} onChange={e=>updateRequirement(item.id,"phoneVerification",e.target.value as RequirementStatus)}><option value="unknown">نامشخص</option><option value="required">لازم است</option><option value="not_required">لازم نیست</option></select></label>
               <label>مدرک آدرس<select value={item.addressVerification || "unknown"} onChange={e=>updateRequirement(item.id,"addressVerification",e.target.value as RequirementStatus)}><option value="unknown">نامشخص</option><option value="required">لازم است</option><option value="not_required">لازم نیست</option></select></label>
