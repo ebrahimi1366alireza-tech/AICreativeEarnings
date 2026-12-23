@@ -220,6 +220,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
         deliveryPrerequisites: rightsEvidenceVerification === "reference_recorded_not_verified"
           ? ["rights_evidence_human_review"]
           : ["rightsEvidenceReference", "rights_evidence_human_review"],
+        rightsEvidenceReferenceRecorded: Boolean(String(input.rightsEvidenceReference || "").trim()),
         rightsEvidenceVerification,
         externalVerificationPerformed: false
       }
