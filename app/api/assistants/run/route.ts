@@ -42,7 +42,7 @@ function cleanInput(value: unknown) {
     audience: 300, message: 2000, specifications: 2000, existingAssets: 1000,
     requiredAssets: 1000, includedAssets: 1000, rights: 40, rightsEvidenceReference: 1000, aspectRatio: 10,
     budget: 40, currency: 20, expectedAmount: 40, orderId: 120, clientName: 120,
-    deliveryChannel: 120, version: 40, feeAmount: 40
+    deliveryChannel: 120, version: 40, feeAmount: 40, surveyQuestions: 5000, respondentFacts: 5000
   };
   const input = value as Record<string, unknown>;
   const output: Record<string, string | boolean | string[] | Record<string, string>> = {};
@@ -52,6 +52,7 @@ function cleanInput(value: unknown) {
   }
   if (typeof input.aspectRatio === "string" && ["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "4:5", "5:4"].includes(input.aspectRatio)) output.aspectRatio = input.aspectRatio;
   if (typeof input.allowExternalProcessing === "boolean") output.allowExternalProcessing = input.allowExternalProcessing;
+  if (typeof input.surveyAiAllowed === "boolean") output.surveyAiAllowed = input.surveyAiAllowed;
   if (typeof input.mediaGenerationApproved === "boolean") output.mediaGenerationApproved = input.mediaGenerationApproved;
   if (typeof input.budgetApproved === "boolean") output.budgetApproved = input.budgetApproved;
   if (typeof input.browserAutomationApproved === "boolean") output.browserAutomationApproved = input.browserAutomationApproved;
