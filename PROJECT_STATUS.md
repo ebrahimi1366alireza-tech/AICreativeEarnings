@@ -2178,3 +2178,10 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] The diff forwards transaction/evidence references, payment date and notes into the earnings auditor; rejects impossible calendar dates; displays amount-mismatch and reference-verification status; and retains `user_attested_only` / `independentlyVerified=false`. It does not initiate payment or blockchain verification.
 - [NOT VERIFIED] PR #382 has no submitted reviews or inline review threads at the time of inspection. No independent code review has been recorded.
 - [SCOPE] PR #382 was inspected only. It was not approved, merged, rebased, or otherwise changed. No production deployment or payment action was performed. Its merge remains outside this audit.
+
+
+## Motor continuation — 2026-12-23 (latest-head CI and APK artifact detail)
+
+- [VERIFIED] PR #382 App quality run 51256095902 completed every step successfully: changed-file test mapping, shell/Codespaces checks, unit and assistant-pipeline tests, TypeScript, production build, Playwright Chromium install, and browser end-to-end tests. Opportunity triage run 51256095771 passed its tests, type-check and production build. Filter validation run 51256095841 passed npm test and lint.
+- [VERIFIED] The latest-head Android workflow run 51256095769 built an installable debug APK, verified merged APK package and permissions, and uploaded artifact `ai-creative-earnings-android-debug` (artifact ID 17629904797, 5,288,982 bytes, SHA-256 `2657b68a0ea57cd2dbfc8521f1a71d7ff40fdda8e7aa582c1b9ef07131096855`, expires 2027-01-06 05:27:30 UTC). This is a downloadable CI build artifact, not proof of installation or runtime testing on the user's phone.
+- [SCOPE] Artifact metadata only was read; the APK was not downloaded, installed, or launched. No production deploy or merge was performed.
