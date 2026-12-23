@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const source = readFileSync(new URL("../app/components/kyc-payment-intelligence.tsx", import.meta.url), "utf8");
+const source = readFileSync(new URL("../app/components/kyc-payment-intelligence.tsx", import.meta.url), "utf8");\nconst discovery = readFileSync(new URL("../app/components/opportunity-discovery.tsx", import.meta.url), "utf8");
 
 test("identity preflight keeps citizenship, residence, and payout country separate", () => {
   assert.match(source, /passportAcceptanceByCitizenship/);
@@ -29,4 +29,12 @@ test("unknown identity requirements never count as ready and invalid saved value
 test("identity checks require evidence and never accept unknown passport status for ID KYC", () => {
   assert.match(source, /item\.kyc === "id" && passportAcceptance === "accepted"/);
   assert.match(source, /item\.evidenceUrl\.startsWith\("https:\/\/"\)/);
+});
+
+test("registration launch is blocked until the matching platform preflight is complete", () => {
+  assert.match(discovery, /function checkIdentityPreflight/);
+  assert.match(discovery, /payoutCountryAccess === "allowed"/);
+  assert.match(discovery, /if \(!preflight\.ready\)/);
+  assert.match(discovery, /scrollIntoView/);
+  assert.match(discovery, /requestRegistrationAction/);
 });
