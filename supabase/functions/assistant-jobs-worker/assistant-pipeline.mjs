@@ -15,7 +15,7 @@ const splitLines = (value) => String(value || "").split(/\r?\n/).map((item) => i
 function validateOpportunityIntake(input = {}) {
   const currency = String(input.currency || "").trim().toUpperCase();
   const amount = String(input.expectedAmount ?? "").trim();
-  const amountValid = /^(?:0|[1-9]\\d*)(?:\\.\\d{1,8})?$/.test(amount) && Number(amount) > 0;
+  const amountValid = /^(?:0|[1-9]\d*)(?:\.\d{1,8})?$/.test(amount) && Number(amount) > 0;
   const currencyValid = /^[A-Z]{3,10}$/.test(currency);
   const missingBeforeAudit = [];
   if (!currencyValid) missingBeforeAudit.push("currency");
