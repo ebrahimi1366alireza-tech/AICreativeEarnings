@@ -12,7 +12,30 @@ import { routeTaskExecution } from "./task-execution-router.mjs";
 
 const splitLines = (value) => String(value || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
 
+function validateOpportunityIntake(input = {}) {
+  const currency = String(input.currency || "").trim().toUpperCase();
+  const amount = String(input.expectedAmount ?? "").trim();
+  const amountValid = /^(?:0|[1-9]\\d*)(?:\\.\\d{1,8})?$/.test(amount) && Number(amount) > 0;
+  const currencyValid = /^[A-Z]{3,10}$/.test(currency);
+  const missingBeforeAudit = [];
+  if (!currencyValid) missingBeforeAudit.push("currency");
+  if (!amountValid) missingBeforeAudit.push("expectedAmount");
+  const rightsEvidenceReference = String(input.rightsEvidenceReference || "").trim();
+  return {
+    status: missingBeforeAudit.length ? "needs_input" : "intake_complete_for_audit",
+    missingBeforeAudit,
+    deliveryPrerequisites: rightsEvidenceReference
+      ? ["rights_evidence_human_review"]
+      : ["rightsEvidenceReference", "rights_evidence_human_review"],
+    rightsEvidenceReferenceRecorded: Boolean(rightsEvidenceReference),
+    rightsEvidenceVerification: rightsEvidenceReference ? "reference_recorded_not_verified" : "not_provided",
+    externalVerificationPerformed: false
+  };
+}
+
+
 async function opportunityTriageOnlyResult(input, opportunity, modelClient, checkpointOptions = {}) {
+  const intakeValidation = validateOpportunityIntake(input);
   const title = String(input.title || "").trim();
   const brief = [input.message, input.specifications].filter(Boolean).join("\n") || title;
   const production = buildCreativeProductionPlan({
@@ -29,7 +52,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
   const quality = reviewCreativeDeliverable({
     brief, deliverable: production.stages.join("\n"),
     format: input.specifications || "طبق شرح آگهی اصلی",
-    rightsStatus: "unknown", rightsEvidenceReference: "", checks: {}
+    rightsStatus: "unknown", rightsEvidenceReference: intakeValidation.rightsEvidenceReferenceRecorded ? String(input.rightsEvidenceReference).trim() : "", checks: {}
   });
   const delivery = prepareDeliveryPack({
     orderId: `opportunity-review:${String(input.id || title)}`,
@@ -38,6 +61,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
     includedAssets: splitLines(input.includedAssets),
     format: input.specifications || "طبق شرح آگهی اصلی",
     qcStatus: quality.status, rightsStatus: "unknown",
+    rightsEvidenceReference: intakeValidation.rightsEvidenceReferenceRecorded ? String(input.rightsEvidenceReference).trim() : "",
     outstanding: quality.unchecked.map((item) => item.label).concat(quality.missing)
   });
   delivery.previewOnly = true;
@@ -87,6 +111,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
       externalActionsPerformed: false
     },
     stages,
+    intakeValidation,
     modelExecution: {
       status: modelReviews.status,
       providerConfigured: modelReviews.providerConfigured,
