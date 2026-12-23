@@ -568,6 +568,10 @@ export default function AssistantPipeline() {
       <input value={form.existingAssets} onChange={e=>update("existingAssets",e.target.value)} placeholder="دارایی‌های موجود، هر مورد در یک خط" aria-label="دارایی‌های موجود"/>
       <select value={form.rights} onChange={e=>update("rights",e.target.value)} aria-label="حقوق محتوا"><option value="unknown">حقوق نامشخص</option><option value="owned">مالکیت خودم</option><option value="licensed">دارای مجوز</option><option value="client_supplied">ارائه‌شده توسط مشتری</option></select>
       <input value={form.rightsEvidenceReference} onChange={e=>update("rightsEvidenceReference",e.target.value)} placeholder="مرجع مجوز یا مالکیت" aria-label="مدرک حقوق محتوا"/>
+      {form.taskType === "task_execution" && <>
+        <input value={form.currency} onChange={e=>update("currency",e.target.value)} placeholder="ارز پرداخت مورد انتظار" aria-label="ارز پرداخت مورد انتظار"/>
+        <input value={form.expectedAmount} onChange={e=>update("expectedAmount",e.target.value)} placeholder="مبلغ خالص مورد انتظار" aria-label="مبلغ خالص مورد انتظار"/>
+      </>}
       {!(form.taskType === "task_execution" && form.contentType === "browser_task") && <input value={form.budget} onChange={e=>update("budget",e.target.value)} placeholder="بودجه ابزار، صفر یعنی رایگان" aria-label="بودجه ابزار"/>}
       {form.taskType === "task_execution" && form.contentType !== "browser_task" && <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
         <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
