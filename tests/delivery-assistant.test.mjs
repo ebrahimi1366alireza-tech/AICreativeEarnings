@@ -12,7 +12,8 @@ const complete = {
   includedAssets: ["final-video.mp4", "thumbnail-1.png", "thumbnail-2.png", "thumbnail-3.png"],
   format: "MP4 1080x1920; PNG",
   qcStatus: "ready_for_human_review",
-  rightsStatus: "licensed"
+  rightsStatus: "licensed",
+  rightsEvidenceReference: "asset-rights:ORD-104:license-v1"
 };
 
 test("complete pack is only ready for human approval and never sends or uploads", () => {
@@ -33,6 +34,19 @@ test("missing required assets require revision", () => {
 test("missing QC blocks readiness", () => {
   const result = prepareDeliveryPack({ ...complete, qcStatus: "not_reviewed" });
   assert.equal(result.status, "revision_required");
+});
+
+test("licensed delivery without a rights evidence reference requires revision", () => {
+  const result = prepareDeliveryPack({ ...complete, rightsEvidenceReference: "" });
+  assert.equal(result.status, "revision_required");
+  assert.ok(result.missing.includes("rightsEvidenceReference"));
+  assert.equal(result.rightsEvidenceVerification, "not_provided");
+});
+
+test("recorded rights evidence is still not treated as independently verified", () => {
+  const result = prepareDeliveryPack(complete);
+  assert.equal(result.status, "ready_for_human_approval");
+  assert.equal(result.rightsEvidenceVerification, "reference_recorded_not_verified");
 });
 
 test("unknown rights require revision even when QC and assets are complete", () => {
