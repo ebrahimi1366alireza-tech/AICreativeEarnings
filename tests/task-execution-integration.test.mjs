@@ -238,6 +238,7 @@ test("synthetic end-to-end lifecycle connects five assistants, artifact integrit
     version: "v1",
     qcStatus: quality.status,
     rightsStatus: "confirmed_owned",
+    rightsEvidenceReference: "synthetic://rights/owned-asset-001",
     outstanding: []
   });
   assert.equal(deliveryPack.status, "ready_for_human_approval");
