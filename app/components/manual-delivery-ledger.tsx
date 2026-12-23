@@ -10,6 +10,14 @@ type DeliveryState = {
 
 const initialDelivery = { destinationLabel: "", externalReference: "", proofReference: "", notes: "" };
 const initialEarnings = { currency: "USDT", expectedAmount: "", receivedAmount: "", feeAmount: "0", paymentStatus: "pending", transactionReference: "", evidenceReference: "", paymentDate: "", notes: "" };
+type EarningsAuditSummary = {
+  status: string;
+  netReceivedAmount: string;
+  difference: string;
+  referenceRecorded: boolean;
+  referenceVerification: string;
+  followUpDraft: string;
+};
 
 export default function ManualDeliveryLedger({ runId }: { runId: string }) {
   const [state, setState] = useState<DeliveryState | null>(null);
@@ -18,6 +26,7 @@ export default function ManualDeliveryLedger({ runId }: { runId: string }) {
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [auditSummary, setAuditSummary] = useState<EarningsAuditSummary | null>(null);
   const endpoint = `/api/assistants/jobs/${encodeURIComponent(runId)}/delivery`;
 
   async function refresh() {
@@ -99,13 +108,17 @@ export default function ManualDeliveryLedger({ runId }: { runId: string }) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data.ok !== true) throw new Error(data.error || "ثبت درآمد انجام نشد.");
       setMessage(data.message || "اطلاعات درآمد ثبت شد.");
+      setAuditSummary(data.audit && typeof data.audit.status === "string" ? data.audit as EarningsAuditSummary : null);
       await refresh();
     } catch (error) { setMessage(error instanceof Error ? error.message : "ثبت درآمد انجام نشد."); }
     finally { setBusy(false); }
   }
 
   const updateDelivery = (key: keyof typeof initialDelivery, value: string) => setDelivery(current => ({ ...current, [key]: value }));
-  const updateEarning = (key: keyof typeof initialEarnings, value: string) => setEarning(current => ({ ...current, [key]: value }));
+  const updateEarning = (key: keyof typeof initialEarnings, value: string) => {
+    setEarning(current => ({ ...current, [key]: value }));
+    setAuditSummary(null);
+  };
 
   return <section style={{ marginTop: 12, padding: 12, border: "1px solid var(--line, #777)", borderRadius: 12 }}>
     <strong>ثبت تحویل و دفتر درآمد</strong>
@@ -144,6 +157,21 @@ export default function ManualDeliveryLedger({ runId }: { runId: string }) {
         <button type="submit" disabled={busy}>{busy ? "در حال ثبت..." : "ثبت دفتر درآمد"}</button>
       </form>
     </>}
+    {auditSummary && <div className="discovery-assessment" role="status" style={{ marginTop: 10 }}>
+      <strong>نتیجه حسابرسی مبلغ: {
+        auditSummary.status === "amount_mismatch" ? "مغایرت مبلغ" :
+        auditSummary.status === "received_reference_recorded" ? "مبلغ با مرجع ثبت‌شده تطبیق دارد" :
+        auditSummary.status === "received_unreferenced" ? "دریافت ثبت شده، بدون مرجع تراکنش" :
+        auditSummary.status === "pending_payment" ? "در انتظار پرداخت" :
+        auditSummary.status === "disputed" ? "پرداخت مورد اختلاف" :
+        auditSummary.status === "refunded" ? "بازپرداخت‌شده، به اظهار کاربر" : auditSummary.status
+      }</strong>
+      {auditSummary.netReceivedAmount && <p>خالص دریافتی پس از کسر کارمزد: {auditSummary.netReceivedAmount}</p>}
+      {auditSummary.status === "amount_mismatch" && <p>اختلاف با مبلغ مورد انتظار: {auditSummary.difference}. مبلغ واردشده با انتظار ثبت‌شده برابر نیست.</p>}
+      <p className="opportunity-meta">مرجع تراکنش: {auditSummary.referenceRecorded ? "ثبت شده، اما مستقل تأیید نشده" : "ثبت نشده"} · وضعیت مدرک: {auditSummary.referenceVerification === "not_verified" ? "تأییدنشده" : auditSummary.referenceVerification}</p>
+      {auditSummary.followUpDraft && <details><summary>متن پیشنهادی پیگیری پرداخت</summary><p style={{ whiteSpace: "pre-wrap" }}>{auditSummary.followUpDraft}</p></details>}
+      <p className="opportunity-meta">این حسابرسی فقط بر اساس اطلاعات واردشده است؛ کیف پول یا بلاکچین بررسی نشده است.</p>
+    </div>}
     {message && <p className="backup-notice" role="status">{message}</p>}
   </section>;
 }
