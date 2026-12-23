@@ -372,7 +372,7 @@ test("quality reviewer receives the complete producer draft and a severity-ranke
   assert.match(qualityRequest.system, /severity-ranked findings/);
   assert.match(qualityRequest.system, /unsupported/);
   assert.match(qualityRequest.user, /گزارش QA با رأی pass\/revise\/block/);
-  const payload = JSON.parse(qualityRequest.user.slice(qualityRequest.user.indexOf("\\n\\n") + 2));
+  const payload = JSON.parse(qualityRequest.user.slice(qualityRequest.user.indexOf("\n\n") + 2));
   assert.equal(payload.draftForReview, draft.trimEnd());
   assert.match(payload.reviewBoundary, /No external fact-check or media-file inspection/);
 });
