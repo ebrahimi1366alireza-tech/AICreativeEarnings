@@ -58,7 +58,7 @@ test("recorded rights evidence is still not treated as independently verified", 
 test("unknown rights require revision even when QC and assets are complete", () => {
   const result = prepareDeliveryPack({ ...complete, rightsStatus: "unknown" });
   assert.equal(result.status, "revision_required");
-  assert.equal(result.rightsEvidenceVerification, "not_verified");
+  assert.equal(result.rightsEvidenceVerification, "not_provided");
 });
 
 test("prohibited rights block delivery", () => {
