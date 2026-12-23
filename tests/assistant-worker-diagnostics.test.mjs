@@ -203,7 +203,7 @@ test("Ergo diagnostic cannot make a generative request without explicit usage au
 test("browser readiness diagnostics report configuration without starting a browser run", async () => {
   let browserCalls = 0;
   const configured = await buildAssistantWorkerDiagnostics({
-    env: envFrom({ TINYFISH_API_KEY: "secret" }),
+    env: envFrom({ TINYFISH_API_KEY: "secret", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true", TINYFISH_PROFILE_REUSE_ENABLED: "true", TINYFISH_PROFILE_ID: "prof_testProfile123" }),
     modelClient: { status: "disabled" },
     imageExecutor: { status: "disabled" },
     ergoModelClient: { status: "disabled" },
@@ -216,6 +216,11 @@ test("browser readiness diagnostics report configuration without starting a brow
   assert.equal(configured.tinyFishBrowserStatus, "ready_requires_per_job_approval");
   assert.equal(configured.tinyFishBrowserConfigured, true);
   assert.equal(configured.tinyFishBrowserApiKeyConfigured, true);
+  assert.equal(configured.tinyFishBrowserEnabled, true);
+  assert.equal(configured.tinyFishBrowserHobbyFreeTierConfirmed, true);
+  assert.equal(configured.tinyFishProfileReuseEnabled, true);
+  assert.equal(configured.tinyFishProfileIdConfigured, true);
+  assert.doesNotMatch(JSON.stringify(configured), /prof_testProfile123/);
   assert.equal(configured.tinyFishBrowserPerJobApprovalRequired, true);
   assert.equal(browserCalls, 0);
 
@@ -229,4 +234,8 @@ test("browser readiness diagnostics report configuration without starting a brow
   assert.equal(blocked.tinyFishBrowserStatus, "not_connected");
   assert.equal(blocked.tinyFishBrowserConfigured, false);
   assert.equal(blocked.tinyFishBrowserApiKeyConfigured, false);
+  assert.equal(blocked.tinyFishBrowserEnabled, false);
+  assert.equal(blocked.tinyFishBrowserHobbyFreeTierConfirmed, false);
+  assert.equal(blocked.tinyFishProfileReuseEnabled, false);
+  assert.equal(blocked.tinyFishProfileIdConfigured, false);
 });

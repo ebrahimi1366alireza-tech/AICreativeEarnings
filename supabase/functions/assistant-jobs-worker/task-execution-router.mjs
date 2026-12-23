@@ -79,7 +79,7 @@ function sanitizeTaskBrief(value) {
  * Routes a general task without passing it through opportunity eligibility.
  * This is a safe orchestration boundary, not a provider or browser executor.
  */
-export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint } = {}) {
+export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia, tinyFishBrowserClient });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
@@ -151,9 +151,9 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   }
   const researchReady = capability.id !== "research" || (researchResult?.ok === true && Array.isArray(researchResult.sources) && researchResult.sources.length > 0);
   if (capability.id === "browser_task" && browserExecutionConsent && !missingInputs.length && !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired && tinyFishBrowserClient?.configured === true) {
-    browserResult = await tinyFishBrowserClient.runReadOnly({ url: input.sourceUrl || input.target, goal: inputValues.taskInstructions, allowExternalProcessing: true, browserAutomationApproved: true, meteredBrowserUsageApproved: true, budgetApproved: true, readOnly: true });
+    browserResult = await tinyFishBrowserClient.runReadOnly({ url: input.sourceUrl || input.target, goal: inputValues.taskInstructions, allowExternalProcessing: true, browserAutomationApproved: true, meteredBrowserUsageApproved: true, budgetApproved: true, browserProfileUseApproved: input.browserProfileUseApproved === true, readOnly: true, onStreamingUrl: onBrowserPreview });
     if (browserResult?.ok === true) {
-      const content = ["# TinyFish public-page inspection", "", "URL: " + String(input.sourceUrl || input.target || ""), "Run ID: " + String(browserResult.runId || "not supplied"), "Steps: " + String(browserResult.steps ?? "not supplied"), "", "Read-only result:", JSON.stringify(browserResult.result, null, 2), "", "No login, submission, payment, upload, or external delivery was performed."].join("\n");
+      const content = ["# TinyFish read-only browser inspection", "", "URL: " + String(input.sourceUrl || input.target || ""), "Run ID: " + String(browserResult.runId || "not supplied"), "Steps: " + String(browserResult.steps ?? "not supplied"), "Saved browser profile used: " + (input.browserProfileUseApproved === true ? "yes" : "no"), "", "Read-only result:", JSON.stringify(browserResult.result, null, 2), "", "No login, submission, payment, upload, or external delivery was performed."].join("\n");
       const artifact = await buildTaskDeliverableArtifact({ title: input.title || "TinyFish browser inspection", capability: "browser_task", content, model: "TinyFish" });
       if (artifact.ok && typeof persistTextArtifact === "function") {
         const stored = await persistTextArtifact({ ownerId, jobId: input.id, title: input.title || "TinyFish browser inspection", content: artifact.content, metadata: artifact.metadata });

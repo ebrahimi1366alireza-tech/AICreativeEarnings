@@ -55,8 +55,11 @@ test("TinyFish strips obvious personal and credential values from outgoing searc
   const client = createTinyFishResearchClient(env({
     TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
   }), { fetchImpl });
-  await client.searchAndFetch("public topic email user@example.com password=hunter2", { language: "en" });
-  assert.doesNotMatch(decodeURIComponent(searchedUrl), /user@example.com|hunter2/);
+  await client.searchAndFetch("phone ۰۹۱۲۳۴۵۶۷۸۹ wallet 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa public topic email user@example.com password=hunter2", { language: "en" });
+  const outgoing = new URL(searchedUrl).searchParams.get("query") || "";
+  assert.doesNotMatch(outgoing, /user@example.com|hunter2|۰۹۱۲۳۴۵۶۷۸۹|0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/);
+  assert.match(outgoing, /\[phone omitted\]/);
+  assert.match(outgoing, /\[wallet address omitted\]/);
 });
 
 test("TinyFish reports wallet and rate-limit failures without retrying or upgrading plans", async () => {
@@ -138,4 +141,23 @@ test("TinyFish rejects more than five country targets", async () => {
   assert.equal(result.ok, false);
   assert.equal(result.status, "invalid_locale");
   assert.equal(calls, 0);
+});
+
+test("TinyFish never fetches private hosts or credential-bearing search result URLs", async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url: String(url), init });
+    return new Response(JSON.stringify({ results: [
+      { title: "Token", url: "https://public.example/page?token=secret" },
+      { title: "Key", url: "https://public.example/page?key=secret" },
+      { title: "Session", url: "https://public.example/page?session_id=secret" },
+      { title: "Local", url: "https://metadata.google.internal/latest" },
+      { title: "IP", url: "https://127.0.0.1/private" }
+    ] }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const client = createTinyFishResearchClient(env({ TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true" }), { fetchImpl });
+  const result = await client.searchAndFetch("public research", { language: "en" });
+  assert.equal(result.ok, true);
+  assert.equal(result.status, "no_results");
+  assert.equal(calls.length, 1);
 });

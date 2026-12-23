@@ -3,6 +3,31 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/tinyfish-browser-adapter\\.test\\.mjs$",
+      "tests": [
+        "tests/tinyfish-browser-adapter.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/tinyfish-preview-url\\.test\\.mjs$",
+      "tests": [
+        "tests/tinyfish-preview-url.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/tinyfish-browser-adapter\\.mjs$",
+      "tests": [
+        "tests/tinyfish-browser-adapter.test.mjs",
+        "tests/task-execution-integration.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/tinyfish-preview-url\\.mjs$",
+      "tests": [
+        "tests/tinyfish-preview-url.test.mjs"
+      ]
+    },
+    {
       "pattern": "^lib/assistant-owner\\.mjs$",
       "tests": [
         "tests/assistant-owner-lifecycle-access.test.mjs"

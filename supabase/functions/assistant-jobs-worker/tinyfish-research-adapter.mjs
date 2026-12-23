@@ -9,7 +9,8 @@ function cleanQuery(value) {
   return String(value || "")
     .replace(/[\u0000-\u001F\u007F]/g, " ")
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email omitted]")
-    .replace(/\+\d{1,3}[\s().-]?(?:\d[\s().-]?){7,}\d/g, "[phone omitted]")
+    .replace(/(?:\+|00)?[0-9۰-۹٠-٩][0-9۰-۹٠-٩\s().-]{7,}[0-9۰-۹٠-٩]/g, "[phone omitted]")
+    .replace(/\b0x[a-f0-9]{40}\b|\bbc1[a-z0-9]{25,}\b|\bT[a-zA-Z0-9]{33}\b/gi, "[wallet address omitted]")
     .replace(/\b\d{10,16}\b/g, "[long number omitted]")
     .replace(/\b(?:password|passcode|api[_ -]?key|access[_ -]?token|private key|seed phrase|recovery phrase)\b\s*[:=]\s*[^\n]*/gi, "[sensitive detail omitted]")
     .replace(/(?:رمز\s*عبور|کلید\s*خصوصی|عبارت\s*بازیابی|سید\s*فریز|گذرنامه|پاسپورت|کد\s*ملی|شماره\s*ملی|آدرس\s*منزل)\s*[:：=]\s*[^\n]*/giu, "[اطلاعات حساس حذف شد]")
@@ -19,7 +20,12 @@ function cleanQuery(value) {
 function safeResultUrl(value) {
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password) return null;
+    const host = url.hostname.toLowerCase();
+    const localHost = host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+      host.endsWith(".internal") || host === "metadata.google.internal" || host === "metadata";
+    const ipLiteral = host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
+    const sensitiveQuery = [...url.searchParams.keys()].some(key => /^(?:access[_-]?token|api[_-]?key|auth(?:orization)?|password|passwd|secret|session(?:[_-]?id)?|signature|sig|refresh[_-]?token|token|key|credential|jwt|bearer|sid|code)$/i.test(key));
+    if (url.protocol !== "https:" || url.username || url.password || localHost || ipLiteral || sensitiveQuery) return null;
     return url.toString();
   } catch { return null; }
 }
