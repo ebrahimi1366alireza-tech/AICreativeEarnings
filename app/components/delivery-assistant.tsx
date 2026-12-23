@@ -24,6 +24,7 @@ export default function DeliveryAssistant() {
   const [format, setFormat] = useState("");
   const [qcStatus, setQcStatus] = useState("not_reviewed");
   const [rightsStatus, setRightsStatus] = useState("unknown");
+  const [rightsEvidenceReference, setRightsEvidenceReference] = useState("");
   const [outstandingText, setOutstandingText] = useState("");
   const [deadline, setDeadline] = useState("");
   const [revisionNotes, setRevisionNotes] = useState("");
@@ -35,7 +36,7 @@ export default function DeliveryAssistant() {
       orderId, brief, clientName, deliveryChannel, version,
       requiredAssets: lines(requiredAssetsText),
       includedAssets: lines(includedAssetsText),
-      format, qcStatus, rightsStatus,
+      format, qcStatus, rightsStatus, rightsEvidenceReference,
       outstanding: lines(outstandingText), deadline, revisionNotes
     }));
   }
@@ -66,6 +67,7 @@ export default function DeliveryAssistant() {
           <option value="client_permission">اجازه مشتری ثبت شده</option>
           <option value="prohibited">استفاده تجاری ممنوع</option>
         </select>
+        <input value={rightsEvidenceReference} onChange={e => setRightsEvidenceReference(e.target.value)} placeholder="مرجع مدرک مالکیت/مجوز/اجازه مشتری" aria-label="مرجع مدرک حقوق محتوا"/>
         <textarea rows={2} value={outstandingText} onChange={e => setOutstandingText(e.target.value)} placeholder={"اقدام‌ها و اصلاحات باقی‌مانده، هر مورد در یک خط"} aria-label="موارد باقی‌مانده"/>
         <input value={deadline} onChange={e => setDeadline(e.target.value)} placeholder="مهلت تحویل، اختیاری" aria-label="مهلت تحویل"/>
         <textarea rows={2} value={revisionNotes} onChange={e => setRevisionNotes(e.target.value)} placeholder="یادداشت نسخه و تغییرات انجام‌شده" aria-label="یادداشت اصلاحات"/>
@@ -81,7 +83,7 @@ export default function DeliveryAssistant() {
         {result.manifest.length ? <ul>{result.manifest.map(item => <li key={item.name}>{item.name} · {item.version} · {item.format}</li>)}</ul> : <p>هنوز فایلی در فهرست خروجی ثبت نشده است.</p>}
         <strong>پیش‌نویس پیام مشتری</strong>
         <pre className="delivery-message-draft">{result.clientMessageDraft}</pre>
-        <small>مشتری/گیرنده: {result.recipientProvided ? result.clientName : "نام ثبت نشده"} · کانال: {result.deliveryChannel || "ثبت نشده"} · مهلت: {result.deadline || "ثبت نشده"} · QC: {result.qcStatus} · حقوق: {result.rightsStatus}</small>
+        <small>مشتری/گیرنده: {result.recipientProvided ? result.clientName : "نام ثبت نشده"} · کانال: {result.deliveryChannel || "ثبت نشده"} · مهلت: {result.deadline || "ثبت نشده"} · QC: {result.qcStatus} · حقوق: {result.rightsStatus} · مدرک حقوق: {result.rightsEvidenceVerification}</small>
         <ul>{result.limitations.map(item => <li key={item}>{item}</li>)}</ul>
         <strong>ارسال انجام نشده · آپلود انجام نشده · تأیید انسانی الزامی است.</strong>
       </div>}
