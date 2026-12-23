@@ -207,6 +207,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
     clientName: input.clientName, deliveryChannel: input.deliveryChannel, version: input.version || "v1",
     requiredAssets, includedAssets: splitLines(input.includedAssets), format: input.specifications,
     qcStatus: quality.status, rightsStatus: deliveryRights,
+    rightsEvidenceReference,
     outstanding: quality.unchecked.map((item) => item.label).concat(quality.missing)
   });
 
