@@ -70,3 +70,49 @@ test("preserves fiat payout details as a valid route requiring human verificatio
   assert.ok(!triage.missingEvidence.includes("network"));
   assert.match(triage.reason, /محتوای صفحات|مستقل/);
 });
+
+test("opportunity intake surfaces missing audit fields and delivery rights evidence before handoff", async () => {
+  const result = await runAssistantPipeline({
+    taskType: "opportunity",
+    id: "intake-missing-1",
+    title: "Short video editing request",
+    sourceUrl: "https://market.example/jobs/1",
+    payout: "USDC",
+    deposit: "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",
+    currency: "",
+    expectedAmount: "",
+    rights: "unknown"
+  }, { opportunityWorkflowEnabled: true });
+  assert.equal(result.ok, true);
+  assert.equal(result.intakeValidation.status, "needs_input");
+  assert.deepEqual(result.intakeValidation.missingBeforeAudit, ["currency", "expectedAmount"]);
+  assert.deepEqual(result.intakeValidation.deliveryPrerequisites, ["rightsEvidenceReference", "rights_evidence_human_review"]);
+  assert.equal(result.intakeValidation.rightsEvidenceVerification, "not_provided");
+  assert.equal(result.stages[4].output.paymentClaimAcceptedAsVerified, false);
+  assert.equal(result.stages[3].output.sendPerformed, false);
+  assert.equal(result.stages[3].output.uploadPerformed, false);
+});
+
+test("opportunity intake accepts structured amount and currency without claiming rights verification", async () => {
+  const result = await runAssistantPipeline({
+    taskType: "opportunity",
+    id: "intake-complete-1",
+    title: "Short video editing request",
+    sourceUrl: "https://market.example/jobs/2",
+    payout: "USDC",
+    deposit: "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",
+    currency: "USDC",
+    expectedAmount: "25",
+    rights: "unknown",
+    rightsEvidenceReference: "https://client.example/license-note"
+  }, { opportunityWorkflowEnabled: true });
+  assert.equal(result.ok, true);
+  assert.equal(result.intakeValidation.status, "intake_complete_for_audit");
+  assert.deepEqual(result.intakeValidation.missingBeforeAudit, []);
+  assert.equal(result.intakeValidation.rightsEvidenceVerification, "reference_recorded_not_verified");
+  assert.equal(result.stages[4].output.currency, "USDC");
+  assert.equal(result.stages[4].output.expectedAmount, "25");
+  assert.equal(result.stages[4].output.paymentClaimAcceptedAsVerified, false);
+  assert.equal(result.stages[3].output.sendPerformed, false);
+  assert.equal(result.stages[3].output.uploadPerformed, false);
+});
