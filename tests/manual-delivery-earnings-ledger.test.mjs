@@ -57,6 +57,10 @@ test("manual delivery and earnings UI is connected to task history and does not 
   assert.match(pipeline, /<ManualDeliveryLedger runId=\{item\.id\} \/>/);
   assert.match(ui, /تأیید می‌کنم تحویل این نسخه را شخصاً خارج از برنامه انجام داده‌ام/);
   assert.match(ui, /paymentStatus/);
+  assert.match(ui, /EarningsAuditSummary/);
+  assert.match(ui, /نتیجه حسابرسی مبلغ/);
+  assert.match(ui, /مبلغ واردشده با انتظار ثبت‌شده برابر نیست/);
+  assert.match(ui, /کیف پول یا بلاکچین بررسی نشده است/);
   assert.match(ui, /هیچ پیامی ارسال یا فایلی بارگذاری نمی‌شود/);
   assert.match(ui, /کیف پول یا بلاکچین بررسی نمی‌شود/);
 });
