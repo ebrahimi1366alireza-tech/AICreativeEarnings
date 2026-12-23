@@ -8,6 +8,7 @@ export interface CreativeReviewInput {
   checks?: Record<string, boolean>;
   revisionLimit?: string;
   reviewerNotes?: string;
+  artifactContent?: string;
 }
 export interface CreativeReviewResult {
   status: CreativeReviewStatus;
@@ -25,6 +26,7 @@ export interface CreativeReviewResult {
   checksAreUserAttested: boolean;
   mediaInspectionPerformed: false;
   reason: string;
+  artifactInspection: { performed: boolean; method: string; wordCount: number; characterCount: number; placeholderCount: number; repeatedLineCount: number; citationOrLinkCount: number; citationVerification: string; issues: string[]; status: string };
   limitations: string[];
 }
 export function reviewCreativeDeliverable(input: CreativeReviewInput): CreativeReviewResult;

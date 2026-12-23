@@ -53,3 +53,33 @@ test("non-evidenced rights labels fall back to unknown", () => {
   assert.equal(result.rightsStatus, "unknown");
   assert.equal(result.status, "revision_required");
 });
+
+test("text screening flags placeholders and short draft content", () => {
+  const result = reviewCreativeDeliverable({ ...complete, artifactContent: "این متن کوتاه است [منبع 1] TODO" });
+  assert.equal(result.artifactInspection.performed, true);
+  assert.equal(result.artifactInspection.status, "revision_required");
+  assert.ok(result.artifactInspection.placeholderCount > 0);
+  assert.ok(result.artifactInspection.issues.some(item => item.includes("کوتاه")));
+  assert.equal(result.status, "revision_required");
+});
+
+test("text screening detects repeated lines without claiming semantic verification", () => {
+  const paragraph = "این یک جمله نمونه برای بررسی اولیه کیفیت متن است و فقط ساختار ظاهری را می‌سنجد.";
+  const result = reviewCreativeDeliverable({ ...complete, artifactContent: Array(12).fill(paragraph).join("\n") });
+  assert.equal(result.artifactInspection.repeatedLineCount, 11);
+  assert.equal(result.artifactInspection.citationVerification, "not_verified");
+  assert.equal(result.artifactInspection.status, "revision_required");
+});
+
+test("clean text screening remains explicitly advisory and does not verify citations", () => {
+  const content = Array.from({ length: 100 }, (_, i) => `بخش ${i + 1} درباره مدیریت زمان و برنامه‌ریزی هفتگی توضیح کاربردی ارائه می‌کند.`).join(" ");
+  const result = reviewCreativeDeliverable({ ...complete, artifactContent: content });
+  assert.equal(result.artifactInspection.status, "screening_passed_human_review_required");
+  assert.equal(result.artifactInspection.citationVerification, "not_verified");
+});
+
+test("media without attached text is not falsely reported as inspected", () => {
+  const result = reviewCreativeDeliverable({ ...complete });
+  assert.equal(result.artifactInspection.performed, false);
+  assert.equal(result.artifactInspection.status, "not_provided");
+});
