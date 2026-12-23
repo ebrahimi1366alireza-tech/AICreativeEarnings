@@ -24,12 +24,34 @@ export function reviewCreativeDeliverable(input) {
   const rightsUnclear = rightsStatus === "unknown";
   const rightsEvidenceReference = String(input.rightsEvidenceReference || "").trim();
   const rightsEvidenceMissing = rightsUnclear || !rightsEvidenceReference;
+  const artifactContent = String(input.artifactContent || "").trim();
+  const artifactLines = artifactContent.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+  const artifactWords = artifactContent ? artifactContent.split(/\\s+/).filter(Boolean) : [];
+  const placeholders = artifactContent.match(/\\[(?:نام|تاریخ|لینک|منبع|توضیح|نام مشتری|insert|placeholder|todo)[^\\]]*\\]|\\b(?:TODO|TBD|Lorem ipsum)\\b/gi) || [];
+  const repeatedLines = artifactLines.filter((line, index) => artifactLines.indexOf(line) !== index);
+  const unsupportedCitationMarkers = artifactContent.match(/(?:\\[منبع\\s*\\d+\\]|\\(منبع:\\s*[^)]+\\)|https?:\\/\\/[^\\s)]+)/gi) || [];
+  const artifactIssues = [];
+  if (artifactContent && artifactWords.length < 80) artifactIssues.push("متن خروجی برای ارزیابی اولیه بسیار کوتاه است.");
+  if (placeholders.length) artifactIssues.push("جای‌نگهدار یا عبارت تکمیل‌نشده در متن باقی مانده است.");
+  if (repeatedLines.length) artifactIssues.push("خطوط تکراری در متن دیده می‌شود.");
+  const artifactInspection = {
+    performed: Boolean(artifactContent),
+    method: "deterministic_text_screening",
+    wordCount: artifactWords.length,
+    characterCount: artifactContent.length,
+    placeholderCount: placeholders.length,
+    repeatedLineCount: repeatedLines.length,
+    citationOrLinkCount: unsupportedCitationMarkers.length,
+    citationVerification: "not_verified",
+    issues: artifactIssues,
+    status: !artifactContent ? "not_provided" : artifactIssues.length ? "revision_required" : "screening_passed_human_review_required"
+  };
   let status = "review_required";
   let decision = "نیازمند بررسی انسانی";
   if (hardBlock) {
     status = "blocked";
     decision = "تحویل مسدود است";
-  } else if (missing.length || unchecked.length || rightsUnclear) {
+  } else if (missing.length || unchecked.length || rightsUnclear || artifactIssues.length) {
     status = "revision_required";
     decision = "نیازمند تکمیل و اصلاح";
   } else {
@@ -46,6 +68,7 @@ export function reviewCreativeDeliverable(input) {
     rightsEvidenceMissing,
     rightsEvidenceReferenceProvided: Boolean(rightsEvidenceReference),
     rightsEvidenceVerification: "not_verified",
+    artifactInspection,
     format: String(input.format || "").trim(),
     revisionLimit: String(input.revisionLimit || "").trim(),
     reviewerNotes: String(input.reviewerNotes || "").trim(),
@@ -59,7 +82,8 @@ export function reviewCreativeDeliverable(input) {
           ? "یک یا چند معیار کنترل کیفیت یا اطلاعات سفارش تکمیل نشده است. موارد باز را اصلاح و دوباره بررسی کن."
           : "چک‌لیست بر اساس اعلام کاربر تکمیل شده است. این نتیجه تأیید کیفیت واقعی فایل نیست؛ بازبینی مستقل فایل و تأیید نهایی کاربر همچنان لازم است.",
     limitations: [
-      "این ابزار فایل تصویر، ویدئو، صوت یا متن را باز و تحلیل نمی‌کند؛ فقط وضعیت‌های واردشده توسط کاربر را ارزیابی می‌کند.",
+      "فقط متنِ الصاق‌شده با قواعد ابتدایی طول، جای‌نگهدار و تکرار غربال می‌شود؛ صحت factual، منابع و کیفیت معنایی مستقلاً تأیید نمی‌شوند.",
+      "فایل تصویر، ویدئو و صوت تحلیل نمی‌شود و همچنان به بازبینی انسانی نیاز دارد.",
       "تیک‌زدن معیارها اظهار کاربر است و مدرک مستقل یا تأیید خودکار محسوب نمی‌شود.",
       "ارسال به مشتری، انتشار عمومی و پذیرش قرارداد همچنان نیازمند تأیید صریح کاربر است."
     ]
