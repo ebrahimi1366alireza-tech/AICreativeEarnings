@@ -5,7 +5,7 @@ import { getTaskCapability as getWorkerTaskCapability } from "../supabase/functi
 
 test("catalog covers creative, knowledge, operational and technical task families", () => {
   const ids = listTaskCapabilities().map((item) => item.id);
-  for (const id of ["image", "video", "audio", "text", "translation", "transcription", "research", "survey", "data_labeling", "document", "design", "software_qa", "browser_task", "coding"]) {
+  for (const id of ["image", "video", "audio", "text", "translation", "transcription", "research", "survey", "survey_response", "data_labeling", "document", "design", "software_qa", "browser_task", "coding"]) {
     assert.ok(ids.includes(id), `missing capability: ${id}`);
   }
 });
@@ -14,6 +14,8 @@ test("Persian and English aliases resolve to canonical task types", () => {
   assert.equal(getTaskCapability("عکس").id, "image");
   assert.equal(getTaskCapability("موسیقی").id, "audio");
   assert.equal(getTaskCapability("نظرسنجی").id, "survey");
+  assert.equal(getTaskCapability("پاسخ نظرسنجی").id, "survey_response");
+  assert.equal(getTaskCapability("paid_survey").id, "survey_response");
   assert.equal(getTaskCapability("browser").id, "browser_task");
   assert.equal(getTaskCapability("ترجمه").id, "translation");
 });
@@ -160,6 +162,7 @@ test("capability outputs describe draft artifacts instead of claiming completed 
     translation: ["text_draft"],
     research: ["research_report_draft"],
     survey: ["questionnaire_design_draft"],
+    survey_response: ["survey_response_draft"],
     data_labeling: ["labeled_data_draft"],
     document: ["document_text_draft"],
     design: ["image"],
@@ -170,6 +173,8 @@ test("capability outputs describe draft artifacts instead of claiming completed 
     assert.deepEqual(getWorkerTaskCapability(id).outputs, outputs, id);
   }
   assert.notDeepEqual(getTaskCapability("survey").outputs, ["survey_response"]);
+  assert.deepEqual(getTaskCapability("survey_response").outputs, ["survey_response_draft"]);
+  assert.equal(getTaskCapability("survey_response").humanApprovalRequired, true);
   assert.notDeepEqual(getTaskCapability("coding").outputs, ["code_changes"]);
 });
 
