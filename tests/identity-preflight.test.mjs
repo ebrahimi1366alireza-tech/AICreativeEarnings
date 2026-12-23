@@ -2,14 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const source = readFileSync(new URL("../app/components/kyc-payment-intelligence.tsx", import.meta.url), "utf8");\nconst discovery = readFileSync(new URL("../app/components/opportunity-discovery.tsx", import.meta.url), "utf8");
+const source = readFileSync(new URL("../app/components/kyc-payment-intelligence.tsx", import.meta.url), "utf8");
+const discovery = readFileSync(new URL("../app/components/opportunity-discovery.tsx", import.meta.url), "utf8");
 
 test("identity preflight keeps citizenship, residence, and payout country separate", () => {
   assert.match(source, /passportAcceptanceByCitizenship/);
   assert.match(source, /countryAccessByResidence/);
   assert.match(source, /paymentCountryAccessByBank/);
   assert.match(source, /paymentCountryAccess === "blocked"/);
-  assert.match(source, /paymentCountryAccess === "allowed"/);\n  assert.match(source, /addressDocumentAcceptanceByResidence/);\n  assert.match(source, /item\\.kyc === "address" && addressDocumentAcceptance === "accepted"/);
+  assert.match(source, /paymentCountryAccess === "allowed"/);
+  assert.match(source, /addressDocumentAcceptanceByResidence/);
+  assert.match(source, /item\\.kyc === "address" && addressDocumentAcceptance === "accepted"/);
 });
 
 test("identity preflight tracks email, phone, address, and date-of-birth requirements", () => {
