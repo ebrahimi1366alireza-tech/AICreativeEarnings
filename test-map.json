@@ -3,6 +3,13 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^supabase/functions/assistant-jobs-worker/discovery-scheduler\\.mjs$",
+      "tests": [
+        "tests/discovery-scheduler.test.mjs",
+        "tests/task-execution-integration.test.mjs"
+      ]
+    },
+    {
       "pattern": "^lib/assistant-pipeline\\.mjs$",
       "tests": [
         "tests/assistant-pipeline.test.mjs",
