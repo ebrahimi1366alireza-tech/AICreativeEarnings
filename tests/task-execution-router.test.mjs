@@ -629,6 +629,7 @@ test("text-capable task categories all produce review-gated drafts after per-job
     { contentType: "translation", sourceText: "Hello world", targetLanguage: "Persian" },
     { contentType: "research", question: "Explain the topic using supplied context.", researchLanguage: "fa" },
     { contentType: "survey", surveySpecification: "Create a customer feedback questionnaire." },
+    { contentType: "survey_response", surveyQuestions: "What features do you use most?", respondentFacts: "I use the search and export features weekly.", surveyAiAllowed: true },
     { contentType: "data_labeling", datasetReference: "attached-dataset.csv", labelingRules: "Classify sentiment." },
     { contentType: "document", sourceAssetOrBrief: "Create a structured project brief." },
     { contentType: "coding", requirements: "Write a pure function", repoContext: "owner/repository" }
@@ -681,6 +682,11 @@ test("text-capable task categories all produce review-gated drafts after per-job
     if (task.contentType === "survey") {
       assert.ok(requests.every(request => request.user.includes("در نظرسنجی پولیِ شخص ثالث شرکت نکن یا پاسخی ارسال نکن")));
       assert.ok(requests.some(request => request.system.includes("create the requested questionnaire and analysis plan only")));
+    }
+    if (task.contentType === "survey_response") {
+      assert.ok(requests.every(request => request.user.includes("I use the search and export features weekly.")));
+      assert.ok(requests.every(request => request.user.includes("هرگز تجربه، هویت یا واقعیت شخصی جعل نکن") || request.user.includes("پاسخ پیشنهادی را فقط بر اساس اطلاعات واقعی")));
+      assert.ok(requests.every(request => request.user.includes("هیچ پاسخ یا فرمی را ارسال نکن")));
     }
   }
 });
@@ -1160,4 +1166,28 @@ test("approved graphic-design task generates and persists a private design image
   assert.equal(result.execution.generatedMedia.humanVisualReviewRequired, true);
   assert.equal(result.execution.generatedMedia.externallyDelivered, false);
   assert.equal(result.capability.canGenerateDesign, true);
+});
+
+test("survey response drafts require platform permission and user-provided non-sensitive facts", async () => {
+  let calls = 0;
+  const modelClient = { enabled: true, status: "ready", connectionVerified: true, async complete() { calls += 1; return { ok: true, content: "Draft", model: "test-model" }; } };
+  const missingPermission = await routeTaskExecution({
+    taskType: "task_execution", title: "Paid survey response", contentType: "survey_response",
+    surveyQuestions: "What features do you use?", respondentFacts: "I use search weekly.",
+    allowExternalProcessing: true, rights: "owned"
+  }, { modelClient });
+  assert.equal(missingPermission.project.status, "needs_input");
+  assert.ok(missingPermission.missingInputs.includes("surveyRulesConfirmation"));
+  assert.equal(missingPermission.execution.performed, false);
+
+  const sensitive = await routeTaskExecution({
+    taskType: "task_execution", title: "Health survey response", contentType: "survey_response",
+    surveyQuestions: "Describe your health condition and treatment.",
+    respondentFacts: "User-provided facts omitted for privacy.",
+    surveyAiAllowed: true, allowExternalProcessing: true, rights: "owned"
+  }, { modelClient });
+  assert.equal(sensitive.project.status, "needs_input");
+  assert.ok(sensitive.missingInputs.includes("sensitiveSurveyContentNotSupported"));
+  assert.equal(sensitive.execution.performed, false);
+  assert.equal(calls, 0);
 });
