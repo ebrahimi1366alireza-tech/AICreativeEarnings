@@ -121,12 +121,20 @@ test("task execution API accepts a per-job consent flag and task-specific fields
   assert.match(source, /sourceText: 8000/);
   assert.match(source, /sourceText: payload\.sourceText \|\| ""/);
   assert.match(source, /brief: 4000/);
+  assert.match(source, /surveyQuestions: 5000/);
+  assert.match(source, /respondentFacts: 5000/);
+  assert.match(source, /typeof input\.surveyAiAllowed === "boolean"/);
   assert.match(source, /typeof input\.allowExternalProcessing === "boolean"/);
 });
 
 test("task execution UI exposes general task types and explicit external-processing consent", () => {
   const source = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
   assert.match(source, /value="task_execution"/);
+  assert.match(source, /value="survey_response"/);
+  assert.match(source, /form\.surveyQuestions/);
+  assert.match(source, /form\.respondentFacts/);
+  assert.match(source, /form\.surveyAiAllowed/);
+  assert.match(source, /هیچ پاسخ یا فرمی ارسال نمی‌شود/);
   assert.match(source, /فیلتر الگوهای رایج/);
   assert.match(source, /عبارت بازیابی/);
   assert.match(source, /allowExternalProcessing: form\.contentType === "browser_task" \? false : aiConsent/);
