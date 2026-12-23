@@ -41,6 +41,47 @@ export type DiscoveryLead = {
 };
 
 type Props = { onAdd: (lead: DiscoveryLead) => void; enabled?: boolean };
+type PreflightResult = { ready: boolean; reason: string };
+
+function checkIdentityPreflight(platformUrl: string): PreflightResult {
+  try {
+    const target = new URL(platformUrl);
+    if (target.protocol !== "https:") return { ready: false, reason: "فقط نشانی رسمی HTTPS قابل بررسی است." };
+    const host = target.hostname.toLowerCase().replace(/^www\./, "");
+    const raw = localStorage.getItem("creativeops-kyc-intelligence-v1");
+    const records = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(records)) return { ready: false, reason: "فهرست پیش‌بررسی قابل خواندن نیست." };
+    const record = records.find((item) => {
+      try { return new URL(item.url).hostname.toLowerCase().replace(/^www\./, "") === host; }
+      catch { return false; }
+    });
+    if (!record) return { ready: false, reason: "برای این دامنه هنوز پرونده پیش‌بررسی هویت و پرداخت ثبت نشده است." };
+
+    const residence = localStorage.getItem("creativeops-kyc-residence-v2") || "AM";
+    const citizenship = localStorage.getItem("creativeops-kyc-citizenship-v1") || "IR";
+    const bankCountry = localStorage.getItem("creativeops-kyc-bank-country-v1") || "AM";
+    const passport = record.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? record.iranianPassport : "unknown");
+    const residenceAccess = record.countryAccessByResidence?.[residence] ?? record.countryAccess;
+    const payoutCountryAccess = record.paymentCountryAccessByBank?.[bankCountry] ?? "unknown";
+    const addressDocument = record.addressDocumentAcceptanceByResidence?.[residence] ?? "unknown";
+    const requirementsKnown = ["emailVerification", "phoneVerification", "addressVerification", "birthDateVerification"]
+      .every((key) => record[key] === "required" || record[key] === "not_required");
+    const identityAccepted = record.kyc === "none" || record.kyc === "selfie" ||
+      (record.kyc === "id" && passport === "accepted") ||
+      (record.kyc === "address" && addressDocument === "accepted");
+    const cryptoPayoutReady = record.payout === "direct-crypto" && Boolean(record.asset?.trim() && record.network?.trim());
+    const noMandatoryCost = record.cost === "free";
+    const evidencePresent = typeof record.evidenceUrl === "string" && record.evidenceUrl.startsWith("https://");
+    const minimumAndFeeKnown = Boolean(record.minimum?.trim() && record.fee?.trim());
+    const checks = [residenceAccess === "allowed", payoutCountryAccess === "allowed", identityAccepted,
+      requirementsKnown, cryptoPayoutReady, noMandatoryCost, evidencePresent, minimumAndFeeKnown];
+    if (checks.every(Boolean)) return { ready: true, reason: "پیش‌بررسی با شواهد ثبت‌شده کامل است." };
+    return { ready: false, reason: "پیش‌بررسی کامل نیست: تابعیت/مدرک، اقامت، کشور دریافت، نوع KYC، تأییدهای ایمیل و تلفن، هزینه یا مسیر برداشت هنوز باید از منبع رسمی مشخص شوند." };
+  } catch {
+    return { ready: false, reason: "اطلاعات پیش‌بررسی ناقص یا نامعتبر است." };
+  }
+}
+
 type SourceRegistry = { total: number; connected: number; catalogOnly: number; restricted: number; sources: { name: string; url: string; status: "connected" | "catalog_only" | "restricted"; note: string }[] };
 type LiveOpportunity = { id: string; title: string; company: string; url: string; sourceUrl?: string; location: string; types: string[]; salary: string; description: string; postedAt: string | null; score: number; contractType: boolean; source: string; stream?: string };
 type OpportunityQualification = {
@@ -402,7 +443,15 @@ export default function OpportunityDiscovery({ onAdd, enabled = true }: Props) {
         {liveNotice && <p className="discovery-assessment">{liveNotice}</p>}
         {liveJobs.length > 0 && <div className="lead-grid">
           {liveJobs.map(job => <article className="saved-opportunity" key={job.url}>
-            <div><strong>{job.title}</strong><p>{job.company} · {job.location}</p><p>{job.description || "توضیحات در صفحه اصلی آگهی"}</p><p className="opportunity-meta">بودجه/حقوق اعلام‌شده: {job.salary} · نوع: {job.sourceType === "freelance" ? "پروژه فریلنسری" : job.sourceType === "request" ? "درخواست عمومی" : "استخدام دورکاری"} · اولویت شروع: {classifyQuickStartEffort(job).label}{classifyQuickStartEffort(job).limitedSlots ? " · ظرفیت محدود" : ""} · امتیاز تطابق موضوعی: {job.score}/100</p><p className="discovery-assessment">وضعیت انطباق: <strong>تأییدنشده، فعلاً واجد شرایط نیست</strong> · وضعیت KYC، کشور مجاز، روش برداشت، کارمزد و سپرده باید از منبع رسمی بررسی شوند.</p>{job.budgetScope && <small>دامنه بودجه: {job.budgetScope}</small>}{job.postedAt && <small>تاریخ انتشار: {new Date(job.postedAt).toLocaleDateString("fa-IR")}</small>}{job.paymentNote && <p>{job.paymentNote}</p>}{job.actionNote && <p>{job.actionNote}</p>}<div className="discovery-actions"><button type="button" onClick={() => requestRegistrationAction({ title: "شروع ثبت‌نام یا اقدام", platform: job.company, reason: "صفحه رسمی فرصت باز می‌شود. پیش از ارسال مدرک، تأیید هویت یا پذیرش قرارداد، شرایط کشور، تابعیت، KYC، هزینه و روش برداشت را بررسی کن.", url: job.url, kind: "manual" })}>شروع ثبت‌نام / بازکردن صفحه اقدام ↗</button>{job.sourceUrl && job.sourceUrl !== job.url && <a href={job.sourceUrl} target="_blank" rel="noreferrer">منبع اصلی {job.source} ↗</a>}</div></div>
+            <div><strong>{job.title}</strong><p>{job.company} · {job.location}</p><p>{job.description || "توضیحات در صفحه اصلی آگهی"}</p><p className="opportunity-meta">بودجه/حقوق اعلام‌شده: {job.salary} · نوع: {job.sourceType === "freelance" ? "پروژه فریلنسری" : job.sourceType === "request" ? "درخواست عمومی" : "استخدام دورکاری"} · اولویت شروع: {classifyQuickStartEffort(job).label}{classifyQuickStartEffort(job).limitedSlots ? " · ظرفیت محدود" : ""} · امتیاز تطابق موضوعی: {job.score}/100</p><p className="discovery-assessment">وضعیت انطباق: <strong>تأییدنشده، فعلاً واجد شرایط نیست</strong> · وضعیت KYC، کشور مجاز، روش برداشت، کارمزد و سپرده باید از منبع رسمی بررسی شوند.</p>{job.budgetScope && <small>دامنه بودجه: {job.budgetScope}</small>}{job.postedAt && <small>تاریخ انتشار: {new Date(job.postedAt).toLocaleDateString("fa-IR")}</small>}{job.paymentNote && <p>{job.paymentNote}</p>}{job.actionNote && <p>{job.actionNote}</p>}<div className="discovery-actions"><button type="button" onClick={() => {
+              const preflight = checkIdentityPreflight(job.url);
+              if (!preflight.ready) {
+                setLiveNotice(preflight.reason + " ابتدا بخش «هوش احراز هویت و برداشت درآمد» را تکمیل کن.");
+                document.getElementById("kyc-intelligence")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                return;
+              }
+              requestRegistrationAction({ title: "شروع ثبت‌نام یا اقدام", platform: job.company, reason: "پیش‌بررسی هویت و پرداخت برای این دامنه تکمیل شده است. صفحه رسمی باز می‌شود؛ OTP، CAPTCHA، احراز هویت چهره، آپلود مدرک و پذیرش شرایط قانونی فقط توسط خودت انجام می‌شود.", url: job.url, kind: "manual" });
+            }}>شروع ثبت‌نام / بازکردن صفحه اقدام ↗</button>{job.sourceUrl && job.sourceUrl !== job.url && <a href={job.sourceUrl} target="_blank" rel="noreferrer">منبع اصلی {job.source} ↗</a>}</div></div>
             <span className="free-tag">ذخیره خودکار در رادار فرصت‌ها</span>
           </article>)}
         </div>}
