@@ -1189,5 +1189,15 @@ test("survey response drafts require platform permission and user-provided non-s
   assert.equal(sensitive.project.status, "needs_input");
   assert.ok(sensitive.missingInputs.includes("sensitiveSurveyContentNotSupported"));
   assert.equal(sensitive.execution.performed, false);
+
+  const localizedSensitive = await routeTaskExecution({
+    taskType: "task_execution", title: "Survey response", contentType: "survey_response",
+    surveyQuestions: "Sağlık durumunuzu açıklayın.",
+    respondentFacts: "Sensitive facts are not provided.",
+    surveyAiAllowed: true, allowExternalProcessing: true, rights: "owned"
+  }, { modelClient });
+  assert.equal(localizedSensitive.project.status, "needs_input");
+  assert.ok(localizedSensitive.missingInputs.includes("sensitiveSurveyContentNotSupported"));
+  assert.equal(localizedSensitive.execution.performed, false);
   assert.equal(calls, 0);
 });
