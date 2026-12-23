@@ -3,6 +3,20 @@ const clean = (value, max = 1200) =>
     ? value.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max)
     : "";
 
+function parseExactCompensation(value) {
+  const text = clean(value, 100);
+  const match = text.match(/^\\s*(?:([A-Za-z]{3,10})\\s*)?([0-9]+(?:\\.[0-9]{1,8})?)\\s*(?:([A-Za-z]{3,10}))?\\s*$/);
+  if (!match) return { currency: "", expectedAmount: "" };
+  const prefix = String(match[1] || "").toUpperCase();
+  const suffix = String(match[3] || "").toUpperCase();
+  if (prefix && suffix && prefix !== suffix) return { currency: "", expectedAmount: "" };
+  const currency = prefix || suffix;
+  const amount = match[2];
+  if (!currency || Number(amount) <= 0) return { currency: "", expectedAmount: "" };
+  return { currency, expectedAmount: amount };
+}
+
+
 const ALLOWED_CREATIVE_STREAMS = [
   /عکس و طراحی/,
   /ارزیابی عکس و رسانه/,
@@ -193,6 +207,7 @@ export function buildDiscoveredOpportunityJob(item, id) {
   const budget = clean(item?.salary, 100);
   const actionNote = clean(item?.actionNote, 500);
   const paymentNote = clean(item?.paymentNote, 400);
+  const compensation = parseExactCompensation(item?.salary);
   const payload = {
     id,
     taskType: "opportunity",
@@ -200,6 +215,8 @@ export function buildDiscoveredOpportunityJob(item, id) {
     title,
     sourceUrl,
     platform: source,
+    currency: compensation.currency,
+    expectedAmount: compensation.expectedAmount,
     message: [description, budget ? ("بودجه اعلامی: " + budget) : "", paymentNote, actionNote].filter(Boolean).join("\n").slice(0, 2400),
     specifications: [
       "دسته فرصت: " + clean(item?.stream, 80),
