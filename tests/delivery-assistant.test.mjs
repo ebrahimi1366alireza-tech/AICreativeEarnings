@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prepareDeliveryPack } from "../lib/delivery-assistant.mjs";
+import { prepareDeliveryPack as prepareWorkerDeliveryPack } from "../supabase/functions/assistant-jobs-worker/delivery-assistant.mjs";
 
 const complete = {
   orderId: "ORD-104",
@@ -23,6 +24,11 @@ test("complete pack is only ready for human approval and never sends or uploads"
   assert.equal(result.sendPerformed, false);
   assert.equal(result.uploadPerformed, false);
   assert.equal(result.manifest.length, 4);
+});
+
+test("worker and local delivery assistants enforce the same rights evidence gate", () => {
+  assert.deepEqual(prepareWorkerDeliveryPack({ ...complete, rightsEvidenceReference: "" }), prepareDeliveryPack({ ...complete, rightsEvidenceReference: "" }));
+  assert.deepEqual(prepareWorkerDeliveryPack(complete), prepareDeliveryPack(complete));
 });
 
 test("missing required assets require revision", () => {
