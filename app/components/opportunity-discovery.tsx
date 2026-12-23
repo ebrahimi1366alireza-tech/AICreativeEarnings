@@ -61,7 +61,7 @@ function checkIdentityPreflight(platformUrl: string): PreflightResult {
     const citizenship = localStorage.getItem("creativeops-kyc-citizenship-v1") || "IR";
     const bankCountry = localStorage.getItem("creativeops-kyc-bank-country-v1") || "AM";
     const passport = record.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? record.iranianPassport : "unknown");
-    const residenceAccess = record.countryAccessByResidence?.[residence] ?? record.countryAccess;
+    const residenceAccess = record.countryAccessByResidence?.[residence] ?? "unknown";
     const payoutCountryAccess = record.paymentCountryAccessByBank?.[bankCountry] ?? "unknown";
     const addressDocument = record.addressDocumentAcceptanceByResidence?.[residence] ?? "unknown";
     const requirementsKnown = ["emailVerification", "phoneVerification", "addressVerification", "birthDateVerification"]
