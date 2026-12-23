@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^lib/delivery-assistant\\.d\\.mts$",
+      "tests": [
+        "tests/delivery-assistant.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/tinyfish-browser-adapter\\.test\\.mjs$",
       "tests": [
         "tests/tinyfish-browser-adapter.test.mjs"
