@@ -123,7 +123,7 @@ function isKycRecord(value: unknown): value is KycRecord {
 }
 
 function readiness(item: KycRecord, residence: string, citizenship: string, bankCountry: string) {
-  const countryAccess = item.countryAccessByResidence?.[residence] ?? item.countryAccess;
+  const countryAccess = item.countryAccessByResidence?.[residence] ?? "unknown";
   const paymentCountryAccess = item.paymentCountryAccessByBank?.[bankCountry] ?? "unknown";
   const passportAcceptance = item.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? item.iranianPassport : "unknown");
   const addressDocumentAcceptance = item.addressDocumentAcceptanceByResidence?.[residence] ?? "unknown";
@@ -287,7 +287,7 @@ export default function KycPaymentIntelligence() {
       <div className="kpi-list">
         {visible.map(item => {
           const state = readiness(item,residence,citizenship,bankCountry);
-          const residenceAccess = item.countryAccessByResidence?.[residence] ?? item.countryAccess;
+          const residenceAccess = item.countryAccessByResidence?.[residence] ?? "unknown";
           const paymentCountryAccess = item.paymentCountryAccessByBank?.[bankCountry] ?? "unknown";
           const addressDocumentAcceptance = item.addressDocumentAcceptanceByResidence?.[residence] ?? "unknown";
           const passportAcceptance = item.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? item.iranianPassport : "unknown");
