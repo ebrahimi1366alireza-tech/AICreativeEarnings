@@ -14,7 +14,7 @@ test("identity preflight keeps citizenship, residence, and payout country separa
   assert.match(source, /paymentCountryAccess === "blocked"/);
   assert.match(source, /paymentCountryAccess === "allowed"/);
   assert.match(source, /addressDocumentAcceptanceByResidence/);
-  assert.match(source, /item\\.kyc === "address" && addressDocumentAcceptance === "accepted"/);
+  assert.match(source, /item\.kyc === "address" && addressDocumentAcceptance === "accepted"/);
 });
 
 test("identity preflight tracks email, phone, address, and date-of-birth requirements", () => {
