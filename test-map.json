@@ -3,6 +3,13 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^scripts/android-emulator-ci\\.sh$",
+      "tests": [
+        "e2e/app-smoke.spec.ts",
+        "maestro/flows/app-launch.yaml"
+      ]
+    },
+    {
       "pattern": "^e2e/fixtures/mock-supabase\\.mjs$",
       "tests": [
         "e2e/didit-kyc.spec.ts"
