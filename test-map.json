@@ -855,7 +855,6 @@
       "tests": [
         "tests/public-browser-audit-scope.test.mjs"
       ]
-    }
     },
     {
       "pattern": "^app/api/kyc-intelligence/route\\.ts$",
@@ -881,7 +880,7 @@
       "tests": [
         "tests/kyc-intelligence-security.test.mjs"
       ]
-    },
+    }
   ],
   "ignored": [
     "^maestro/.*\\.sh$",
