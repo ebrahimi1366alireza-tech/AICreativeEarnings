@@ -51,8 +51,8 @@ test("unknown provider eligibility is not upgraded to accepted by default", () =
   assert.match(component, /evidence\.fees/);
 });
 
-test("Superteam regional availability is separated from passport and payout approval", () => {
-  assert.match(component, /countryAccessByResidence: \{ AM: "allowed" as const, IR: "allowed" as const \}/);
+test("Superteam regional pages are not treated as proof of account, passport or payout approval", () => {
+  assert.match(component, /countryAccessByResidence: \{ AM: "unknown" as const, IR: "unknown" as const \}/);
   assert.match(component, /passportAcceptanceByCitizenship: \{ IR: "unknown" as const \}/);
   assert.match(component, /superteam\.fun\/earn\/regions\/armenia/);
   assert.match(component, /superteam\.fun\/earn\/regions\/iran/);
