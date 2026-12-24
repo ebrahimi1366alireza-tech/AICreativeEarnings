@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 test("platform KYC checkpoint saves only a user-reported requirement and official links", async ({ page }) => {
-  let submitted: Record<string, unknown> | null = null;
+  let submitted: { actionType?: string; title?: string; providerUrl?: string; platform?: string; description?: string } | null = null;
   await page.route("**/api/verification-handoffs", async route => {
     if (route.request().method() === "POST") {
-      submitted = route.request().postDataJSON();
+      submitted = route.request().postDataJSON() as { actionType?: string; title?: string; providerUrl?: string; platform?: string; description?: string };
       await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({
         handoff: { id: "fixture-handoff", status: "pending_user", ...submitted }
       }) });
