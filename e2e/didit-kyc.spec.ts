@@ -83,7 +83,9 @@ test("email login cookie is retained and forwarded to the authenticated Didit se
   });
 
   await page.goto("/");
+  await page.getByRole("button", { name: "درآمد" }).click();
   const accounts = page.locator("#accounts");
+  await accounts.locator("summary").click();
   await accounts.locator('input[type="email"]').fill("tester@example.test");
   await accounts.locator('input[type="password"]').fill("fixture-password-not-real");
   await accounts.getByRole("button", { name: "ورود" }).click();
