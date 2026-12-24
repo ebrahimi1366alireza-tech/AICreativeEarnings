@@ -45,7 +45,7 @@ function cleanInput(value: unknown) {
     deliveryChannel: 120, version: 40, feeAmount: 40, surveyQuestions: 5000, respondentFacts: 5000
   };
   const input = value as Record<string, unknown>;
-  const output: Record<string, string | boolean | string[] | Record<string, string>> = {};
+  const output: Record<string, string | boolean | string[] | Record<string, string | boolean>> = {};
   for (const [key, max] of Object.entries(allowed)) {
     const field = input[key];
     if (typeof field === "string") output[key] = field.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
@@ -72,12 +72,19 @@ function cleanInput(value: unknown) {
         (value.platform !== undefined && (typeof value.platform !== "string" || value.platform.length > 120)) ||
         (value.opportunityId !== undefined && (typeof value.opportunityId !== "string" || value.opportunityId.length > 160)) ||
         (value.expiresAt !== undefined && value.expiresAt !== null && (typeof value.expiresAt !== "string" || !Number.isFinite(Date.parse(value.expiresAt))))) return null;
-    const cleanCheckpoint: Record<string, string> = {
+    const isKycAction = ["passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof"].includes(String(value.actionType));
+    let eligibilityEvidenceUrl: URL | null = null;
+    if (isKycAction) {
+      try { eligibilityEvidenceUrl = new URL(typeof value.eligibilityEvidenceUrl === "string" ? value.eligibilityEvidenceUrl : ""); } catch { return null; }
+      if (value.eligibilityReviewed !== true || eligibilityEvidenceUrl.protocol !== "https:" || !eligibilityEvidenceUrl.hostname || eligibilityEvidenceUrl.username || eligibilityEvidenceUrl.password) return null;
+    }
+    const cleanCheckpoint: Record<string, string | boolean> = {
       actionType: value.actionType,
       title: value.title.trim(),
       description: value.description,
       providerUrl: provider.toString()
     };
+    if (isKycAction) { cleanCheckpoint.eligibilityReviewed = true; cleanCheckpoint.eligibilityEvidenceUrl = eligibilityEvidenceUrl!.toString(); }
     if (typeof value.platform === "string") cleanCheckpoint.platform = value.platform;
     if (typeof value.opportunityId === "string") cleanCheckpoint.opportunityId = value.opportunityId;
     if (typeof value.expiresAt === "string") cleanCheckpoint.expiresAt = value.expiresAt;
