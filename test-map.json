@@ -825,12 +825,14 @@
     {
       "pattern": "^app/api/kyc-intelligence/route\\.ts$",
       "tests": [
+        "tests/kyc-multi-method.test.mjs",
         "tests/kyc-intelligence-security.test.mjs"
       ]
     },
     {
       "pattern": "^app/components/kyc-payment-intelligence\\.tsx$",
       "tests": [
+        "tests/kyc-multi-method.test.mjs",
         "tests/kyc-intelligence-security.test.mjs",
         "e2e/app-smoke.spec.ts"
       ]
@@ -1086,6 +1088,12 @@
       "pattern": "^tests/restore-didit-sandbox-schema\\.test\\.mjs$",
       "tests": [
         "tests/restore-didit-sandbox-schema.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/kyc-multi-method\\.test\\.mjs$",
+      "tests": [
+        "tests/kyc-multi-method.test.mjs"
       ]
     }
   ],

@@ -66,9 +66,10 @@ function checkIdentityPreflight(platformUrl: string): PreflightResult {
     const addressDocument = record.addressDocumentAcceptanceByResidence?.[residence] ?? "unknown";
     const requirementsKnown = ["emailVerification", "phoneVerification", "addressVerification", "birthDateVerification"]
       .every((key) => record[key] === "required" || record[key] === "not_required");
-    const identityAccepted = record.kyc === "none" || record.kyc === "selfie" ||
-      (record.kyc === "id" && passport === "accepted") ||
-      (record.kyc === "address" && addressDocument === "accepted");
+    const methods = record.kycMethods ?? (record.kyc === "id" || record.kyc === "address" || record.kyc === "selfie" ? [record.kyc] : []);
+    const identityAccepted = record.kyc !== "unknown" && methods.every((method: string) =>
+      method === "id" ? passport === "accepted" :
+      method === "address" ? addressDocument === "accepted" : method === "selfie");
     const cryptoPayoutReady = record.payout === "direct-crypto" && Boolean(record.asset?.trim() && record.network?.trim());
     const noMandatoryCost = record.cost === "free";
     const evidencePresent = typeof record.evidenceUrl === "string" && record.evidenceUrl.startsWith("https://");
@@ -76,8 +77,8 @@ function checkIdentityPreflight(platformUrl: string): PreflightResult {
     const dimensionEvidenceComplete = Boolean(evidence.residence?.startsWith("https://") &&
       evidence.payout?.startsWith("https://") && evidence.kyc?.startsWith("https://") &&
       evidence.fees?.startsWith("https://") &&
-      (record.kyc !== "id" || evidence.citizenship?.startsWith("https://")) &&
-      (record.kyc !== "address" || evidence.address?.startsWith("https://")));
+      (!methods.includes("id") || evidence.citizenship?.startsWith("https://")) &&
+      (!methods.includes("address") || evidence.address?.startsWith("https://")));
     const minimumAndFeeKnown = Boolean(record.minimum?.trim() && record.fee?.trim());
     const checks = [residenceAccess === "allowed", payoutCountryAccess === "allowed", identityAccepted,
       requirementsKnown, cryptoPayoutReady, noMandatoryCost, evidencePresent, dimensionEvidenceComplete, minimumAndFeeKnown];

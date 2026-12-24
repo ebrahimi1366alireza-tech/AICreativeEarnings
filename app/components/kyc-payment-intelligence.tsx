@@ -9,6 +9,7 @@ type KycRecord = {
   platform: string;
   url: string;
   kyc: "none" | "id" | "address" | "selfie" | "unknown";
+  kycMethods?: Array<"id" | "address" | "selfie">;
   iranianPassport: "accepted" | "rejected" | "unknown";
   passportAcceptanceByCitizenship?: Record<string, "accepted" | "rejected" | "unknown">;
   countryAccess: "allowed" | "blocked" | "unknown";
@@ -128,6 +129,7 @@ function isKycRecord(value: unknown): value is KycRecord {
     typeof item.platform === "string" && item.platform.length > 0 && item.platform.length <= 160 &&
     typeof item.url === "string" && item.url.startsWith("https://") && validMainEvidence && validEvidence &&
     oneOf(item.kyc, ["none", "id", "address", "selfie", "unknown"]) &&
+    (item.kycMethods === undefined || (Array.isArray(item.kycMethods) && item.kycMethods.length <= 3 && item.kycMethods.every(method => oneOf(method, ["id", "address", "selfie"])) && new Set(item.kycMethods).size === item.kycMethods.length)) &&
     oneOf(item.iranianPassport, ["accepted", "rejected", "unknown"]) &&
     validCountryMap(item.passportAcceptanceByCitizenship, ["accepted", "rejected", "unknown"]) &&
     oneOf(item.countryAccess, ["allowed", "blocked", "unknown"]) &&
@@ -142,29 +144,30 @@ function isKycRecord(value: unknown): value is KycRecord {
 }
 
 function readiness(item: KycRecord, residence: string, citizenship: string, bankCountry: string) {
+  const methods = item.kycMethods ?? (item.kyc === "id" || item.kyc === "address" || item.kyc === "selfie" ? [item.kyc] : []);
   const countryAccess = item.countryAccessByResidence?.[residence] ?? "unknown";
   const paymentCountryAccess = item.paymentCountryAccessByBank?.[bankCountry] ?? "unknown";
   const passportAcceptance = item.passportAcceptanceByCitizenship?.[citizenship] ?? (citizenship === "IR" ? item.iranianPassport : "unknown");
   const addressDocumentAcceptance = item.addressDocumentAcceptanceByResidence?.[residence] ?? "unknown";
   const requirementsKnown = [item.emailVerification, item.phoneVerification, item.addressVerification, item.birthDateVerification].every(value => value === "required" || value === "not_required");
   // Passport acceptance matters only when an identity document is actually required.
-  if ((item.kyc === "id" && passportAcceptance === "rejected") ||
-      (item.kyc === "address" && addressDocumentAcceptance === "rejected") || countryAccess === "blocked" ||
+  if ((methods.includes("id") && passportAcceptance === "rejected") ||
+      (methods.includes("address") && addressDocumentAcceptance === "rejected") || countryAccess === "blocked" ||
       paymentCountryAccess === "blocked" || item.cost === "fee" || item.cost === "deposit") return "blocked";
   const payoutDetailsComplete = item.payout === "direct-crypto"
     ? Boolean(item.asset.trim() && item.network.trim())
     : item.payout === "fiat"
       ? Boolean(item.asset.trim())
       : false;
-  const identityRequirementSatisfied = item.kyc === "none" || item.kyc === "selfie" ||
-    (item.kyc === "id" && passportAcceptance === "accepted") ||
-    (item.kyc === "address" && addressDocumentAcceptance === "accepted");
+  const identityRequirementSatisfied = item.kyc !== "unknown" && methods.every(method =>
+    method === "id" ? passportAcceptance === "accepted" :
+    method === "address" ? addressDocumentAcceptance === "accepted" : method === "selfie");
   const evidence = item.evidenceByDimension || {};
   const dimensionEvidenceComplete = Boolean(evidence.residence?.startsWith("https://") &&
     evidence.payout?.startsWith("https://") && evidence.kyc?.startsWith("https://") &&
     evidence.fees?.startsWith("https://") &&
-    (item.kyc !== "id" || evidence.citizenship?.startsWith("https://")) &&
-    (item.kyc !== "address" || evidence.address?.startsWith("https://")));
+    (!methods.includes("id") || evidence.citizenship?.startsWith("https://")) &&
+    (!methods.includes("address") || evidence.address?.startsWith("https://")));
   if (identityRequirementSatisfied && countryAccess === "allowed" && paymentCountryAccess === "allowed" &&
       payoutDetailsComplete && requirementsKnown && item.cost === "free" && item.minimum.trim() &&
       item.fee.trim() && item.evidenceUrl.startsWith("https://") && dimensionEvidenceComplete) return "ready";
@@ -182,6 +185,7 @@ export default function KycPaymentIntelligence() {
   const [newUrl,setNewUrl] = useState("");
   const [notice,setNotice] = useState("");
   const [remoteReady,setRemoteReady] = useState(false);
+  const [handoffBusy,setHandoffBusy] = useState<string | null>(null);
   const [syncStatus,setSyncStatus] = useState("در حال بررسی همگام‌سازی حساب…");
 
   useEffect(() => {
@@ -266,6 +270,60 @@ export default function KycPaymentIntelligence() {
   function update(id:string, patch:Partial<KycRecord>) {
     setRecords(current => current.map(r => r.id === id ? {...r,...patch,checkedAt:new Date().toISOString().slice(0,10)} : r));
   }
+  function updateKycMethod(id:string, method:"id"|"address"|"selfie", checked:boolean) {
+    setRecords(current => current.map(r => {
+      if (r.id !== id) return r;
+      const currentMethods = r.kycMethods ?? (r.kyc === "id" || r.kyc === "address" || r.kyc === "selfie" ? [r.kyc] : []);
+      const nextMethods = checked ? [...new Set([...currentMethods, method])] : currentMethods.filter(value => value !== method);
+      return { ...r, kycMethods: nextMethods, kyc: nextMethods.length ? nextMethods[0] : "none", checkedAt: new Date().toISOString().slice(0,10) };
+    }));
+  }
+
+  async function createKycHandoffs(item:KycRecord) {
+    const methods = item.kycMethods ?? (item.kyc === "id" || item.kyc === "address" || item.kyc === "selfie" ? [item.kyc] : []);
+    if (!methods.length) { setNotice("برای این پلتفرم مرحله KYC هویتی ثبت نشده است."); return; }
+    setHandoffBusy(item.id);
+    const tasks = methods.map(method => ({
+      method,
+      actionType: method === "id" ? "kyc_identity_details" : method === "address" ? "kyc_address_proof" : "face_liveness",
+      label: method === "id" ? "پاسپورت / مدرک هویتی" : method === "address" ? "مدرک نشانی" : "سلفی / زنده‌سنجی چهره"
+    }));
+    let created = 0;
+    try {
+      for (const task of tasks) {
+        const description = [
+          "این مرحله برای اقدام دستی در سایت رسمی پلتفرم ساخته شده است؛ اپ هویت شما را تأیید نمی‌کند.",
+          "نوع مرحله: " + task.label,
+          item.evidenceByDimension?.kyc ? "راهنمای رسمی KYC: " + item.evidenceByDimension.kyc : "",
+          item.evidenceUrl ? "مرجع شرایط: " + item.evidenceUrl : "",
+          "پاسپورت، تصویر چهره، رمز و کد یک‌بارمصرف را در این اپ بارگذاری نکنید."
+        ].filter(Boolean).join("\n").slice(0, 950);
+        const response = await fetch("/api/verification-handoffs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            actionType: task.actionType,
+            title: "اقدام KYC · " + item.platform.slice(0, 100) + " · " + task.label,
+            description,
+            providerUrl: item.url,
+            platform: item.platform
+          })
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.error || "ثبت مرحله " + task.label + " ناموفق بود.");
+        }
+        created++;
+      }
+      setNotice(created + " مرحله اقدام انسانی برای " + item.platform + " به مرکز تأییدها اضافه شد. تأیید رسمی فقط پس از بررسی خود پلتفرم معتبر است.");
+      window.dispatchEvent(new Event("creativeops-kyc-checkpoint-created"));
+    } catch (error) {
+      setNotice(created + " مرحله ثبت شد؛ ادامه مراحل انجام نشد. " + (error instanceof Error ? error.message : "خطای نامشخص"));
+      if (created) window.dispatchEvent(new Event("creativeops-kyc-checkpoint-created"));
+    } finally { setHandoffBusy(null); }
+  }
+
   function updatePassportAcceptance(id:string, value:KycRecord["iranianPassport"]) {
     setRecords(current => current.map(r => r.id === id ? {
       ...r,
@@ -365,7 +423,7 @@ export default function KycPaymentIntelligence() {
               <span className={"kpi-state "+state}>{state==="ready"?"واجد شرایط مستند":state==="blocked"?"نامناسب / مسدود":"نیازمند بررسی"}</span>
             </div>
             <div className="kpi-fields">
-              <label>KYC<select value={item.kyc} onChange={e=>update(item.id,{kyc:e.target.value as KycRecord["kyc"]})}>{Object.entries(labels.kyc).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
+              <div className="kpi-kyc-methods"><span className="kpi-field-label">مراحل KYC (امکان انتخاب هم‌زمان)</span>{([{value:"id",label:"پاسپورت / مدرک هویتی"},{value:"selfie",label:"سلفی / زنده‌سنجی چهره"},{value:"address",label:"مدرک نشانی"}] as const).map(method=><label key={method.value}><input type="checkbox" checked={(item.kycMethods ?? (item.kyc==="id"||item.kyc==="address"||item.kyc==="selfie"?[item.kyc]:[])).includes(method.value)} onChange={e=>updateKycMethod(item.id,method.value,e.target.checked)}/>{method.label}</label>)}</div>
               <label>پذیرش مدرک تابعیت<select value={passportAcceptance} onChange={e=>updatePassportAcceptance(item.id,e.target.value as KycRecord["iranianPassport"])}>{Object.entries(labels.iranianPassport).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
               <label>دسترسی {countryName(residence)}<select value={residenceAccess} onChange={e=>updateResidenceAccess(item.id,e.target.value as KycRecord["countryAccess"])}>{Object.entries(labels.countryAccess).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
               <label>پشتیبانی کشور دریافت: {countryName(bankCountry)}<select value={paymentCountryAccess} onChange={e=>updatePaymentCountryAccess(item.id,e.target.value as KycRecord["countryAccess"])}>{Object.entries(labels.countryAccess).map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label>
@@ -388,7 +446,7 @@ export default function KycPaymentIntelligence() {
               <label>هزینه و کارمزد<input value={item.evidenceByDimension?.fees || ""} onChange={e=>update(item.id,{evidenceByDimension:{...item.evidenceByDimension,fees:e.target.value}})} placeholder="لینک رسمی هزینه‌ها"/></label>
               <label>مدرک آدرس<input value={item.evidenceByDimension?.address || ""} onChange={e=>update(item.id,{evidenceByDimension:{...item.evidenceByDimension,address:e.target.value}})} placeholder="لینک رسمی مدرک آدرس"/></label>
             </div>
-            <div className="kpi-card-foot"><span>آخرین ثبت: {item.checkedAt || "هنوز بررسی نشده"}</span><span>نتیجه پیش‌بررسی: {state==="ready"?"تابعیت، اقامت و کشور دریافت با شواهد ثبت‌شده سازگارند":state==="blocked"?"حداقل یک مانع ثبت شده":"یک یا چند شرط هنوز نامشخص است"}</span></div>
+            <div className="kpi-card-foot"><span>آخرین ثبت: {item.checkedAt || "هنوز بررسی نشده"}</span><span>نتیجه پیش‌بررسی: {state==="ready"?"تابعیت، اقامت و کشور دریافت با شواهد ثبت‌شده سازگارند":state==="blocked"?"حداقل یک مانع ثبت شده":"یک یا چند شرط هنوز نامشخص است"}</span><button type="button" disabled={handoffBusy===item.id || !(item.kycMethods?.length || ["id","address","selfie"].includes(item.kyc))} onClick={()=>void createKycHandoffs(item)}>{handoffBusy===item.id?"در حال ثبت مراحل...":"ارسال مراحل KYC به مرکز تأییدها"}</button></div>
           </article>;
         })}
         {visible.length===0 && <div className="empty-state">موردی در این فیلتر نیست.</div>}
