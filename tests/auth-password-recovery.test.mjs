@@ -64,7 +64,7 @@ test("auth recovery files map to focused regression tests before catch-alls", ()
   ];
   for (const path of cases) {
     const rule = mapping.rules.find(item => new RegExp(item.pattern).test(path));
-    assert.ok(rule, \`No test mapping for \${path}\`);
-    assert.ok(rule.tests.includes("tests/auth-password-recovery.test.mjs"), \`Missing auth regression test for \${path}\`);
+    assert.ok(rule, `No test mapping for ${path}`);
+    assert.ok(rule.tests.includes("tests/auth-password-recovery.test.mjs"), `Missing auth regression test for ${path}`);
   }
 });
