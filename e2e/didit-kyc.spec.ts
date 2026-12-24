@@ -117,3 +117,57 @@ test("email login cookie is retained and forwarded to the authenticated Didit se
   await expect(card.getByTestId("didit-status")).toContainText("تست نشست انجام شد");
   expect(diditPostCookie).toContain("creativeops_supabase_access=test-access-token");
 });
+
+
+test("expired access cookie is rotated by auth status before the Didit request and both cookies are forwarded", async ({ page, context }) => {
+  await context.addCookies([
+    { name: "creativeops_supabase_access", value: "expired-access-fixture", domain: "127.0.0.1", path: "/", httpOnly: true, sameSite: "Lax" },
+    { name: "creativeops_supabase_refresh", value: "valid-refresh-fixture", domain: "127.0.0.1", path: "/", httpOnly: true, sameSite: "Lax" },
+  ]);
+
+  let authRefreshCalls = 0;
+  let diditPostCookie = "";
+  await page.route("**/api/auth/status", async route => {
+    authRefreshCalls += 1;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: {
+        "Set-Cookie": [
+          "creativeops_supabase_access=rotated-access-fixture; Path=/; HttpOnly; SameSite=Lax",
+          "creativeops_supabase_refresh=rotated-refresh-fixture; Path=/; HttpOnly; SameSite=Lax",
+        ],
+      },
+      body: JSON.stringify({ connected: true, profile: { email: "tester@example.test" }, emailAuthConfigured: true }),
+    });
+  });
+
+  await page.route("**/api/kyc/didit/session", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          verification: null,
+          configurationReady: true,
+          checks: { safeEnvironment: true, apiKeyPresent: true, apiKeyTestPrefix: true, workflowIdPresent: true, workflowIdValid: true },
+        }),
+      });
+      return;
+    }
+    diditPostCookie = (await route.request().allHeaders()).cookie || "";
+    await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "rotation-fixture-confirmed" }) });
+  });
+
+  await page.goto("/");
+  const card = page.locator("#didit-sandbox-kyc");
+  const action = card.getByRole("button", { name: "شروع آزمایش احراز هویت" });
+  await expect(action).toBeEnabled();
+  await action.click();
+
+  await expect(card.getByTestId("didit-status")).toContainText("rotation-fixture-confirmed");
+  expect(authRefreshCalls).toBeGreaterThan(0);
+  expect(diditPostCookie).toContain("creativeops_supabase_access=rotated-access-fixture");
+  expect(diditPostCookie).toContain("creativeops_supabase_refresh=rotated-refresh-fixture");
+  expect(diditPostCookie).not.toContain("expired-access-fixture");
+});
