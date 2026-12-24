@@ -88,6 +88,7 @@ function cleanInput(value: unknown) {
     if (typeof value.platform === "string") cleanCheckpoint.platform = value.platform;
     if (typeof value.opportunityId === "string") cleanCheckpoint.opportunityId = value.opportunityId;
     if (typeof value.expiresAt === "string") cleanCheckpoint.expiresAt = value.expiresAt;
+    if (isKycAction) output.kyc = "kyc_checkpoint_required";
     output.humanCheckpoint = cleanCheckpoint;
   }
   if (Array.isArray(input.assetIds)) output.assetIds = [...new Set(input.assetIds.filter((id): id is string => typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)))].slice(0, 10);
