@@ -973,6 +973,45 @@
       "tests": [
         "tests/payout-wallet-security.test.mjs"
       ]
+    },
+    {
+      "pattern": "^app/api/kyc/didit/session/route\\\\.ts$",
+      "tests": [
+        "tests/didit-kyc-integration.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/didit-kyc-webhook/index\\\\.ts$",
+      "tests": [
+        "tests/didit-kyc-integration.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/components/human-verification-center\\\\.tsx$",
+      "tests": [
+        "tests/didit-kyc-integration.test.mjs",
+        "tests/verification-handoff-security.test.mjs",
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^app/api/verification-handoffs/route\\\\.ts$",
+      "tests": [
+        "tests/didit-kyc-integration.test.mjs",
+        "tests/verification-handoff-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/20261224002000_didit_kyc_sessions\\\\.sql$",
+      "tests": [
+        "tests/didit-kyc-integration.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/didit-kyc-integration\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/didit-kyc-integration.test.mjs"
+      ]
     }
   ],
   "ignored": [
