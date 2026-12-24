@@ -35,7 +35,7 @@ test("payout wallet database is owner-only and cannot be self-marked verified", 
   assert.match(verificationMigration, /revoke insert, update on public\.payout_wallets from authenticated/i);
   assert.match(verificationMigration, /grant insert \(owner_id, asset_symbol, network, address, updated_at\)/i);
   assert.match(verificationMigration, /grant update \(asset_symbol, network, address, updated_at\)/i);
-  assert.match(read("../supabase/migrations/20261224001834_allow_owner_key_upsert_payout_wallet.sql"), /grant update \\(owner_id, asset_symbol, network, address, updated_at\\)/i);
+  assert.match(read("../supabase/migrations/20261224001834_allow_owner_key_upsert_payout_wallet.sql"), /grant update \(owner_id, asset_symbol, network, address, updated_at\)/i);
 });
 
 test("wallet UI syncs the preferred address to the signed-in account and labels ownership unverified", () => {
