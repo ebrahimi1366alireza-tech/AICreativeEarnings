@@ -1031,6 +1031,12 @@
       "tests": [
         "tests/didit-kyc-integration.test.mjs"
       ]
+    },
+    {
+      "pattern": "^\\.env\\.example$",
+      "tests": [
+        "tests/didit-kyc-integration.test.mjs"
+      ]
     }
   ],
   "ignored": [
