@@ -13,6 +13,14 @@ const labels: Record<string,string> = {
  captcha:"تأیید CAPTCHA", legal_consent:"پذیرش قرارداد یا شرایط حقوقی", permission_consent:"مجوز دسترسی",
  final_confirmation:"تأیید نهایی", other_human_action:"اقدام انسانی"
 };
+function evidenceUrlFromDescription(description: string) {
+  const match = description.match(/منبع رسمی شرایط پذیرش:\\s*(https:\\/\\/[^\\s]+)/i);
+  if (!match) return null;
+  try {
+    const url = new URL(match[1]);
+    return url.protocol === "https:" && !url.username && !url.password ? url.toString() : null;
+  } catch { return null; }
+}
 const statusLabels: Record<string,string> = {pending_user:"منتظر اقدام شما",notified:"اعلان ارسال شد",opened:"صفحه سرویس باز شد",user_marked_complete:"شما انجام کار را اعلام کرده‌اید",verified:"تأییدشده توسط سرویس",rejected:"ردشده",expired:"منقضی",needs_review:"نیازمند بررسی"};
 export default function HumanVerificationCenter() {
  const [items,setItems]=useState<Handoff[]>([]), [notice,setNotice]=useState("در حال بررسی کارهای منتظر...");
@@ -113,7 +121,7 @@ export default function HumanVerificationCenter() {
   <p className="handoff-note">{notice} فهرست هنگام بازبودن اپ هر ۲۰ ثانیه تازه می‌شود. اعلان محلی اندروید پس از دریافت کار در اپ زمان‌بندی می‌شود؛ اعلان فوری از راه دور وقتی اپ کاملاً بسته است هنوز فعال نشده. اگر اعلان‌ها بسته باشند، کار همچنان در این فهرست می‌ماند.</p>
   {items.length===0?<div className="empty-state"><span>✓</span><strong>کار منتظری ثبت نشده</strong><p>به‌محض ثبت یک مرحله نیازمند هویت یا تأیید انسانی، اینجا نمایش داده می‌شود.</p></div>:
    <div className="handoff-list">{items.map(item=><article className="handoff-item" id={"handoff-"+item.id} key={item.id}>
-    <div className="handoff-copy"><strong>{item.title}</strong><p>{labels[item.action_type]||"اقدام انسانی"}{item.platform?" · "+item.platform:""}</p><small>{statusLabels[item.status]||item.status}</small>{item.description?<p>{item.description}</p>:null}</div>
+    <div className="handoff-copy"><strong>{item.title}</strong><p>{labels[item.action_type]||"اقدام انسانی"}{item.platform?" · "+item.platform:""}</p><small>{statusLabels[item.status]||item.status}</small>{item.description?<p>{item.description}</p>:null}{item.description && evidenceUrlFromDescription(item.description) && <a href={evidenceUrlFromDescription(item.description)!} target="_blank" rel="noreferrer">مشاهده منبع رسمی شرایط پذیرش ↗</a>}</div>
     <div className="handoff-actions"><button type="button" onClick={()=>void openProvider(item)}>بازکردن در Chrome</button><button type="button" className="secondary" onClick={()=>void notify(item)}>یادآوری با اعلان</button>{["pending_user","notified","opened","needs_review"].includes(item.status)?<button type="button" className="secondary" onClick={()=>void markComplete(item)}>کار را انجام دادم</button>:null}</div>
    </article>)}</div>}
   <p className="handoff-safety">رمز Gmail، کد یک‌بارمصرف، تصویر پاسپورت و اطلاعات چهره در این اپ ذخیره نمی‌شوند. اعلام «انجام دادم» فقط گزارش شماست، نه تأیید رسمی سرویس.</p>
