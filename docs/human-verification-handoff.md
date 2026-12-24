@@ -19,8 +19,10 @@ This feature stores only task metadata. Never send/store passwords, OTPs, passpo
 
 
 ## Notification deduplication (2026-12-08)
-- RegistrationActionCenter now records the in-app action and creates the authenticated handoff, but does not send OS/browser notifications.
-- HumanVerificationCenter is the single notification owner and sends a notification only after the persisted handoff is discovered. This avoids two notifications for the same registration checkpoint.
+- RegistrationActionCenter records the in-app action and creates the authenticated handoff. The API attempts remote FCM delivery and returns an explicit status: sent, not configured, no registered devices, or failed.
+- When FCM succeeds, the server marks the handoff as notified so HumanVerificationCenter does not also schedule a local alert. If remote delivery is unavailable, HumanVerificationCenter remains the local-notification fallback.
+- The UI never reports a push as sent merely because an attempt was made.
+- Remote Android push requires the separate FCM_SERVICE_ACCOUNT_JSON secret in Supabase Edge Function secrets. The Android google-services.json used by the APK build is not a substitute for this server-side service-account secret.
 - This change is code-committed but awaits CI/build verification and a physical Android test.
 
 ## Assistant-job checkpoint binding
