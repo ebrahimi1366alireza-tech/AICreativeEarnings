@@ -19,7 +19,9 @@ test("password reset requests avoid account enumeration", () => {
 test("recovery tokens are validated server-side and moved into HttpOnly session cookies", () => {
   assert.match(exchange, /body\?\.type !== "recovery"/);
   assert.match(exchange, /getSupabaseUser\(body\.accessToken\)/);
-  assert.match(exchange, /setSupabaseSessionCookies/);
+  assert.match(exchange, /supabaseAuthRequest\("token\?grant_type=refresh_token"/);
+  assert.match(exchange, /rotated\.data\?\.user\?\.id !== user\.id/);
+  assert.match(exchange, /setSupabaseSessionCookies\(response, rotated\.data/);
   assert.match(helper, /httpOnly: true/);
   assert.match(component, /window\.history\.replaceState/);
   assert.match(component, /access_token/);
