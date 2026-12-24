@@ -118,7 +118,7 @@ export async function POST(request: NextRequest) {
       provider_url: providerData.url,
       status: "pending_user",
       provider: "didit",
-      didit_session_id: providerData.session_id,
+      didit_session_id: providerData.session_id,\n      didit_workflow_id: workflowId,
       didit_environment: "sandbox",
       provider_status: "Not Started",
       expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
