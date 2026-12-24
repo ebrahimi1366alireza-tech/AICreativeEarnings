@@ -63,3 +63,11 @@ test("users cannot downgrade or self-approve a Didit provider result", () => {
   assert.match(hardening, /provider = 'manual'/);
   assert.match(hardening, /status in/);
 });
+
+test("Didit webhook event ordering is monotonic", () => {
+  const webhook = read("supabase/functions/didit-kyc-webhook/index.ts");
+  assert.match(webhook, /provider_event_timestamp: timestamp/);
+  assert.match(webhook, /provider_event_timestamp\.lt\.\$\{timestamp\}/);
+  const migration = read("supabase/migrations/20261224002002_track_didit_event_timestamp.sql");
+  assert.match(migration, /provider_event_timestamp bigint/);
+});
