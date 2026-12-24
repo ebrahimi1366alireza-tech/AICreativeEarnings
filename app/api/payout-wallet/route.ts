@@ -8,6 +8,7 @@ const COOKIE = "creativeops_supabase_access";
 const ASSET = /^[A-Z0-9]{2,12}$/;
 const NETWORK = /^[A-Za-z0-9][A-Za-z0-9 ._-]{1,39}$/;
 const MNEMONIC_LIKE = /^(?:[a-z]{3,}\s+){11,}[a-z]{3,}$/i;
+const PRIVATE_KEY_LIKE = /^(?:0x)?[a-f0-9]{64,128}$/i;
 
 async function session(request: NextRequest) {
   const token = request.cookies.get(COOKIE)?.value;
@@ -49,7 +50,7 @@ export async function PUT(request: NextRequest) {
   const network = typeof body?.network === "string" ? body.network.trim() : "";
   const address = typeof body?.address === "string" ? body.address.trim() : "";
   if (!ASSET.test(asset) || !NETWORK.test(network) || address.length < 20 || address.length > 180 ||
-      /\s/.test(address) || MNEMONIC_LIKE.test(address)) {
+      /\s/.test(address) || MNEMONIC_LIKE.test(address) || PRIVATE_KEY_LIKE.test(address)) {
     return NextResponse.json({ error: "نماد دارایی، شبکه و آدرس عمومی معتبر لازم است. عبارت بازیابی یا کلید خصوصی را وارد نکن." }, { status: 400 });
   }
   const response = await db(auth.token, "payout_wallets?on_conflict=owner_id", {
