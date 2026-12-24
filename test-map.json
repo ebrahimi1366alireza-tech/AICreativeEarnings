@@ -539,6 +539,7 @@
     {
       "pattern": "^app/components/registration-action-center\\.tsx$",
       "tests": [
+        "tests/verification-push.test.mjs",
         "tests/job-bound-human-handoff.test.mjs",
         "e2e/app-smoke.spec.ts"
       ]
