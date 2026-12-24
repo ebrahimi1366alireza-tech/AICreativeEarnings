@@ -47,3 +47,11 @@ test("the client cannot mark a Didit session verified by pressing a button", () 
   assert.match(migration, /revoke all on table public\.didit_webhook_events from public, anon, authenticated/);
   assert.match(migration, /grant all on table public\.didit_webhook_events to service_role/);
 });
+
+test("the linked KYC notice discloses Didit processing and unresolved legal contact", () => {
+  const notice = read("app/privacy/kyc/page.tsx");
+  assert.match(notice, /تصویر سلفی/);
+  assert.match(notice, /تا یک سال/);
+  assert.match(notice, /نام حقوقی و راه تماس رسمی/);
+  assert.match(notice, /sandbox/);
+});
