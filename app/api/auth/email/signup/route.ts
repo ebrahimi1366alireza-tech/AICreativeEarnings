@@ -8,8 +8,8 @@ export async function POST(request: Request) {
     const body = await request.json() as { email?: string; password?: string };
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
-    if (!/^\S+@\S+\.\S+$/.test(email) || password.length < 8) {
-      return NextResponse.json({ error: "ایمیل معتبر و رمز عبور حداقل ۸ کاراکتری وارد کن." }, { status: 400 });
+    if (!/^\\S+@\\S+\\.\\S+$/.test(email) || password.length < 12 || password.length > 128) {
+      return NextResponse.json({ error: "ایمیل معتبر و رمز عبور بین ۱۲ تا ۱۲۸ نویسه وارد کن." }, { status: 400 });
     }
     const result = await supabaseAuthRequest("signup", { email, password });
     if (!result.ok) return NextResponse.json({ error: result.data?.msg || result.data?.message || "ثبت‌نام انجام نشد. اطلاعات را بررسی کن." }, { status: result.status });
