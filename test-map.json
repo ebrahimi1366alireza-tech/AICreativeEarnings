@@ -1062,6 +1062,18 @@
         "tests/verification-handoff-security.test.mjs",
         "e2e/app-smoke.spec.ts"
       ]
+    },
+    {
+      "pattern": "^supabase/migrations/20261224002004_restore_didit_sandbox_schema_after_cleanup\\.sql$",
+      "tests": [
+        "tests/restore-didit-sandbox-schema.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/restore-didit-sandbox-schema\\.test\\.mjs$",
+      "tests": [
+        "tests/restore-didit-sandbox-schema.test.mjs"
+      ]
     }
   ],
   "ignored": [
