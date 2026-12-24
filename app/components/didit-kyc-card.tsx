@@ -7,7 +7,12 @@ type ApiPayload = {
   error?: string;
   verification?: Verification | null;
   configurationReady?: boolean;
-  checks?: Partial<Record<"safeEnvironment" | "apiKeyPresent" | "apiKeyTestPrefix" | "workflowIdPresent" | "workflowIdValid", boolean>>;
+  checks?: Partial<Record<"safeEnvironment" | "apiKeyPresent" | "apiKeyTestPrefix" | "apiKeyLegacyFormat" | "legacySandboxConfirmed" | "workflowIdPresent" | "workflowIdValid", boolean>>;
+  diagnosticId?: string;
+  providerStatus?: number;
+  providerCode?: string;
+  providerDetail?: string;
+  databaseStatus?: number;
   url?: string;
 };
 
@@ -19,7 +24,16 @@ async function readApiPayload(response: Response): Promise<ApiPayload> {
   } catch {
     throw new Error(`پاسخ سرور قابل خواندن نیست (HTTP ${response.status}).`);
   }
-  if (!response.ok) throw new Error(`${data.error || "درخواست انجام نشد."} (HTTP ${response.status})`);
+  if (!response.ok) {
+    const diagnostics = [
+      data.providerStatus ? `Didit HTTP ${data.providerStatus}` : null,
+      data.providerCode ? `کد: ${data.providerCode}` : null,
+      data.providerDetail ? `جزئیات: ${data.providerDetail}` : null,
+      data.databaseStatus ? `ذخیره‌سازی HTTP ${data.databaseStatus}` : null,
+      data.diagnosticId ? `شناسه پیگیری: ${data.diagnosticId}` : null,
+    ].filter(Boolean).join("؛ ");
+    throw new Error(`${data.error || "درخواست انجام نشد."} (HTTP ${response.status})${diagnostics ? ` ${diagnostics}` : ""}`);
+  }
   return data;
 }
 
@@ -60,7 +74,7 @@ export default function DiditKycCard() {
       const missing = [
         !checks.safeEnvironment ? "محیط باید غیر Live باشد" : null,
         !checks.apiKeyPresent ? "DIDIT_API_KEY ثبت نشده" : null,
-        checks.apiKeyPresent && !checks.apiKeyTestPrefix ? "کلید ثبت‌شده کلید آزمایشی sk_test_ نیست" : null,
+        checks.apiKeyPresent && !checks.apiKeyTestPrefix && !(checks.apiKeyLegacyFormat && checks.legacySandboxConfirmed) ? "کلید قدیمی بدون پیشوند است؛ تأیید Sandbox برای آن فعال نیست" : null,
         !checks.workflowIdPresent ? "DIDIT_WORKFLOW_ID ثبت نشده" : null,
         checks.workflowIdPresent && !checks.workflowIdValid ? "شناسه Workflow قالب UUID معتبر ندارد" : null,
       ].filter(Boolean);
@@ -110,7 +124,8 @@ export default function DiditKycCard() {
       }
       setNotice("صفحه رسمی Didit باز شد. اطلاعات هویتی را فقط همان‌جا و با رضایت خودت وارد کن.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "ساخت نشست آزمایشی ناموفق بود.");
+      const base = error instanceof Error ? error.message : "ساخت نشست آزمایشی ناموفق بود.";
+      setNotice(base);
     } finally {
       setBusy(false);
     }

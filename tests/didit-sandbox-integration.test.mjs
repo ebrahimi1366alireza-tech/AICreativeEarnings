@@ -19,8 +19,11 @@ test("Didit session creation is authenticated, sandbox-only and rejects live key
   assert.match(createRoute, /getSupabaseUser/);
   assert.match(createRoute, /environment !== "sandbox"/);
   assert.match(createRoute, /startsWith\("sk_test_"\)/);
+  assert.match(createRoute, /DIDIT_LEGACY_SANDBOX_KEY_CONFIRMED === "true"/);
+  assert.match(createRoute, /providerStatus: providerResponse.status/);
+  assert.match(createRoute, /diagnosticId/);
   assert.match(createRoute, /DIDIT_WORKFLOW_ID/);
-  assert.doesNotMatch(createRoute, /sk_live_/);
+  assert.match(createRoute, /!apiKey\.startsWith\("sk_live_"\)/);
 });
 
 test("Didit webhook authenticates signed fresh sandbox status events", () => {
