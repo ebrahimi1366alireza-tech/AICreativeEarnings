@@ -29,3 +29,12 @@ This feature stores only task metadata. Never send/store passwords, OTPs, passpo
 - When the owner selects “انجام شد”, the authenticated completion RPC records `user_marked_complete` and requeues the same job once. It removes the consumed checkpoint from the payload so the resumed run does not pause at the same checkpoint again.
 - Resume starts the deterministic pipeline from its beginning, not from an arbitrary in-memory instruction pointer. Any model calls still require the job's explicit external-processing consent and current assistant grants.
 - The user's completion assertion never sets `verified`; only trusted provider-side evidence may do that. Expired or repeated assertions cannot resume the job.
+
+
+## Platform-specific KYC checkpoint preparation
+
+- In the task form, the owner can enter the platform's KYC requirement, the official page where the action is performed, and the official policy/evidence page for citizenship and residence acceptance.
+- The "prepare KYC checkpoint" helper classifies passport-only, face/liveness-only, address-proof and combined passport/face requirements. Combined requirements create one checkpoint for the platform's complete KYC flow.
+- A KYC checkpoint is rejected server-side unless the owner explicitly confirms that the official eligibility source was reviewed and supplies a valid HTTPS evidence URL. The evidence URL is appended to the persisted handoff description.
+- The user opens the target platform's own verification page in Chrome and completes any passport upload, selfie/liveness or address step there. The app never receives or stores passport images, selfies, biometric data, passwords or OTPs.
+- Completing the checkpoint only records the owner's assertion and resumes the same assistant job. It does not set the provider status to `verified`; platform-specific acceptance must be confirmed separately through trusted provider evidence or the platform itself.
