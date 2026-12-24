@@ -19,7 +19,7 @@ test("payout wallet API requires the signed-in account and scopes every operatio
 
 test("payout wallet API rejects recovery phrases and malformed public wallet metadata", () => {
   assert.match(route, /MNEMONIC_LIKE/);
-  assert.match(route, /\/\s\//);
+  assert.match(route, /\/\\s\//);
   assert.match(route, /ASSET\.test\(asset\)/);
   assert.match(route, /NETWORK\.test\(network\)/);
   assert.doesNotMatch(route, /privateKey|seedPhrase|mnemonicWords/i);
@@ -29,7 +29,7 @@ test("payout wallet database is owner-only and cannot be self-marked verified", 
   assert.match(createMigration, /enable row level security/i);
   assert.match(createMigration, /owner_id = auth\.uid\(\)/i);
   assert.match(createMigration, /revoke all on public\.payout_wallets from anon/i);
-  assert.match(whitespaceMigration, /address !~ '\\\\s'/);
+  assert.match(whitespaceMigration, /address !~ '\\s'/);
   assert.match(verificationMigration, /check \(address_verified = false\)/i);
   assert.match(verificationMigration, /revoke insert, update on public\.payout_wallets from authenticated/i);
   assert.match(verificationMigration, /grant insert \(owner_id, asset_symbol, network, address, updated_at\)/i);
