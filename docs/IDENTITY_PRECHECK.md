@@ -11,11 +11,12 @@ Before a registration flow is allowed to proceed, review each platform against:
 - Whether email verification, phone verification, proof of address, and date-of-birth checks are required.
 - KYC type (none, identity document, address/tax document, selfie/liveness, or unknown).
 - Payout route, asset/network, minimum withdrawal, fees, and mandatory deposits or subscriptions.
-- Official evidence URL and the date it was checked.
+- Official evidence links for citizenship/document acceptance, residence access, KYC steps, payout route, fees, and address documents when applicable; record the check date.
 
 ## Decision rules
 
 - Unknown is never treated as accepted.
+- One general platform link is not sufficient evidence for every dimension. Readiness requires separate official HTTPS evidence for residence, KYC, payout, and fees, plus citizenship or address evidence when the selected KYC requires it.
 - A platform requiring an identity document cannot be marked ready until acceptance for the selected citizenship is explicitly documented.
 - A platform cannot be marked ready until residence-country access and payout-country support are both explicitly allowed.
 - Email, phone, address, and date-of-birth requirements must each be explicitly recorded as required or not required.
@@ -33,4 +34,4 @@ Before a registration flow is allowed to proceed, review each platform against:
 
 ## Persistence and limits
 
-The current KYC intelligence UI stores its catalog in browser localStorage. It is not yet a shared, authenticated database and it does not perform live policy research. Evidence and statuses entered manually must be checked against current official provider terms. The UI must keep unknown records in review, never infer eligibility from a platform name or country alone.
+The KYC catalog syncs to owner-scoped Supabase tables when the user is signed in, protected by row-level security; browser localStorage remains a fallback. The catalog does not store identity documents, biometrics, passwords, OTPs, or wallet secrets, and it does not perform automatic live policy research. Evidence and statuses must be checked against current official provider terms. A regional listings page is not proof that a passport, residence, bank country, KYC flow, or payout route is accepted. Unknown records remain in review; never infer eligibility from a platform name or country alone.
