@@ -69,6 +69,8 @@ begin
 
   update public.human_verification_handoffs
   set provider_status = p_provider_status,
+      last_provider_event_id = p_event_id,
+      provider_event_timestamp = to_timestamp(p_event_timestamp),
       status = target_status,
       updated_at = now(),
       verified_at = case when target_status = 'verified' then now() else null end
