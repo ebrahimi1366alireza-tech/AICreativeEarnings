@@ -23,11 +23,27 @@ export default function PlatformKycCheckpoint() {
   }
 
   async function save() {
-    if (!platform.trim() || platform.trim().length > 120 || !validHttps(verificationUrl) || !validHttps(evidenceUrl)) {
-      setNotice("نام پلتفرم و هر دو پیوند HTTPS معتبر و رسمی الزامی‌اند.");
+    const missingMessage = !platform.trim()
+      ? "ابتدا نام پلتفرم را وارد کن."
+      : platform.trim().length > 120
+        ? "نام پلتفرم نباید بیشتر از ۱۲۰ نویسه باشد."
+        : !validHttps(verificationUrl)
+          ? "لینک رسمی احراز هویت را با https:// وارد کن."
+          : !validHttps(evidenceUrl)
+            ? "لینک رسمی شرایط تابعیت و اقامت را با https:// وارد کن."
+            : "";
+    if (missingMessage) {
+      setNotice("ثبت انجام نشد: " + missingMessage);
+      const targetId = !platform.trim() || platform.trim().length > 120
+        ? "kyc-platform"
+        : !validHttps(verificationUrl) ? "kyc-verification-url" : "kyc-evidence-url";
+      const target = document.getElementById(targetId);
+      target?.focus();
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     setBusy(true);
+    setNotice("در حال ثبت مرحله KYC...");
     try {
       const description = [
         "این مورد یک checkpoint مدیریتی است، نه تأیید هویت.",
@@ -54,7 +70,7 @@ export default function PlatformKycCheckpoint() {
       setPlatform(""); setVerificationUrl(""); setEvidenceUrl(""); setNotes("");
       window.dispatchEvent(new Event("creativeops-kyc-checkpoint-created"));
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "ثبت مرحله انجام نشد.");
+      setNotice("خطا در ثبت: " + (error instanceof Error ? error.message : "ثبت مرحله انجام نشد."));
     } finally { setBusy(false); }
   }
 
@@ -62,13 +78,13 @@ export default function PlatformKycCheckpoint() {
     <div className="panel-head"><div><span className="eyebrow">PLATFORM KYC · MANUAL CHECKPOINT</span><h2>مدیریت مستقل احراز هویت پلتفرم‌ها</h2></div><span className="counter">بدون سرویس واسطه</span></div>
     <p className="handoff-note">این ابزار KYC را برای هر سایت جداگانه پیگیری می‌کند؛ مدارک و اطلاعات چهره در اپ ذخیره نمی‌شوند. تأیید رسمی فقط از طرف همان پلتفرم انجام می‌شود.</p>
     <div className="form-grid">
-      <label>نام پلتفرم<input value={platform} onChange={e=>setPlatform(e.target.value)} maxLength={120} placeholder="مثلاً یک سایت درآمدزایی" /></label>
+      <label>نام پلتفرم<input id="kyc-platform" value={platform} onChange={e=>setPlatform(e.target.value)} maxLength={120} required aria-required="true" placeholder="مثلاً یک سایت درآمدزایی" /></label>
       <label>نوع مرحله<select value={requirement} onChange={e=>setRequirement(e.target.value as typeof requirement)}>{requirements.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select></label>
-      <label>پیوند رسمی صفحه احراز هویت<input value={verificationUrl} onChange={e=>setVerificationUrl(e.target.value)} type="url" placeholder="https://..." /></label>
-      <label>پیوند رسمی شرایط تابعیت و اقامت<input value={evidenceUrl} onChange={e=>setEvidenceUrl(e.target.value)} type="url" placeholder="https://..." /></label>
+      <label>پیوند رسمی صفحه احراز هویت<input id="kyc-verification-url" value={verificationUrl} onChange={e=>setVerificationUrl(e.target.value)} type="url" required aria-required="true" placeholder="https://..." /></label>
+      <label>پیوند رسمی شرایط تابعیت و اقامت<input id="kyc-evidence-url" value={evidenceUrl} onChange={e=>setEvidenceUrl(e.target.value)} type="url" required aria-required="true" placeholder="https://..." /></label>
       <label className="full-width">یادداشت بررسی (بدون اطلاعات حساس)<textarea value={notes} onChange={e=>setNotes(e.target.value)} maxLength={500} placeholder="مثلاً وضعیت پذیرش پاسپورت ایرانی یا اقامت ارمنستان، فقط بر اساس منبع رسمی" rows={3} /></label>
     </div>
-    <p className="handoff-note" role="status" aria-live="polite">{notice}</p>
+    <p className="handoff-note" role="alert" aria-live="assertive" aria-atomic="true">{notice}</p>
     <div className="handoff-actions"><button type="button" disabled={busy} onClick={()=>void save()}>{busy ? "در حال ثبت..." : "ثبت مرحله KYC"}</button></div>
   </section>;
 }
