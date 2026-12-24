@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const createRoute = read("../app/api/kyc/didit/session/route.ts");
-const webhook = read("../app/api/webhooks/didit/route.ts");
+const webhook = read("../supabase/functions/didit-webhook/index.ts");
 const sessionMigration = read("../supabase/migrations/202612240001_didit_sandbox_session_columns.sql");
 const webhookMigration = read("../supabase/migrations/202612240002_didit_sandbox_webhook.sql");
 const card = read("../app/components/didit-kyc-card.tsx");
@@ -20,7 +20,7 @@ test("Didit session creation is authenticated, sandbox-only and rejects live key
 
 test("Didit webhook authenticates signed fresh sandbox status events", () => {
   assert.match(webhook, /x-signature-v2/);
-  assert.match(webhook, /timingSafeEqual/);
+  assert.match(webhook, /constantTimeEqual/);
   assert.match(webhook, /Math\.abs\(Date\.now\(\) \/ 1000 - seconds\) > 300/);
   assert.match(webhook, /event\.environment !== "sandbox"/);
   assert.match(webhook, /event\.webhook_type !== "status\.updated"/);
