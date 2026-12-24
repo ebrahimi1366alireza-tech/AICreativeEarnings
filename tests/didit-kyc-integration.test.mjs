@@ -55,3 +55,11 @@ test("the linked KYC notice discloses Didit processing and unresolved legal cont
   assert.match(notice, /نام حقوقی و راه تماس رسمی/);
   assert.match(notice, /sandbox/);
 });
+
+test("users cannot downgrade or self-approve a Didit provider result", () => {
+  const hardening = read("supabase/migrations/20261224002001_harden_didit_client_status.sql");
+  assert.match(hardening, /status not in/);
+  assert.match(hardening, /verified/);
+  assert.match(hardening, /provider = 'manual'/);
+  assert.match(hardening, /status in/);
+});
