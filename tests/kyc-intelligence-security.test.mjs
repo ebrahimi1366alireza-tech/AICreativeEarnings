@@ -41,5 +41,13 @@ test("KYC interface loads from and saves to authenticated cloud storage", () => 
 test("unknown provider eligibility is not upgraded to accepted by default", () => {
   assert.match(component, /iranianPassport:"unknown"/);
   assert.match(component, /kyc:"unknown"/);
-  assert.match(component, /تا وقتی منبع رسمی و تاریخ بررسی ثبت نشده/);
+  assert.match(component, /هیچ وضعیت نامشخصی پذیرفته‌شده فرض نمی‌شود/);\n  assert.match(component, /dimensionEvidenceComplete/);\n  assert.match(component, /evidence\\.residence/);\n  assert.match(component, /evidence\\.payout/);\n  assert.match(component, /evidence\\.kyc/);\n  assert.match(component, /evidence\\.fees/);
+});
+
+test("Superteam regional availability is separated from passport and payout approval", () => {
+  assert.match(component, /countryAccessByResidence: \{ AM: "allowed" as const, IR: "allowed" as const \}/);
+  assert.match(component, /passportAcceptanceByCitizenship: \{ IR: "unknown" as const \}/);
+  assert.match(component, /superteam\\.fun\\/earn\\/regions\\/armenia/);
+  assert.match(component, /superteam\\.fun\\/earn\\/regions\\/iran/);
+  assert.match(component, /payout:"unknown" as const/);
 });
