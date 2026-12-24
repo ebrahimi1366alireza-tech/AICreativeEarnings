@@ -48,3 +48,11 @@ test("wallet UI syncs the preferred address to the signed-in account and labels 
   assert.match(component, /\[a-f0-9\]\{64,128\}/);
   assert.match(component, /ذخیره در این دستگاه/);
 });
+
+test("changed wallet UI and regression files resolve to focused tests before broad catch-alls", () => {
+  const mapping = JSON.parse(read("../test-map.json"));
+  const componentRule = mapping.rules.find(rule => new RegExp(rule.pattern).test("app/components/account-connections.tsx"));
+  const testRule = mapping.rules.find(rule => new RegExp(rule.pattern).test("tests/payout-wallet-security.test.mjs"));
+  assert.deepEqual(componentRule?.tests, ["tests/payout-wallet-security.test.mjs", "e2e/app-smoke.spec.ts"]);
+  assert.deepEqual(testRule?.tests, ["tests/payout-wallet-security.test.mjs"]);
+});
