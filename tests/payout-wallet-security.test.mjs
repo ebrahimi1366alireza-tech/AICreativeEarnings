@@ -44,5 +44,7 @@ test("wallet UI syncs the preferred address to the signed-in account and labels 
   assert.match(component, /method: "DELETE"/);
   assert.match(component, /مالکیت کیف پول تأیید نشده است/);
   assert.match(component, /ذخیره امن در حساب/);
+  assert.match(component, /cleanAddress\.length < 20/);
+  assert.match(component, /\[a-f0-9\]\{64,128\}/);
   assert.match(component, /ذخیره در این دستگاه/);
 });
