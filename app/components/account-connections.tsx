@@ -18,6 +18,9 @@ export default function AccountConnections() {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [recoveryMode, setRecoveryMode] = useState(false);
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
 
   async function refreshAuth() {
     setChecking(true);
@@ -58,8 +61,82 @@ export default function AccountConnections() {
   }
 
   useEffect(() => {
-    void refreshAuth();
+    const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const recoveryType = fragment.get("type");
+    const accessToken = fragment.get("access_token");
+    const refreshToken = fragment.get("refresh_token");
+    if (recoveryType === "recovery" && accessToken && refreshToken) {
+      const expiresIn = Number(fragment.get("expires_in") || 3600);
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      setRecoveryBusy(true);
+      fetch("/api/auth/recovery/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "recovery", accessToken, refreshToken, expiresIn })
+      }).then(async response => {
+        const payload = await response.json() as { error?: string };
+        if (!response.ok) throw new Error(payload.error || "پیوند بازیابی معتبر نیست.");
+        setRecoveryMode(true);
+        setNotice("پیوند بازیابی تأیید شد. رمز جدیدت را تعیین کن.");
+        await refreshAuth();
+      }).catch(error => {
+        setNotice(error instanceof Error ? error.message : "پیوند بازیابی معتبر نیست یا منقضی شده است.");
+      }).finally(() => setRecoveryBusy(false));
+    } else {
+      void refreshAuth();
+    }
   }, []);
+
+  async function requestPasswordReset() {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^\\S+@\\S+\\.\\S+$/.test(cleanEmail)) {
+      setNotice("ابتدا ایمیل معتبر حسابت را وارد کن.");
+      return;
+    }
+    setBusy(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/auth/email/recover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail })
+      });
+      const data = await response.json() as { error?: string; message?: string };
+      if (!response.ok) throw new Error(data.error || "درخواست بازیابی انجام نشد.");
+      setNotice(data.message || "اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی ارسال می‌شود.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "ارسال درخواست بازیابی انجام نشد.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitNewPassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (newPassword.length < 12 || newPassword.length > 128) {
+      setNotice("رمز جدید باید بین ۱۲ تا ۱۲۸ نویسه باشد.");
+      return;
+    }
+    setBusy(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/auth/email/password", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: newPassword })
+      });
+      const data = await response.json() as { error?: string; message?: string };
+      if (!response.ok) throw new Error(data.error || "تغییر رمز انجام نشد.");
+      setRecoveryMode(false);
+      setNewPassword("");
+      setNotice(data.message || "رمز عبور تغییر کرد.");
+      await refreshAuth();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "تغییر رمز انجام نشد.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submitEmail(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -152,7 +229,13 @@ export default function AccountConnections() {
           <div className="connection-icon">✉</div>
           <div className="connection-body">
             <strong>ورود با ایمیل و رمز عبور</strong>
-            {auth.connected ? <>
+            {recoveryMode ? <>
+              <p>لینک بازیابی معتبر است. رمز جدید و منحصربه‌فردی انتخاب کن.</p>
+              <form onSubmit={submitNewPassword}>
+                <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="رمز جدید (حداقل ۱۲ نویسه)" autoComplete="new-password" minLength={12} maxLength={128} required />
+                <button type="submit" disabled={busy || recoveryBusy}>{busy ? "در حال تغییر رمز..." : "ثبت رمز جدید"}</button>
+              </form>
+            </> : auth.connected ? <>
               <p>وارد شده‌ای: {auth.profile?.email}</p>
               <button type="button" onClick={logout}>خروج از حساب</button>
             </> : <>
@@ -161,6 +244,7 @@ export default function AccountConnections() {
                 <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === "login" ? "رمز عبور" : "رمز عبور (حداقل ۸ کاراکتر)"} autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={8} required />
                 <button type="submit" disabled={busy}>{busy ? "در حال انجام..." : mode === "login" ? "ورود" : "ساخت حساب"}</button>
               </form>
+              {mode === "login" && <button type="button" className="text-action" onClick={requestPasswordReset} disabled={busy}>فراموشی رمز عبور؟</button>}
               <button type="button" className="text-action" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setNotice(""); }}>{mode === "login" ? "ساخت حساب جدید" : "قبلاً حساب ساخته‌ام، ورود"}</button>
             </>}
             <small>{checking ? "در حال بررسی وضعیت حساب..." : auth.emailAuthConfigured ? "ورود ایمیلی فعال است." : "تنظیمات Supabase در سرور کامل نیست."}</small>
