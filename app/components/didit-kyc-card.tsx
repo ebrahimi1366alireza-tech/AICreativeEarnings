@@ -37,11 +37,19 @@ export default function DiditKycCard() {
       if (!response.ok) throw new Error(data.error || "خطا در خواندن وضعیت");
       setVerification(data.verification || null);
       setConfigurationReady(data.configurationReady === true);
+      const checks = data.checks || {};
+      const missing = [
+        !checks.safeEnvironment ? "محیط باید غیر Live باشد" : null,
+        !checks.apiKeyPresent ? "DIDIT_API_KEY ثبت نشده" : null,
+        checks.apiKeyPresent && !checks.apiKeyTestPrefix ? "کلید ثبت‌شده کلید آزمایشی sk_test_ نیست" : null,
+        !checks.workflowIdPresent ? "DIDIT_WORKFLOW_ID ثبت نشده" : null,
+        checks.workflowIdPresent && !checks.workflowIdValid ? "شناسه Workflow قالب UUID معتبر ندارد" : null,
+      ].filter(Boolean);
       setNotice(data.configurationReady
         ? (data.verification
           ? "نشست Sandbox ذخیره شده است؛ نتیجه فقط برای آزمایش فنی است."
           : "اتصال Sandbox آماده است؛ هنوز نشست آزمایشی ساخته نشده است.")
-        : "راه‌اندازی متوقف است: مدیر پروژه باید کلید آزمایشی Didit و شناسه Workflow را در تنظیمات امن Vercel ثبت کند. هیچ کلید یا رمز را در چت ارسال نکن.");
+        : "راه‌اندازی متوقف است: " + (missing.length ? missing.join("؛ ") : "تنظیمات Sandbox معتبر نیست") + ". هیچ کلید یا رمز را در چت ارسال نکن.");
     } catch {
       setConfigurationReady(false);
       setNotice("وضعیت Sandbox در دسترس نیست؛ پس از ورود به حساب دوباره تلاش کن.");

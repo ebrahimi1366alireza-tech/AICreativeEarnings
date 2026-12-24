@@ -32,19 +32,25 @@ async function database(token: string, path: string, init: RequestInit = {}) {
   });
 }
 
-function sandboxConfigurationReady() {
+function sandboxConfigurationStatus() {
   const apiKey = process.env.DIDIT_API_KEY;
   const workflowId = process.env.DIDIT_WORKFLOW_ID;
-  return process.env.DIDIT_ENVIRONMENT !== "live" &&
-    Boolean(apiKey?.startsWith("sk_test_")) &&
-    Boolean(workflowId && UUID.test(workflowId));
+  const safeEnvironment = process.env.DIDIT_ENVIRONMENT !== "live";
+  const apiKeyPresent = Boolean(apiKey);
+  const apiKeyTestPrefix = Boolean(apiKey?.startsWith("sk_test_"));
+  const workflowIdPresent = Boolean(workflowId);
+  const workflowIdValid = Boolean(workflowId && UUID.test(workflowId));
+  return {
+    configurationReady: safeEnvironment && apiKeyTestPrefix && workflowIdValid,
+    checks: { safeEnvironment, apiKeyPresent, apiKeyTestPrefix, workflowIdPresent, workflowIdValid },
+  };
 }
 
 export async function GET(request: NextRequest) {
   const session = await authenticated(request);
   if ("response" in session) return session.response;
   const environment = "sandbox";
-  const configurationReady = sandboxConfigurationReady();
+  const { configurationReady, checks } = sandboxConfigurationStatus();
   const query = new URLSearchParams({
     select: "id,status,provider_status,provider_url,didit_environment,created_at,updated_at",
     provider: "eq.didit",
@@ -56,7 +62,7 @@ export async function GET(request: NextRequest) {
   if (!response.ok) return NextResponse.json({ error: "خواندن وضعیت احراز هویت انجام نشد." }, { status: 502 });
   const rows = await response.json();
   return NextResponse.json(
-    { verification: rows[0] || null, environment, configurationReady },
+    { verification: rows[0] || null, environment, configurationReady, checks },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
