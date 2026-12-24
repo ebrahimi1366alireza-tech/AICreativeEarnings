@@ -1018,6 +1018,13 @@
       "tests": [
         "tests/didit-kyc-integration.test.mjs"
       ]
+    },
+    {
+      "pattern": "^supabase/migrations/20261224002001_harden_didit_client_status\\.sql$",
+      "tests": [
+        "tests/didit-kyc-integration.test.mjs",
+        "tests/verification-handoff-security.test.mjs"
+      ]
     }
   ],
   "ignored": [
