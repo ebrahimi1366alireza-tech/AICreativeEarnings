@@ -72,11 +72,17 @@ function checkIdentityPreflight(platformUrl: string): PreflightResult {
     const cryptoPayoutReady = record.payout === "direct-crypto" && Boolean(record.asset?.trim() && record.network?.trim());
     const noMandatoryCost = record.cost === "free";
     const evidencePresent = typeof record.evidenceUrl === "string" && record.evidenceUrl.startsWith("https://");
+    const evidence = record.evidenceByDimension || {};
+    const dimensionEvidenceComplete = Boolean(evidence.residence?.startsWith("https://") &&
+      evidence.payout?.startsWith("https://") && evidence.kyc?.startsWith("https://") &&
+      evidence.fees?.startsWith("https://") &&
+      (record.kyc !== "id" || evidence.citizenship?.startsWith("https://")) &&
+      (record.kyc !== "address" || evidence.address?.startsWith("https://")));
     const minimumAndFeeKnown = Boolean(record.minimum?.trim() && record.fee?.trim());
     const checks = [residenceAccess === "allowed", payoutCountryAccess === "allowed", identityAccepted,
-      requirementsKnown, cryptoPayoutReady, noMandatoryCost, evidencePresent, minimumAndFeeKnown];
+      requirementsKnown, cryptoPayoutReady, noMandatoryCost, evidencePresent, dimensionEvidenceComplete, minimumAndFeeKnown];
     if (checks.every(Boolean)) return { ready: true, reason: "پیش‌بررسی با شواهد ثبت‌شده کامل است." };
-    return { ready: false, reason: "پیش‌بررسی کامل نیست: تابعیت/مدرک، اقامت، کشور دریافت، نوع KYC، تأییدهای ایمیل و تلفن، هزینه یا مسیر برداشت هنوز باید از منبع رسمی مشخص شوند." };
+    return { ready: false, reason: "پیش‌بررسی کامل نیست: شواهد مستقل تابعیت، اقامت، KYC، پرداخت و هزینه‌ها و نیز وضعیت ایمیل، تلفن، کشور دریافت یا مسیر برداشت هنوز کامل نیست." };
   } catch {
     return { ready: false, reason: "اطلاعات پیش‌بررسی ناقص یا نامعتبر است." };
   }
