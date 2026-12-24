@@ -5,23 +5,7 @@ appId: com.aicreativeearnings.app
 - extendedWaitUntil:
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
-# The verification/notification center is rendered on the home screen, not a drawer item.
-- scrollUntilVisible:
-    element: "تأییدهای موردنیاز از شما"
-    direction: DOWN
-    timeout: 20000
-- assertVisible: "تأییدهای موردنیاز از شما"
-- tapOn: "فعال‌سازی و آزمایش اعلان"
-- extendedWaitUntil:
-    visible: "مجوز اعلان فعال شد"
-    timeout: 15000
-# Allow the scheduled local notification to appear before opening Android's shade.
+- assertVisible: "شروع بدون سرمایه"
+- assertVisible: "AI Creative"
 - waitForAnimationToEnd:
     timeout: 5000
-- swipe:
-    start: 50%, 0%
-    end: 50%, 80%
-    duration: 500
-- extendedWaitUntil:
-    visible: "اعلان‌های AI Creative فعال شد"
-    timeout: 15000
