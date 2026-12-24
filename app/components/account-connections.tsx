@@ -89,7 +89,7 @@ export default function AccountConnections() {
 
   async function requestPasswordReset() {
     const cleanEmail = email.trim().toLowerCase();
-    if (!/^\\S+@\\S+\\.\\S+$/.test(cleanEmail)) {
+    if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) {
       setNotice("ابتدا ایمیل معتبر حسابت را وارد کن.");
       return;
     }
