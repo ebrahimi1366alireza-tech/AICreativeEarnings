@@ -84,8 +84,20 @@ export default function DiditKycCard() {
 
   async function start() {
     setBusy(true);
-    setNotice("در حال بررسی تنظیمات و ساخت نشست آزمایشی رایگان...");
+    setNotice("در حال تازه‌سازی نشست ورود و آماده‌سازی درخواست Didit...");
     try {
+      // The KYC route consumes the access cookie. Refresh it first because the
+      // app's auth-status endpoint is the shared path that rotates expired
+      // access tokens using the refresh cookie and writes the renewed cookies.
+      const authResponse = await fetch("/api/auth/status", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      const authState = await authResponse.json().catch(() => ({})) as { connected?: boolean };
+      if (!authResponse.ok || authState.connected !== true) {
+        throw new Error("نشست ورود معتبر نیست؛ یک‌بار از حساب خارج شو و دوباره وارد شو.");
+      }
+      setNotice("نشست ورود تأیید شد؛ در حال ساخت نشست آزمایشی رایگان...");
       const response = await fetch("/api/kyc/didit/session", { method: "POST", cache: "no-store", credentials: "same-origin" });
       const data = await readApiPayload(response);
       setVerification(data.verification as Verification);
