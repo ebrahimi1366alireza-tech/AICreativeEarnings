@@ -52,7 +52,7 @@ test("the linked KYC notice discloses Didit processing and unresolved legal cont
   const notice = read("app/privacy/kyc/page.tsx");
   assert.match(notice, /تصویر سلفی/);
   assert.match(notice, /تا یک سال/);
-  assert.match(notice, /نام حقوقی و راه تماس رسمی/);
+  assert.match(notice, /نام حقوقی بهره‌بردار و راه تماس رسمی/);
   assert.match(notice, /sandbox/);
 });
 
@@ -69,4 +69,12 @@ test("webhook ordering uses provider event creation time, not retry timestamp", 
   assert.match(webhook, /event\.created_at/);
   assert.match(webhook, /provider_event_timestamp: eventUpdatedAt/);
   assert.match(webhook, /provider_event_timestamp\.lt\.\$\{eventUpdatedAt\}/);
+});
+
+test("Didit server credentials are documented as private environment variables", () => {
+  const env = read(".env.example");
+  assert.match(env, /DIDIT_ENVIRONMENT=sandbox/);
+  assert.match(env, /DIDIT_SANDBOX_API_KEY=/);
+  assert.match(env, /DIDIT_SANDBOX_WORKFLOW_ID=/);
+  assert.match(env, /DIDIT_LIVE_API_KEY=/);
 });
