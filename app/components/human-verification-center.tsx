@@ -130,8 +130,8 @@ export default function HumanVerificationCenter() {
   <p className="handoff-note">{notice} فهرست هنگام بازبودن اپ هر ۲۰ ثانیه تازه می‌شود. اعلان محلی اندروید پس از دریافت کار در اپ زمان‌بندی می‌شود؛ اعلان فوری از راه دور وقتی اپ کاملاً بسته است هنوز فعال نشده. اگر اعلان‌ها بسته باشند، کار همچنان در این فهرست می‌ماند.</p>
   <div className="didit-kyc-start">
    <strong>احراز هویت رسمی پاسپورت و چهره</strong>
-   <p>با شروع این مرحله، صفحه امن Didit باز می‌شود. پاسپورت، سلفی و بررسی زنده‌بودن چهره مستقیماً در سرویس Didit پردازش می‌شوند؛ اپ تصویر مدرک یا داده زیست‌سنجی را دریافت یا ذخیره نمی‌کند.</p>
-   <label className="consent-row"><input type="checkbox" checked={kycConsent} onChange={event=>setKycConsent(event.target.checked)}/><span>با ارسال پاسپورت و داده‌های زیست‌سنجی به Didit برای احراز هویت موافقم و اطلاعیه حریم خصوصی را مطالعه می‌کنم.</span></label>
+   <p>با شروع این مرحله، صفحه امن Didit باز می‌شود. پاسپورت، سلفی، داده زیست‌سنجی و سیگنال‌های دستگاه/IP در Didit پردازش می‌شوند. اپ فقط شناسه نشست و نتیجه را نگه می‌دارد و تصویر مدرک یا چهره را ذخیره نمی‌کند. در پلن رایگان Didit، داده تأیید ممکن است تا یک سال نزد Didit نگهداری شود. قبل از ادامه، <a href="/privacy/kyc" target="_blank" rel="noreferrer">اطلاعیه حریم خصوصی احراز هویت</a> را بخوان.</p>
+   <label className="consent-row"><input type="checkbox" checked={kycConsent} onChange={event=>setKycConsent(event.target.checked)}/><span>اطلاعیه را خوانده‌ام و با ارسال پاسپورت، سلفی و داده‌های زیست‌سنجی به Didit برای احراز هویت موافقم.</span></label>
    <button type="button" disabled={!kycConsent||kycLoading} onClick={()=>void startDiditKyc()}>{kycLoading?"در حال اتصال...":"شروع احراز هویت رسمی"}</button>
   </div>
   {items.length===0?<div className="empty-state"><span>✓</span><strong>کار منتظری ثبت نشده</strong><p>به‌محض ثبت یک مرحله نیازمند هویت یا تأیید انسانی، اینجا نمایش داده می‌شود.</p></div>:
