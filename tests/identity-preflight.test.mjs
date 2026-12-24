@@ -38,7 +38,7 @@ test("identity checks require evidence and never accept unknown passport status 
 
 test("registration launch is blocked until the matching platform preflight is complete", () => {
   assert.match(discovery, /function checkIdentityPreflight/);
-  assert.match(discovery, /payoutCountryAccess === "allowed"/);
+  assert.match(discovery, /payoutCountryAccess === "allowed"/);\n  assert.match(discovery, /dimensionEvidenceComplete/);\n  assert.match(discovery, /evidenceByDimension/);
   assert.match(discovery, /record\.countryAccessByResidence\?\.\[residence\] \?\? "unknown"/);
   assert.doesNotMatch(discovery, /countryAccessByResidence\?\.\[residence\] \?\? record\.countryAccess/);
   assert.match(discovery, /if \(!preflight\.ready\)/);
