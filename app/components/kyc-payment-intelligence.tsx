@@ -156,6 +156,8 @@ export default function KycPaymentIntelligence() {
   const [newName,setNewName] = useState("");
   const [newUrl,setNewUrl] = useState("");
   const [notice,setNotice] = useState("");
+  const [remoteReady,setRemoteReady] = useState(false);
+  const [syncStatus,setSyncStatus] = useState("در حال بررسی همگام‌سازی حساب…");
 
   useEffect(() => {
     function restoreFromLocalStorage() {
@@ -178,6 +180,29 @@ export default function KycPaymentIntelligence() {
     }
     restoreFromLocalStorage();
     setLoaded(true);
+    fetch("/api/kyc-intelligence", { cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error("cloud profile unavailable");
+        return response.json();
+      })
+      .then(payload => {
+        if (Array.isArray(payload.records)) {
+          setRecords(current => {
+            const merged = new Map<string,KycRecord>(seed.map(item => [item.id,item]));
+            current.forEach(item => merged.set(item.id,item));
+            payload.records.filter(isKycRecord).forEach((item:KycRecord) => merged.set(item.id,item));
+            return [...merged.values()];
+          });
+        }
+        if (payload.context && typeof payload.context === "object") {
+          if (typeof payload.context.residence === "string" && /^[A-Z]{2}$/.test(payload.context.residence)) setResidence(payload.context.residence);
+          if (typeof payload.context.citizenship === "string" && /^[A-Z]{2}$/.test(payload.context.citizenship)) setCitizenship(payload.context.citizenship);
+          if (typeof payload.context.bankCountry === "string" && /^[A-Z]{2}$/.test(payload.context.bankCountry)) setBankCountry(payload.context.bankCountry);
+        }
+        setSyncStatus("اطلاعات KYC به حساب کاربری همگام است");
+      })
+      .catch(() => setSyncStatus("ذخیره محلی فعال است؛ برای همگام‌سازی ابری وارد حساب شو"))
+      .finally(() => setRemoteReady(true));
     window.addEventListener("creativeops-kyc-imported", restoreFromLocalStorage);
     return () => window.removeEventListener("creativeops-kyc-imported", restoreFromLocalStorage);
   },[]);
@@ -191,6 +216,24 @@ export default function KycPaymentIntelligence() {
       window.dispatchEvent(new Event("creativeops-workspace-changed"));
     }
   },[records,residence,citizenship,bankCountry,loaded]);
+
+  useEffect(() => {
+    if (!loaded || !remoteReady) return;
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch("/api/kyc-intelligence", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ records, context: { residence, citizenship, bankCountry } })
+        });
+        if (!response.ok) throw new Error("cloud save failed");
+        setSyncStatus("اطلاعات KYC در حساب کاربری ذخیره شد");
+      } catch {
+        setSyncStatus("تغییرات روی این دستگاه ذخیره شد؛ همگام‌سازی ابری در دسترس نیست");
+      }
+    }, 650);
+    return () => window.clearTimeout(timer);
+  },[records,residence,citizenship,bankCountry,loaded,remoteReady]);
 
   const counts = useMemo(() => records.reduce((a,r) => { a[readiness(r,residence,citizenship,bankCountry)]++; return a; },{ready:0,review:0,blocked:0}),[records,residence,citizenship,bankCountry]);
   const visible = records.filter(r => filter === "all" || readiness(r,residence,citizenship,bankCountry) === filter);
@@ -283,6 +326,7 @@ export default function KycPaymentIntelligence() {
           <button type="submit">افزودن پلتفرم</button>
         </form>
         {notice && <p role="status">{notice}</p>}
+        <p className="muted" role="status" aria-live="polite">{syncStatus}</p>
       </div>
       <div className="kpi-list">
         {visible.map(item => {
