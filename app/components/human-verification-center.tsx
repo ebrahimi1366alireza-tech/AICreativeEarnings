@@ -118,5 +118,5 @@ export default function HumanVerificationCenter() {
     <div className="handoff-actions"><button type="button" onClick={()=>void openProvider(item)}>بازکردن در Chrome</button><button type="button" className="secondary" onClick={()=>void notify(item)}>یادآوری با اعلان</button>{["pending_user","notified","opened","needs_review"].includes(item.status)?<button type="button" className="secondary" onClick={()=>void markComplete(item)}>کار را انجام دادم</button>:null}</div>
    </article>)}</div>}
   <p className="handoff-safety">رمز Gmail، کد یک‌بارمصرف، تصویر پاسپورت و اطلاعات چهره در این اپ ذخیره نمی‌شوند. اعلام «انجام دادم» فقط گزارش شماست، نه تأیید رسمی سرویس.</p>
- </section>;
+ </section></>;
 }
