@@ -1158,3 +1158,6 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
 .push-setup [role="alert"]{background:#3a202b;color:#ffc2cf}
 .push-setup button{min-height:42px;padding:10px 14px;border:1px solid #8b79e8;border-radius:9px;background:linear-gradient(135deg,#5d55b9,#754bb4);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .push-setup button:disabled{opacity:.5;cursor:wait}
+
+/* Make the KYC sandbox action visibly disabled when server configuration is incomplete. */
+.handoff-actions button:disabled{opacity:.42;filter:grayscale(.55);cursor:not-allowed;box-shadow:none}
