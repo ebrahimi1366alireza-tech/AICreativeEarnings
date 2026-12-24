@@ -1074,6 +1074,12 @@
       "tests": [
         "tests/restore-didit-sandbox-schema.test.mjs"
       ]
+    },
+    {
+      "pattern": "^e2e/fixtures/mock-supabase\\\\.mjs$",
+      "tests": [
+        "e2e/didit-kyc.spec.ts"
+      ]
     }
   ],
   "ignored": [
