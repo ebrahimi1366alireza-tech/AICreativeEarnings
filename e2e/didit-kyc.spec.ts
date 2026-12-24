@@ -68,7 +68,12 @@ test("email login cookie is retained and forwarded to the authenticated Didit se
     });
   });
   await page.route("**/api/kyc/didit/session", async route => {
+    const requestCookie = (await route.request().allHeaders()).cookie || "";
     if (route.request().method() === "GET") {
+      if (!requestCookie.includes("creativeops_supabase_access=test-access-token")) {
+        await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "ابتدا وارد حساب کاربری شو." }) });
+        return;
+      }
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -78,7 +83,7 @@ test("email login cookie is retained and forwarded to the authenticated Didit se
       });
       return;
     }
-    diditPostCookie = (await route.request().allHeaders()).cookie || "";
+    diditPostCookie = requestCookie;
     await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "تست نشست انجام شد." }) });
   });
 
