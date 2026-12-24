@@ -17,12 +17,15 @@ test("Didit KYC button is clickable and surfaces the sign-in requirement without
   await expect(action).toBeEnabled();
   await action.click();
 
-  await expect(card.getByRole("status")).toContainText("ابتدا وارد حساب کاربری شو");
+  await expect(card.getByRole("status")).toContainText("نشست ورود معتبر نیست");
   await expect(action).toBeEnabled();
 });
 
 
 test("authenticated Didit action keeps a visible HTTP error in the status region", async ({ page }) => {
+  await page.route("**/api/auth/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ connected: true }) });
+  });
   await page.route("**/api/kyc/didit/session", async (route) => {
     if (route.request().method() === "GET") {
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
