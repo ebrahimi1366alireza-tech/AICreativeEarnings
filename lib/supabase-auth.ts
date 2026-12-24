@@ -5,10 +5,10 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export type SupabaseSession = { access_token?: string; refresh_token?: string; expires_in?: number; user?: { id?: string; email?: string; user_metadata?: { full_name?: string; name?: string } } };
 
-export async function supabaseAuthRequest(path: string, body?: unknown, accessToken?: string) {
+export async function supabaseAuthRequest(path: string, body?: unknown, accessToken?: string, method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE") {
   if (!URL || !KEY) throw new Error("Supabase Auth is not configured");
   const response = await fetch(`${URL}/auth/v1/${path}`, {
-    method: body === undefined ? "GET" : "POST",
+    method: method || (body === undefined ? "GET" : "POST"),
     headers: {
       apikey: KEY,
       "Content-Type": "application/json",
