@@ -917,6 +917,12 @@
       "tests": [
         "tests/payout-wallet-security.test.mjs"
       ]
+    },
+    {
+      "pattern": "^supabase/migrations/20261224001834_allow_owner_key_upsert_payout_wallet\\.sql$",
+      "tests": [
+        "tests/payout-wallet-security.test.mjs"
+      ]
     }
   ],
   "ignored": [
