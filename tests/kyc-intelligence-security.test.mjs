@@ -45,16 +45,16 @@ test("unknown provider eligibility is not upgraded to accepted by default", () =
   assert.match(component, /kyc:"unknown"/);
   assert.match(component, /هیچ وضعیت نامشخصی پذیرفته‌شده فرض نمی‌شود/);
   assert.match(component, /dimensionEvidenceComplete/);
-  assert.match(component, /evidence\\.residence/);
-  assert.match(component, /evidence\\.payout/);
-  assert.match(component, /evidence\\.kyc/);
-  assert.match(component, /evidence\\.fees/);
+  assert.match(component, /evidence\.residence/);
+  assert.match(component, /evidence\.payout/);
+  assert.match(component, /evidence\.kyc/);
+  assert.match(component, /evidence\.fees/);
 });
 
 test("Superteam regional availability is separated from passport and payout approval", () => {
   assert.match(component, /countryAccessByResidence: \{ AM: "allowed" as const, IR: "allowed" as const \}/);
   assert.match(component, /passportAcceptanceByCitizenship: \{ IR: "unknown" as const \}/);
-  assert.match(component, /superteam\\.fun\\/earn\\/regions\\/armenia/);
-  assert.match(component, /superteam\\.fun\\/earn\\/regions\\/iran/);
+  assert.match(component, /superteam\.fun\/earn\/regions\/armenia/);
+  assert.match(component, /superteam\.fun\/earn\/regions\/iran/);
   assert.match(component, /payout:"unknown" as const/);
 });
