@@ -7,7 +7,6 @@ export const dynamic = "force-dynamic";
 const COOKIE = "creativeops_supabase_access";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function authenticated(request: NextRequest) {
@@ -61,8 +60,8 @@ export async function POST(request: NextRequest) {
   if (environment !== "sandbox") {
     return NextResponse.json({ error: "اجرای احراز هویت زنده تا دریافت اجازه صریح برای هزینه فعال نمی‌شود." }, { status: 409 });
   }
-  if (!apiKey || !workflowId || !SUPABASE_SERVICE_KEY) {
-    return NextResponse.json({ error: "اتصال آزمایشی کامل نیست؛ کلید Sandbox، شناسه Workflow و کلید امن سرور Supabase لازم است." }, { status: 503 });
+  if (!apiKey || !workflowId) {
+    return NextResponse.json({ error: "اتصال آزمایشی کامل نیست؛ کلید Sandbox و شناسه Workflow لازم است." }, { status: 503 });
   }
   if (!apiKey.startsWith("sk_test_") || !UUID.test(workflowId)) {
     return NextResponse.json({ error: "برای جلوگیری از هزینه ناخواسته، فقط کلید sk_test_ و شناسه معتبر Workflow پذیرفته می‌شود." }, { status: 503 });
@@ -109,27 +108,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Didit نتوانست نشست آزمایشی معتبر بسازد؛ تنظیمات کلید و Workflow را بررسی کن." }, { status: 502 });
   }
 
-  const insert = await fetch(`${SUPABASE_URL}/rest/v1/human_verification_handoffs?select=id,status,provider_url,didit_environment,created_at`, {
+  const insert = await database(session.token, "rpc/create_didit_sandbox_handoff", {
     method: "POST",
-    headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, "Content-Type": "application/json", Prefer: "return=representation" },
     body: JSON.stringify({
-      owner_id: session.user.id,
-      action_type: "kyc_identity_details",
-      title: "احراز هویت آزمایشی با Didit",
-      description: "این نشست فقط Sandbox است و نتیجه آن احراز هویت واقعی یا پذیرش حساب در پلتفرم‌های درآمدزا محسوب نمی‌شود.",
-      provider_url: providerData.url,
-      status: "pending_user",
-      provider: "didit",
-      didit_session_id: providerData.session_id,\n      didit_workflow_id: workflowId,
-      didit_environment: "sandbox",
-      provider_status: "Not Started",
-      expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+      p_session_id: providerData.session_id,
+      p_workflow_id: workflowId,
+      p_provider_url: providerData.url,
+      p_expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
     }),
   });
   if (!insert.ok) {
     console.error("Could not persist Didit sandbox session", insert.status);
     return NextResponse.json({ error: "نشست آزمایشی ساخته شد اما ذخیره امن آن در اپ انجام نشد؛ از ساخت نشست تکراری خودداری کن و پشتیبانی فنی را بررسی کن." }, { status: 502 });
   }
-  const rows = await insert.json();
-  return NextResponse.json({ verification: rows[0], url: providerData.url, environment: "sandbox" }, { status: 201 });
+  const saved = await insert.json();
+  return NextResponse.json({
+    verification: { ...saved, provider_url: providerData.url, didit_environment: "sandbox", provider_status: "Not Started" },
+    url: providerData.url,
+    environment: "sandbox",
+  }, { status: 201 });
 }
