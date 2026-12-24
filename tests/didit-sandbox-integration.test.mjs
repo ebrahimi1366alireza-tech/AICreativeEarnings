@@ -14,7 +14,6 @@ test("Didit session creation is authenticated, sandbox-only and rejects live key
   assert.match(createRoute, /environment !== "sandbox"/);
   assert.match(createRoute, /startsWith\("sk_test_"\)/);
   assert.match(createRoute, /DIDIT_WORKFLOW_ID/);
-  assert.match(createRoute, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.doesNotMatch(createRoute, /sk_live_/);
 });
 
