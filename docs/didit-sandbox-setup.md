@@ -18,11 +18,11 @@ Do not set a live key or change the environment to live. No live verification or
 1. Create/select a Didit Sandbox application and publish a KYC workflow.
 2. Copy the Sandbox API key and the workflow's stable `workflow_id` (not `settings_uuid`).
 3. Add a webhook destination:
-   - URL: `https://ai-creative-earnings.vercel.app/api/webhooks/didit`
+   - URL: `https://hkbyijbvkymwnsgyoqmm.supabase.co/functions/v1/didit-webhook`
    - Events: `status.updated`
    - Version: `v3`
 4. Save the destination's `secret_shared_key` as `DIDIT_WEBHOOK_SECRET`.
-5. Add the environment variables above to Vercel and redeploy.
+5. Add `DIDIT_ENVIRONMENT=sandbox`, `DIDIT_API_KEY` and `DIDIT_WORKFLOW_ID` to Vercel and redeploy. Do not add a Supabase service-role key to Vercel.
 
 ## Database setup
 
