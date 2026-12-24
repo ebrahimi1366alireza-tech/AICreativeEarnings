@@ -3,6 +3,26 @@ import { useCallback, useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
 
+type ApiPayload = {
+  error?: string;
+  verification?: Verification | null;
+  configurationReady?: boolean;
+  checks?: Partial<Record<"safeEnvironment" | "apiKeyPresent" | "apiKeyTestPrefix" | "workflowIdPresent" | "workflowIdValid", boolean>>;
+  url?: string;
+};
+
+async function readApiPayload(response: Response): Promise<ApiPayload> {
+  const body = await response.text();
+  let data: ApiPayload;
+  try {
+    data = JSON.parse(body) as ApiPayload;
+  } catch {
+    throw new Error(`پاسخ سرور قابل خواندن نیست (HTTP ${response.status}).`);
+  }
+  if (!response.ok) throw new Error(`${data.error || "درخواست انجام نشد."} (HTTP ${response.status})`);
+  return data;
+}
+
 type Verification = {
   id: string;
   status: string;
@@ -33,8 +53,7 @@ export default function DiditKycCard() {
   const refresh = useCallback(async () => {
     try {
       const response = await fetch("/api/kyc/didit/session", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "خطا در خواندن وضعیت");
+      const data = await readApiPayload(response);
       setVerification(data.verification || null);
       setConfigurationReady(data.configurationReady === true);
       const checks = data.checks || {};
@@ -62,13 +81,16 @@ export default function DiditKycCard() {
     setBusy(true);
     setNotice("در حال بررسی تنظیمات و ساخت نشست آزمایشی رایگان...");
     try {
-      const response = await fetch("/api/kyc/didit/session", { method: "POST" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "ساخت نشست انجام نشد.");
-      setVerification(data.verification);
-      if (Capacitor.isNativePlatform()) await Browser.open({ url: data.url, presentationStyle: "popover" });
-      else window.open(data.url, "_blank", "noopener,noreferrer");
-      await refresh();
+      const response = await fetch("/api/kyc/didit/session", { method: "POST", cache: "no-store" });
+      const data = await readApiPayload(response);
+      setVerification(data.verification as Verification);
+      try {
+        if (Capacitor.isNativePlatform()) await Browser.open({ url: String(data.url), presentationStyle: "popover" });
+        else window.open(String(data.url), "_blank", "noopener,noreferrer");
+      } catch {
+        setNotice("نشست آزمایشی ساخته شد، اما بازکردن صفحه رسمی Didit ناموفق بود. از دکمه «بازکردن صفحه Didit» استفاده کن.");
+        return;
+      }
       setNotice("صفحه رسمی Didit باز شد. اطلاعات هویتی را فقط همان‌جا و با رضایت خودت وارد کن.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "ساخت نشست آزمایشی ناموفق بود.");
@@ -87,7 +109,7 @@ export default function DiditKycCard() {
         <button type="button" className="secondary" onClick={() => void refresh()}>به‌روزرسانی وضعیت</button>
       </div>
     </div> : null}
-    <p className="handoff-note" role="status" aria-live="polite">{notice}</p>
+    <p className="handoff-note didit-status" role="status" aria-live="assertive" aria-atomic="true" data-testid="didit-status">{notice}</p>
     <div className="handoff-actions"><button type="button" disabled={busy} onClick={() => void start()}>{busy ? "در حال اتصال..." : configurationReady ? (verification ? "ساخت نشست آزمایشی جدید" : "شروع آزمایش احراز هویت") : "بررسی تنظیمات و تلاش مجدد"}</button></div>
     <p className="handoff-safety">عکس پاسپورت و داده چهره در اپ ذخیره نمی‌شود. هرگونه تصویر، اسکن یا زنده‌سنجی فقط در صفحه رسمی Didit انجام می‌شود. هیچ بررسی زنده یا هزینه‌دار فعال نیست.</p>
   </section>;
