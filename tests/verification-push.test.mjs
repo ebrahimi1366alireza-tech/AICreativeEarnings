@@ -11,7 +11,7 @@ test("new human handoffs trigger authenticated best-effort FCM dispatch", () => 
   assert.match(handoffRoute, /\/functions\/v1\/push-notification/);
   assert.match(handoffRoute, /Authorization:\s*`Bearer \$\{session\.token\}`/);
   assert.match(handoffRoute, /JSON\.stringify\(\{ handoffId: handoff\.id \}\)/);
-  assert.match(handoffRoute, /Remote push failure|Remote push was not sent/);
+  assert.match(handoffRoute, /Remote push was not delivered/);
   assert.match(handoffRoute, /catch\s*\{[\s\S]*Remote push request failed/);
 });
 
@@ -59,4 +59,21 @@ test("signed Android release includes the same Firebase app configuration as deb
   assert.match(firebaseSetup, /com\.google\.gms\.google-services/);
   assert.match(releaseWorkflow, /Configure Firebase Cloud Messaging/);
   assert.match(releaseWorkflow, /GOOGLE_SERVICES_JSON_BASE64/);
+});
+
+test("handoff API reports real FCM state and marks remote delivery before local fallback", () => {
+  assert.match(handoffRoute, /pushStatus/);
+  assert.match(handoffRoute, /configured === false/);
+  assert.match(handoffRoute, /no_registered_devices/);
+  assert.match(handoffRoute, /status: "notified"/);
+  assert.match(handoffRoute, /marked\.ok \? "sent" : "sent_unmarked"/);
+  assert.doesNotMatch(handoffRoute, /pushAttempted/);
+});
+
+test("registration UI surfaces push failures and suppresses duplicate local alerts after remote delivery", () => {
+  const registration = read("../app/components/registration-action-center.tsx");
+  assert.match(registration, /pushMessages/);
+  assert.match(registration, /not_configured/);
+  assert.match(registration, /no_devices/);
+  assert.match(registration, /creativeops-handoff-notified-/);
 });
