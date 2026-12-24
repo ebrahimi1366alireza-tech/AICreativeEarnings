@@ -47,7 +47,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "ساختار اطلاعات KYC معتبر نیست." }, { status: 400 });
   }
   const allowedKeys = new Set([
-    "id", "platform", "url", "kyc", "iranianPassport", "passportAcceptanceByCitizenship",
+    "id", "platform", "url", "kyc", "kycMethods", "iranianPassport", "passportAcceptanceByCitizenship",
     "countryAccess", "countryAccessByResidence", "paymentCountryAccessByBank",
     "addressDocumentAcceptanceByResidence", "emailVerification", "phoneVerification",
     "addressVerification", "birthDateVerification", "payout", "cost", "asset", "network",
@@ -62,6 +62,11 @@ export async function PUT(request: NextRequest) {
     record && typeof record === "object" && !Array.isArray(record) &&
     Object.keys(record as Record<string, unknown>).every(key => allowedKeys.has(key)) &&
     validEvidenceByDimension((record as Record<string, unknown>).evidenceByDimension) &&
+    ((record as Record<string, unknown>).kycMethods === undefined ||
+      (Array.isArray((record as Record<string, unknown>).kycMethods) &&
+       ((record as Record<string, unknown>).kycMethods as unknown[]).length <= 3 &&
+       ((record as Record<string, unknown>).kycMethods as unknown[]).every(method => ["id", "address", "selfie"].includes(String(method))) &&
+       new Set((record as Record<string, unknown>).kycMethods as unknown[]).size === ((record as Record<string, unknown>).kycMethods as unknown[]).length)) &&
     (typeof (record as Record<string, unknown>).evidenceUrl === "string" &&
       (((record as Record<string, unknown>).evidenceUrl as string) === "" || /^https:\/\//i.test((record as Record<string, unknown>).evidenceUrl as string))) &&
     typeof (record as Record<string, unknown>).id === "string" &&
