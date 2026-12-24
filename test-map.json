@@ -882,38 +882,38 @@
       ]
     },
     {
-      "pattern": "^app/api/payout-wallet/route\\\\.ts$",
+      "pattern": "^app/api/payout-wallet/route\\.ts$",
       "tests": [
         "tests/payout-wallet-security.test.mjs"
       ]
     },
     {
-      "pattern": "^app/components/account-connections\\\\.tsx$",
+      "pattern": "^app/components/account-connections\\.tsx$",
       "tests": [
         "tests/payout-wallet-security.test.mjs",
         "e2e/app-smoke.spec.ts"
       ]
     },
     {
-      "pattern": "^supabase/migrations/20261224001608_owner_scoped_payout_wallet\\\\.sql$",
+      "pattern": "^supabase/migrations/20261224001608_owner_scoped_payout_wallet\\.sql$",
       "tests": [
         "tests/payout-wallet-security.test.mjs"
       ]
     },
     {
-      "pattern": "^supabase/migrations/20261224001634_fix_payout_wallet_address_whitespace_check\\\\.sql$",
+      "pattern": "^supabase/migrations/20261224001634_fix_payout_wallet_address_whitespace_check\\.sql$",
       "tests": [
         "tests/payout-wallet-security.test.mjs"
       ]
     },
     {
-      "pattern": "^supabase/migrations/20261224001704_lock_payout_wallet_unverified_state\\\\.sql$",
+      "pattern": "^supabase/migrations/20261224001704_lock_payout_wallet_unverified_state\\.sql$",
       "tests": [
         "tests/payout-wallet-security.test.mjs"
       ]
     },
     {
-      "pattern": "^tests/payout-wallet-security\\\\.test\\\\.mjs$",
+      "pattern": "^tests/payout-wallet-security\\.test\\.mjs$",
       "tests": [
         "tests/payout-wallet-security.test.mjs"
       ]
