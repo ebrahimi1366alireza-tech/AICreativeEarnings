@@ -1076,7 +1076,7 @@
       ]
     },
     {
-      "pattern": "^e2e/fixtures/mock-supabase\\\\.mjs$",
+      "pattern": "^e2e/fixtures/mock-supabase\\.mjs$",
       "tests": [
         "e2e/didit-kyc.spec.ts"
       ]
