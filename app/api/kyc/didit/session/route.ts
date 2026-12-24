@@ -81,7 +81,6 @@ export async function POST(request: NextRequest) {
   const activeRows = await activeResponse.json();
   if (activeRows.length) return NextResponse.json({ error: "یک درخواست آزمایشی هنوز باز است؛ ابتدا همان درخواست را تکمیل کن.", handoffId: activeRows[0].id }, { status: 409 });
 
-  const callback = new URL("/", request.nextUrl.origin).toString() + "?kyc=didit";
   let providerResponse: Response;
   try {
     providerResponse = await fetch("https://verification.didit.me/v3/session/", {
@@ -90,7 +89,6 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         workflow_id: workflowId,
         vendor_data: session.user.id,
-        callback,
         language: "fa",
       }),
       cache: "no-store",
@@ -103,7 +101,7 @@ export async function POST(request: NextRequest) {
   const providerData = await providerResponse.json().catch(() => ({}));
   if (!providerResponse.ok || typeof providerData.session_id !== "string" ||
       !UUID.test(providerData.session_id) || typeof providerData.url !== "string" ||
-      !providerData.url.startsWith("https://")) {
+      !providerData.url.startsWith("https://") || !new URL(providerData.url).hostname.endsWith("didit.me")) {
     console.error("Didit sandbox session creation failed", providerResponse.status);
     return NextResponse.json({ error: "Didit نتوانست نشست آزمایشی معتبر بسازد؛ تنظیمات کلید و Workflow را بررسی کن." }, { status: 502 });
   }
