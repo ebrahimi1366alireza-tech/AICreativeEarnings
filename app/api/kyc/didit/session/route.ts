@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
   if ("response" in session) return session.response;
   const environment = process.env.DIDIT_ENVIRONMENT === "live" ? "live" : "sandbox";
   const query = new URLSearchParams({
-    select: "id,status,provider_status,didit_environment,created_at,updated_at",
+    select: "id,status,provider_status,provider_url,didit_environment,created_at,updated_at",
     provider: "eq.didit",
     didit_environment: `eq.${environment}`,
     order: "created_at.desc",
