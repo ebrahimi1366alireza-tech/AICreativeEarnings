@@ -46,10 +46,21 @@ export async function PUT(request: NextRequest) {
       !COUNTRY.test(body.context.bankCountry || "")) {
     return NextResponse.json({ error: "ساختار اطلاعات KYC معتبر نیست." }, { status: 400 });
   }
+  const allowedKeys = new Set([
+    "id", "platform", "url", "kyc", "iranianPassport", "passportAcceptanceByCitizenship",
+    "countryAccess", "countryAccessByResidence", "paymentCountryAccessByBank",
+    "addressDocumentAcceptanceByResidence", "emailVerification", "phoneVerification",
+    "addressVerification", "birthDateVerification", "payout", "cost", "asset", "network",
+    "minimum", "fee", "evidenceUrl", "checkedAt"
+  ]);
   const allowedRecords = body.records.filter((record: unknown) =>
     record && typeof record === "object" && !Array.isArray(record) &&
+    Object.keys(record as Record<string, unknown>).every(key => allowedKeys.has(key)) &&
     typeof (record as Record<string, unknown>).id === "string" &&
+    ((record as Record<string, unknown>).id as string).length > 0 &&
+    ((record as Record<string, unknown>).id as string).length <= 120 &&
     typeof (record as Record<string, unknown>).platform === "string" &&
+    ((record as Record<string, unknown>).platform as string).length <= 160 &&
     typeof (record as Record<string, unknown>).url === "string" &&
     /^https:\/\//i.test((record as Record<string, unknown>).url as string)
   );
