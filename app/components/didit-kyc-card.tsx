@@ -3,7 +3,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
 
-type ApiPayload = { error?: string; [key: string]: unknown };
+type ApiPayload = {
+  error?: string;
+  verification?: Verification | null;
+  configurationReady?: boolean;
+  checks?: Partial<Record<"safeEnvironment" | "apiKeyPresent" | "apiKeyTestPrefix" | "workflowIdPresent" | "workflowIdValid", boolean>>;
+  url?: string;
+};
 
 async function readApiPayload(response: Response): Promise<ApiPayload> {
   const body = await response.text();
