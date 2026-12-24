@@ -52,7 +52,7 @@ export default function DiditKycCard() {
   const [notice, setNotice] = useState("وضعیت اتصال Sandbox بررسی می‌شود.");
   const refresh = useCallback(async () => {
     try {
-      const response = await fetch("/api/kyc/didit/session", { cache: "no-store" });
+      const response = await fetch("/api/kyc/didit/session", { cache: "no-store", credentials: "same-origin" });
       const data = await readApiPayload(response);
       setVerification(data.verification || null);
       setConfigurationReady(data.configurationReady === true);
@@ -75,13 +75,18 @@ export default function DiditKycCard() {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    const onAuthChanged = () => { void refresh(); };
+    window.addEventListener("creativeops-auth-changed", onAuthChanged);
+    return () => window.removeEventListener("creativeops-auth-changed", onAuthChanged);
+  }, [refresh]);
 
   async function start() {
     setBusy(true);
     setNotice("در حال بررسی تنظیمات و ساخت نشست آزمایشی رایگان...");
     try {
-      const response = await fetch("/api/kyc/didit/session", { method: "POST", cache: "no-store" });
+      const response = await fetch("/api/kyc/didit/session", { method: "POST", cache: "no-store", credentials: "same-origin" });
       const data = await readApiPayload(response);
       setVerification(data.verification as Verification);
       try {

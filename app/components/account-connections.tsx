@@ -25,7 +25,7 @@ export default function AccountConnections() {
   async function refreshAuth() {
     setChecking(true);
     try {
-      const response = await fetch("/api/auth/status", { cache: "no-store" });
+      const response = await fetch("/api/auth/status", { cache: "no-store", credentials: "same-origin" });
       const status = await response.json() as AuthStatus;
       setAuth(status);
       if (status.connected) {
@@ -70,6 +70,7 @@ export default function AccountConnections() {
       setRecoveryBusy(true);
       fetch("/api/auth/recovery/session", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type: "recovery", accessToken, refreshToken })
       }).then(async response => {
@@ -88,7 +89,7 @@ export default function AccountConnections() {
 
   async function requestPasswordReset() {
     const cleanEmail = email.trim().toLowerCase();
-    if (!/^\\S+@\\S+\\.\\S+$/.test(cleanEmail)) {
+    if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) {
       setNotice("ابتدا ایمیل معتبر حسابت را وارد کن.");
       return;
     }
@@ -97,6 +98,7 @@ export default function AccountConnections() {
     try {
       const response = await fetch("/api/auth/email/recover", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: cleanEmail })
       });
@@ -121,6 +123,7 @@ export default function AccountConnections() {
     try {
       const response = await fetch("/api/auth/email/password", {
         method: "PUT",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password: newPassword })
       });
@@ -146,7 +149,7 @@ export default function AccountConnections() {
     setBusy(true); setNotice("");
     try {
       const response = await fetch(mode === "login" ? "/api/auth/email/login" : "/api/auth/email/signup", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password })
+        method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password })
       });
       const data = await response.json() as { error?: string; message?: string; needsEmailConfirmation?: boolean };
       if (!response.ok) throw new Error(data.error || "ورود انجام نشد.");
@@ -157,7 +160,7 @@ export default function AccountConnections() {
   }
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
     await refreshAuth();
     setPassword("");
     setNotice("از حساب خارج شدی.");
@@ -170,7 +173,7 @@ export default function AccountConnections() {
     if (!/^[A-Z0-9]{2,12}$/.test(cleanAsset) ||
         !/^[A-Za-z0-9][A-Za-z0-9 ._-]{1,39}$/.test(cleanNetwork) ||
         cleanAddress.length < 20 || cleanAddress.length > 180 ||
-        /\\s/.test(cleanAddress) || /^(?:0x)?[a-f0-9]{64,128}$/i.test(cleanAddress)) {
+        /\s/.test(cleanAddress) || /^(?:0x)?[a-f0-9]{64,128}$/i.test(cleanAddress)) {
       setNotice("نماد دارایی، شبکه و آدرس عمومی معتبر لازم است؛ عبارت بازیابی یا کلید خصوصی را وارد نکن.");
       return;
     }
@@ -181,6 +184,7 @@ export default function AccountConnections() {
       if (auth.connected) {
         const response = await fetch("/api/payout-wallet", {
           method: "PUT",
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ asset, network, address: wallet })
         });
@@ -205,7 +209,7 @@ export default function AccountConnections() {
     setWalletBusy(true);
     try {
       if (auth.connected) {
-        const response = await fetch("/api/payout-wallet", { method: "DELETE" });
+        const response = await fetch("/api/payout-wallet", { method: "DELETE", credentials: "same-origin" });
         if (!response.ok) throw new Error("حذف آدرس از حساب انجام نشد.");
       } else {
         localStorage.removeItem("creativeops-connections-v1");
