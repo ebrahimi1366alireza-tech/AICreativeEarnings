@@ -11,6 +11,10 @@ test("KYC compatibility supports multiple simultaneous verification methods", ()
   assert.match(component, /methods\.includes\("id"\)/);
   assert.match(component, /methods\.includes\("address"\)/);
   assert.match(component, /methods\.every\(method/);
+  assert.match(component, /async function createKycHandoffs/);
+  assert.match(component, /fetch\("\/api\/verification-handoffs"/);
+  assert.match(component, /creativeops-kyc-checkpoint-created/);
+  assert.match(component, /ارسال مراحل KYC به مرکز تأییدها/);
 });
 
 test("KYC API validates the multi-method field and rejects invalid or duplicate methods", () => {
