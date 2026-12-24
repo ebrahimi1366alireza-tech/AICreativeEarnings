@@ -99,9 +99,12 @@ export async function POST(request: NextRequest) {
   }
 
   const providerData = await providerResponse.json().catch(() => ({}));
+  const providerUrl = typeof providerData.url === "string" && URL.canParse(providerData.url)
+    ? new URL(providerData.url)
+    : null;
   if (!providerResponse.ok || typeof providerData.session_id !== "string" ||
-      !UUID.test(providerData.session_id) || typeof providerData.url !== "string" ||
-      !providerData.url.startsWith("https://") || !new URL(providerData.url).hostname.endsWith("didit.me")) {
+      !UUID.test(providerData.session_id) || !providerUrl || providerUrl.protocol !== "https:" ||
+      !providerUrl.hostname.endsWith("didit.me")) {
     console.error("Didit sandbox session creation failed", providerResponse.status);
     return NextResponse.json({ error: "Didit نتوانست نشست آزمایشی معتبر بسازد؛ تنظیمات کلید و Workflow را بررسی کن." }, { status: 502 });
   }
