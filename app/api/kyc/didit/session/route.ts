@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
       error: "اتصال Didit هنوز فعال نشده است. کلید و شناسه گردش‌کار محیط sandbox باید در تنظیمات امن سرور ثبت شود.",
       provider: "didit",
       environment,
-      setupRequired: ["DIDIT_SANDBOX_API_KEY", "DIDIT_SANDBOX_WORKFLOW_ID"]
+      setupRequired: environment === "live" ? ["DIDIT_LIVE_API_KEY", "DIDIT_LIVE_WORKFLOW_ID"] : ["DIDIT_SANDBOX_API_KEY", "DIDIT_SANDBOX_WORKFLOW_ID"]
     }, { status: 503 });
   }
 
@@ -50,7 +50,9 @@ export async function POST(request: NextRequest) {
     `human_verification_handoffs?select=id,provider_url,didit_session_id,provider_status,status&owner_id=eq.${encodeURIComponent(user.id)}&provider=eq.didit&didit_environment=eq.${environment}&status=in.(pending_user,notified,opened,needs_review)&order=created_at.desc&limit=1`);
   if (!activeResponse.ok) return NextResponse.json({ error: "خواندن وضعیت احراز هویت قبلی انجام نشد." }, { status: 502 });
   const active = (await activeResponse.json())[0];
-  if (active?.provider_url && active?.didit_session_id) {
+  let reusableUrl = false;
+  try { reusableUrl = new URL(active?.provider_url || "").hostname === "verify.didit.me"; } catch { /* Ignore invalid or user-supplied URLs. */ }
+  if (reusableUrl && active?.didit_session_id) {
     return NextResponse.json({
       verificationUrl: active.provider_url,
       sessionId: active.didit_session_id,
