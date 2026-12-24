@@ -25,7 +25,7 @@ Do not set a live key or change the environment to live. No live verification or
 
 ## Supabase Edge Function setup
 
-Deploy `supabase/functions/didit-webhook/index.ts` as `didit-webhook` with JWT verification disabled. The function authenticates every request with Didit HMAC signatures. Set `DIDIT_WEBHOOK_SECRET` and `DIDIT_WORKFLOW_ID` in Supabase Project Settings → Edge Functions → Secrets. The webhook URL configured in Didit is the Supabase function URL above.
+Deploy `supabase/functions/didit-webhook/index.ts` as `didit-webhook` with JWT verification disabled. The function authenticates every request with Didit HMAC signatures. Set `DIDIT_WEBHOOK_SECRET` and `DIDIT_WORKFLOW_ID` in Supabase Project Settings → Edge Functions → Secrets. During a destination-secret rotation, optionally set `DIDIT_WEBHOOK_SECRET_PREVIOUS` for the overlap window; remove it after Didit stops sending the previous-signature header. The webhook URL configured in Didit is the Supabase function URL above.
 
 ## Database setup
 
