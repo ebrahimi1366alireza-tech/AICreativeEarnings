@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
     : null;
   if (!providerResponse.ok || typeof providerData.session_id !== "string" ||
       !UUID.test(providerData.session_id) || !providerUrl || providerUrl.protocol !== "https:" ||
-      !providerUrl.hostname.endsWith("didit.me")) {
+      !(providerUrl.hostname === "didit.me" || providerUrl.hostname.endsWith(".didit.me"))) {
     console.error("Didit sandbox session creation failed", providerResponse.status);
     return NextResponse.json({ error: "Didit نتوانست نشست آزمایشی معتبر بسازد؛ تنظیمات کلید و Workflow را بررسی کن." }, { status: 502 });
   }
