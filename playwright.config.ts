@@ -17,10 +17,23 @@ export default defineConfig({
   },
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
-    : {
-        command: "npm run start -- --hostname 127.0.0.1",
-        url: baseURL,
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
-      },
+    : [
+        {
+          command: "node e2e/fixtures/mock-supabase.mjs",
+          url: "http://127.0.0.1:4010/health",
+          reuseExistingServer: !process.env.CI,
+          timeout: 30_000,
+        },
+        {
+          command: "npm run start -- --hostname 127.0.0.1",
+          url: baseURL,
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+          env: {
+            NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:4010",
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "playwright-public-key",
+            DIDIT_ENVIRONMENT: "sandbox",
+          },
+        },
+      ],
 });

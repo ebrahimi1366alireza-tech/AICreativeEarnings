@@ -9,10 +9,19 @@ const sessionMigration = read("../supabase/migrations/202612240001_didit_sandbox
 const webhookMigration = read("../supabase/migrations/202612240002_didit_sandbox_webhook.sql");
 const card = read("../app/components/didit-kyc-card.tsx");
 
-test("Didit button refreshes the app auth session before calling the access-cookie-only KYC route", () => {
+test("Didit button refreshes the app auth session before calling the KYC route", () => {
   assert.match(card, /fetch\("\/api\/auth\/status"/);
   assert.match(card, /authState\.connected !== true/);
   assert.match(card, /credentials: "same-origin"/);
+});
+
+test("Didit API independently refreshes an expired access cookie using the refresh cookie", () => {
+  assert.match(createRoute, /creativeops_supabase_refresh/);
+  assert.match(createRoute, /token\?grant_type=refresh_token/);
+  assert.match(createRoute, /supabaseAuthRequest/);
+  assert.match(createRoute, /setSupabaseSessionCookies/);
+  assert.match(createRoute, /refreshedSession/);
+  assert.match(createRoute, /function respond\(session: AuthenticatedSession/);
 });
 
 test("Didit session creation is authenticated, sandbox-only and rejects live keys", () => {
