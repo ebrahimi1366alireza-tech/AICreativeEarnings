@@ -123,7 +123,7 @@ function isKycRecord(value: unknown): value is KycRecord {
     (Boolean(item.evidenceByDimension) && typeof item.evidenceByDimension === "object" && !Array.isArray(item.evidenceByDimension) &&
       Object.entries(item.evidenceByDimension as Record<string, unknown>).every(([key, value]) =>
         ["citizenship", "residence", "payout", "kyc", "address", "fees"].includes(key) &&
-        typeof value === "string" && value.startsWith("https://")));
+        typeof value === "string" && (value === "" || value.startsWith("https://"))));
   return typeof item.id === "string" && item.id.length > 0 && item.id.length <= 120 &&
     typeof item.platform === "string" && item.platform.length > 0 && item.platform.length <= 160 &&
     typeof item.url === "string" && item.url.startsWith("https://") && validEvidence &&
