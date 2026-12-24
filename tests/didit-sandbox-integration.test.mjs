@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const createRoute = read("../app/api/kyc/didit/session/route.ts");
+const webhook = read("../app/api/webhooks/didit/route.ts");
+const sessionMigration = read("../supabase/migrations/202612240001_didit_sandbox_session_columns.sql");
+const webhookMigration = read("../supabase/migrations/202612240002_didit_sandbox_webhook.sql");
+const card = read("../app/components/didit-kyc-card.tsx");
+
+test("Didit session creation is authenticated, sandbox-only and rejects live keys", () => {
+  assert.match(createRoute, /getSupabaseUser/);
+  assert.match(createRoute, /environment !== "sandbox"/);
+  assert.match(createRoute, /startsWith\("sk_test_"\)/);
+  assert.match(createRoute, /DIDIT_WORKFLOW_ID/);
+  assert.match(createRoute, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.doesNotMatch(createRoute, /sk_live_/);
+});
+
+test("Didit webhook authenticates signed fresh sandbox status events", () => {
+  assert.match(webhook, /x-signature-v2/);
+  assert.match(webhook, /timingSafeEqual/);
+  assert.match(webhook, /Math\.abs\(Date\.now\(\) \/ 1000 - seconds\) > 300/);
+  assert.match(webhook, /event\.environment !== "sandbox"/);
+  assert.match(webhook, /event\.webhook_type !== "status\.updated"/);
+  assert.match(webhook, /process_didit_sandbox_webhook/);
+});
+
+test("only a signed provider webhook can promote a handoff to verified", () => {
+  assert.match(webhookMigration, /when 'Approved' then 'verified'/);
+  assert.match(webhookMigration, /to service_role/);
+  assert.match(sessionMigration, /revoke insert \(provider, didit_environment/);
+  assert.match(sessionMigration, /revoke update \(provider, didit_environment/);
+});
+
+test("the user is sent to Didit's hosted page and is warned about sandbox limitations", () => {
+  assert.match(card, /Browser\.open/);
+  assert.match(card, /Sandbox/);
+  assert.match(card, /پاسپورت ایرانی/);
+  assert.match(card, /عکس پاسپورت و داده چهره در اپ ذخیره نمی‌شود/);
+});
