@@ -297,14 +297,14 @@ export default function KycPaymentIntelligence() {
           item.evidenceByDimension?.kyc ? "راهنمای رسمی KYC: " + item.evidenceByDimension.kyc : "",
           item.evidenceUrl ? "مرجع شرایط: " + item.evidenceUrl : "",
           "پاسپورت، تصویر چهره، رمز و کد یک‌بارمصرف را در این اپ بارگذاری نکنید."
-        ].filter(Boolean).join("\n");
+        ].filter(Boolean).join("\n").slice(0, 950);
         const response = await fetch("/api/verification-handoffs", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
           body: JSON.stringify({
             actionType: task.actionType,
-            title: "اقدام KYC · " + item.platform + " · " + task.label,
+            title: "اقدام KYC · " + item.platform.slice(0, 100) + " · " + task.label,
             description,
             providerUrl: item.url,
             platform: item.platform
