@@ -84,7 +84,7 @@ export default function PlatformKycCheckpoint() {
       <label>پیوند رسمی شرایط تابعیت و اقامت<input id="kyc-evidence-url" value={evidenceUrl} onChange={e=>setEvidenceUrl(e.target.value)} type="url" required aria-required="true" placeholder="https://..." /></label>
       <label className="full-width">یادداشت بررسی (بدون اطلاعات حساس)<textarea value={notes} onChange={e=>setNotes(e.target.value)} maxLength={500} placeholder="مثلاً وضعیت پذیرش پاسپورت ایرانی یا اقامت ارمنستان، فقط بر اساس منبع رسمی" rows={3} /></label>
     </div>
-    <p className="handoff-note" role="alert" aria-live="assertive" aria-atomic="true">{notice}</p>
+    <p className="handoff-note" role="status" aria-live="assertive" aria-atomic="true">{notice}</p>
     <div className="handoff-actions"><button type="button" disabled={busy} onClick={()=>void save()}>{busy ? "در حال ثبت..." : "ثبت مرحله KYC"}</button></div>
   </section>;
 }
