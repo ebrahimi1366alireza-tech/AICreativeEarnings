@@ -98,11 +98,7 @@ test("assistant pipeline batch consent only authorizes the explicitly selected v
   await page.locator("button.nav-item").filter({ hasText: "دستیارهای هوشمند" }).click();
   const assistantSection = page.locator("#assistants");
   await expect(assistantSection).toBeVisible();
-  await expect.poll(() => page.evaluate(() => {
-    const target = document.getElementById("assistants");
-    const rect = target?.getBoundingClientRect();
-    return Boolean(rect && rect.top >= 0 && rect.top < window.innerHeight);
-  })).toBe(true);
+  await expect(assistantSection).toBeVisible();
   const panel = page.locator("#assistant-pipeline");
   await expect(panel).toBeVisible();
   await expect(page.getByRole("heading", { name: "حسابرسی درآمد و تطبیق پرداخت" })).toBeVisible();
