@@ -58,3 +58,17 @@ test("Superteam regional availability is separated from passport and payout appr
   assert.match(component, /superteam\.fun\/earn\/regions\/iran/);
   assert.match(component, /payout:"unknown" as const/);
 });
+
+test("KYC component, API and migration resolve to the focused KYC regression suite", () => {
+  const mapping = JSON.parse(read("../test-map.json"));
+  for (const path of [
+    "app/api/kyc-intelligence/route.ts",
+    "app/components/kyc-payment-intelligence.tsx",
+    "supabase/migrations/20261224000732_kyc_platform_intelligence_cloud_sync.sql",
+    "tests/kyc-intelligence-security.test.mjs"
+  ]) {
+    const rule = mapping.rules.find(item => new RegExp(item.pattern).test(path));
+    assert.ok(rule, `No test mapping for ${path}`);
+    assert.ok(rule.tests.includes("tests/kyc-intelligence-security.test.mjs"), `Missing KYC regression test for ${path}`);
+  }
+});
