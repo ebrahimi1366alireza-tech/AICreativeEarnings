@@ -88,7 +88,7 @@ test("email login cookie is retained and forwarded to the authenticated Didit se
   });
 
   await page.goto("/");
-  await page.getByRole("button", { name: "درآمد" }).click();
+  await page.getByRole("button", { name: /^فرصت‌های درآمدی/ }).click();
   const accounts = page.locator("#accounts");
   await accounts.locator("summary").click();
   const loginCard = accounts.locator(".connection-card").first();
