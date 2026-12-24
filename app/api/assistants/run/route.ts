@@ -72,15 +72,25 @@ function cleanInput(value: unknown) {
         (value.platform !== undefined && (typeof value.platform !== "string" || value.platform.length > 120)) ||
         (value.opportunityId !== undefined && (typeof value.opportunityId !== "string" || value.opportunityId.length > 160)) ||
         (value.expiresAt !== undefined && value.expiresAt !== null && (typeof value.expiresAt !== "string" || !Number.isFinite(Date.parse(value.expiresAt))))) return null;
+    const isKycAction = ["passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof"].includes(value.actionType);
+    let eligibilityEvidenceUrl: URL | null = null;
+    if (isKycAction) {
+      try { eligibilityEvidenceUrl = new URL(typeof value.eligibilityEvidenceUrl === "string" ? value.eligibilityEvidenceUrl : ""); } catch { return null; }
+      const unsafeParams = (url: URL) => url.hash || /(?:^|\/)(?:session|token|auth|challenge)\/[A-Za-z0-9_-]{16,}(?:\/|$)/i.test(url.pathname) || [...url.searchParams.keys()].some(key => /token|session|auth|code|otp|secret|signature|ticket|jwt|api.?key/i.test(key));
+      if (value.eligibilityReviewed !== true || typeof input.kyc !== "string" || !input.kyc.trim() ||
+          eligibilityEvidenceUrl.protocol !== "https:" || !eligibilityEvidenceUrl.hostname || eligibilityEvidenceUrl.username || eligibilityEvidenceUrl.password ||
+          unsafeParams(eligibilityEvidenceUrl) || eligibilityEvidenceUrl.toString().length > 2048 || provider.toString().length > 2048 || unsafeParams(provider)) return null;
+    }
     const cleanCheckpoint: Record<string, string> = {
       actionType: value.actionType,
       title: value.title.trim(),
-      description: value.description,
+      description: isKycAction ? ["کاربر اعلام کرده منبع رسمی پذیرش تابعیت و کشور محل اقامت را بررسی کرده است. مدرک و تصویر چهره فقط در صفحه رسمی پلتفرم وارد می‌شوند؛ این اپ هیچ تصویر یا داده زیست‌سنجی دریافت یا ذخیره نمی‌کند. اعلام انجام مرحله تأیید رسمی پلتفرم نیست.", "منبع رسمی شرایط پذیرش: " + eligibilityEvidenceUrl!.toString()].join("\n").slice(0, 1000) : value.description,
       providerUrl: provider.toString()
     };
     if (typeof value.platform === "string") cleanCheckpoint.platform = value.platform;
     if (typeof value.opportunityId === "string") cleanCheckpoint.opportunityId = value.opportunityId;
     if (typeof value.expiresAt === "string") cleanCheckpoint.expiresAt = value.expiresAt;
+    if (isKycAction) output.kyc = "kyc_checkpoint_required";
     output.humanCheckpoint = cleanCheckpoint;
   }
   if (Array.isArray(input.assetIds)) output.assetIds = [...new Set(input.assetIds.filter((id): id is string => typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)))].slice(0, 10);

@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import ManualDeliveryLedger from "./manual-delivery-ledger";
 import { extractSupportedTextAsset } from "../../supabase/functions/assistant-jobs-worker/text-asset-extractor.mjs";
+import { buildKycCheckpoint } from "../../lib/kyc-checkpoint.mjs";
 type PipelineResult = { ok: boolean; taskType?: string; intakeValidation?: { status: string; missingBeforeAudit: string[]; deliveryPrerequisites: string[]; rightsEvidenceReferenceRecorded: boolean; rightsEvidenceVerification: string; externalVerificationPerformed: boolean }; execution?: { generatedMedia?: { kind?: string; assetId?: string; orderId?: string; fileName?: string; mimeType?: string; sha256?: string; humanVisualReviewRequired?: boolean; externallyDelivered?: boolean } | null }; project?: { title: string }; automationPolicy?: { decision: string; autoApproved: boolean; internalTasksAllowed: boolean; internalTasks: string[]; riskLabels: string[]; externalActionsAllowed: boolean; humanApprovalRequiredFor: string[]; explanation: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
-const initial = { title: "", taskType: "task_execution", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "text", repoContext: "", targetLanguage: "", researchLocation: "", researchLanguage: "", surveyQuestions: "", respondentFacts: "", surveyAiAllowed: false, platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", orderId: "", assetIdsText: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "", checkpointActionType: "", checkpointTitle: "", checkpointDescription: "", checkpointProviderUrl: "", checkpointPlatform: "" };
+const initial = { title: "", taskType: "task_execution", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "text", repoContext: "", targetLanguage: "", researchLocation: "", researchLanguage: "", surveyQuestions: "", respondentFacts: "", surveyAiAllowed: false, platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", orderId: "", assetIdsText: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "", checkpointActionType: "", checkpointTitle: "", checkpointDescription: "", checkpointProviderUrl: "", checkpointEvidenceUrl: "", checkpointPlatform: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
 const assistantTasks = [
   { id: "opportunity_triage", title: "۱. دریافت و دسته‌بندی تسک / بررسی فرصت", description: "دریافت بریف و کنترل ورودی‌ها؛ در مسیر فرصت، ارزیابی شرایط پلتفرم و ریسک‌ها." },
@@ -128,6 +129,8 @@ export default function AssistantPipeline() {
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
   const [aiConsent, setAiConsent] = useState(false);
+  const [kycEligibilityReviewed, setKycEligibilityReviewed] = useState(false);
+  const [kycCheckpointNotice, setKycCheckpointNotice] = useState("");
   const [mediaGenerationApproved, setMediaGenerationApproved] = useState(false);
   const [mediaBudgetApproved, setMediaBudgetApproved] = useState(false);
   const [browserAutomationApproved, setBrowserAutomationApproved] = useState(false);
@@ -211,7 +214,7 @@ export default function AssistantPipeline() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setBrowserAutomationApproved(false); setMeteredBrowserUsageApproved(false); setBrowserBudgetApproved(false); };
+  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); if (["kyc","checkpointProviderUrl","checkpointEvidenceUrl","platform","checkpointPlatform"].includes(String(key))) setKycEligibilityReviewed(false); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setBrowserAutomationApproved(false); setMeteredBrowserUsageApproved(false); setBrowserBudgetApproved(false); };
   async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -405,6 +408,12 @@ export default function AssistantPipeline() {
     update("assetIdsText", [...selected].join(","));
   }
 
+  function prepareKycCheckpoint() {
+    const result = buildKycCheckpoint({ requirement: form.kyc, providerUrl: form.checkpointProviderUrl, evidenceUrl: form.checkpointEvidenceUrl, platform: form.checkpointPlatform || form.platform, eligibilityReviewed: kycEligibilityReviewed });
+    if (!result.ok || !result.checkpoint) { setKycCheckpointNotice(result.error || "شرایط KYC قابل تبدیل به مرحله انسانی نیست."); return; }
+    setForm(current => ({ ...current, checkpointActionType: result.checkpoint.actionType, checkpointTitle: result.checkpoint.title, checkpointDescription: result.checkpoint.description, checkpointProviderUrl: result.checkpoint.providerUrl, checkpointPlatform: result.checkpoint.platform }));
+    setKycCheckpointNotice("مرحله KYC آماده شد؛ با ثبت تسک، دستیار قبل از ادامه منتظر اقدام تو می‌ماند.");
+  }
   async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (form.taskType === "task_execution" && form.contentType === "research") {
@@ -436,14 +445,14 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: form.contentType === "browser_task" ? false : aiConsent, mediaGenerationApproved, browserAutomationApproved, meteredBrowserUsageApproved, browserProfileUseApproved, budgetApproved: form.contentType === "browser_task" ? browserBudgetApproved : mediaBudgetApproved, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform } : undefined })
+        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: form.contentType === "browser_task" ? false : aiConsent, mediaGenerationApproved, browserAutomationApproved, meteredBrowserUsageApproved, browserProfileUseApproved, budgetApproved: form.contentType === "browser_task" ? browserBudgetApproved : mediaBudgetApproved, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform, eligibilityReviewed: kycEligibilityReviewed, eligibilityEvidenceUrl: form.checkpointEvidenceUrl } : undefined })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
       const queued = { id: data.runId, title: form.title, status: "queued", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
       setRunHistory(current => prioritizeConsentRuns([queued, ...current.filter(item => item.id !== queued.id)]).slice(0, 50));
       setSourceAttachmentText("");
-      setForm(current => ({ ...current, orderId: "", assetIdsText: "", checkpointActionType: "", checkpointTitle: "", checkpointDescription: "", checkpointProviderUrl: "", checkpointPlatform: "" }));
+      setForm(current => ({ ...current, orderId: "", assetIdsText: "", checkpointActionType: "", checkpointTitle: "", checkpointDescription: "", checkpointProviderUrl: "", checkpointEvidenceUrl: "", checkpointPlatform: "" })); setKycEligibilityReviewed(false); setKycCheckpointNotice("");
       setAvailableAssets([]);
       setNotice("درخواست در صف پایدار ثبت شد. پردازشگر ابری آن را اجرا می‌کند؛ حتی با بستن این صفحه، کار در صف باقی می‌ماند.");
       const historyResponse = await fetch("/api/assistants/run", { cache: "no-store" });
@@ -550,8 +559,14 @@ export default function AssistantPipeline() {
         <small>فهرست فقط از سفارش متعلق به حساب واردشده خوانده می‌شود. مالکیت فایل‌ها هنگام ثبت و دوباره در worker بررسی می‌شود. استخراج محتوای PDF و رسانه هنوز فعال نیست.</small>
       </div>}
       {form.taskType === "task_execution" && <details style={{border:"1px solid var(--line, #777)",borderRadius:10,padding:12}}>
-        <summary>مرحله انسانی لازم برای ادامه تسک (اختیاری)</summary>
-        <p className="opportunity-meta">اگر این تسک برای ورود، CAPTCHA، تأیید تلفن یا KYC به اقدام تو نیاز دارد، این مرحله را مشخص کن. تسک پیش از اجرا متوقف می‌شود و فقط پس از اعلام انجام توسط تو، همان تسک از ابتدا اجرا خواهد شد. رمز، OTP، تصویر مدرک یا اطلاعات بانکی وارد نکن.</p>
+        <summary>مرحله انسانی لازم برای ادامه تسک (ورود، CAPTCHA یا KYC)</summary>
+        <p className="opportunity-meta">برای KYC، شرط مدرک و کشور را از منبع رسمی بررسی کن، لینک همان صفحه را ثبت کن و بعد مرحله را آماده کن. پاسپورت، تصویر چهره، رمز و OTP فقط در سایت رسمی پلتفرم وارد می‌شوند؛ اپ آن‌ها را دریافت یا ذخیره نمی‌کند. پس از اقدام تو، همان تسک ادامه می‌یابد؛ اعلام «انجام شد» به‌تنهایی تأیید رسمی پلتفرم نیست.</p>
+        <input value={form.kyc} onChange={e=>update("kyc" as keyof typeof initial,e.target.value)} placeholder="شرایط KYC: پاسپورت، سلفی زنده، مدرک آدرس..." aria-label="شرایط KYC برای این تسک"/>
+        <input type="url" value={form.checkpointProviderUrl} onChange={e=>update("checkpointProviderUrl" as keyof typeof initial,e.target.value)} placeholder="لینک عمومی HTTPS صفحه رسمی KYC، بدون لینک نشست یک‌بارمصرف" aria-label="لینک رسمی انجام KYC"/>
+        <input type="url" value={form.checkpointEvidenceUrl} onChange={e=>update("checkpointEvidenceUrl" as keyof typeof initial,e.target.value)} placeholder="لینک رسمی شرایط پذیرش تابعیت و کشور محل اقامت" aria-label="لینک رسمی شرایط پذیرش"/>
+        <label style={{display:"flex",gap:8,alignItems:"flex-start"}}><input type="checkbox" checked={kycEligibilityReviewed} onChange={e=>setKycEligibilityReviewed(e.target.checked)}/><span>من منبع رسمی را بررسی کرده‌ام و پذیرش تابعیت و کشور محل اقامتم را تأیید می‌کنم.</span></label>
+        <button type="button" onClick={prepareKycCheckpoint}>تشخیص نوع KYC و آماده‌سازی توقف دستیار</button>
+        {kycCheckpointNotice && <small role="status">{kycCheckpointNotice}</small>}
         <select value={form.checkpointActionType} onChange={e=>update("checkpointActionType" as keyof typeof initial,e.target.value)} aria-label="نوع مرحله انسانی">
           <option value="">بدون مرحله انسانی</option>
           <option value="gmail_login_or_google_consent">ورود یا رضایت گوگل</option>
@@ -567,6 +582,7 @@ export default function AssistantPipeline() {
           <option value="other_human_action">اقدام انسانی دیگر</option>
         </select>
         {form.checkpointActionType && <>
+          {["passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof"].includes(form.checkpointActionType) && <small>برای مرحله KYC، تأیید منبع رسمی و لینک شواهد لازم است. هیچ فایل هویتی به این اپ پیوست نمی‌شود.</small>}
           <input required maxLength={180} value={form.checkpointTitle} onChange={e=>update("checkpointTitle" as keyof typeof initial,e.target.value)} placeholder="عنوان مرحله انسانی" aria-label="عنوان مرحله انسانی"/>
           <textarea required rows={2} maxLength={1000} value={form.checkpointDescription} onChange={e=>update("checkpointDescription" as keyof typeof initial,e.target.value)} placeholder="توضیح کوتاه کاری که باید در سایت رسمی انجام شود" aria-label="توضیح مرحله انسانی"/>
           <input required type="url" value={form.checkpointProviderUrl} onChange={e=>update("checkpointProviderUrl" as keyof typeof initial,e.target.value)} placeholder="لینک رسمی HTTPS سرویس" aria-label="لینک رسمی مرحله انسانی"/>
