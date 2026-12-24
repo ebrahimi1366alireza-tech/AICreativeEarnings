@@ -57,7 +57,7 @@ export async function PUT(request: NextRequest) {
     headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify({
       owner_id: auth.user.id, asset_symbol: asset, network, address,
-      address_verified: false, verification_method: "not_verified", updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString()
     })
   });
   if (!response.ok) return NextResponse.json({ error: "ذخیره آدرس کیف پول انجام نشد." }, { status: 502 });
