@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^e2e/fixtures/mock-supabase\\.mjs$",
+      "tests": [
+        "e2e/didit-kyc.spec.ts"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/didit-webhook/index\\.ts$",
       "tests": [
         "tests/didit-sandbox-integration.test.mjs"
