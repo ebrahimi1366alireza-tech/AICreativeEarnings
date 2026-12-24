@@ -132,7 +132,7 @@ Deno.serve(async (request: Request) => {
   if (nextStatus === "verified") patch.verified_at = new Date().toISOString();
 
   const update = await fetch(
-    `${supabaseUrl}/rest/v1/human_verification_handoffs?didit_session_id=eq.${encodeURIComponent(sessionId)}&provider=eq.didit&didit_environment=eq.${environment}`,
+    `${supabaseUrl}/rest/v1/human_verification_handoffs?didit_session_id=eq.${encodeURIComponent(sessionId)}&provider=eq.didit&didit_environment=eq.${environment}&status=not.in.(verified,rejected,expired)`,
     {
       method: "PATCH",
       headers: {
