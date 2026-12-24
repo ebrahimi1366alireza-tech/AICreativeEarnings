@@ -90,6 +90,7 @@ export async function POST(request: NextRequest) {
         workflow_id: workflowId,
         vendor_data: session.user.id,
         language: "fa",
+        session_expiration_time: 3600,
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(15000),
@@ -115,7 +116,7 @@ export async function POST(request: NextRequest) {
       p_session_id: providerData.session_id,
       p_workflow_id: workflowId,
       p_provider_url: providerData.url,
-      p_expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+      p_expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
     }),
   });
   if (!insert.ok) {
