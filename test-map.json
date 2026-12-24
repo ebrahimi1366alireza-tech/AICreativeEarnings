@@ -985,6 +985,41 @@
       "tests": [
         "tests/remove-unused-didit-draft.test.mjs"
       ]
+    },
+    {
+      "pattern": "^lib/kyc-checkpoint\\.mjs$",
+      "tests": [
+        "tests/platform-kyc-checkpoint.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/components/assistant-pipeline\\.tsx$",
+      "tests": [
+        "tests/platform-kyc-checkpoint.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs",
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^app/api/assistants/run/route\\.ts$",
+      "tests": [
+        "tests/platform-kyc-checkpoint.test.mjs",
+        "tests/job-bound-human-handoff.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/platform-kyc-checkpoint\\.test\\.mjs$",
+      "tests": [
+        "tests/platform-kyc-checkpoint.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/components/human-verification-center\\.tsx$",
+      "tests": [
+        "tests/platform-kyc-checkpoint.test.mjs",
+        "tests/verification-handoff-security.test.mjs",
+        "e2e/app-smoke.spec.ts"
+      ]
     }
   ],
   "ignored": [
