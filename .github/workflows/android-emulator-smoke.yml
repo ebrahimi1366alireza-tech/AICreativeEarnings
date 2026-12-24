@@ -4,13 +4,13 @@ on:
   workflow_run:
     workflows: ["Build Android APK"]
     types: [completed]
-    branches: [main]
+    branches: [main, "fix/**"]
 
 permissions:
   actions: read
   contents: read
 
-# Keep only the newest advisory emulator run for the default branch.
+# Keep only the newest advisory emulator run for the default branch and active fix branches.
 concurrency:
   group: android-emulator-smoke-${{ github.event.workflow_run.head_branch }}-${{ github.event.workflow_run.conclusion }}
   cancel-in-progress: true
@@ -18,9 +18,9 @@ concurrency:
 jobs:
   android-ui-smoke:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    name: Android emulator install/launch smoke test (advisory)
+    name: Android emulator UI and Maestro smoke tests (advisory)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Check out the exact APK source commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -63,7 +63,7 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 90 https://ai-creative-earnings.vercel.app/ -o /tmp/creativeops-production.html
           grep -q 'استودیوی درآمد خلاق' /tmp/creativeops-production.html
 
-      - name: Run app on Android emulator
+      - name: Run app, WebView smoke, and Maestro flow on Android emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -80,14 +80,25 @@ jobs:
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none -netdelay none -netspeed full -dns-server 8.8.8.8,1.1.1.1
           disable-animations: true
-          script: bash scripts/android-emulator-smoke.sh
+          script: |
+            set +e
+            bash scripts/android-emulator-smoke.sh
+            android_status=$?
+            bash maestro/run-smoke.sh
+            maestro_status=$?
+            printf 'android_webview_smoke_exit=%s\nmaestro_smoke_exit=%s\n' "$android_status" "$maestro_status" | tee android-smoke-results/combined-status.txt
+            if [ "$android_status" -ne 0 ] || [ "$maestro_status" -ne 0 ]; then
+              exit 1
+            fi
 
-      - name: Upload Android emulator evidence
+      - name: Upload Android emulator and Maestro evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-emulator-smoke-evidence
-          path: android-smoke-results/
+          name: android-emulator-maestro-evidence
+          path: |
+            android-smoke-results/
+            maestro-results/
           if-no-files-found: ignore
           retention-days: 14
           include-hidden-files: true
