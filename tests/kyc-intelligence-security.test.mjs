@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const route = read("../app/api/kyc-intelligence/route.ts");
 const component = read("../app/components/kyc-payment-intelligence.tsx");
-const migration = read("../supabase/migrations/202612240001_kyc_platform_intelligence_cloud_sync.sql");
+const migration = read("../supabase/migrations/20261224000732_kyc_platform_intelligence_cloud_sync.sql");
 
 test("KYC cloud API requires a verified signed-in Supabase user", () => {
   assert.match(route, /getSupabaseUser\(token\)/);
