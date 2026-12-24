@@ -99,8 +99,9 @@ Deno.serve(async (request: Request) => {
   const webhookType = typeof event.webhook_type === "string" ? event.webhook_type : "";
   const status = typeof event.status === "string" ? event.status : "";
   const environment = event.environment === "live" ? "live" : event.environment === "sandbox" ? "sandbox" : null;
+  const eventUpdatedAt = typeof event.created_at === "number" && Number.isSafeInteger(event.created_at) ? event.created_at : null;
   if (!/^[0-9a-f-]{36}$/i.test(eventId) || !/^[0-9a-f-]{36}$/i.test(sessionId) ||
-      !["status.updated", "data.updated"].includes(webhookType) || !environment) {
+      !["status.updated", "data.updated"].includes(webhookType) || !environment || eventUpdatedAt === null) {
     return Response.json({ error: "Unsupported event envelope" }, { status: 400 });
   }
 
@@ -127,7 +128,7 @@ Deno.serve(async (request: Request) => {
     status: nextStatus,
     provider_status: status,
     last_provider_event_id: eventId,
-    provider_event_timestamp: timestamp,
+    provider_event_timestamp: eventUpdatedAt,
     updated_at: new Date().toISOString()
   };
   if (nextStatus === "verified") patch.verified_at = new Date().toISOString();
