@@ -28,9 +28,9 @@ export default function PlatformKycCheckpoint() {
       : platform.trim().length > 120
         ? "نام پلتفرم نباید بیشتر از ۱۲۰ نویسه باشد."
         : !validHttps(verificationUrl)
-          ? "لینک رسمی احراز هویت را با https:// وارد کن."
+          ? "پیوند رسمی احراز هویت باید HTTPS معتبر باشد."
           : !validHttps(evidenceUrl)
-            ? "لینک رسمی شرایط تابعیت و اقامت را با https:// وارد کن."
+            ? "پیوند رسمی شرایط تابعیت و اقامت باید HTTPS معتبر باشد."
             : "";
     if (missingMessage) {
       setNotice("ثبت انجام نشد: " + missingMessage);
