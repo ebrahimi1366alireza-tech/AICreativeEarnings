@@ -52,13 +52,6 @@ export function normalizeHumanCheckpoint(value) {
   try { provider = new URL(value.providerUrl); } catch { return null; }
   if (provider.protocol !== "https:" || !provider.hostname || provider.username || provider.password) return null;
   const optionalText = (candidate, max) => typeof candidate === "string" ? candidate.trim().slice(0, max) : null;
-  const isKycAction = ["passport_upload_or_scan", "face_liveness", "kyc_identity_details", "kyc_address_proof"].includes(value.actionType);
-  let eligibilityEvidenceUrl = null;
-  if (isKycAction) {
-    if (value.eligibilityReviewed !== true) return null;
-    try { eligibilityEvidenceUrl = new URL(String(value.eligibilityEvidenceUrl || "")); } catch { return null; }
-    if (eligibilityEvidenceUrl.protocol !== "https:" || !eligibilityEvidenceUrl.hostname || eligibilityEvidenceUrl.username || eligibilityEvidenceUrl.password) return null;
-  }
   const expiresAt = optionalText(value.expiresAt, 80);
   if (expiresAt && !Number.isFinite(Date.parse(expiresAt))) return null;
   return {
@@ -68,9 +61,7 @@ export function normalizeHumanCheckpoint(value) {
     providerUrl: provider.toString(),
     platform: optionalText(value.platform, 120),
     opportunityId: optionalText(value.opportunityId, 160),
-    expiresAt,
-    eligibilityReviewed: isKycAction ? true : null,
-    eligibilityEvidenceUrl: eligibilityEvidenceUrl ? eligibilityEvidenceUrl.toString() : null
+    expiresAt
   };
 }
 
