@@ -48,3 +48,50 @@ test("authenticated Didit action keeps a visible HTTP error in the status region
   await expect(status).toBeVisible();
   await expect(action).toBeEnabled();
 });
+
+
+test("email login cookie is retained and forwarded to the authenticated Didit session request", async ({ page }) => {
+  let diditPostCookie = "";
+  await page.route("**/api/auth/email/login", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "Set-Cookie": "creativeops_supabase_access=test-access-token; Path=/; HttpOnly; SameSite=Lax" },
+      body: JSON.stringify({ ok: true, message: "ورود موفق" }),
+    });
+  });
+  await page.route("**/api/auth/status", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ connected: true, profile: { email: "tester@example.test" }, emailAuthConfigured: true }),
+    });
+  });
+  await page.route("**/api/kyc/didit/session", async route => {
+    if (route.request().method() === "GET") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ verification: null, configurationReady: true, checks: {
+          safeEnvironment: true, apiKeyPresent: true, apiKeyTestPrefix: true, workflowIdPresent: true, workflowIdValid: true
+        } }),
+      });
+      return;
+    }
+    diditPostCookie = (await route.request().allHeaders()).cookie || "";
+    await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "تست نشست انجام شد." }) });
+  });
+
+  await page.goto("/");
+  const accounts = page.locator("#accounts");
+  await accounts.locator('input[type="email"]').fill("tester@example.test");
+  await accounts.locator('input[type="password"]').fill("fixture-password-not-real");
+  await accounts.getByRole("button", { name: "ورود" }).click();
+  await expect(accounts).toContainText("وارد شده‌ای");
+  const card = page.locator("#didit-sandbox-kyc");
+  const action = card.getByRole("button", { name: "شروع آزمایش احراز هویت" });
+  await expect(action).toBeEnabled();
+  await action.click();
+  await expect(card.getByTestId("didit-status")).toContainText("تست نشست انجام شد");
+  expect(diditPostCookie).toContain("creativeops_supabase_access=test-access-token");
+});
