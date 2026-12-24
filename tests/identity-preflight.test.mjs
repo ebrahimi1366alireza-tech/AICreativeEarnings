@@ -34,14 +34,36 @@ test("unknown identity requirements never count as ready and invalid saved value
 test("identity checks require evidence and never accept unknown passport status for ID KYC", () => {
   assert.match(source, /item\.kyc === "id" && passportAcceptance === "accepted"/);
   assert.match(source, /item\.evidenceUrl\.startsWith\("https:\/\/"\)/);
+  assert.match(source, /dimensionEvidenceComplete/);
+  assert.match(source, /evidence\.residence/);
+  assert.match(source, /evidence\.payout/);
+  assert.match(source, /evidence\.kyc/);
+  assert.match(source, /evidence\.fees/);
 });
 
 test("registration launch is blocked until the matching platform preflight is complete", () => {
   assert.match(discovery, /function checkIdentityPreflight/);
   assert.match(discovery, /payoutCountryAccess === "allowed"/);
+  assert.match(discovery, /dimensionEvidenceComplete/);
+  assert.match(discovery, /evidenceByDimension/);
   assert.match(discovery, /record\.countryAccessByResidence\?\.\[residence\] \?\? "unknown"/);
   assert.doesNotMatch(discovery, /countryAccessByResidence\?\.\[residence\] \?\? record\.countryAccess/);
   assert.match(discovery, /if \(!preflight\.ready\)/);
   assert.match(discovery, /scrollIntoView/);
   assert.match(discovery, /requestRegistrationAction/);
+});
+
+test("KYC and opportunity files map to their focused evidence regression suites", () => {
+  const mapping = JSON.parse(readFileSync(new URL("../test-map.json", import.meta.url), "utf8"));
+  const cases = [
+    ["app/components/kyc-payment-intelligence.tsx", "tests/kyc-intelligence-security.test.mjs"],
+    ["app/api/kyc-intelligence/route.ts", "tests/kyc-intelligence-security.test.mjs"],
+    ["app/components/opportunity-discovery.tsx", "tests/identity-preflight.test.mjs"],
+    ["tests/identity-preflight.test.mjs", "tests/identity-preflight.test.mjs"]
+  ];
+  for (const [path, expected] of cases) {
+    const rule = mapping.rules.find(item => new RegExp(item.pattern).test(path));
+    assert.ok(rule, `No test mapping for ${path}`);
+    assert.ok(rule.tests.includes(expected), `Missing focused test for ${path}`);
+  }
 });

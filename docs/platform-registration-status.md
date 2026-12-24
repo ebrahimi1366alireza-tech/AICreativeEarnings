@@ -1,6 +1,6 @@
 # AI Creative Earnings: platform onboarding and execution status
 
-Last updated: 2026-11-24
+Last updated: 2026-12-24
 
 This is the operational checklist paired with [earning-platforms.md](./earning-platforms.md). Do not mark an item complete without tool evidence or an explicit user confirmation.
 
@@ -118,12 +118,13 @@ No account was created, no content was submitted, no wallet was connected, and n
 Research-only status: no accounts were created, no applications submitted, no wallets connected, and no legal terms, payments, or transactions were authorized for these seven platforms.
 
 
-## KYC & Payment Intelligence module — 2026-11-25
+## KYC & Payment Intelligence module — 2026-12-24
 
-- Added a user-visible dashboard section at `#kyc-intelligence`.
-- Initial research leads are preloaded from the existing project catalog and platform tracker; all KYC, Iranian-passport acceptance, residence-country eligibility, payout, fees and withdrawal values intentionally default to **unknown** until supported by current official evidence.
-- The user can select residence country (Armenia, Iran, UAE, Qatar, Oman, other), record Iranian-passport acceptance, KYC type, country eligibility, crypto payout route, mandatory entry cost, asset/network, minimum withdrawal, fees, official evidence URL and check date.
-- Records are stored in this browser's localStorage. This is a personal single-user tool; it is not yet cloud-synced.
-- A platform is labeled documented-eligible only when all required conditions are explicitly recorded, including direct crypto payout, no mandatory entry fee/deposit, supported country, accepted Iranian passport, no KYC, asset/network, minimum, fee and HTTPS evidence.
-- This release is a working manual evidence tracker and risk gate, **not** an automatic live KYC verifier. No platform is marked eligible by default. Automatic official-source refresh and cloud sync remain future work.
-- Safety: no false identity, altered documents, rented accounts, sanctions evasion or VPN-based country concealment.
+- The dashboard section at `#kyc-intelligence` now syncs each user's KYC catalog and country context to owner-scoped Supabase tables under RLS. Browser localStorage remains a fallback.
+- The catalog separates citizenship/document acceptance, residence access, payout-country support, KYC type, email/phone/address/date-of-birth requirements, payout route, asset/network, minimum, fees, and mandatory costs.
+- Evidence is now recorded separately by dimension: citizenship/passport, residence, KYC, payout, fees, and address documents when applicable. One generic platform URL is not enough to mark a platform ready.
+- A platform is documented-eligible only when the required conditions and dimension-specific official HTTPS evidence are complete, including direct crypto payout, no mandatory entry fee/deposit, supported residence and payout country, accepted identity document when required, and documented minimum/fees.
+- Unknown values remain in review. The module is a manual evidence tracker and risk gate, **not** an automatic live KYC verifier. No passport scans, biometrics, passwords, OTPs, or wallet secrets are stored in the KYC catalog.
+- Superteam Earn's [Armenia region page](https://superteam.fun/earn/regions/armenia) and [Iran region page](https://superteam.fun/earn/regions/iran) advertise remote gigs for talent in those regions. They do not establish account eligibility, Iranian-passport acceptance, or payout-country support.
+- The [official Superteam Earn FAQ](https://docs.superteam.fun/the-superteam-handbook/community/faqs/superteam-earn-faq) says Superteam/Solana-sponsored winners must complete KYC and receive a payment form; external-sponsor rewards generally go to the winner's associated wallet, but some sponsors may still require invoices or KYC. Therefore the catalog keeps KYC, passport acceptance, payout route, and bank-country access **unknown** until the exact listing and sponsor are checked.
+- Safety: no false identity, altered documents, rented accounts, sanctions evasion, or VPN-based country concealment.

@@ -51,11 +51,19 @@ export async function PUT(request: NextRequest) {
     "countryAccess", "countryAccessByResidence", "paymentCountryAccessByBank",
     "addressDocumentAcceptanceByResidence", "emailVerification", "phoneVerification",
     "addressVerification", "birthDateVerification", "payout", "cost", "asset", "network",
-    "minimum", "fee", "evidenceUrl", "checkedAt"
+    "minimum", "fee", "evidenceUrl", "evidenceByDimension", "checkedAt"
   ]);
+  const validEvidenceByDimension = (candidate: unknown) => candidate === undefined ||
+    (Boolean(candidate) && typeof candidate === "object" && !Array.isArray(candidate) &&
+      Object.entries(candidate as Record<string, unknown>).every(([key, value]) =>
+        ["citizenship", "residence", "payout", "kyc", "address", "fees"].includes(key) &&
+        typeof value === "string" && (value === "" || /^https:\/\//i.test(value))));
   const allowedRecords = body.records.filter((record: unknown) =>
     record && typeof record === "object" && !Array.isArray(record) &&
     Object.keys(record as Record<string, unknown>).every(key => allowedKeys.has(key)) &&
+    validEvidenceByDimension((record as Record<string, unknown>).evidenceByDimension) &&
+    (typeof (record as Record<string, unknown>).evidenceUrl === "string" &&
+      (((record as Record<string, unknown>).evidenceUrl as string) === "" || /^https:\/\//i.test((record as Record<string, unknown>).evidenceUrl as string))) &&
     typeof (record as Record<string, unknown>).id === "string" &&
     ((record as Record<string, unknown>).id as string).length > 0 &&
     ((record as Record<string, unknown>).id as string).length <= 120 &&

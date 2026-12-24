@@ -26,6 +26,7 @@ type KycRecord = {
   minimum: string;
   fee: string;
   evidenceUrl: string;
+  evidenceByDimension?: Partial<Record<"citizenship" | "residence" | "payout" | "kyc" | "address" | "fees", string>>;
   checkedAt: string;
 };
 
@@ -79,7 +80,19 @@ const seed: KycRecord[] = [
   kyc:"unknown" as const, iranianPassport:"unknown" as const,
   countryAccess:"unknown" as const, payout:"unknown" as const, cost:"unknown" as const,
   asset:"", network:"", minimum:"نامشخص", fee:"نامشخص", evidenceUrl:"", checkedAt:""
-}));
+})).map(item => item.id === "superteam-earn" ? {
+  ...item,
+  countryAccessByResidence: { AM: "unknown" as const, IR: "unknown" as const },
+  passportAcceptanceByCitizenship: { IR: "unknown" as const },
+  paymentCountryAccessByBank: { AM: "unknown" as const },
+  evidenceUrl: "https://docs.superteam.fun/the-superteam-handbook/community/faqs/superteam-earn-faq",
+  evidenceByDimension: {
+    residence: "https://superteam.fun/earn/regions/armenia",
+    kyc: "https://docs.superteam.fun/the-superteam-handbook/community/faqs/superteam-earn-faq",
+    payout: "https://docs.superteam.fun/the-superteam-handbook/community/faqs/superteam-earn-faq"
+  },
+  checkedAt: "2026-12-24"
+} : item);
 
 // ISO 3166-1 alpha-2 country/territory codes. Names are localized by the browser.
 const COUNTRY_CODES = `AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW`.split(" ");
@@ -105,9 +118,15 @@ function isKycRecord(value: unknown): value is KycRecord {
   const validCountryMap = (candidate: unknown, allowed: string[]) => candidate === undefined ||
     (Boolean(candidate) && typeof candidate === "object" && !Array.isArray(candidate) &&
       Object.entries(candidate as Record<string, unknown>).every(([code, status]) => /^[A-Z]{2}$/.test(code) && oneOf(status, allowed)));
+  const validMainEvidence = typeof item.evidenceUrl === "string" && (item.evidenceUrl === "" || item.evidenceUrl.startsWith("https://"));
+  const validEvidence = item.evidenceByDimension === undefined ||
+    (Boolean(item.evidenceByDimension) && typeof item.evidenceByDimension === "object" && !Array.isArray(item.evidenceByDimension) &&
+      Object.entries(item.evidenceByDimension as Record<string, unknown>).every(([key, value]) =>
+        ["citizenship", "residence", "payout", "kyc", "address", "fees"].includes(key) &&
+        typeof value === "string" && (value === "" || value.startsWith("https://"))));
   return typeof item.id === "string" && item.id.length > 0 && item.id.length <= 120 &&
     typeof item.platform === "string" && item.platform.length > 0 && item.platform.length <= 160 &&
-    typeof item.url === "string" && item.url.startsWith("https://") &&
+    typeof item.url === "string" && item.url.startsWith("https://") && validMainEvidence && validEvidence &&
     oneOf(item.kyc, ["none", "id", "address", "selfie", "unknown"]) &&
     oneOf(item.iranianPassport, ["accepted", "rejected", "unknown"]) &&
     validCountryMap(item.passportAcceptanceByCitizenship, ["accepted", "rejected", "unknown"]) &&
@@ -140,9 +159,15 @@ function readiness(item: KycRecord, residence: string, citizenship: string, bank
   const identityRequirementSatisfied = item.kyc === "none" || item.kyc === "selfie" ||
     (item.kyc === "id" && passportAcceptance === "accepted") ||
     (item.kyc === "address" && addressDocumentAcceptance === "accepted");
+  const evidence = item.evidenceByDimension || {};
+  const dimensionEvidenceComplete = Boolean(evidence.residence?.startsWith("https://") &&
+    evidence.payout?.startsWith("https://") && evidence.kyc?.startsWith("https://") &&
+    evidence.fees?.startsWith("https://") &&
+    (item.kyc !== "id" || evidence.citizenship?.startsWith("https://")) &&
+    (item.kyc !== "address" || evidence.address?.startsWith("https://")));
   if (identityRequirementSatisfied && countryAccess === "allowed" && paymentCountryAccess === "allowed" &&
       payoutDetailsComplete && requirementsKnown && item.cost === "free" && item.minimum.trim() &&
-      item.fee.trim() && item.evidenceUrl.startsWith("https://")) return "ready";
+      item.fee.trim() && item.evidenceUrl.startsWith("https://") && dimensionEvidenceComplete) return "ready";
   return "review";
 }
 
@@ -294,7 +319,7 @@ export default function KycPaymentIntelligence() {
   return (
     <section className="panel kpi-panel" id="kyc-intelligence">
       <div className="panel-head"><div><span className="eyebrow">KYC & PAYMENT INTELLIGENCE</span><h2>هوش احراز هویت و برداشت درآمد</h2></div><span className="free-tag">فقط مسیر قانونی</span></div>
-      <p className="hub-intro">برای هر پلتفرم، کشور محل اقامت، کشور تابعیت و کشور دریافت/حساب بانکی را جداگانه بررسی کن. هیچ پلتفرمی پیش از ثبت وضعیت کشور دریافت، واجد شرایط اعلام نمی‌شود. فهرست شامل کشورهای جهان است؛ پذیرش پاسپورت، دسترسی منطقه‌ای، نوع KYC، پرداخت و ریسک بلوکه‌شدن را ثبت و غربال کن. سلفی/زنده‌سنجی به‌تنهایی قابل قبول است؛ اگر پلتفرم فقط سلفی بخواهد یا اصلاً KYC نداشته باشد، پذیرش پاسپورت ملاک نیست. مدرک هویتی، آدرس و مالیات فقط در صورت درخواست واقعی پلتفرم جداگانه بررسی می‌شوند. اطلاعات اولیه عمداً «نامشخص» هستند؛ تا وقتی منبع رسمی و تاریخ بررسی ثبت نشده، هیچ گزینه‌ای تأییدشده محسوب نمی‌شود.</p>
+      <p className="hub-intro">برای هر پلتفرم، کشور محل اقامت، کشور تابعیت و کشور دریافت/حساب بانکی را جداگانه بررسی کن. برای هر بُعد، لینک رسمی و مستقل ثبت کن؛ یک لینک کلی برای تأیید همه شرایط کافی نیست. پذیرش پاسپورت، دسترسی منطقه‌ای، نوع KYC، مسیر پرداخت و هزینه‌ها جداگانه بررسی می‌شوند. هیچ وضعیت نامشخصی پذیرفته‌شده فرض نمی‌شود و تاریخ بررسی باید ثبت شود.</p>
       <div className="kpi-toolbar">
         <label>کشور محل اقامت
           <select value={residence} onChange={e=>setResidence(e.target.value)}>
@@ -355,14 +380,20 @@ export default function KycPaymentIntelligence() {
               <label>{item.payout === "fiat" ? "سامانه / مسیر پرداخت" : "شبکه رمزارز"}<input value={item.network} onChange={e=>update(item.id,{network:e.target.value})} placeholder={item.payout === "fiat" ? "مثلاً SEPA، SWIFT، PayPal" : "مثلاً Polygon، Ethereum"}/></label>
               <label>حداقل برداشت<input value={item.minimum} onChange={e=>update(item.id,{minimum:e.target.value})} placeholder="مقدار و واحد"/></label>
               <label>کارمزد<input value={item.fee} onChange={e=>update(item.id,{fee:e.target.value})} placeholder="مقدار / درصد"/></label>
-              <label className="wide">لینک مدرک رسمی<input value={item.evidenceUrl} onChange={e=>update(item.id,{evidenceUrl:e.target.value})} placeholder="https://... (شرایط KYC، کشور یا برداشت)"/></label>
+              <label className="wide">لینک مرجع اصلی<input value={item.evidenceUrl} onChange={e=>update(item.id,{evidenceUrl:e.target.value})} placeholder="https://... (صفحه اصلی شرایط)"/></label>
+              <label>مدرک تابعیت / پاسپورت<input value={item.evidenceByDimension?.citizenship || ""} onChange={e=>update(item.id,{evidenceByDimension:{...item.evidenceByDimension,citizenship:e.target.value}})} placeholder="لینک رسمی پذیرش مدرک"/></label>
+              <label>دسترسی کشور اقامت<input value={item.evidenceByDimension?.residence || ""} onChange={e=>update(item.id,{evidenceByDimension:{...item.evidenceByDimension,residence:e.target.value}})} placeholder="لینک رسمی کشور اقامت"/></label>
+              <label>نوع و مراحل KYC<input value={item.evidenceByDimension?.kyc || ""} onChange={e=>update(item.id,{evidenceByDimension:{...item.evidenceByDimension,kyc:e.target.value}})} placeholder="لینک رسمی KYC"/></label>
+              <label>روش و کشور پرداخت<input value={item.evidenceByDimension?.payout || ""} onChange={e=>update(item.id,{evidenceByDimension:{...item.evidenceByDimension,payout:e.target.value}})} placeholder="لینک رسمی برداشت"/></label>
+              <label>هزینه و کارمزد<input value={item.evidenceByDimension?.fees || ""} onChange={e=>update(item.id,{evidenceByDimension:{...item.evidenceByDimension,fees:e.target.value}})} placeholder="لینک رسمی هزینه‌ها"/></label>
+              <label>مدرک آدرس<input value={item.evidenceByDimension?.address || ""} onChange={e=>update(item.id,{evidenceByDimension:{...item.evidenceByDimension,address:e.target.value}})} placeholder="لینک رسمی مدرک آدرس"/></label>
             </div>
             <div className="kpi-card-foot"><span>آخرین ثبت: {item.checkedAt || "هنوز بررسی نشده"}</span><span>نتیجه پیش‌بررسی: {state==="ready"?"تابعیت، اقامت و کشور دریافت با شواهد ثبت‌شده سازگارند":state==="blocked"?"حداقل یک مانع ثبت شده":"یک یا چند شرط هنوز نامشخص است"}</span></div>
           </article>;
         })}
         {visible.length===0 && <div className="empty-state">موردی در این فیلتر نیست.</div>}
       </div>
-      <p className="hub-footnote">نکته امنیتی: هویت جعلی، مدارک دستکاری‌شده، حساب اجاره‌ای، VPN برای پنهان‌کردن کشور یا دورزدن محدودیت‌ها استفاده نمی‌شود. فهرست کشورها بر پایه کدهای ISO 3166-1 است و نام‌ها با زبان مرورگر نمایش داده می‌شوند. این نسخه اطلاعات را در حافظه همین مرورگر نگه می‌دارد؛ بررسی خودکار زنده شرایط سایت‌ها و همگام‌سازی ابری هنوز به منبع داده و اتصال سرور نیاز دارد. برای تأیید نهایی، لینک رسمی و تاریخ بررسی را ثبت کن.</p>
+      <p className="hub-footnote">نکته امنیتی: هویت جعلی، مدارک دستکاری‌شده، حساب اجاره‌ای، VPN برای پنهان‌کردن کشور یا دورزدن محدودیت‌ها استفاده نمی‌شود. اطلاعات KYC پس از ورود به حساب در Supabase همگام می‌شوند و ذخیره محلی فقط مسیر جایگزین است. هیچ پاسپورت، تصویر چهره، رمز یا OTP در این کاتالوگ ذخیره نمی‌شود. پذیرش واقعی هر مدرک فقط با منبع رسمی و در صورت نیاز اقدام خود کاربر تأیید می‌شود.</p>
     </section>
   );
 }
