@@ -45,7 +45,7 @@ function cleanInput(value: unknown) {
     deliveryChannel: 120, version: 40, feeAmount: 40, surveyQuestions: 5000, respondentFacts: 5000
   };
   const input = value as Record<string, unknown>;
-  const output: Record<string, string | boolean | string[] | Record<string, string | boolean>> = {};
+  const output: Record<string, string | boolean | string[] | Record<string, string>> = {};
   for (const [key, max] of Object.entries(allowed)) {
     const field = input[key];
     if (typeof field === "string") output[key] = field.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
@@ -78,13 +78,12 @@ function cleanInput(value: unknown) {
       try { eligibilityEvidenceUrl = new URL(typeof value.eligibilityEvidenceUrl === "string" ? value.eligibilityEvidenceUrl : ""); } catch { return null; }
       if (value.eligibilityReviewed !== true || eligibilityEvidenceUrl.protocol !== "https:" || !eligibilityEvidenceUrl.hostname || eligibilityEvidenceUrl.username || eligibilityEvidenceUrl.password) return null;
     }
-    const cleanCheckpoint: Record<string, string | boolean> = {
+    const cleanCheckpoint: Record<string, string> = {
       actionType: value.actionType,
       title: value.title.trim(),
-      description: value.description,
+      description: isKycAction ? [value.description, "منبع رسمی شرایط پذیرش: " + eligibilityEvidenceUrl!.toString()].join("\n").slice(0, 1000) : value.description,
       providerUrl: provider.toString()
     };
-    if (isKycAction) { cleanCheckpoint.eligibilityReviewed = true; cleanCheckpoint.eligibilityEvidenceUrl = eligibilityEvidenceUrl!.toString(); }
     if (typeof value.platform === "string") cleanCheckpoint.platform = value.platform;
     if (typeof value.opportunityId === "string") cleanCheckpoint.opportunityId = value.opportunityId;
     if (typeof value.expiresAt === "string") cleanCheckpoint.expiresAt = value.expiresAt;
