@@ -736,8 +736,27 @@
       ]
     },
     {
+      "pattern": "^app/api/auth/email/recover/route\\.ts$",
+      "tests": [
+        "tests/auth-password-recovery.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/auth/recovery/session/route\\.ts$",
+      "tests": [
+        "tests/auth-password-recovery.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/auth/email/password/route\\.ts$",
+      "tests": [
+        "tests/auth-password-recovery.test.mjs"
+      ]
+    },
+    {
       "pattern": "^app/components/account-connections\\.tsx$",
       "tests": [
+        "tests/auth-password-recovery.test.mjs",
         "tests/payout-wallet-security.test.mjs",
         "e2e/app-smoke.spec.ts"
       ]
@@ -746,6 +765,12 @@
       "pattern": "^app/.*\\.(ts|tsx|js|jsx)$",
       "tests": [
         "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^lib/supabase-auth\\.ts$",
+      "tests": [
+        "tests/auth-password-recovery.test.mjs"
       ]
     },
     {
@@ -782,6 +807,12 @@
       "pattern": "^tests/payout-wallet-security\\.test\\.mjs$",
       "tests": [
         "tests/payout-wallet-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/auth-password-recovery\\.test\\.mjs$",
+      "tests": [
+        "tests/auth-password-recovery.test.mjs"
       ]
     },
     {
