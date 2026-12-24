@@ -14,7 +14,7 @@ test("identity preflight keeps citizenship, residence, and payout country separa
   assert.match(source, /paymentCountryAccess === "blocked"/);
   assert.match(source, /paymentCountryAccess === "allowed"/);
   assert.match(source, /addressDocumentAcceptanceByResidence/);
-  assert.match(source, /item\.kyc === "address" && addressDocumentAcceptance === "accepted"/);
+  assert.match(source, /methods.includes\("address"\) && addressDocumentAcceptance === "accepted"/);
 });
 
 test("identity preflight tracks email, phone, address, and date-of-birth requirements", () => {
@@ -32,7 +32,7 @@ test("unknown identity requirements never count as ready and invalid saved value
 });
 
 test("identity checks require evidence and never accept unknown passport status for ID KYC", () => {
-  assert.match(source, /item\.kyc === "id" && passportAcceptance === "accepted"/);
+  assert.match(source, /methods.includes\("id"\) && passportAcceptance === "accepted"/);
   assert.match(source, /item\.evidenceUrl\.startsWith\("https:\/\/"\)/);
   assert.match(source, /dimensionEvidenceComplete/);
   assert.match(source, /evidence\.residence/);
