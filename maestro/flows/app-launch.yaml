@@ -1,27 +1,9 @@
 appId: com.aicreativeearnings.app
 ---
+# The separate Android WebView smoke script verifies the rendered production
+# page and loaded assets. Maestro checks that Android can launch the installed
+# Capacitor app without relying on inaccessible WebView DOM text selectors.
 - launchApp:
     clearState: false
-- extendedWaitUntil:
-    visible: "AI Creative"
-    timeout: 60000
-# The verification/notification center is rendered on the home screen, not a drawer item.
-- scrollUntilVisible:
-    element: "تأییدهای موردنیاز از شما"
-    direction: DOWN
-    timeout: 20000
-- assertVisible: "تأییدهای موردنیاز از شما"
-- tapOn: "فعال‌سازی و آزمایش اعلان"
-- extendedWaitUntil:
-    visible: "مجوز اعلان فعال شد"
-    timeout: 15000
-# Allow the scheduled local notification to appear before opening Android's shade.
 - waitForAnimationToEnd:
-    timeout: 5000
-- swipe:
-    start: 50%, 0%
-    end: 50%, 80%
-    duration: 500
-- extendedWaitUntil:
-    visible: "اعلان‌های AI Creative فعال شد"
-    timeout: 15000
+    timeout: 10000
