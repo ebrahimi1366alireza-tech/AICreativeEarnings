@@ -14,12 +14,12 @@
 
 Didit's current coverage list includes Iranian passports (IRN) and Armenian passports/residence documents. A supported document is not automatically enabled in a particular workflow: the workflow's ID Verification step must include the country and passport subtype. Coverage does not guarantee the provider's business-account approval or a successful individual decision.
 
-The current Free plan provides $10 monthly credit to eligible work-email sign-ups; the full ID workflow is listed at $0.33 per completed check. The sandbox is free for testing. The free credit does not roll over, and usage beyond it can consume a top-up balance. Do not add a payment method, top up, or switch to a paid plan without the owner's explicit approval. A Gmail address may not qualify as a work email, so do not assume the $10 credit will be granted.
+The Free plan is $0/month. Its $10 monthly credit is only for organizations created with an eligible work email; personal Gmail sign-ups start without that credit. The sandbox is free and fully mocked. At current list prices, ID verification + passive liveness + face match costs $0.30 per completed session; enabling device/IP analysis adds $0.03 (total $0.33). The $10 credit expires monthly and does not roll over. If no free credit is granted, live checks require a top-up, so do not add a payment method, top up, or switch to a paid plan without the owner's explicit approval. Keep all live checks disabled until the account's actual free credit is confirmed.
 
 Official references:
 - https://help.didit.me/documents-coverage/document-coverage-asia
 - https://help.didit.me/documents-coverage/supported-documents-and-countries
-- https://help.didit.me/getting-started/free-plan
+- https://help.didit.me/getting-started/free-plan\n- https://help.didit.me/getting-started/create-your-account
 - https://docs.didit.me/integration/sdks
 - https://docs.didit.me/integration/webhooks
 
@@ -28,7 +28,7 @@ Official references:
 The following cannot be completed using GitHub or Supabase alone. The owner must create and verify a Didit Business Console organization, because Didit requires account-owner identity verification before live use.
 
 1. Create the Didit organization at https://business.didit.me and complete its required account-owner verification.
-2. Use the sandbox application first. Create a KYC workflow with ID/OCR, passive liveness and face-match features. Ensure Iran (IRN) is enabled with the Passport subtype. Armenia may remain enabled as an additional document/residence context. Do not add AML or phone verification unless the owner separately approves those checks and their costs.
+2. Use the sandbox application first. Create a KYC workflow with ID verification, passive liveness and face-match features. Didit's current coverage table lists Passport for Iran (IRN) and Passport/Residence permit for Armenia (ARM); enable Iran + Passport in the workflow. A supported document is not automatically enabled in a workflow. Leave device/IP analysis off initially to minimize data collection and cost; it can be enabled later with approval. Do not add AML, NFC, active liveness, proof of address, custom branding or phone verification unless the owner separately approves their costs.
 3. Create a V3 webhook destination:
    - URL: `https://hkbyijbvkymwnsgyoqmm.supabase.co/functions/v1/didit-kyc-webhook`
    - Events: `status.updated`, `data.updated`
