@@ -168,3 +168,24 @@ test("expired access cookie is rotated by auth status before the Didit request a
   expect(diditPostCookie).toContain("creativeops_supabase_refresh=valid-refresh-fixture");
   expect(diditPostCookie).not.toContain("expired-access-fixture");
 });
+
+
+test("KYC API independently refreshes an expired access cookie and persists both rotated cookies", async ({ request }) => {
+  const response = await request.get("/api/kyc/didit/session", {
+    headers: {
+      cookie: "creativeops_supabase_access=expired-access-fixture; creativeops_supabase_refresh=valid-refresh-fixture",
+    },
+  });
+
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body.verification).toBeNull();
+
+  const setCookies = (await response.headersArray())
+    .filter(header => header.name.toLowerCase() === "set-cookie")
+    .map(header => header.value)
+    .join("; ");
+  expect(setCookies).toContain("creativeops_supabase_access=rotated-access-fixture");
+  expect(setCookies).toContain("creativeops_supabase_refresh=rotated-refresh-fixture");
+  expect(setCookies).toContain("HttpOnly");
+});
