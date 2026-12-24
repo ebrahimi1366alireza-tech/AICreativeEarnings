@@ -86,9 +86,10 @@ test("email login cookie is retained and forwarded to the authenticated Didit se
   await page.getByRole("button", { name: "درآمد" }).click();
   const accounts = page.locator("#accounts");
   await accounts.locator("summary").click();
-  await accounts.locator('input[type="email"]').fill("tester@example.test");
-  await accounts.locator('input[type="password"]').fill("fixture-password-not-real");
-  await accounts.getByRole("button", { name: "ورود" }).click();
+  const loginCard = accounts.locator(".connection-card").first();
+  await loginCard.locator('input[type="email"]').fill("tester@example.test");
+  await loginCard.locator('input[type="password"]').fill("fixture-password-not-real");
+  await loginCard.getByRole("button", { name: "ورود" }).click();
   await expect(accounts).toContainText("وارد شده‌ای");
   const card = page.locator("#didit-sandbox-kyc");
   const action = card.getByRole("button", { name: "شروع آزمایش احراز هویت" });
