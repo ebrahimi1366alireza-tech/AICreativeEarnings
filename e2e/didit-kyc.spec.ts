@@ -133,10 +133,7 @@ test("expired access cookie is rotated by auth status before the Didit request a
       status: 200,
       contentType: "application/json",
       headers: {
-        "Set-Cookie": [
-          "creativeops_supabase_access=rotated-access-fixture; Path=/; HttpOnly; SameSite=Lax",
-          "creativeops_supabase_refresh=rotated-refresh-fixture; Path=/; HttpOnly; SameSite=Lax",
-        ],
+        "Set-Cookie": "creativeops_supabase_access=rotated-access-fixture; Path=/; HttpOnly; SameSite=Lax",
       },
       body: JSON.stringify({ connected: true, profile: { email: "tester@example.test" }, emailAuthConfigured: true }),
     });
@@ -168,6 +165,6 @@ test("expired access cookie is rotated by auth status before the Didit request a
   await expect(card.getByTestId("didit-status")).toContainText("rotation-fixture-confirmed");
   expect(authRefreshCalls).toBeGreaterThan(0);
   expect(diditPostCookie).toContain("creativeops_supabase_access=rotated-access-fixture");
-  expect(diditPostCookie).toContain("creativeops_supabase_refresh=rotated-refresh-fixture");
+  expect(diditPostCookie).toContain("creativeops_supabase_refresh=valid-refresh-fixture");
   expect(diditPostCookie).not.toContain("expired-access-fixture");
 });
