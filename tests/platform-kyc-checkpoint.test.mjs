@@ -32,6 +32,7 @@ test("KYC handoff requires safe official HTTPS execution and evidence URLs", () 
   assert.equal(buildKycCheckpoint({ ...base, providerUrl: "https://platform.example/verify", evidenceUrl: "javascript:alert(1)" }).ok, false);
   assert.equal(buildKycCheckpoint({ ...base, providerUrl: "https://user:pass@platform.example/verify", evidenceUrl: "https://platform.example/policy" }).ok, false);
   assert.equal(buildKycCheckpoint({ ...base, providerUrl: "https://platform.example/verify?session_token=abc", evidenceUrl: "https://platform.example/policy" }).ok, false);
+  assert.equal(buildKycCheckpoint({ ...base, providerUrl: "https://platform.example/session/abc123", evidenceUrl: "https://platform.example/policy" }).ok, false);
 });
 
 test("valid KYC handoff contains no document or biometric payload", () => {
