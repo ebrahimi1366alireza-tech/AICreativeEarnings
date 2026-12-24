@@ -19,6 +19,7 @@ test("payout wallet API requires the signed-in account and scopes every operatio
 
 test("payout wallet API rejects recovery phrases and malformed public wallet metadata", () => {
   assert.match(route, /MNEMONIC_LIKE/);
+  assert.match(route, /PRIVATE_KEY_LIKE/);
   assert.match(route, /\/\\s\//);
   assert.match(route, /ASSET\.test\(asset\)/);
   assert.match(route, /NETWORK\.test\(network\)/);
