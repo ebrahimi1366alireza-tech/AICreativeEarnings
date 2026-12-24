@@ -29,3 +29,9 @@ using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 
 create index if not exists kyc_platform_intelligence_owner_updated_idx
 on public.kyc_platform_intelligence (owner_id, updated_at desc);
+
+-- The Data API requires explicit grants in addition to RLS.
+revoke all on public.kyc_platform_intelligence from anon;
+revoke all on public.kyc_user_context from anon;
+grant select, insert, update, delete on public.kyc_platform_intelligence to authenticated;
+grant select, insert, update, delete on public.kyc_user_context to authenticated;
