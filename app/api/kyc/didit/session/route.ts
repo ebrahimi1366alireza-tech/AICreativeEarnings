@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 const COOKIE = "creativeops_supabase_access";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;\nconst SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function authenticated(request: NextRequest) {
@@ -60,8 +60,8 @@ export async function POST(request: NextRequest) {
   if (environment !== "sandbox") {
     return NextResponse.json({ error: "اجرای احراز هویت زنده تا دریافت اجازه صریح برای هزینه فعال نمی‌شود." }, { status: 409 });
   }
-  if (!apiKey || !workflowId) {
-    return NextResponse.json({ error: "اتصال آزمایشی Didit هنوز پیکربندی نشده است؛ کلید Sandbox و شناسه Workflow لازم است." }, { status: 503 });
+  if (!apiKey || !workflowId || !SUPABASE_SERVICE_KEY) {
+    return NextResponse.json({ error: "اتصال آزمایشی کامل نیست؛ کلید Sandbox، شناسه Workflow و کلید امن سرور Supabase لازم است." }, { status: 503 });
   }
   if (!apiKey.startsWith("sk_test_") || !UUID.test(workflowId)) {
     return NextResponse.json({ error: "برای جلوگیری از هزینه ناخواسته، فقط کلید sk_test_ و شناسه معتبر Workflow پذیرفته می‌شود." }, { status: 503 });
@@ -107,9 +107,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Didit نتوانست نشست آزمایشی معتبر بسازد؛ تنظیمات کلید و Workflow را بررسی کن." }, { status: 502 });
   }
 
-  const insert = await database(session.token, "human_verification_handoffs?select=id,status,provider_url,didit_environment,created_at", {
+  const insert = await fetch(`${SUPABASE_URL}/rest/v1/human_verification_handoffs?select=id,status,provider_url,didit_environment,created_at`, {
     method: "POST",
-    headers: { Prefer: "return=representation" },
+    headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, "Content-Type": "application/json", Prefer: "return=representation" },
     body: JSON.stringify({
       owner_id: session.user.id,
       action_type: "kyc_identity_details",
