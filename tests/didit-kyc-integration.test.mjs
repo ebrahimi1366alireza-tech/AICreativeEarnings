@@ -40,7 +40,7 @@ test("a KYC result is verified only when ID, liveness, and face-match are all ap
 
 test("the client cannot mark a Didit session verified by pressing a button", () => {
   const component = read("app/components/human-verification-center.tsx");
-  assert.match(component, /با ارسال پاسپورت و داده‌های زیست‌سنجی به Didit/);
+  assert.match(component, /با ارسال پاسپورت، سلفی و داده‌های زیست‌سنجی به Didit/);
   assert.match(component, /item\.provider!=="didit"/);
   assert.match(component, /نتیجه رسمی Didit/);
   const migration = read("supabase/migrations/20261224002000_didit_kyc_sessions.sql");
