@@ -68,7 +68,7 @@ async function database(token: string, path: string, init: RequestInit = {}) {
 function sandboxConfigurationStatus() {
   const apiKey = process.env.DIDIT_API_KEY;
   const workflowId = process.env.DIDIT_WORKFLOW_ID;
-  const safeEnvironment = process.env.DIDIT_ENVIRONMENT !== "live";
+  const safeEnvironment = process.env.DIDIT_ENVIRONMENT === "sandbox";
   const apiKeyPresent = Boolean(apiKey);
   const apiKeyTestPrefix = Boolean(apiKey?.startsWith("sk_test_"));
   const apiKeyLegacyFormat = Boolean(apiKey && !apiKey.startsWith("sk_test_") && !apiKey.startsWith("sk_live_"));
@@ -108,10 +108,10 @@ export async function POST(request: NextRequest) {
 
   const apiKey = process.env.DIDIT_API_KEY;
   const workflowId = process.env.DIDIT_WORKFLOW_ID;
-  const environment = process.env.DIDIT_ENVIRONMENT === "live" ? "live" : "sandbox";
+  const environment = process.env.DIDIT_ENVIRONMENT || "unset";
 
   if (environment !== "sandbox") {
-    return respond(session, { error: "اجرای احراز هویت زنده تا دریافت اجازه صریح برای هزینه فعال نمی‌شود." }, { status: 409 });
+    return respond(session, { error: "محیط Didit باید دقیقاً sandbox باشد؛ تا آن زمان هیچ درخواستی به سرویس ارسال نمی‌شود." }, { status: 409 });
   }
   if (!apiKey || !workflowId) {
     return respond(session, { error: "اتصال آزمایشی کامل نیست؛ کلید Sandbox و شناسه Workflow لازم است." }, { status: 503 });
