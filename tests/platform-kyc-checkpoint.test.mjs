@@ -67,5 +67,5 @@ test("KYC task handoff remains paused until the owner acts and never claims prov
   assert.match(docs, /never set `verified`/);
   const ui = read("app/components/human-verification-center.tsx");
   assert.match(ui, /اعلام «انجام دادم»/);
-  assert.match(ui, /verified/);
+  assert.match(ui, /verified/);\n  const handoff = read("app/components/human-verification-center.tsx");\n  assert.match(handoff, /evidenceUrlFromDescription/);\n  assert.match(handoff, /مشاهده منبع رسمی شرایط پذیرش/);
 });
