@@ -788,7 +788,7 @@
       ]
     },
     {
-      "pattern": "^app/api/auth/email/signup/route\\\\.ts$",
+      "pattern": "^app/api/auth/email/signup/route\\.ts$",
       "tests": [
         "tests/auth-password-recovery.test.mjs"
       ]
