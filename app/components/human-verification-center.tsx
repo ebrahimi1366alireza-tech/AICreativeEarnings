@@ -14,7 +14,7 @@ const labels: Record<string,string> = {
  final_confirmation:"تأیید نهایی", other_human_action:"اقدام انسانی"
 };
 function evidenceUrlFromDescription(description: string) {
-  const match = description.match(/منبع رسمی شرایط پذیرش:\\s*(https:\\/\\/[^\\s]+)/i);
+  const match = description.match(/منبع رسمی شرایط پذیرش:\s*(https:\/\/[^\s]+)/i);
   if (!match) return null;
   try {
     const url = new URL(match[1]);
