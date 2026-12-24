@@ -80,17 +80,7 @@ jobs:
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none -netdelay none -netspeed full -dns-server 8.8.8.8,1.1.1.1
           disable-animations: true
-          script: |
-            set +e
-            bash scripts/android-emulator-smoke.sh
-            android_status=$?
-            bash maestro/run-smoke.sh
-            maestro_status=$?
-            printf 'android_webview_smoke_exit=%s\nmaestro_smoke_exit=%s\n' "$android_status" "$maestro_status" | tee android-smoke-results/combined-status.txt
-            if [ "$android_status" -ne 0 ] || [ "$maestro_status" -ne 0 ]; then
-              exit 1
-            fi
-
+          script: bash scripts/android-emulator-ci.sh
       - name: Upload Android emulator and Maestro evidence
         if: always()
         uses: actions/upload-artifact@v4
