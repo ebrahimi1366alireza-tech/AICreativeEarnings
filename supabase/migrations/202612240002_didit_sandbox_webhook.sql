@@ -51,6 +51,7 @@ begin
   if not exists (
     select 1 from public.human_verification_handoffs h
     where h.didit_session_id = p_session_id
+      and h.didit_workflow_id = p_workflow_id
       and h.owner_id = p_owner_id
       and h.provider = 'didit'
       and h.didit_environment = 'sandbox'
@@ -72,6 +73,7 @@ begin
       updated_at = now(),
       verified_at = case when target_status = 'verified' then now() else null end
   where didit_session_id = p_session_id
+    and didit_workflow_id = p_workflow_id
     and owner_id = p_owner_id
     and provider = 'didit'
     and didit_environment = 'sandbox'
