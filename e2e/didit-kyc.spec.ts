@@ -97,7 +97,8 @@ test("email login cookie is retained and forwarded to the authenticated Didit se
   await page.getByRole("button", { name: /حساب‌ها و اتصال‌ها/ }).click();
   const accounts = page.locator("section#accounts.connections-panel");
   await expect(accounts).toBeVisible();
-  const loginForm = accounts.locator(".connection-grid form").filter({ has: accounts.locator('input[type="email"]') });
+  const loginCard = accounts.locator(".connection-card").filter({ hasText: "ورود با ایمیل و رمز عبور" });
+  const loginForm = loginCard.locator("form").first();
   const emailInput = accounts.locator('input[type="email"][placeholder="ایمیل"]');
   const passwordInput = accounts.locator('input[type="password"][autocomplete="current-password"]');
   await expect(emailInput).toBeVisible();
