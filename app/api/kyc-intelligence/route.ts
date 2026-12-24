@@ -57,7 +57,7 @@ export async function PUT(request: NextRequest) {
     (Boolean(candidate) && typeof candidate === "object" && !Array.isArray(candidate) &&
       Object.entries(candidate as Record<string, unknown>).every(([key, value]) =>
         ["citizenship", "residence", "payout", "kyc", "address", "fees"].includes(key) &&
-        typeof value === "string" && /^https:\/\//i.test(value)));
+        typeof value === "string" && (value === "" || /^https:\/\//i.test(value))));
   const allowedRecords = body.records.filter((record: unknown) =>
     record && typeof record === "object" && !Array.isArray(record) &&
     Object.keys(record as Record<string, unknown>).every(key => allowedKeys.has(key)) &&
