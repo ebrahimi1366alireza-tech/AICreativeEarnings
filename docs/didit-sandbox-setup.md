@@ -8,8 +8,7 @@ Set these server-side only (never NEXT_PUBLIC):
 - `DIDIT_ENVIRONMENT=sandbox`
 - `DIDIT_API_KEY=sk_test_...`
 - `DIDIT_WORKFLOW_ID=<published workflow UUID>`
-- `DIDIT_WEBHOOK_SECRET=<destination signing secret>`
-- `SUPABASE_SERVICE_ROLE_KEY=<Supabase service role key>`
+Set `DIDIT_WEBHOOK_SECRET` and `DIDIT_WORKFLOW_ID` as Supabase Edge Function secrets. Supabase injects `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` into Edge Functions automatically; do not copy the service-role key to Vercel.
 
 Do not set a live key or change the environment to live. No live verification or paid check is enabled by this integration.
 
@@ -24,9 +23,13 @@ Do not set a live key or change the environment to live. No live verification or
 4. Save the destination's `secret_shared_key` as `DIDIT_WEBHOOK_SECRET`.
 5. Add `DIDIT_ENVIRONMENT=sandbox`, `DIDIT_API_KEY` and `DIDIT_WORKFLOW_ID` to Vercel and redeploy. Do not add a Supabase service-role key to Vercel.
 
+## Supabase Edge Function setup
+
+Deploy `supabase/functions/didit-webhook/index.ts` as `didit-webhook` with JWT verification disabled. The function authenticates every request with Didit HMAC signatures. Set `DIDIT_WEBHOOK_SECRET` and `DIDIT_WORKFLOW_ID` in Supabase Project Settings → Edge Functions → Secrets. The webhook URL configured in Didit is the Supabase function URL above.
+
 ## Database setup
 
-Apply migration `202612240002_didit_sandbox_webhook.sql` to the Supabase project. It creates an event de-duplication table and a SECURITY DEFINER RPC that atomically updates the handoff only when the session, owner and sandbox environment match. The RPC is executable only by `service_role`.
+Apply migrations `202612240001_didit_sandbox_session_columns.sql` and `202612240002_didit_sandbox_webhook.sql` in order. The first adds server-owned provider metadata and an authenticated owner-scoped RPC for creating a handoff. The second creates an event de-duplication table and a SECURITY DEFINER RPC that atomically updates the handoff only when the session, owner, workflow and sandbox environment match. The webhook RPC is executable only by `service_role`. to the Supabase project. It creates an event de-duplication table and a SECURITY DEFINER RPC that atomically updates the handoff only when the session, owner and sandbox environment match. The RPC is executable only by `service_role`.
 
 ## Verification and safety
 
@@ -39,4 +42,4 @@ Apply migration `202612240002_didit_sandbox_webhook.sql` to the Supabase project
 
 ## What remains user-controlled
 
-A Didit Business Console account, Sandbox API key, published workflow and webhook destination signing secret must be created by the account owner. The app owner must add the secrets in Vercel and apply the SQL migration. Never send these secrets in chat.
+A Didit Business Console account, Sandbox API key, published workflow and webhook destination signing secret must be created by the account owner. The app owner must add the Sandbox API key and environment values in Vercel, add webhook secrets in Supabase, and apply the SQL migrations. The Edge Function must be deployed before adding the Didit webhook destination. Never send these secrets in chat.
