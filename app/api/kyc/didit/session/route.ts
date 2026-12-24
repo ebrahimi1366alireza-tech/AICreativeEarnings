@@ -1,22 +1,55 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseUser } from "@/lib/supabase-auth";
+import { getSupabaseUser, setSupabaseSessionCookies, supabaseAuthRequest, type SupabaseSession } from "@/lib/supabase-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const COOKIE = "creativeops_supabase_access";
+const REFRESH_COOKIE = "creativeops_supabase_refresh";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+type AuthenticatedSession = {
+  user: NonNullable<Awaited<ReturnType<typeof getSupabaseUser>>>;
+  token: string;
+  refreshedSession: SupabaseSession | null;
+};
+
 async function authenticated(request: NextRequest) {
-  const token = request.cookies.get(COOKIE)?.value;
-  const user = await getSupabaseUser(token);
-  if (!user) return { response: NextResponse.json({ error: "ابتدا وارد حساب کاربری شو." }, { status: 401 }) };
+  const access = request.cookies.get(COOKIE)?.value;
+  const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
+  let token = access;
+  let user = await getSupabaseUser(access);
+  let refreshedSession: SupabaseSession | null = null;
+
+  // Do not depend on a preceding browser request to /api/auth/status to rotate
+  // cookies. Android WebViews and interrupted fetch sequences can otherwise
+  // leave this API with an expired access token even though refresh is valid.
+  if (!user && refresh) {
+    const renewed = await supabaseAuthRequest("token?grant_type=refresh_token", {
+      refresh_token: refresh,
+    }).catch(() => null);
+    if (renewed?.ok && renewed.data?.access_token) {
+      refreshedSession = renewed.data as SupabaseSession;
+      token = refreshedSession.access_token;
+      user = await getSupabaseUser(token);
+    }
+  }
+
+  if (!user) {
+    return { response: NextResponse.json({ error: "ابتدا وارد حساب کاربری شو." }, { status: 401 }) };
+  }
   if (!token || !SUPABASE_URL || !SUPABASE_KEY) {
     return { response: NextResponse.json({ error: "تنظیمات امن پایگاه داده کامل نیست." }, { status: 503 }) };
   }
-  return { user, token };
+  return { user, token, refreshedSession } satisfies AuthenticatedSession;
+}
+
+function respond(session: AuthenticatedSession, body: unknown, init?: ResponseInit) {
+  const response = NextResponse.json(body, init);
+  if (session.refreshedSession) setSupabaseSessionCookies(response, session.refreshedSession);
+  return response;
 }
 
 async function database(token: string, path: string, init: RequestInit = {}) {
@@ -59,12 +92,11 @@ export async function GET(request: NextRequest) {
     limit: "1",
   });
   const response = await database(session.token, `human_verification_handoffs?${query}`);
-  if (!response.ok) return NextResponse.json({ error: "خواندن وضعیت احراز هویت انجام نشد." }, { status: 502 });
+  if (!response.ok) return respond(session, { error: "خواندن وضعیت احراز هویت انجام نشد." }, { status: 502 });
   const rows = await response.json();
-  return NextResponse.json(
-    { verification: rows[0] || null, environment, configurationReady, checks },
-    { headers: { "Cache-Control": "no-store" } },
-  );
+  return respond(session, { verification: rows[0] || null, environment, configurationReady, checks }, {
+    headers: { "Cache-Control": "no-store" },
+  });
 }
 
 export async function POST(request: NextRequest) {
@@ -76,13 +108,13 @@ export async function POST(request: NextRequest) {
   const environment = process.env.DIDIT_ENVIRONMENT === "live" ? "live" : "sandbox";
 
   if (environment !== "sandbox") {
-    return NextResponse.json({ error: "اجرای احراز هویت زنده تا دریافت اجازه صریح برای هزینه فعال نمی‌شود." }, { status: 409 });
+    return respond(session, { error: "اجرای احراز هویت زنده تا دریافت اجازه صریح برای هزینه فعال نمی‌شود." }, { status: 409 });
   }
   if (!apiKey || !workflowId) {
-    return NextResponse.json({ error: "اتصال آزمایشی کامل نیست؛ کلید Sandbox و شناسه Workflow لازم است." }, { status: 503 });
+    return respond(session, { error: "اتصال آزمایشی کامل نیست؛ کلید Sandbox و شناسه Workflow لازم است." }, { status: 503 });
   }
   if (!apiKey.startsWith("sk_test_") || !UUID.test(workflowId)) {
-    return NextResponse.json({ error: "برای جلوگیری از هزینه ناخواسته، فقط کلید sk_test_ و شناسه معتبر Workflow پذیرفته می‌شود." }, { status: 503 });
+    return respond(session, { error: "برای جلوگیری از هزینه ناخواسته، فقط کلید sk_test_ و شناسه معتبر Workflow پذیرفته می‌شود." }, { status: 503 });
   }
 
   const activeQuery = new URLSearchParams({
@@ -95,9 +127,11 @@ export async function POST(request: NextRequest) {
     limit: "1",
   });
   const activeResponse = await database(session.token, `human_verification_handoffs?${activeQuery}`);
-  if (!activeResponse.ok) return NextResponse.json({ error: "بررسی درخواست قبلی احراز هویت انجام نشد." }, { status: 502 });
+  if (!activeResponse.ok) return respond(session, { error: "بررسی درخواست قبلی احراز هویت انجام نشد." }, { status: 502 });
   const activeRows = await activeResponse.json();
-  if (activeRows.length) return NextResponse.json({ error: "یک درخواست آزمایشی هنوز باز است؛ ابتدا همان درخواست را تکمیل کن.", handoffId: activeRows[0].id }, { status: 409 });
+  if (activeRows.length) {
+    return respond(session, { error: "یک درخواست آزمایشی هنوز باز است؛ ابتدا همان درخواست را تکمیل کن.", handoffId: activeRows[0].id }, { status: 409 });
+  }
 
   let providerResponse: Response;
   try {
@@ -114,7 +148,7 @@ export async function POST(request: NextRequest) {
       signal: AbortSignal.timeout(15000),
     });
   } catch {
-    return NextResponse.json({ error: "ارتباط با سرویس آزمایشی Didit برقرار نشد." }, { status: 502 });
+    return respond(session, { error: "ارتباط با سرویس آزمایشی Didit برقرار نشد." }, { status: 502 });
   }
 
   const providerData = await providerResponse.json().catch(() => ({}));
@@ -125,7 +159,7 @@ export async function POST(request: NextRequest) {
       !UUID.test(providerData.session_id) || !providerUrl || providerUrl.protocol !== "https:" ||
       !(providerUrl.hostname === "didit.me" || providerUrl.hostname.endsWith(".didit.me"))) {
     console.error("Didit sandbox session creation failed", providerResponse.status);
-    return NextResponse.json({ error: "Didit نتوانست نشست آزمایشی معتبر بسازد؛ تنظیمات کلید و Workflow را بررسی کن." }, { status: 502 });
+    return respond(session, { error: "Didit نتوانست نشست آزمایشی معتبر بسازد؛ تنظیمات کلید و Workflow را بررسی کن." }, { status: 502 });
   }
 
   const insert = await database(session.token, "rpc/create_didit_sandbox_handoff", {
@@ -139,10 +173,10 @@ export async function POST(request: NextRequest) {
   });
   if (!insert.ok) {
     console.error("Could not persist Didit sandbox session", insert.status);
-    return NextResponse.json({ error: "نشست آزمایشی ساخته شد اما ذخیره امن آن در اپ انجام نشد؛ از ساخت نشست تکراری خودداری کن و پشتیبانی فنی را بررسی کن." }, { status: 502 });
+    return respond(session, { error: "نشست آزمایشی ساخته شد اما ذخیره امن آن در اپ انجام نشد؛ از ساخت نشست تکراری خودداری کن و پشتیبانی فنی را بررسی کن." }, { status: 502 });
   }
   const saved = await insert.json();
-  return NextResponse.json({
+  return respond(session, {
     verification: { ...saved, provider_url: providerData.url, didit_environment: "sandbox", provider_status: "Not Started" },
     url: providerData.url,
     environment: "sandbox",
