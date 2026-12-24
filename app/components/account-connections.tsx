@@ -84,8 +84,14 @@ export default function AccountConnections() {
   }
 
   async function saveWallet() {
-    if (!asset.trim() || !network.trim() || !wallet.trim()) {
-      setNotice("نماد دارایی، شبکه و آدرس عمومی را کامل کن.");
+    const cleanAsset = asset.trim().toUpperCase();
+    const cleanNetwork = network.trim();
+    const cleanAddress = wallet.trim();
+    if (!/^[A-Z0-9]{2,12}$/.test(cleanAsset) ||
+        !/^[A-Za-z0-9][A-Za-z0-9 ._-]{1,39}$/.test(cleanNetwork) ||
+        cleanAddress.length < 20 || cleanAddress.length > 180 ||
+        /\\s/.test(cleanAddress) || /^(?:0x)?[a-f0-9]{64,128}$/i.test(cleanAddress)) {
+      setNotice("نماد دارایی، شبکه و آدرس عمومی معتبر لازم است؛ عبارت بازیابی یا کلید خصوصی را وارد نکن.");
       return;
     }
     setWalletBusy(true);
