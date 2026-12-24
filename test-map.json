@@ -856,6 +856,32 @@
         "tests/public-browser-audit-scope.test.mjs"
       ]
     }
+    },
+    {
+      "pattern": "^app/api/kyc-intelligence/route\\.ts$",
+      "tests": [
+        "tests/kyc-intelligence-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/components/kyc-payment-intelligence\\.tsx$",
+      "tests": [
+        "tests/kyc-intelligence-security.test.mjs",
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^supabase/migrations/20261224000732_kyc_platform_intelligence_cloud_sync\\.sql$",
+      "tests": [
+        "tests/kyc-intelligence-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/kyc-intelligence-security\\.test\\.mjs$",
+      "tests": [
+        "tests/kyc-intelligence-security.test.mjs"
+      ]
+    },
   ],
   "ignored": [
     "^maestro/.*\\.sh$",
