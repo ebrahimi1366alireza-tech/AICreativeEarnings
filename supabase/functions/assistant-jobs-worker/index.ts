@@ -427,7 +427,7 @@ Deno.serve(async (req: Request) => {
         latestCheckpoint = pauseCheckpoint;
         const { data: handoffId, error: handoffError } = await admin.rpc("create_assistant_human_handoff", {
           p_job_id: job.id, p_action_type: checkpoint.actionType,
-          p_title: checkpoint.title, p_description: [checkpoint.description, checkpoint.eligibilityEvidenceUrl ? "منبع رسمی شرایط پذیرش: " + checkpoint.eligibilityEvidenceUrl : ""].filter(Boolean).join("\n").slice(0, 1000),
+          p_title: checkpoint.title, p_description: checkpoint.description,
           p_provider_url: checkpoint.providerUrl, p_platform: checkpoint.platform || null,
           p_opportunity_id: checkpoint.opportunityId || null, p_expires_at: checkpoint.expiresAt || null
         });
