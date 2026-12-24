@@ -52,3 +52,18 @@ test("registration launch is blocked until the matching platform preflight is co
   assert.match(discovery, /scrollIntoView/);
   assert.match(discovery, /requestRegistrationAction/);
 });
+
+test("KYC and opportunity files map to their focused evidence regression suites", () => {
+  const mapping = JSON.parse(readFileSync(new URL("../test-map.json", import.meta.url), "utf8"));
+  const cases = [
+    ["app/components/kyc-payment-intelligence.tsx", "tests/kyc-intelligence-security.test.mjs"],
+    ["app/api/kyc-intelligence/route.ts", "tests/kyc-intelligence-security.test.mjs"],
+    ["app/components/opportunity-discovery.tsx", "tests/identity-preflight.test.mjs"],
+    ["tests/identity-preflight.test.mjs", "tests/identity-preflight.test.mjs"]
+  ];
+  for (const [path, expected] of cases) {
+    const rule = mapping.rules.find(item => new RegExp(item.pattern).test(path));
+    assert.ok(rule, `No test mapping for ${path}`);
+    assert.ok(rule.tests.includes(expected), `Missing focused test for ${path}`);
+  }
+});
