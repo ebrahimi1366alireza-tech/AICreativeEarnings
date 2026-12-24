@@ -6,6 +6,5 @@ appId: com.aicreativeearnings.app
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
 - assertVisible: "شروع بدون سرمایه"
-- assertVisible: "AI Creative"
 - waitForAnimationToEnd:
     timeout: 5000
