@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 
 const COOKIE = "creativeops_supabase_access";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;\nconst SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function authenticated(request: NextRequest) {
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
     owner_id: `eq.${session.user.id}`,
     didit_environment: "eq.sandbox",
     status: "in.(pending_user,opened,needs_review)",
+    expires_at: `gt.${new Date().toISOString()}`,
     limit: "1",
   });
   const activeResponse = await database(session.token, `human_verification_handoffs?${activeQuery}`);
