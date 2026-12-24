@@ -608,7 +608,7 @@ test("registration mode and profile editor are visible and protected until sign-
   await expect(access.getByRole("button", { name: "ساخت حساب جدید" })).toBeVisible();
   await access.getByRole("button", { name: "ساخت حساب جدید" }).click();
   await expect(access.getByRole("button", { name: "ساخت حساب" })).toBeVisible();
-  await expect(access.getByPlaceholder("رمز عبور (حداقل ۸ کاراکتر)")).toBeVisible();
+  await expect(access.getByPlaceholder("رمز عبور (حداقل ۱۲ نویسه)")).toBeVisible();
 
   const profile = accounts.locator("#profile");
   await expect(profile.getByRole("heading", { name: "تکمیل پروفایل" })).toBeVisible();

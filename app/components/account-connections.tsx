@@ -88,7 +88,7 @@ export default function AccountConnections() {
 
   async function requestPasswordReset() {
     const cleanEmail = email.trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) {
+    if (!/^\\S+@\\S+\\.\\S+$/.test(cleanEmail)) {
       setNotice("ابتدا ایمیل معتبر حسابت را وارد کن.");
       return;
     }
@@ -139,6 +139,10 @@ export default function AccountConnections() {
 
   async function submitEmail(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mode === "signup" && (password.length < 12 || password.length > 128)) {
+      setNotice("برای ساخت حساب، رمز عبور باید بین ۱۲ تا ۱۲۸ نویسه باشد.");
+      return;
+    }
     setBusy(true); setNotice("");
     try {
       const response = await fetch(mode === "login" ? "/api/auth/email/login" : "/api/auth/email/signup", {
@@ -240,7 +244,7 @@ export default function AccountConnections() {
             </> : <>
               <form onSubmit={submitEmail}>
                 <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="ایمیل" autoComplete="email" required />
-                <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === "login" ? "رمز عبور" : "رمز عبور (حداقل ۸ کاراکتر)"} autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={8} required />
+                <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === "login" ? "رمز عبور" : "رمز عبور (حداقل ۱۲ نویسه)"} autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={mode === "signup" ? 12 : 1} maxLength={128} required />
                 <button type="submit" disabled={busy}>{busy ? "در حال انجام..." : mode === "login" ? "ورود" : "ساخت حساب"}</button>
               </form>
               {mode === "login" && <button type="button" className="text-action" onClick={requestPasswordReset} disabled={busy}>فراموشی رمز عبور؟</button>}

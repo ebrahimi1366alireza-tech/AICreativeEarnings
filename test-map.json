@@ -788,6 +788,12 @@
       ]
     },
     {
+      "pattern": "^app/api/auth/email/signup/route\\.ts$",
+      "tests": [
+        "tests/auth-password-recovery.test.mjs"
+      ]
+    },
+    {
       "pattern": "^app/.*\\.(ts|tsx|js|jsx)$",
       "tests": [
         "e2e/app-smoke.spec.ts"

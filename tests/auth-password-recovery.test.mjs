@@ -7,6 +7,7 @@ const helper = read("../lib/supabase-auth.ts");
 const recover = read("../app/api/auth/email/recover/route.ts");
 const exchange = read("../app/api/auth/recovery/session/route.ts");
 const update = read("../app/api/auth/email/password/route.ts");
+const signup = read("../app/api/auth/email/signup/route.ts");
 const component = read("../app/components/account-connections.tsx");
 
 test("password reset requests avoid account enumeration", () => {
@@ -36,6 +37,13 @@ test("password updates require a valid session and enforce a strong minimum leng
   assert.match(helper, /method\?: "GET" \| "POST" \| "PUT"/);
 });
 
+test("new account creation enforces the same 12-128 character password policy on the server and client", () => {
+  assert.match(signup, /password\.length < 12/);
+  assert.match(signup, /password\.length > 128/);
+  assert.match(component, /رمز عبور باید بین ۱۲ تا ۱۲۸ نویسه باشد/);
+  assert.match(component, /minLength=\{mode === "signup" \? 12 : 1\}/);
+});
+
 test("account UI offers reset email and a recovery-only password form", () => {
   assert.match(component, /فراموشی رمز عبور/);
   assert.match(component, /recoveryMode/);
@@ -50,6 +58,7 @@ test("auth recovery files map to focused regression tests before catch-alls", ()
     "app/api/auth/email/recover/route.ts",
     "app/api/auth/recovery/session/route.ts",
     "app/api/auth/email/password/route.ts",
+    "app/api/auth/email/signup/route.ts",
     "app/components/account-connections.tsx",
     "tests/auth-password-recovery.test.mjs"
   ];
