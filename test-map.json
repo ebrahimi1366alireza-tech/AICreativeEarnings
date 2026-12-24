@@ -762,6 +762,12 @@
       ]
     },
     {
+      "pattern": "^app/api/payout-wallet/route\\.ts$",
+      "tests": [
+        "tests/payout-wallet-security.test.mjs"
+      ]
+    },
+    {
       "pattern": "^app/api/kyc-intelligence/route\\.ts$",
       "tests": [
         "tests/kyc-intelligence-security.test.mjs"
@@ -772,12 +778,6 @@
       "tests": [
         "tests/kyc-intelligence-security.test.mjs",
         "e2e/app-smoke.spec.ts"
-      ]
-    },
-    {
-      "pattern": "^app/api/payout-wallet/route\\.ts$",
-      "tests": [
-        "tests/payout-wallet-security.test.mjs"
       ]
     },
     {
