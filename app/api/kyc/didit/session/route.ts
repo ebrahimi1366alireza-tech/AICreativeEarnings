@@ -32,21 +32,33 @@ async function database(token: string, path: string, init: RequestInit = {}) {
   });
 }
 
+function sandboxConfigurationReady() {
+  const apiKey = process.env.DIDIT_API_KEY;
+  const workflowId = process.env.DIDIT_WORKFLOW_ID;
+  return process.env.DIDIT_ENVIRONMENT !== "live" &&
+    Boolean(apiKey?.startsWith("sk_test_")) &&
+    Boolean(workflowId && UUID.test(workflowId));
+}
+
 export async function GET(request: NextRequest) {
   const session = await authenticated(request);
   if ("response" in session) return session.response;
-  const environment = process.env.DIDIT_ENVIRONMENT === "live" ? "live" : "sandbox";
+  const environment = "sandbox";
+  const configurationReady = sandboxConfigurationReady();
   const query = new URLSearchParams({
     select: "id,status,provider_status,provider_url,didit_environment,created_at,updated_at",
     provider: "eq.didit",
-    didit_environment: `eq.${environment}`,
+    didit_environment: "eq.sandbox",
     order: "created_at.desc",
     limit: "1",
   });
   const response = await database(session.token, `human_verification_handoffs?${query}`);
   if (!response.ok) return NextResponse.json({ error: "خواندن وضعیت احراز هویت انجام نشد." }, { status: 502 });
   const rows = await response.json();
-  return NextResponse.json({ verification: rows[0] || null, environment }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(
+    { verification: rows[0] || null, environment, configurationReady },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function POST(request: NextRequest) {
