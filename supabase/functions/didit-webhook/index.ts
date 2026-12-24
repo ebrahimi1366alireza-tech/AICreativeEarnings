@@ -43,6 +43,7 @@ async function signatureFor(body: unknown, secret: string): Promise<string> {
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
   const secret = Deno.env.get("DIDIT_WEBHOOK_SECRET");
+  const previousSecret = Deno.env.get("DIDIT_WEBHOOK_SECRET_PREVIOUS");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const expectedWorkflow = Deno.env.get("DIDIT_WORKFLOW_ID");
@@ -64,7 +65,11 @@ Deno.serve(async (request: Request) => {
     return Response.json({ error: "Invalid or stale webhook signature" }, { status: 401 });
   }
   const expectedSignature = await signatureFor(event, secret);
-  if (!constantTimeEqual(signature.toLowerCase(), expectedSignature)) {
+  const currentMatches = constantTimeEqual(signature.toLowerCase(), expectedSignature);
+  const previousSignature = request.headers.get("x-signature-v2-previous") || "";
+  const previousMatches = !!previousSecret && /^[a-f0-9]{64}$/i.test(previousSignature) &&
+    constantTimeEqual(previousSignature.toLowerCase(), await signatureFor(event, previousSecret));
+  if (!currentMatches && !previousMatches) {
     return Response.json({ error: "Invalid webhook signature" }, { status: 401 });
   }
 
@@ -88,7 +93,7 @@ Deno.serve(async (request: Request) => {
       p_workflow_id: event.workflow_id,
       p_event_timestamp: event.timestamp,
     }),
-    signal: AbortSignal.timeout(3500),
+    signal: AbortSignal.timeout(3000),
   }).catch(() => null);
 
   if (!rpc) return Response.json({ error: "Database unavailable" }, { status: 503 });
