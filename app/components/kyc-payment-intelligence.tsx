@@ -118,6 +118,7 @@ function isKycRecord(value: unknown): value is KycRecord {
   const validCountryMap = (candidate: unknown, allowed: string[]) => candidate === undefined ||
     (Boolean(candidate) && typeof candidate === "object" && !Array.isArray(candidate) &&
       Object.entries(candidate as Record<string, unknown>).every(([code, status]) => /^[A-Z]{2}$/.test(code) && oneOf(status, allowed)));
+  const validMainEvidence = typeof item.evidenceUrl === "string" && (item.evidenceUrl === "" || item.evidenceUrl.startsWith("https://"));
   const validEvidence = item.evidenceByDimension === undefined ||
     (Boolean(item.evidenceByDimension) && typeof item.evidenceByDimension === "object" && !Array.isArray(item.evidenceByDimension) &&
       Object.entries(item.evidenceByDimension as Record<string, unknown>).every(([key, value]) =>
@@ -125,7 +126,7 @@ function isKycRecord(value: unknown): value is KycRecord {
         typeof value === "string" && (value === "" || value.startsWith("https://"))));
   return typeof item.id === "string" && item.id.length > 0 && item.id.length <= 120 &&
     typeof item.platform === "string" && item.platform.length > 0 && item.platform.length <= 160 &&
-    typeof item.url === "string" && item.url.startsWith("https://") && validEvidence &&
+    typeof item.url === "string" && item.url.startsWith("https://") && validMainEvidence && validEvidence &&
     oneOf(item.kyc, ["none", "id", "address", "selfie", "unknown"]) &&
     oneOf(item.iranianPassport, ["accepted", "rejected", "unknown"]) &&
     validCountryMap(item.passportAcceptanceByCitizenship, ["accepted", "rejected", "unknown"]) &&
