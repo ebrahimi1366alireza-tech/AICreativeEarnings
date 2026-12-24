@@ -75,7 +75,12 @@ export default function DiditKycCard() {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    const onAuthChanged = () => { void refresh(); };
+    window.addEventListener("creativeops-auth-changed", onAuthChanged);
+    return () => window.removeEventListener("creativeops-auth-changed", onAuthChanged);
+  }, [refresh]);
 
   async function start() {
     setBusy(true);
