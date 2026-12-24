@@ -1025,6 +1025,12 @@
         "tests/didit-kyc-integration.test.mjs",
         "tests/verification-handoff-security.test.mjs"
       ]
+    },
+    {
+      "pattern": "^supabase/migrations/20261224002002_track_didit_event_timestamp\\.sql$",
+      "tests": [
+        "tests/didit-kyc-integration.test.mjs"
+      ]
     }
   ],
   "ignored": [
