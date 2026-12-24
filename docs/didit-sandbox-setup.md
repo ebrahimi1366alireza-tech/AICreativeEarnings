@@ -29,7 +29,7 @@ Deploy `supabase/functions/didit-webhook/index.ts` as `didit-webhook` with JWT v
 
 ## Database setup
 
-Apply migrations `202612240001_didit_sandbox_session_columns.sql` and `202612240002_didit_sandbox_webhook.sql` in order. The first adds server-owned provider metadata and an authenticated owner-scoped RPC for creating a handoff. The second creates an event de-duplication table and a SECURITY DEFINER RPC that atomically updates the handoff only when the session, owner, workflow and sandbox environment match. The webhook RPC is executable only by `service_role`. to the Supabase project. It creates an event de-duplication table and a SECURITY DEFINER RPC that atomically updates the handoff only when the session, owner and sandbox environment match. The RPC is executable only by `service_role`.
+Apply migrations `202612240001_didit_sandbox_session_columns.sql` and `202612240002_didit_sandbox_webhook.sql` in order. The first adds server-owned provider metadata and an authenticated owner-scoped RPC for creating a handoff. The second creates an event de-duplication table and a SECURITY DEFINER RPC that atomically updates the handoff only when the session, owner, workflow and sandbox environment match. The webhook RPC is executable only by `service_role`.
 
 ## Verification and safety
 
