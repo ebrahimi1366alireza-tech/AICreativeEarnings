@@ -76,12 +76,13 @@ function cleanInput(value: unknown) {
     let eligibilityEvidenceUrl: URL | null = null;
     if (isKycAction) {
       try { eligibilityEvidenceUrl = new URL(typeof value.eligibilityEvidenceUrl === "string" ? value.eligibilityEvidenceUrl : ""); } catch { return null; }
-      if (value.eligibilityReviewed !== true || eligibilityEvidenceUrl.protocol !== "https:" || !eligibilityEvidenceUrl.hostname || eligibilityEvidenceUrl.username || eligibilityEvidenceUrl.password) return null;
+      const unsafeParams = (url: URL) => url.hash || [...url.searchParams.keys()].some(key => /token|session|auth|code|otp|secret|signature|ticket|jwt|api.?key/i.test(key));
+      if (value.eligibilityReviewed !== true || eligibilityEvidenceUrl.protocol !== "https:" || !eligibilityEvidenceUrl.hostname || eligibilityEvidenceUrl.username || eligibilityEvidenceUrl.password || unsafeParams(eligibilityEvidenceUrl) || eligibilityEvidenceUrl.toString().length > 2048 || provider.toString().length > 2048 || unsafeParams(provider)) return null;
     }
     const cleanCheckpoint: Record<string, string> = {
       actionType: value.actionType,
       title: value.title.trim(),
-      description: isKycAction ? [value.description, "منبع رسمی شرایط پذیرش: " + eligibilityEvidenceUrl!.toString()].join("\n").slice(0, 1000) : value.description,
+      description: isKycAction ? ["کاربر اعلام کرده منبع رسمی پذیرش تابعیت و کشور محل اقامت را بررسی کرده است. مدرک و تصویر چهره فقط در صفحه رسمی پلتفرم وارد می‌شوند؛ این اپ هیچ تصویر یا داده زیست‌سنجی دریافت یا ذخیره نمی‌کند. اعلام انجام مرحله تأیید رسمی پلتفرم نیست.", "منبع رسمی شرایط پذیرش: " + eligibilityEvidenceUrl!.toString()].join("\n").slice(0, 1000) : value.description,
       providerUrl: provider.toString()
     };
     if (typeof value.platform === "string") cleanCheckpoint.platform = value.platform;
