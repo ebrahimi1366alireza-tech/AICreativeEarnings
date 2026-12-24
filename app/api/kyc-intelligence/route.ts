@@ -62,6 +62,8 @@ export async function PUT(request: NextRequest) {
     record && typeof record === "object" && !Array.isArray(record) &&
     Object.keys(record as Record<string, unknown>).every(key => allowedKeys.has(key)) &&
     validEvidenceByDimension((record as Record<string, unknown>).evidenceByDimension) &&
+    (typeof (record as Record<string, unknown>).evidenceUrl === "string" &&
+      (((record as Record<string, unknown>).evidenceUrl as string) === "" || /^https:\/\//i.test((record as Record<string, unknown>).evidenceUrl as string))) &&
     typeof (record as Record<string, unknown>).id === "string" &&
     ((record as Record<string, unknown>).id as string).length > 0 &&
     ((record as Record<string, unknown>).id as string).length <= 120 &&
