@@ -25,6 +25,8 @@ test("KYC persistence is owner-scoped and denies anonymous database access", () 
 
 test("KYC API only persists approved non-sensitive evidence fields", () => {
   assert.match(route, /const allowedKeys = new Set/);
+  assert.match(route, /evidenceByDimension/);
+  assert.match(route, /validEvidenceByDimension/);
   assert.match(route, /allowedKeys\.has\(key\)/);
   assert.doesNotMatch(route, /passportImage|faceImage|biometricTemplate|privateKey|password|otp/i);
   assert.match(route, /owner_id: auth\.user\.id/);
@@ -41,7 +43,12 @@ test("KYC interface loads from and saves to authenticated cloud storage", () => 
 test("unknown provider eligibility is not upgraded to accepted by default", () => {
   assert.match(component, /iranianPassport:"unknown"/);
   assert.match(component, /kyc:"unknown"/);
-  assert.match(component, /هیچ وضعیت نامشخصی پذیرفته‌شده فرض نمی‌شود/);\n  assert.match(component, /dimensionEvidenceComplete/);\n  assert.match(component, /evidence\\.residence/);\n  assert.match(component, /evidence\\.payout/);\n  assert.match(component, /evidence\\.kyc/);\n  assert.match(component, /evidence\\.fees/);
+  assert.match(component, /هیچ وضعیت نامشخصی پذیرفته‌شده فرض نمی‌شود/);
+  assert.match(component, /dimensionEvidenceComplete/);
+  assert.match(component, /evidence\\.residence/);
+  assert.match(component, /evidence\\.payout/);
+  assert.match(component, /evidence\\.kyc/);
+  assert.match(component, /evidence\\.fees/);
 });
 
 test("Superteam regional availability is separated from passport and payout approval", () => {
