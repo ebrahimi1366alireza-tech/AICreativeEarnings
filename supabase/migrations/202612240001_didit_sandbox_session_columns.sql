@@ -48,7 +48,7 @@ begin
     where owner_id = v_owner and provider = 'didit' and didit_environment = 'sandbox'
       and status in ('pending_user','opened','needs_review') and expires_at <= now();
   if p_provider_url is null or p_provider_url !~ '^https://' then raise exception 'HTTPS provider URL required'; end if;
-  if p_expires_at is null or p_expires_at <= now() or p_expires_at > now() + interval '45 minutes' then
+  if p_expires_at is null or p_expires_at <= now() or p_expires_at > now() + interval '65 minutes' then
     raise exception 'Invalid expiry';
   end if;
   if exists (
