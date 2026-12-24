@@ -78,3 +78,9 @@ test("Didit server credentials are documented as private environment variables",
   assert.match(env, /DIDIT_SANDBOX_WORKFLOW_ID=/);
   assert.match(env, /DIDIT_LIVE_API_KEY=/);
 });
+
+test("the handoff API blocks manual completion for Didit sessions", () => {
+  const route = read("app/api/verification-handoffs/[id]/route.ts");
+  assert.match(route, /body\.status === "user_marked_complete"/);
+  assert.match(route, /provider=neq\.didit/);
+});
