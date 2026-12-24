@@ -127,6 +127,7 @@ Deno.serve(async (request: Request) => {
     status: nextStatus,
     provider_status: status,
     last_provider_event_id: eventId,
+    provider_event_timestamp: timestamp,
     updated_at: new Date().toISOString()
   };
   if (nextStatus === "verified") patch.verified_at = new Date().toISOString();
