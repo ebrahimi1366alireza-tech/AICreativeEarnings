@@ -35,7 +35,7 @@ async function db(token: string, path: string, init: RequestInit = {}) {
 }
 export async function GET(request: NextRequest) {
   const session = await auth(request); if ("response" in session) return session.response;
-  const response = await db(session.token, "human_verification_handoffs?select=id,assistant_job_id,action_type,title,description,provider_url,status,opportunity_id,platform,expires_at,created_at,updated_at&order=created_at.desc&limit=50");
+  const response = await db(session.token, "human_verification_handoffs?select=id,assistant_job_id,action_type,title,description,provider_url,status,opportunity_id,platform,provider,didit_session_id,provider_status,expires_at,created_at,updated_at&order=created_at.desc&limit=50");
   if (!response.ok) return NextResponse.json({ error: "خواندن کارهای تأیید انسانی انجام نشد." }, { status: 502 });
   return NextResponse.json({ handoffs: await response.json() }, { headers: { "Cache-Control": "no-store" } });
 }
