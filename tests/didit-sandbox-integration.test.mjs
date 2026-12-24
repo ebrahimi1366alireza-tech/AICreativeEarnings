@@ -18,10 +18,10 @@ test("Didit session creation is authenticated, sandbox-only and rejects live key
 });
 
 test("Didit webhook authenticates signed fresh sandbox status events", () => {
-  assert.match(webhook, /x-signature-v2/);
-  assert.match(webhook, /constantTimeEqual/);
-  assert.match(webhook, /x-signature-v2-previous/);
-  assert.match(webhook, /Math\.abs\(Date\.now\(\) \/ 1000 - seconds\) > 300/);
+  assert.match(webhook, /@didit-protocol\/sdk-node/);
+  assert.match(webhook, /webhooks\.verify\(raw, request\.headers, secrets\)/);
+  assert.match(webhook, /DIDIT_WEBHOOK_SECRET_PREVIOUS/);
+  assert.match(webhook, /Invalid or stale webhook signature/);
   assert.match(webhook, /event\.environment !== "sandbox"/);
   assert.match(webhook, /event\.webhook_type !== "status\.updated"/);
   assert.match(webhook, /process_didit_sandbox_webhook/);
