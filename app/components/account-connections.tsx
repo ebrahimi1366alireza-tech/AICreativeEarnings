@@ -66,13 +66,12 @@ export default function AccountConnections() {
     const accessToken = fragment.get("access_token");
     const refreshToken = fragment.get("refresh_token");
     if (recoveryType === "recovery" && accessToken && refreshToken) {
-      const expiresIn = Number(fragment.get("expires_in") || 3600);
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
       setRecoveryBusy(true);
       fetch("/api/auth/recovery/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "recovery", accessToken, refreshToken, expiresIn })
+        body: JSON.stringify({ type: "recovery", accessToken, refreshToken })
       }).then(async response => {
         const payload = await response.json() as { error?: string };
         if (!response.ok) throw new Error(payload.error || "پیوند بازیابی معتبر نیست.");
