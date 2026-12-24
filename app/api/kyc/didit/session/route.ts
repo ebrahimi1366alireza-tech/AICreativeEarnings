@@ -71,11 +71,14 @@ function sandboxConfigurationStatus() {
   const safeEnvironment = process.env.DIDIT_ENVIRONMENT !== "live";
   const apiKeyPresent = Boolean(apiKey);
   const apiKeyTestPrefix = Boolean(apiKey?.startsWith("sk_test_"));
+  const apiKeyLegacyFormat = Boolean(apiKey && !apiKey.startsWith("sk_test_") && !apiKey.startsWith("sk_live_"));
+  const legacySandboxConfirmed = process.env.DIDIT_LEGACY_SANDBOX_KEY_CONFIRMED === "true";
+  const sandboxKeyAccepted = apiKeyTestPrefix || (apiKeyLegacyFormat && legacySandboxConfirmed);
   const workflowIdPresent = Boolean(workflowId);
   const workflowIdValid = Boolean(workflowId && UUID.test(workflowId));
   return {
-    configurationReady: safeEnvironment && apiKeyTestPrefix && workflowIdValid,
-    checks: { safeEnvironment, apiKeyPresent, apiKeyTestPrefix, workflowIdPresent, workflowIdValid },
+    configurationReady: safeEnvironment && sandboxKeyAccepted && workflowIdValid,
+    checks: { safeEnvironment, apiKeyPresent, apiKeyTestPrefix, apiKeyLegacyFormat, legacySandboxConfirmed, workflowIdPresent, workflowIdValid },
   };
 }
 
@@ -113,8 +116,10 @@ export async function POST(request: NextRequest) {
   if (!apiKey || !workflowId) {
     return respond(session, { error: "اتصال آزمایشی کامل نیست؛ کلید Sandbox و شناسه Workflow لازم است." }, { status: 503 });
   }
-  if (!apiKey.startsWith("sk_test_") || !UUID.test(workflowId)) {
-    return respond(session, { error: "برای جلوگیری از هزینه ناخواسته، فقط کلید sk_test_ و شناسه معتبر Workflow پذیرفته می‌شود." }, { status: 503 });
+  const testKey = apiKey.startsWith("sk_test_");
+  const legacySandboxKey = !apiKey.startsWith("sk_live_") && !testKey && process.env.DIDIT_LEGACY_SANDBOX_KEY_CONFIRMED === "true";
+  if ((!testKey && !legacySandboxKey) || !UUID.test(workflowId)) {
+    return respond(session, { error: "کلید Sandbox معتبر نیست. کلیدهای قدیمی بدون پیشوند فقط با تأیید صریح Sandbox پذیرفته می‌شوند؛ کلید Live هرگز استفاده نمی‌شود." }, { status: 503 });
   }
 
   const activeQuery = new URLSearchParams({
@@ -147,8 +152,11 @@ export async function POST(request: NextRequest) {
       cache: "no-store",
       signal: AbortSignal.timeout(15000),
     });
-  } catch {
-    return respond(session, { error: "ارتباط با سرویس آزمایشی Didit برقرار نشد." }, { status: 502 });
+  } catch (error) {
+    const reason = error instanceof Error && error.name === "TimeoutError" ? "timeout" : "network_error";
+    const diagnosticId = crypto.randomUUID();
+    console.error("Didit sandbox transport failure", { diagnosticId, reason });
+    return respond(session, { error: "ارتباط با سرویس آزمایشی Didit برقرار نشد.", diagnosticId, providerCode: reason }, { status: 502 });
   }
 
   const providerData = await providerResponse.json().catch(() => ({}));
@@ -158,8 +166,12 @@ export async function POST(request: NextRequest) {
   if (!providerResponse.ok || typeof providerData.session_id !== "string" ||
       !UUID.test(providerData.session_id) || !providerUrl || providerUrl.protocol !== "https:" ||
       !(providerUrl.hostname === "didit.me" || providerUrl.hostname.endsWith(".didit.me"))) {
-    console.error("Didit sandbox session creation failed", providerResponse.status);
-    return respond(session, { error: "Didit نتوانست نشست آزمایشی معتبر بسازد؛ تنظیمات کلید و Workflow را بررسی کن." }, { status: 502 });
+    const diagnosticId = crypto.randomUUID();
+    const providerCode = typeof providerData.code === "string" ? providerData.code.slice(0, 80) : "invalid_provider_response";
+    const providerDetail = typeof providerData.detail === "string" ? providerData.detail.slice(0, 180) :
+      typeof providerData.message === "string" ? providerData.message.slice(0, 180) : undefined;
+    console.error("Didit sandbox session creation failed", { diagnosticId, providerStatus: providerResponse.status, providerCode, providerDetail });
+    return respond(session, { error: "Didit نشست آزمایشی معتبر نساخت.", diagnosticId, providerStatus: providerResponse.status, providerCode, ...(providerDetail ? { providerDetail } : {}) }, { status: 502 });
   }
 
   const insert = await database(session.token, "rpc/create_didit_sandbox_handoff", {
@@ -172,8 +184,9 @@ export async function POST(request: NextRequest) {
     }),
   });
   if (!insert.ok) {
-    console.error("Could not persist Didit sandbox session", insert.status);
-    return respond(session, { error: "نشست آزمایشی ساخته شد اما ذخیره امن آن در اپ انجام نشد؛ از ساخت نشست تکراری خودداری کن و پشتیبانی فنی را بررسی کن." }, { status: 502 });
+    const diagnosticId = crypto.randomUUID();
+    console.error("Could not persist Didit sandbox session", { diagnosticId, databaseStatus: insert.status });
+    return respond(session, { error: "نشست آزمایشی ساخته شد اما ذخیره امن آن در اپ انجام نشد؛ نشست را دوباره نساز.", diagnosticId, databaseStatus: insert.status }, { status: 502 });
   }
   const saved = await insert.json();
   return respond(session, {
