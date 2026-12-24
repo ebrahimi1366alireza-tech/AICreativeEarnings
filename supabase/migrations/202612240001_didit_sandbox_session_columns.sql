@@ -42,6 +42,11 @@ declare
   v_id uuid;
 begin
   if v_owner is null then raise exception 'Authentication required'; end if;
+  if p_session_id is null or p_workflow_id is null then raise exception 'Session and workflow IDs are required'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_owner::text, 0));
+  update public.human_verification_handoffs set status = 'expired', updated_at = now()
+    where owner_id = v_owner and provider = 'didit' and didit_environment = 'sandbox'
+      and status in ('pending_user','opened','needs_review') and expires_at <= now();
   if p_provider_url is null or p_provider_url !~ '^https://' then raise exception 'HTTPS provider URL required'; end if;
   if p_expires_at is null or p_expires_at <= now() or p_expires_at > now() + interval '45 minutes' then
     raise exception 'Invalid expiry';
