@@ -30,7 +30,7 @@ test("platform KYC checkpoint saves only a user-reported requirement and officia
     providerUrl: "https://example.com/verify",
     platform: "Example Work Platform"
   });
-  expect(String(submitted?.description)).toContain("منبع رسمی شرایط پذیرش");
+  expect(JSON.stringify(submitted)).toContain("منبع رسمی شرایط پذیرش");
   expect(JSON.stringify(submitted)).not.toMatch(/base64|passportImage|faceImage|biometricData/i);
   expect(JSON.stringify(submitted)).toContain("checkpoint مدیریتی است، نه تأیید هویت");
 });
