@@ -1,0 +1,81 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { Browser } from "@capacitor/browser";
+
+type Verification = {
+  id: string;
+  status: string;
+  provider_status?: string | null;
+  provider_url?: string | null;
+  created_at?: string;
+  didit_environment?: string;
+};
+
+const labels: Record<string, string> = {
+  "Not Started": "شروع نشده",
+  "Awaiting User": "منتظر اقدام شما",
+  "In Progress": "در حال انجام",
+  "In Review": "در حال بررسی",
+  Approved: "تأیید آزمایشی Didit",
+  Declined: "رد آزمایشی Didit",
+  Abandoned: "ناتمام",
+  Expired: "منقضی",
+  "Kyc Expired": "منقضی",
+  Resubmitted: "ارسال مجدد",
+};
+
+export default function DiditKycCard() {
+  const [verification, setVerification] = useState<Verification | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("وضعیت اتصال Sandbox بررسی می‌شود.");
+  const refresh = useCallback(async () => {
+    try {
+      const response = await fetch("/api/kyc/didit/session", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "خطا در خواندن وضعیت");
+      setVerification(data.verification || null);
+      setNotice(data.verification
+        ? "نشست Sandbox ذخیره شده است؛ نتیجه فقط برای آزمایش فنی است."
+        : "هنوز نشست آزمایشی ساخته نشده است.");
+    } catch {
+      setNotice("وضعیت Sandbox در دسترس نیست؛ پس از ورود به حساب دوباره تلاش کن.");
+    }
+  }, []);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  async function start() {
+    setBusy(true);
+    setNotice("در حال ساخت نشست آزمایشی رایگان...");
+    try {
+      const response = await fetch("/api/kyc/didit/session", { method: "POST" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "ساخت نشست انجام نشد.");
+      setVerification(data.verification);
+      if (Capacitor.isNativePlatform()) await Browser.open({ url: data.url, presentationStyle: "popover" });
+      else window.open(data.url, "_blank", "noopener,noreferrer");
+      setNotice("صفحه رسمی Didit باز شد. اطلاعات هویتی را فقط همان‌جا و با رضایت خودت وارد کن.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "ساخت نشست آزمایشی ناموفق بود.");
+    } finally {
+      setBusy(false);
+      await refresh();
+    }
+  }
+
+  return <section className="panel" id="didit-sandbox-kyc">
+    <div className="panel-head"><div><span className="eyebrow">IDENTITY VERIFICATION · SANDBOX</span><h2>آزمایش احراز هویت با Didit</h2></div><span className="counter">رایگان · آزمایشی</span></div>
+    <p className="handoff-note">این بخش فقط مسیر فنی احراز هویت را در محیط آزمایشی تست می‌کند. نتیجه Sandbox تأیید واقعی هویت نیست و تضمین نمی‌کند پلتفرم‌های درآمدزا پاسپورت ایرانی را بپذیرند.</p>
+    {verification ? <div className="handoff-item">
+      <div className="handoff-copy"><strong>آخرین نشست آزمایشی</strong><p>وضعیت Didit: {labels[verification.provider_status || ""] || verification.provider_status || "در انتظار نتیجه"}</p><small>وضعیت داخلی: {verification.status}</small></div>
+      <div className="handoff-actions">
+        {verification.provider_url ? <button type="button" onClick={() => verification.provider_url && (Capacitor.isNativePlatform() ? void Browser.open({ url: verification.provider_url }) : window.open(verification.provider_url, "_blank", "noopener,noreferrer"))}>بازکردن صفحه Didit</button> : null}
+        <button type="button" className="secondary" onClick={() => void refresh()}>به‌روزرسانی وضعیت</button>
+      </div>
+    </div> : null}
+    <p className="handoff-note" role="status">{notice}</p>
+    <div className="handoff-actions"><button type="button" disabled={busy} onClick={() => void start()}>{busy ? "در حال اتصال..." : verification ? "ساخت نشست آزمایشی جدید" : "شروع آزمایش احراز هویت"}</button></div>
+    <p className="handoff-safety">عکس پاسپورت و داده چهره در اپ ذخیره نمی‌شود. هرگونه تصویر، اسکن یا زنده‌سنجی فقط در صفحه رسمی Didit انجام می‌شود. هیچ بررسی زنده یا هزینه‌دار فعال نیست.</p>
+  </section>;
+}
