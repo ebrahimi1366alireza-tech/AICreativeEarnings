@@ -25,6 +25,7 @@ as $$
 declare
   target_status text;
   changed_id uuid;
+  current_status text;
 begin
   if p_environment <> 'sandbox' then
     raise exception 'Only sandbox events are accepted';
@@ -48,23 +49,28 @@ begin
     raise exception 'Unsupported Didit status';
   end if;
 
-  if not exists (
-    select 1 from public.human_verification_handoffs h
-    where h.didit_session_id = p_session_id
-      and h.didit_workflow_id = p_workflow_id
-      and h.owner_id = p_owner_id
-      and h.provider = 'didit'
-      and h.didit_environment = 'sandbox'
-  ) then
-    raise exception 'Session, owner or environment mismatch';
+  select h.id, h.status into changed_id, current_status
+  from public.human_verification_handoffs h
+  where h.didit_session_id = p_session_id
+    and h.didit_workflow_id = p_workflow_id
+    and h.owner_id = p_owner_id
+    and h.provider = 'didit'
+    and h.didit_environment = 'sandbox'
+    and (h.expires_at is null or h.expires_at > now())
+  for update;
+  if changed_id is null then
+    raise exception 'Session, owner, workflow or expiry mismatch';
   end if;
 
   insert into public.didit_webhook_events(event_id, session_id)
   values (p_event_id, p_session_id)
   on conflict (event_id) do nothing;
-
   if not found then
     return jsonb_build_object('duplicate', true);
+  end if;
+
+  if current_status in ('verified', 'rejected', 'expired') then
+    return jsonb_build_object('duplicate', false, 'ignored', true, 'status', current_status);
   end if;
 
   update public.human_verification_handoffs
@@ -74,16 +80,7 @@ begin
       status = target_status,
       updated_at = now(),
       verified_at = case when target_status = 'verified' then now() else null end
-  where didit_session_id = p_session_id
-    and didit_workflow_id = p_workflow_id
-    and owner_id = p_owner_id
-    and provider = 'didit'
-    and didit_environment = 'sandbox'
-  returning id into changed_id;
-
-  if changed_id is null then
-    raise exception 'No matching handoff updated';
-  end if;
+  where id = changed_id;
 
   return jsonb_build_object('duplicate', false, 'handoff_id', changed_id, 'status', target_status);
 end;
