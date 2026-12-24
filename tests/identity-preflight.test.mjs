@@ -34,11 +34,18 @@ test("unknown identity requirements never count as ready and invalid saved value
 test("identity checks require evidence and never accept unknown passport status for ID KYC", () => {
   assert.match(source, /item\.kyc === "id" && passportAcceptance === "accepted"/);
   assert.match(source, /item\.evidenceUrl\.startsWith\("https:\/\/"\)/);
+  assert.match(source, /dimensionEvidenceComplete/);
+  assert.match(source, /evidence\.residence/);
+  assert.match(source, /evidence\.payout/);
+  assert.match(source, /evidence\.kyc/);
+  assert.match(source, /evidence\.fees/);
 });
 
 test("registration launch is blocked until the matching platform preflight is complete", () => {
   assert.match(discovery, /function checkIdentityPreflight/);
-  assert.match(discovery, /payoutCountryAccess === "allowed"/);\n  assert.match(discovery, /dimensionEvidenceComplete/);\n  assert.match(discovery, /evidenceByDimension/);
+  assert.match(discovery, /payoutCountryAccess === "allowed"/);
+  assert.match(discovery, /dimensionEvidenceComplete/);
+  assert.match(discovery, /evidenceByDimension/);
   assert.match(discovery, /record\.countryAccessByResidence\?\.\[residence\] \?\? "unknown"/);
   assert.doesNotMatch(discovery, /countryAccessByResidence\?\.\[residence\] \?\? record\.countryAccess/);
   assert.match(discovery, /if \(!preflight\.ready\)/);
