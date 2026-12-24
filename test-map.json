@@ -1012,6 +1012,12 @@
       "tests": [
         "tests/didit-kyc-integration.test.mjs"
       ]
+    },
+    {
+      "pattern": "^app/privacy/kyc/page\\.tsx$",
+      "tests": [
+        "tests/didit-kyc-integration.test.mjs"
+      ]
     }
   ],
   "ignored": [
