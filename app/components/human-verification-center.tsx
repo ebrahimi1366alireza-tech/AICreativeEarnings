@@ -6,7 +6,7 @@ import { Browser } from "@capacitor/browser";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { PushNotifications } from "@capacitor/push-notifications";
 
-type Handoff = { id:string; action_type:string; title:string; description:string; provider_url:string; status:string; platform?:string|null; created_at:string };
+type Handoff = { id:string; action_type:string; title:string; description:string; provider_url:string; status:string; platform?:string|null; provider?:string|null; didit_session_id?:string|null; provider_status?:string|null; created_at:string };
 const labels: Record<string,string> = {
  gmail_login_or_google_consent:"ورود Gmail یا رضایت گوگل", phone_verification:"تأیید شماره تلفن", passport_upload_or_scan:"بارگذاری یا اسکن پاسپورت",
  face_liveness:"اسکن چهره و زنده‌سنجی", kyc_identity_details:"اطلاعات هویتی KYC", kyc_address_proof:"مدرک آدرس",
@@ -15,7 +15,7 @@ const labels: Record<string,string> = {
 };
 const statusLabels: Record<string,string> = {pending_user:"منتظر اقدام شما",notified:"اعلان ارسال شد",opened:"صفحه سرویس باز شد",user_marked_complete:"شما انجام کار را اعلام کرده‌اید",verified:"تأییدشده توسط سرویس",rejected:"ردشده",expired:"منقضی",needs_review:"نیازمند بررسی"};
 export default function HumanVerificationCenter() {
- const [items,setItems]=useState<Handoff[]>([]), [notice,setNotice]=useState("در حال بررسی کارهای منتظر...");
+ const [items,setItems]=useState<Handoff[]>([]), [notice,setNotice]=useState("در حال بررسی کارهای منتظر..."), [kycConsent,setKycConsent]=useState(false), [kycLoading,setKycLoading]=useState(false);
  const pushListeners=useRef<PluginListenerHandle[]>([]);
  const pushRegistrationStarted=useRef(false);
  const refresh=useCallback(async()=>{try{const r=await fetch("/api/verification-handoffs",{cache:"no-store"});if(r.status===401){setNotice("برای دیدن کارهای منتظر، وارد حساب شو.");return;}const d=await r.json();if(!r.ok)throw new Error(d.error);const rows=(d.handoffs||[]) as Handoff[];setItems(rows);setNotice(rows.length?"کارهای نیازمند اقدام انسانی ذخیره شده‌اند.":"فعلاً کار تأیید انسانی در انتظارت نیست.");for(const item of rows){if(item.status==="pending_user"){const key="creativeops-handoff-notified-"+item.id;if(!localStorage.getItem(key)){void notify(item,true).then((sent)=>{if(sent)localStorage.setItem(key,"sent");});}}}}catch{setNotice("اتصال به فهرست کارهای تأیید انسانی برقرار نشد؛ بعداً دوباره تلاش می‌کنیم.");}},[]);
@@ -103,6 +103,23 @@ export default function HumanVerificationCenter() {
   try{const opening=Capacitor.isNativePlatform()?Browser.open({url:item.provider_url,presentationStyle:"popover"}):Promise.resolve(window.open(item.provider_url,"_blank","noopener,noreferrer"));const r=await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"opened"})});if(!r.ok)throw new Error();await opening;await refresh();}
   catch{setNotice("بازکردن صفحه سرویس انجام نشد. پیوند فقط HTTPS است و می‌توانی آن را در مرورگر باز کنی.");}
  }
+ async function startDiditKyc(){
+  if(!kycConsent || kycLoading)return;
+  setKycLoading(true);
+  try{
+   const response=await fetch("/api/kyc/didit/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({consent:true})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok || typeof data.verificationUrl!=="string"){
+    setNotice(data.error||"شروع احراز هویت انجام نشد؛ تنظیمات سرویس بررسی شود.");
+    return;
+   }
+   setNotice(data.reused?"نشست احراز هویت قبلی باز می‌شود.":"نشست رسمی احراز هویت ساخته شد؛ پس از پایان، نتیجه از Didit دریافت می‌شود.");
+   await refresh();
+   if(Capacitor.isNativePlatform())await Browser.open({url:data.verificationUrl,presentationStyle:"popover"});
+   else window.location.assign(data.verificationUrl);
+  }catch{setNotice("بازکردن صفحه امن احراز هویت انجام نشد؛ کار در فهرست باقی می‌ماند.");}
+  finally{setKycLoading(false);}
+ }
  async function markComplete(item:Handoff){
   const r=await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"user_marked_complete"})});
   if(r.ok){setNotice("اعلام انجام مرحله ثبت شد؛ این به معنی تأیید نهایی KYC نیست. دستیار باید نتیجه سرویس را بررسی کند.");await refresh();}
@@ -111,10 +128,16 @@ export default function HumanVerificationCenter() {
  return <section className="panel handoff-panel" id="human-verification-center">
   <div className="panel-head"><div><span className="eyebrow">HUMAN VERIFICATION HANDOFF</span><h2>تأییدهای موردنیاز از شما</h2></div><div className="handoff-actions"><span className="counter">{items.filter(x=>!["verified","rejected","expired"].includes(x.status)).length} مورد</span><button type="button" className="secondary" onClick={()=>void enableNotifications()}>فعال‌سازی و آزمایش اعلان</button></div></div>
   <p className="handoff-note">{notice} فهرست هنگام بازبودن اپ هر ۲۰ ثانیه تازه می‌شود. اعلان محلی اندروید پس از دریافت کار در اپ زمان‌بندی می‌شود؛ اعلان فوری از راه دور وقتی اپ کاملاً بسته است هنوز فعال نشده. اگر اعلان‌ها بسته باشند، کار همچنان در این فهرست می‌ماند.</p>
+  <div className="didit-kyc-start">
+   <strong>احراز هویت رسمی پاسپورت و چهره</strong>
+   <p>با شروع این مرحله، صفحه امن Didit باز می‌شود. پاسپورت، سلفی و بررسی زنده‌بودن چهره مستقیماً در سرویس Didit پردازش می‌شوند؛ اپ تصویر مدرک یا داده زیست‌سنجی را دریافت یا ذخیره نمی‌کند.</p>
+   <label className="consent-row"><input type="checkbox" checked={kycConsent} onChange={event=>setKycConsent(event.target.checked)}/><span>با ارسال پاسپورت و داده‌های زیست‌سنجی به Didit برای احراز هویت موافقم و اطلاعیه حریم خصوصی را مطالعه می‌کنم.</span></label>
+   <button type="button" disabled={!kycConsent||kycLoading} onClick={()=>void startDiditKyc()}>{kycLoading?"در حال اتصال...":"شروع احراز هویت رسمی"}</button>
+  </div>
   {items.length===0?<div className="empty-state"><span>✓</span><strong>کار منتظری ثبت نشده</strong><p>به‌محض ثبت یک مرحله نیازمند هویت یا تأیید انسانی، اینجا نمایش داده می‌شود.</p></div>:
    <div className="handoff-list">{items.map(item=><article className="handoff-item" id={"handoff-"+item.id} key={item.id}>
-    <div className="handoff-copy"><strong>{item.title}</strong><p>{labels[item.action_type]||"اقدام انسانی"}{item.platform?" · "+item.platform:""}</p><small>{statusLabels[item.status]||item.status}</small>{item.description?<p>{item.description}</p>:null}</div>
-    <div className="handoff-actions"><button type="button" onClick={()=>void openProvider(item)}>بازکردن در Chrome</button><button type="button" className="secondary" onClick={()=>void notify(item)}>یادآوری با اعلان</button>{["pending_user","notified","opened","needs_review"].includes(item.status)?<button type="button" className="secondary" onClick={()=>void markComplete(item)}>کار را انجام دادم</button>:null}</div>
+    <div className="handoff-copy"><strong>{item.title}</strong><p>{labels[item.action_type]||"اقدام انسانی"}{item.platform?" · "+item.platform:""}</p><small>{statusLabels[item.status]||item.status}</small>{item.description?<p>{item.description}</p>:null}{item.provider==="didit"?<small>نتیجه رسمی Didit: {item.provider_status||"در انتظار نتیجه"}</small>:null}</div>
+    <div className="handoff-actions"><button type="button" onClick={()=>void openProvider(item)}>بازکردن در Chrome</button><button type="button" className="secondary" onClick={()=>void notify(item)}>یادآوری با اعلان</button>{item.provider!=="didit"&&["pending_user","notified","opened","needs_review"].includes(item.status)?<button type="button" className="secondary" onClick={()=>void markComplete(item)}>کار را انجام دادم</button>:null}</div>
    </article>)}</div>}
   <p className="handoff-safety">رمز Gmail، کد یک‌بارمصرف، تصویر پاسپورت و اطلاعات چهره در این اپ ذخیره نمی‌شوند. اعلام «انجام دادم» فقط گزارش شماست، نه تأیید رسمی سرویس.</p>
  </section>;
