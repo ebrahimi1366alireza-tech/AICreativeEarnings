@@ -27,6 +27,8 @@ test("KYC API only persists approved non-sensitive evidence fields", () => {
   assert.match(route, /const allowedKeys = new Set/);
   assert.match(route, /evidenceByDimension/);
   assert.match(route, /validEvidenceByDimension/);
+  assert.match(route, /value === "" \|\|/);
+  assert.match(component, /value === "" \|\| value.startsWith/);
   assert.match(route, /allowedKeys\.has\(key\)/);
   assert.doesNotMatch(route, /passportImage|faceImage|biometricTemplate|privateKey|password|otp/i);
   assert.match(route, /owner_id: auth\.user\.id/);
