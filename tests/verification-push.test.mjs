@@ -77,3 +77,16 @@ test("registration UI surfaces push failures and suppresses duplicate local aler
   assert.match(registration, /no_devices/);
   assert.match(registration, /creativeops-handoff-notified-/);
 });
+
+test("handoff push changes resolve to focused delivery regression coverage", () => {
+  const mapping = JSON.parse(read("../test-map.json"));
+  for (const path of [
+    "app/api/verification-handoffs/route.ts",
+    "app/components/registration-action-center.tsx",
+    "tests/verification-push.test.mjs"
+  ]) {
+    const rule = mapping.rules.find(item => new RegExp(item.pattern).test(path));
+    assert.ok(rule, `No test mapping for ${path}`);
+    assert.ok(rule.tests.includes("tests/verification-push.test.mjs"), `Missing push delivery test for ${path}`);
+  }
+});
