@@ -27,6 +27,7 @@ const labels: Record<string, string> = {
 
 export default function DiditKycCard() {
   const [verification, setVerification] = useState<Verification | null>(null);
+  const [configurationReady, setConfigurationReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("وضعیت اتصال Sandbox بررسی می‌شود.");
   const refresh = useCallback(async () => {
@@ -35,10 +36,14 @@ export default function DiditKycCard() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "خطا در خواندن وضعیت");
       setVerification(data.verification || null);
-      setNotice(data.verification
-        ? "نشست Sandbox ذخیره شده است؛ نتیجه فقط برای آزمایش فنی است."
-        : "هنوز نشست آزمایشی ساخته نشده است.");
+      setConfigurationReady(data.configurationReady === true);
+      setNotice(data.configurationReady
+        ? (data.verification
+          ? "نشست Sandbox ذخیره شده است؛ نتیجه فقط برای آزمایش فنی است."
+          : "اتصال Sandbox آماده است؛ هنوز نشست آزمایشی ساخته نشده است.")
+        : "راه‌اندازی متوقف است: مدیر پروژه باید کلید آزمایشی Didit و شناسه Workflow را در تنظیمات امن Vercel ثبت کند. هیچ کلید یا رمز را در چت ارسال نکن.");
     } catch {
+      setConfigurationReady(false);
       setNotice("وضعیت Sandbox در دسترس نیست؛ پس از ورود به حساب دوباره تلاش کن.");
     }
   }, []);
@@ -75,7 +80,7 @@ export default function DiditKycCard() {
       </div>
     </div> : null}
     <p className="handoff-note" role="status">{notice}</p>
-    <div className="handoff-actions"><button type="button" disabled={busy} onClick={() => void start()}>{busy ? "در حال اتصال..." : verification ? "ساخت نشست آزمایشی جدید" : "شروع آزمایش احراز هویت"}</button></div>
+    <div className="handoff-actions"><button type="button" disabled={busy || !configurationReady} onClick={() => void start()}>{busy ? "در حال اتصال..." : verification ? "ساخت نشست آزمایشی جدید" : "شروع آزمایش احراز هویت"}</button></div>
     <p className="handoff-safety">عکس پاسپورت و داده چهره در اپ ذخیره نمی‌شود. هرگونه تصویر، اسکن یا زنده‌سنجی فقط در صفحه رسمی Didit انجام می‌شود. هیچ بررسی زنده یا هزینه‌دار فعال نیست.</p>
   </section>;
 }
