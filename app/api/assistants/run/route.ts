@@ -76,7 +76,7 @@ function cleanInput(value: unknown) {
     let eligibilityEvidenceUrl: URL | null = null;
     if (isKycAction) {
       try { eligibilityEvidenceUrl = new URL(typeof value.eligibilityEvidenceUrl === "string" ? value.eligibilityEvidenceUrl : ""); } catch { return null; }
-      const unsafeParams = (url: URL) => url.hash || /(?:^|\\/)(?:session|token|auth|challenge)(?:\\/|$)/i.test(url.pathname) || [...url.searchParams.keys()].some(key => /token|session|auth|code|otp|secret|signature|ticket|jwt|api.?key/i.test(key));
+      const unsafeParams = (url: URL) => url.hash || /(?:^|\/)(?:session|token|auth|challenge)(?:\/|$)/i.test(url.pathname) || [...url.searchParams.keys()].some(key => /token|session|auth|code|otp|secret|signature|ticket|jwt|api.?key/i.test(key));
       if (value.eligibilityReviewed !== true || typeof input.kyc !== "string" || !input.kyc.trim() || eligibilityEvidenceUrl.protocol !== "https:" || !eligibilityEvidenceUrl.hostname || eligibilityEvidenceUrl.username || eligibilityEvidenceUrl.password || unsafeParams(eligibilityEvidenceUrl) || eligibilityEvidenceUrl.toString().length > 2048 || provider.toString().length > 2048 || unsafeParams(provider)) return null;
     }
     const cleanCheckpoint: Record<string, string> = {
