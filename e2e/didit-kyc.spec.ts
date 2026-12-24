@@ -52,7 +52,9 @@ test("authenticated Didit action keeps a visible HTTP error in the status region
 
 test("email login cookie is retained and forwarded to the authenticated Didit session request", async ({ page }) => {
   let diditPostCookie = "";
+  let authenticated = false;
   await page.route("**/api/auth/email/login", async route => {
+    authenticated = true;
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -64,7 +66,11 @@ test("email login cookie is retained and forwarded to the authenticated Didit se
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ connected: true, profile: { email: "tester@example.test" }, emailAuthConfigured: true }),
+      body: JSON.stringify({
+        connected: authenticated,
+        profile: authenticated ? { email: "tester@example.test" } : null,
+        emailAuthConfigured: true
+      }),
     });
   });
   await page.route("**/api/kyc/didit/session", async route => {
