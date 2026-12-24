@@ -53,7 +53,8 @@ test("valid KYC handoff contains no document or biometric payload", () => {
 test("server enforces KYC eligibility evidence and the form submits it", () => {
   const api = read("app/api/assistants/run/route.ts");
   const ui = read("app/components/assistant-pipeline.tsx");
-  assert.match(api, /value\.eligibilityReviewed !== true/);\n  assert.match(api, /typeof input\.kyc !== "string"/);
+  assert.match(api, /value\.eligibilityReviewed !== true/);
+  assert.match(api, /typeof input\.kyc !== "string"/);
   assert.match(api, /eligibilityEvidenceUrl/);
   assert.match(api, /protocol !== "https:"/);
   assert.match(api, /unsafeParams/);
