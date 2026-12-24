@@ -69,7 +69,7 @@ begin
     return jsonb_build_object('duplicate', true);
   end if;
 
-  if current_status in ('verified', 'rejected', 'expired') then
+  if current_status in ('rejected', 'expired') then
     return jsonb_build_object('duplicate', false, 'ignored', true, 'status', current_status);
   end if;
 
