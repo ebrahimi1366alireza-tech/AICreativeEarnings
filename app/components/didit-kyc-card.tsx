@@ -50,9 +50,9 @@ export default function DiditKycCard() {
           ? "نشست Sandbox ذخیره شده است؛ نتیجه فقط برای آزمایش فنی است."
           : "اتصال Sandbox آماده است؛ هنوز نشست آزمایشی ساخته نشده است.")
         : "راه‌اندازی متوقف است: " + (missing.length ? missing.join("؛ ") : "تنظیمات Sandbox معتبر نیست") + ". هیچ کلید یا رمز را در چت ارسال نکن.");
-    } catch {
+    } catch (error) {
       setConfigurationReady(false);
-      setNotice("وضعیت Sandbox در دسترس نیست؛ پس از ورود به حساب دوباره تلاش کن.");
+      setNotice(error instanceof Error ? error.message : "وضعیت Sandbox در دسترس نیست؛ دوباره تلاش کن.");
     }
   }, []);
 
@@ -60,7 +60,7 @@ export default function DiditKycCard() {
 
   async function start() {
     setBusy(true);
-    setNotice("در حال ساخت نشست آزمایشی رایگان...");
+    setNotice("در حال بررسی تنظیمات و ساخت نشست آزمایشی رایگان...");
     try {
       const response = await fetch("/api/kyc/didit/session", { method: "POST" });
       const data = await response.json();
@@ -68,12 +68,12 @@ export default function DiditKycCard() {
       setVerification(data.verification);
       if (Capacitor.isNativePlatform()) await Browser.open({ url: data.url, presentationStyle: "popover" });
       else window.open(data.url, "_blank", "noopener,noreferrer");
+      await refresh();
       setNotice("صفحه رسمی Didit باز شد. اطلاعات هویتی را فقط همان‌جا و با رضایت خودت وارد کن.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "ساخت نشست آزمایشی ناموفق بود.");
     } finally {
       setBusy(false);
-      await refresh();
     }
   }
 
@@ -87,8 +87,8 @@ export default function DiditKycCard() {
         <button type="button" className="secondary" onClick={() => void refresh()}>به‌روزرسانی وضعیت</button>
       </div>
     </div> : null}
-    <p className="handoff-note" role="status">{notice}</p>
-    <div className="handoff-actions"><button type="button" disabled={busy || !configurationReady} onClick={() => void start()}>{busy ? "در حال اتصال..." : verification ? "ساخت نشست آزمایشی جدید" : "شروع آزمایش احراز هویت"}</button></div>
+    <p className="handoff-note" role="status" aria-live="polite">{notice}</p>
+    <div className="handoff-actions"><button type="button" disabled={busy} onClick={() => void start()}>{busy ? "در حال اتصال..." : configurationReady ? (verification ? "ساخت نشست آزمایشی جدید" : "شروع آزمایش احراز هویت") : "بررسی تنظیمات و تلاش مجدد"}</button></div>
     <p className="handoff-safety">عکس پاسپورت و داده چهره در اپ ذخیره نمی‌شود. هرگونه تصویر، اسکن یا زنده‌سنجی فقط در صفحه رسمی Didit انجام می‌شود. هیچ بررسی زنده یا هزینه‌دار فعال نیست.</p>
   </section>;
 }
