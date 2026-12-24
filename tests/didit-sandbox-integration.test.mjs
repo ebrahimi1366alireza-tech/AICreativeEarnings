@@ -30,6 +30,7 @@ test("Didit webhook authenticates signed fresh sandbox status events", () => {
 test("only a signed provider webhook can promote a handoff to verified", () => {
   assert.match(webhookMigration, /when 'Approved' then 'verified'/);
   assert.match(webhookMigration, /to service_role/);
+  assert.match(webhookMigration, /current_status in \\(\x27rejected\x27, \\x27expired\x27\\)/);
   assert.match(sessionMigration, /revoke insert \(provider, didit_environment/);
   assert.match(sessionMigration, /revoke update \(provider, didit_environment/);
 });
