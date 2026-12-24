@@ -53,6 +53,6 @@ test("changed wallet UI and regression files resolve to focused tests before bro
   const mapping = JSON.parse(read("../test-map.json"));
   const componentRule = mapping.rules.find(rule => new RegExp(rule.pattern).test("app/components/account-connections.tsx"));
   const testRule = mapping.rules.find(rule => new RegExp(rule.pattern).test("tests/payout-wallet-security.test.mjs"));
-  assert.deepEqual(componentRule?.tests, ["tests/payout-wallet-security.test.mjs", "e2e/app-smoke.spec.ts"]);
+  assert.deepEqual(componentRule?.tests, ["tests/auth-password-recovery.test.mjs", "tests/payout-wallet-security.test.mjs", "e2e/app-smoke.spec.ts"]);
   assert.deepEqual(testRule?.tests, ["tests/payout-wallet-security.test.mjs"]);
 });
