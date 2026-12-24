@@ -82,7 +82,7 @@ const seed: KycRecord[] = [
   asset:"", network:"", minimum:"نامشخص", fee:"نامشخص", evidenceUrl:"", checkedAt:""
 })).map(item => item.id === "superteam-earn" ? {
   ...item,
-  countryAccessByResidence: { AM: "allowed" as const, IR: "allowed" as const },
+  countryAccessByResidence: { AM: "unknown" as const, IR: "unknown" as const },
   passportAcceptanceByCitizenship: { IR: "unknown" as const },
   paymentCountryAccessByBank: { AM: "unknown" as const },
   evidenceUrl: "https://docs.superteam.fun/the-superteam-handbook/community/faqs/superteam-earn-faq",
