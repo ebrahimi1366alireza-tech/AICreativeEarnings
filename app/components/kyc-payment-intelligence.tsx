@@ -88,7 +88,6 @@ const seed: KycRecord[] = [
   evidenceUrl: "https://docs.superteam.fun/the-superteam-handbook/community/faqs/superteam-earn-faq",
   evidenceByDimension: {
     residence: "https://superteam.fun/earn/regions/armenia",
-    citizenship: "https://superteam.fun/earn/regions/iran",
     kyc: "https://docs.superteam.fun/the-superteam-handbook/community/faqs/superteam-earn-faq",
     payout: "https://docs.superteam.fun/the-superteam-handbook/community/faqs/superteam-earn-faq"
   },
