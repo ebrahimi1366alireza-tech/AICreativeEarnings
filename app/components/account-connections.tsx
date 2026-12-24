@@ -6,7 +6,11 @@ type AuthStatus = { connected: boolean; profile: { email: string; name?: string 
 
 export default function AccountConnections() {
   const [wallet, setWallet] = useState("");
+  const [asset, setAsset] = useState("");
+  const [network, setNetwork] = useState("");
   const [saved, setSaved] = useState(false);
+  const [walletBusy, setWalletBusy] = useState(false);
+  const [walletStatus, setWalletStatus] = useState("");
   const [auth, setAuth] = useState<AuthStatus>({ connected: false, profile: null });
   const [checking, setChecking] = useState(true);
   const [email, setEmail] = useState("");
@@ -19,20 +23,41 @@ export default function AccountConnections() {
     setChecking(true);
     try {
       const response = await fetch("/api/auth/status", { cache: "no-store" });
-      setAuth(await response.json() as AuthStatus);
+      const status = await response.json() as AuthStatus;
+      setAuth(status);
+      if (status.connected) {
+        try {
+          const walletResponse = await fetch("/api/payout-wallet", { cache: "no-store" });
+          if (walletResponse.ok) {
+            const payload = await walletResponse.json() as { wallet: { asset: string; network: string; address: string; addressVerified: boolean } | null };
+            setAsset(payload.wallet?.asset || "");
+            setNetwork(payload.wallet?.network || "");
+            setWallet(payload.wallet?.address || "");
+            setWalletStatus(payload.wallet ? "آدرس در حساب کاربری ذخیره است؛ مالکیت آن هنوز تأیید نشده." : "برای این حساب هنوز آدرس دریافت ثبت نشده است.");
+          } else {
+            setWalletStatus("خواندن آدرس ابری ممکن نشد؛ آدرس محلی دست‌نخورده باقی ماند.");
+          }
+        } catch {
+          setWalletStatus("ارتباط با ذخیره‌سازی ابری کیف پول برقرار نشد؛ وضعیت ورود حفظ شد.");
+        }
+      } else {
+        try {
+          const value = localStorage.getItem("creativeops-connections-v1");
+          const parsed = value ? JSON.parse(value) as { wallet?: string; asset?: string; network?: string } : {};
+          setWallet(parsed.wallet || "");
+          setAsset(parsed.asset || "");
+          setNetwork(parsed.network || "");
+          setWalletStatus(parsed.wallet ? "آدرس فقط روی همین دستگاه ذخیره شده است." : "");
+        } catch {
+          setWallet(""); setAsset(""); setNetwork(""); setWalletStatus("");
+        }
+      }
       window.dispatchEvent(new Event("creativeops-auth-changed"));
     } catch { setAuth({ connected: false, profile: null }); window.dispatchEvent(new Event("creativeops-auth-changed")); }
     finally { setChecking(false); }
   }
 
   useEffect(() => {
-    try {
-      const value = localStorage.getItem("creativeops-connections-v1");
-      if (value) {
-        const parsed = JSON.parse(value) as { wallet?: string };
-        setWallet(parsed.wallet || "");
-      }
-    } catch { /* ignore invalid local data */ }
     void refreshAuth();
   }, []);
 
@@ -58,9 +83,54 @@ export default function AccountConnections() {
     setNotice("از حساب خارج شدی.");
   }
 
-  function saveWallet() {
-    localStorage.setItem("creativeops-connections-v1", JSON.stringify({ wallet: wallet.trim() }));
-    setSaved(true);
+  async function saveWallet() {
+    if (!asset.trim() || !network.trim() || !wallet.trim()) {
+      setNotice("نماد دارایی، شبکه و آدرس عمومی را کامل کن.");
+      return;
+    }
+    setWalletBusy(true);
+    setSaved(false);
+    setNotice("");
+    try {
+      if (auth.connected) {
+        const response = await fetch("/api/payout-wallet", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ asset, network, address: wallet })
+        });
+        const payload = await response.json() as { error?: string };
+        if (!response.ok) throw new Error(payload.error || "ذخیره کیف پول انجام نشد.");
+        setWalletStatus("آدرس در حساب کاربری ذخیره شد؛ مالکیت کیف پول تأیید نشده است.");
+      } else {
+        localStorage.setItem("creativeops-connections-v1", JSON.stringify({
+          wallet: wallet.trim(), asset: asset.trim().toUpperCase(), network: network.trim()
+        }));
+        setWalletStatus("آدرس فقط روی همین دستگاه ذخیره شد. برای همگام‌سازی بین دستگاه‌ها وارد حساب شو.");
+      }
+      setSaved(true);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "ذخیره آدرس انجام نشد.");
+    } finally {
+      setWalletBusy(false);
+    }
+  }
+
+  async function clearWallet() {
+    setWalletBusy(true);
+    try {
+      if (auth.connected) {
+        const response = await fetch("/api/payout-wallet", { method: "DELETE" });
+        if (!response.ok) throw new Error("حذف آدرس از حساب انجام نشد.");
+      } else {
+        localStorage.removeItem("creativeops-connections-v1");
+      }
+      setWallet(""); setAsset(""); setNetwork(""); setSaved(false);
+      setWalletStatus("آدرس ذخیره‌شده پاک شد.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "حذف آدرس انجام نشد.");
+    } finally {
+      setWalletBusy(false);
+    }
   }
 
   return (
@@ -95,11 +165,15 @@ export default function AccountConnections() {
           <div className="connection-icon wallet-icon">₿</div>
           <div className="connection-body">
             <strong>کیف پول دریافت درآمد</strong>
-            <p>فقط آدرس عمومی؛ عبارت بازیابی و کلید خصوصی را وارد نکن.</p>
-            <input value={wallet} onChange={e => { setWallet(e.target.value); setSaved(false); }} placeholder="آدرس عمومی کیف پول (اختیاری)" aria-label="آدرس عمومی کیف پول" autoComplete="off" />
-            <button type="button" onClick={saveWallet}>ذخیره آدرس در این دستگاه</button>
+            <p>فقط آدرس عمومی را ثبت کن؛ عبارت بازیابی و کلید خصوصی را هرگز وارد نکن.</p>
+            <input value={asset} onChange={e => { setAsset(e.target.value.toUpperCase()); setSaved(false); }} placeholder="نماد دارایی، مثل USDT یا USDC" aria-label="نماد دارایی" autoComplete="off" />
+            <input value={network} onChange={e => { setNetwork(e.target.value); setSaved(false); }} placeholder="شبکه، مثل TRC20 یا ERC20" aria-label="شبکه کیف پول" autoComplete="off" />
+            <input value={wallet} onChange={e => { setWallet(e.target.value); setSaved(false); }} placeholder="آدرس عمومی کیف پول" aria-label="آدرس عمومی کیف پول" autoComplete="off" />
+            <button type="button" onClick={saveWallet} disabled={walletBusy}>{walletBusy ? "در حال ذخیره..." : auth.connected ? "ذخیره امن در حساب" : "ذخیره در این دستگاه"}</button>
+            {(wallet || saved) && <button type="button" className="secondary" onClick={clearWallet} disabled={walletBusy}>پاک‌کردن آدرس</button>}
             <a href="https://www.okx.com/web3" target="_blank" rel="noreferrer">باز کردن OKX Web3 ↗</a>
-            {saved && <small>آدرس در همین مرورگر ذخیره شد.</small>}
+            {walletStatus && <small role="status">{walletStatus}</small>}
+            {saved && <small>ذخیره انجام شد.</small>}
           </div>
         </div>
       </div>
