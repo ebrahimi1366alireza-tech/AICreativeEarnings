@@ -44,6 +44,10 @@ test("identity checks require evidence and never accept unknown passport status 
 test("registration launch is blocked until the matching platform preflight is complete", () => {
   assert.match(discovery, /function checkIdentityPreflight/);
   assert.match(discovery, /payoutCountryAccess === "allowed"/);
+  assert.match(discovery, /const methods = record\.kycMethods/);
+  assert.match(discovery, /methods\.every\(\(method: string\)/);
+  assert.match(discovery, /methods\.includes\("id"\)/);
+  assert.match(discovery, /methods\.includes\("address"\)/);
   assert.match(discovery, /dimensionEvidenceComplete/);
   assert.match(discovery, /evidenceByDimension/);
   assert.match(discovery, /record\.countryAccessByResidence\?\.\[residence\] \?\? "unknown"/);
