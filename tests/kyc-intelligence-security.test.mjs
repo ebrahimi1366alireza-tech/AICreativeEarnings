@@ -57,7 +57,7 @@ test("Superteam regional pages are not treated as proof of account, passport or 
   assert.match(component, /countryAccessByResidence: \{ AM: "unknown" as const, IR: "unknown" as const \}/);
   assert.match(component, /passportAcceptanceByCitizenship: \{ IR: "unknown" as const \}/);
   assert.match(component, /superteam\.fun\/earn\/regions\/armenia/);
-  assert.match(component, /superteam\.fun\/earn\/regions\/iran/);
+  assert.doesNotMatch(component, /citizenship: "https:\/\/superteam\.fun\/earn\/regions\/iran"/);
   assert.match(component, /payout:"unknown" as const/);
 });
 
