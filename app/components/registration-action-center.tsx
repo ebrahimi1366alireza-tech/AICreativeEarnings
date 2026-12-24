@@ -174,6 +174,10 @@ export default function RegistrationActionCenter() {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
           return next;
         });
+        if (data.pushStatus === "sent_unmarked") {
+          // FCM already delivered; suppress the local fallback to avoid a duplicate alert.
+          localStorage.setItem("creativeops-handoff-notified-" + handoffId, "sent");
+        }
         const pushMessages: Record<string, string> = {
           sent: "اعلان پوش به دستگاه ثبت‌شده ارسال شد.",
           sent_unmarked: "اعلان پوش ارسال شد، اما وضعیت اعلان در سرور همگام نشد.",
