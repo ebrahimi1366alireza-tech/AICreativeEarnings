@@ -185,6 +185,7 @@ export default function KycPaymentIntelligence() {
   const [newUrl,setNewUrl] = useState("");
   const [notice,setNotice] = useState("");
   const [remoteReady,setRemoteReady] = useState(false);
+  const [handoffBusy,setHandoffBusy] = useState<string | null>(null);
   const [syncStatus,setSyncStatus] = useState("در حال بررسی همگام‌سازی حساب…");
 
   useEffect(() => {
@@ -276,6 +277,51 @@ export default function KycPaymentIntelligence() {
       const nextMethods = checked ? [...new Set([...currentMethods, method])] : currentMethods.filter(value => value !== method);
       return { ...r, kycMethods: nextMethods, kyc: nextMethods.length ? nextMethods[0] : "none", checkedAt: new Date().toISOString().slice(0,10) };
     }));
+  }
+
+  async function createKycHandoffs(item:KycRecord) {
+    const methods = item.kycMethods ?? (item.kyc === "id" || item.kyc === "address" || item.kyc === "selfie" ? [item.kyc] : []);
+    if (!methods.length) { setNotice("برای این پلتفرم مرحله KYC هویتی ثبت نشده است."); return; }
+    setHandoffBusy(item.id);
+    const tasks = methods.map(method => ({
+      method,
+      actionType: method === "id" ? "kyc_identity_details" : method === "address" ? "kyc_address_proof" : "face_liveness",
+      label: method === "id" ? "پاسپورت / مدرک هویتی" : method === "address" ? "مدرک نشانی" : "سلفی / زنده‌سنجی چهره"
+    }));
+    let created = 0;
+    try {
+      for (const task of tasks) {
+        const description = [
+          "این مرحله برای اقدام دستی در سایت رسمی پلتفرم ساخته شده است؛ اپ هویت شما را تأیید نمی‌کند.",
+          "نوع مرحله: " + task.label,
+          item.evidenceByDimension?.kyc ? "راهنمای رسمی KYC: " + item.evidenceByDimension.kyc : "",
+          item.evidenceUrl ? "مرجع شرایط: " + item.evidenceUrl : "",
+          "پاسپورت، تصویر چهره، رمز و کد یک‌بارمصرف را در این اپ بارگذاری نکنید."
+        ].filter(Boolean).join("\n");
+        const response = await fetch("/api/verification-handoffs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            actionType: task.actionType,
+            title: "اقدام KYC · " + item.platform + " · " + task.label,
+            description,
+            providerUrl: item.url,
+            platform: item.platform
+          })
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.error || "ثبت مرحله " + task.label + " ناموفق بود.");
+        }
+        created++;
+      }
+      setNotice(created + " مرحله اقدام انسانی برای " + item.platform + " به مرکز تأییدها اضافه شد. تأیید رسمی فقط پس از بررسی خود پلتفرم معتبر است.");
+      window.dispatchEvent(new Event("creativeops-kyc-checkpoint-created"));
+    } catch (error) {
+      setNotice(created + " مرحله ثبت شد؛ ادامه مراحل انجام نشد. " + (error instanceof Error ? error.message : "خطای نامشخص"));
+      if (created) window.dispatchEvent(new Event("creativeops-kyc-checkpoint-created"));
+    } finally { setHandoffBusy(null); }
   }
 
   function updatePassportAcceptance(id:string, value:KycRecord["iranianPassport"]) {
@@ -400,7 +446,7 @@ export default function KycPaymentIntelligence() {
               <label>هزینه و کارمزد<input value={item.evidenceByDimension?.fees || ""} onChange={e=>update(item.id,{evidenceByDimension:{...item.evidenceByDimension,fees:e.target.value}})} placeholder="لینک رسمی هزینه‌ها"/></label>
               <label>مدرک آدرس<input value={item.evidenceByDimension?.address || ""} onChange={e=>update(item.id,{evidenceByDimension:{...item.evidenceByDimension,address:e.target.value}})} placeholder="لینک رسمی مدرک آدرس"/></label>
             </div>
-            <div className="kpi-card-foot"><span>آخرین ثبت: {item.checkedAt || "هنوز بررسی نشده"}</span><span>نتیجه پیش‌بررسی: {state==="ready"?"تابعیت، اقامت و کشور دریافت با شواهد ثبت‌شده سازگارند":state==="blocked"?"حداقل یک مانع ثبت شده":"یک یا چند شرط هنوز نامشخص است"}</span></div>
+            <div className="kpi-card-foot"><span>آخرین ثبت: {item.checkedAt || "هنوز بررسی نشده"}</span><span>نتیجه پیش‌بررسی: {state==="ready"?"تابعیت، اقامت و کشور دریافت با شواهد ثبت‌شده سازگارند":state==="blocked"?"حداقل یک مانع ثبت شده":"یک یا چند شرط هنوز نامشخص است"}</span><button type="button" disabled={handoffBusy===item.id || !(item.kycMethods?.length || ["id","address","selfie"].includes(item.kyc))} onClick={()=>void createKycHandoffs(item)}>{handoffBusy===item.id?"در حال ثبت مراحل...":"ارسال مراحل KYC به مرکز تأییدها"}</button></div>
           </article>;
         })}
         {visible.length===0 && <div className="empty-state">موردی در این فیلتر نیست.</div>}
