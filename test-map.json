@@ -973,6 +973,18 @@
       "tests": [
         "tests/payout-wallet-security.test.mjs"
       ]
+    },
+    {
+      "pattern": "^supabase/migrations/20261224002003_remove_unused_didit_kyc_draft\\.sql$",
+      "tests": [
+        "tests/remove-unused-didit-draft.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/didit-kyc-webhook/index\\.ts$",
+      "tests": [
+        "tests/remove-unused-didit-draft.test.mjs"
+      ]
     }
   ],
   "ignored": [
