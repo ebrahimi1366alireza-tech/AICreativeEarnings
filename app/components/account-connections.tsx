@@ -26,15 +26,19 @@ export default function AccountConnections() {
       const status = await response.json() as AuthStatus;
       setAuth(status);
       if (status.connected) {
-        const walletResponse = await fetch("/api/payout-wallet", { cache: "no-store" });
-        if (walletResponse.ok) {
-          const payload = await walletResponse.json() as { wallet: { asset: string; network: string; address: string; addressVerified: boolean } | null };
-          setAsset(payload.wallet?.asset || "");
-          setNetwork(payload.wallet?.network || "");
-          setWallet(payload.wallet?.address || "");
-          setWalletStatus(payload.wallet ? "آدرس در حساب کاربری ذخیره است؛ مالکیت آن هنوز تأیید نشده." : "برای این حساب هنوز آدرس دریافت ثبت نشده است.");
-        } else {
-          setWalletStatus("خواندن آدرس ابری ممکن نشد؛ آدرس محلی دست‌نخورده باقی ماند.");
+        try {
+          const walletResponse = await fetch("/api/payout-wallet", { cache: "no-store" });
+          if (walletResponse.ok) {
+            const payload = await walletResponse.json() as { wallet: { asset: string; network: string; address: string; addressVerified: boolean } | null };
+            setAsset(payload.wallet?.asset || "");
+            setNetwork(payload.wallet?.network || "");
+            setWallet(payload.wallet?.address || "");
+            setWalletStatus(payload.wallet ? "آدرس در حساب کاربری ذخیره است؛ مالکیت آن هنوز تأیید نشده." : "برای این حساب هنوز آدرس دریافت ثبت نشده است.");
+          } else {
+            setWalletStatus("خواندن آدرس ابری ممکن نشد؛ آدرس محلی دست‌نخورده باقی ماند.");
+          }
+        } catch {
+          setWalletStatus("ارتباط با ذخیره‌سازی ابری کیف پول برقرار نشد؛ وضعیت ورود حفظ شد.");
         }
       } else {
         try {
