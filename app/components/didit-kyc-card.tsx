@@ -12,6 +12,7 @@ type ApiPayload = {
   providerStatus?: number;
   providerCode?: string;
   providerDetail?: string;
+  databaseStatus?: number;
   url?: string;
 };
 
@@ -23,7 +24,16 @@ async function readApiPayload(response: Response): Promise<ApiPayload> {
   } catch {
     throw new Error(`پاسخ سرور قابل خواندن نیست (HTTP ${response.status}).`);
   }
-  if (!response.ok) throw new Error(`${data.error || "درخواست انجام نشد."} (HTTP ${response.status})`);
+  if (!response.ok) {
+    const diagnostics = [
+      data.providerStatus ? `Didit HTTP ${data.providerStatus}` : null,
+      data.providerCode ? `کد: ${data.providerCode}` : null,
+      data.providerDetail ? `جزئیات: ${data.providerDetail}` : null,
+      data.databaseStatus ? `ذخیره‌سازی HTTP ${data.databaseStatus}` : null,
+      data.diagnosticId ? `شناسه پیگیری: ${data.diagnosticId}` : null,
+    ].filter(Boolean).join("؛ ");
+    throw new Error(`${data.error || "درخواست انجام نشد."} (HTTP ${response.status})${diagnostics ? ` ${diagnostics}` : ""}`);
+  }
   return data;
 }
 
