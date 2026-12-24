@@ -416,7 +416,7 @@ export default function AssistantPipeline() {
       platform: form.checkpointPlatform || form.platform,
       eligibilityReviewed: kycEligibilityReviewed
     });
-    if (!result.ok) { setKycCheckpointNotice(result.error); return; }
+    if (!result.ok || !result.checkpoint) { setKycCheckpointNotice(result.error || "شرایط KYC قابل تبدیل به مرحله انسانی نیست."); return; }
     setForm(current => ({ ...current, checkpointActionType: result.checkpoint.actionType, checkpointTitle: result.checkpoint.title, checkpointDescription: result.checkpoint.description, checkpointProviderUrl: result.checkpoint.providerUrl, checkpointPlatform: result.checkpoint.platform }));
     setKycCheckpointNotice("مرحله KYC آماده شد؛ با ثبت تسک، دستیار قبل از ادامه منتظر اقدام تو می‌ماند.");
   }
