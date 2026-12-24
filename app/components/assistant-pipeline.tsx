@@ -214,7 +214,7 @@ export default function AssistantPipeline() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); if (["kyc","checkpointProviderUrl","checkpointEvidenceUrl","platform"].includes(String(key))) setKycEligibilityReviewed(false); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setBrowserAutomationApproved(false); setMeteredBrowserUsageApproved(false); setBrowserBudgetApproved(false); };
+  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); if (["kyc","checkpointProviderUrl","checkpointEvidenceUrl","platform","checkpointPlatform"].includes(String(key))) setKycEligibilityReviewed(false); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setBrowserAutomationApproved(false); setMeteredBrowserUsageApproved(false); setBrowserBudgetApproved(false); };
   async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -591,8 +591,6 @@ export default function AssistantPipeline() {
           {["passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof"].includes(form.checkpointActionType) && <small>برای مرحله KYC، تأیید منبع رسمی و لینک شواهد لازم است. هیچ فایل هویتی به این اپ پیوست نمی‌شود.</small>}
           <input required maxLength={180} value={form.checkpointTitle} onChange={e=>update("checkpointTitle" as keyof typeof initial,e.target.value)} placeholder="عنوان مرحله انسانی" aria-label="عنوان مرحله انسانی"/>
           <textarea required rows={2} maxLength={1000} value={form.checkpointDescription} onChange={e=>update("checkpointDescription" as keyof typeof initial,e.target.value)} placeholder="توضیح کوتاه کاری که باید در سایت رسمی انجام شود" aria-label="توضیح مرحله انسانی"/>
-          <input required type="url" value={form.checkpointProviderUrl} onChange={e=>update("checkpointProviderUrl" as keyof typeof initial,e.target.value)} placeholder="لینک رسمی HTTPS سرویس" aria-label="لینک رسمی مرحله انسانی"/>
-          {["passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof"].includes(form.checkpointActionType) && <><input required type="url" value={form.checkpointEvidenceUrl} onChange={e=>update("checkpointEvidenceUrl" as keyof typeof initial,e.target.value)} placeholder="منبع رسمی شرایط پذیرش" aria-label="منبع رسمی شرایط پذیرش"/></>}
           <input value={form.checkpointPlatform} onChange={e=>update("checkpointPlatform" as keyof typeof initial,e.target.value)} placeholder="نام سرویس یا پلتفرم" aria-label="پلتفرم مرحله انسانی"/>
         </>}
       </details>}
