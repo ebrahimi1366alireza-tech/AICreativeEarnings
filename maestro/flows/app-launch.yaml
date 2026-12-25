@@ -6,12 +6,17 @@ appId: com.aicreativeearnings.app
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
 - assertVisible: "شروع بدون سرمایه"
-- scrollUntilVisible:
-    element:
-      text: "تأییدهای موردنیاز از شما"
-    direction: DOWN
-    timeout: 30000
-- assertVisible: "فعال‌سازی و آزمایش اعلان"
+# Use the app's own navigation action instead of scanning the entire long
+# dashboard. This keeps Maestro away from expensive WebView-wide scroll probes.
+- tapOn:
+    text: "بازکردن منوی اصلی"
+- extendedWaitUntil:
+    visible: "منوی اصلی برنامه"
+    timeout: 10000
+- tapOn: "اعلان‌ها و تأییدها"
+- extendedWaitUntil:
+    visible: "فعال‌سازی و آزمایش اعلان"
+    timeout: 20000
 - tapOn: "فعال‌سازی و آزمایش اعلان"
 - extendedWaitUntil:
     visible: "اعلان آزمایشی محلی زمان‌بندی شد"
