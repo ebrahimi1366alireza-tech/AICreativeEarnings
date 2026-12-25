@@ -5,27 +5,29 @@ on:
     workflows: ["Build Android APK"]
     types: [completed]
     branches: [main, "fix/**"]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
 
 permissions:
   actions: read
   contents: read
 
-# Keep only the newest advisory emulator run for the default branch and active fix branches.
 concurrency:
-  group: android-emulator-smoke-${{ github.event.workflow_run.head_branch }}-${{ github.event.workflow_run.conclusion }}
+  group: android-emulator-smoke-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.event.pull_request.head.ref }}
   cancel-in-progress: true
 
 jobs:
   android-ui-smoke:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    name: Android emulator UI and Maestro smoke tests (advisory)
+    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/maestro-notification-smoke') }}
+    name: Android emulator UI and Maestro smoke tests
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - name: Check out the exact APK source commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
           persist-credentials: false
 
       - name: Set up Node.js for WebView diagnostics
@@ -36,12 +38,39 @@ jobs:
       - name: Syntax-check WebView diagnostics
         run: node --check scripts/android-webview-inspect.mjs
 
+      - name: Resolve successful APK build run
+        id: apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            echo "run_id=$SOURCE_RUN_ID" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          RUN_ID=""
+          for attempt in $(seq 1 90); do
+            RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$PR_HEAD_SHA&per_page=100" --jq '[.workflow_runs[] | select(.name == "Build Android APK" and .conclusion == "success" and (.event == "push" or .event == "pull_request"))] | sort_by(.run_number) | last | .id // empty')
+            if [ -n "$RUN_ID" ]; then
+              break
+            fi
+            echo "Waiting for the APK build for $PR_HEAD_SHA (attempt $attempt/90)"
+            sleep 10
+          done
+          if [ -z "$RUN_ID" ]; then
+            echo "No successful APK build completed for PR head $PR_HEAD_SHA within 15 minutes" >&2
+            exit 1
+          fi
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+
       - name: Download debug APK from the completed build workflow
         uses: actions/download-artifact@v4
         with:
           name: ai-creative-earnings-android-debug
           path: artifacts
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ steps.apk.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Enable KVM acceleration
@@ -81,6 +110,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none -netdelay none -netspeed full -dns-server 8.8.8.8,1.1.1.1
           disable-animations: true
           script: bash scripts/android-emulator-ci.sh
+
       - name: Upload Android emulator and Maestro evidence
         if: always()
         uses: actions/upload-artifact@v4
