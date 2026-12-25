@@ -648,7 +648,12 @@ test("owner-only manual opportunity triage appears and submits without model con
   const panel = page.locator("#assistant-pipeline");
   await expect(panel).toBeVisible();
   await expect(panel.getByText("حالت آزمایشی غربالگری دستی فعال است")).toBeVisible();
+  const taskConsent = panel.locator("label").filter({ hasText: "رضایت می‌دهم نوع تسک" });
+  await taskConsent.locator('input[type="checkbox"]').check();
   await panel.getByLabel("نوع گردش‌کار").selectOption("opportunity");
+  await expect(panel.getByText("پردازش مدل خارجی خاموش است و رضایت مدل قابل فعال‌سازی نیست")).toBeVisible();
+  await expect(panel.getByText("مشاوره اختیاری مدل هوش مصنوعی")).toHaveCount(0);
+  await expect(panel.getByText(/رضایت می‌دهم اطلاعات عمومی فرصت/)).toHaveCount(0);
   await panel.getByLabel("عنوان پروژه").fill("[INTERNAL TEST] Manual opportunity triage UI");
   await panel.getByLabel("پلتفرم مقصد").fill("Internal QA only");
   await panel.getByLabel("محصول").fill("Synthetic test record");

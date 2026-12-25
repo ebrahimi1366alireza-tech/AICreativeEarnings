@@ -322,7 +322,7 @@ export async function POST(request: NextRequest) {
         id,
         owner_id: user.id,
         title: input.title,
-        payload: { ...input, id, assetRefs: verifiedAssetRefs, ...(opportunityTriageTestAllowed ? { opportunityTriageTestMode: true } : {}) },
+        payload: { ...input, id, assetRefs: verifiedAssetRefs, ...(opportunityTriageTestAllowed ? { opportunityTriageTestMode: true, allowExternalProcessing: false } : {}) },
         status: "queued"
       }),
       cache: "no-store"
