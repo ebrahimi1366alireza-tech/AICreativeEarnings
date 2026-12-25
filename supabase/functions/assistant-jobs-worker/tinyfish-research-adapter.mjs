@@ -148,7 +148,13 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
         return { ok: true, status: searchErrorCount ? "partial_results" : "completed", query: safeQuery, searchErrorCount, sources: sources.map(({ title, url, fetchStatus, location }) => ({ title, url, fetchStatus, location })), context };
       } catch (error) {
         const code = typeof error?.code === "string" ? error.code : "request_failed";
-        return { ok: false, status: code, reason: code };
+        return {
+          ok: false,
+          status: code,
+          reason: code,
+          ...(typeof error?.quotaResetAt === "string" ? { quotaResetAt: error.quotaResetAt } : {}),
+          ...(Number.isFinite(error?.retryAfterSeconds) ? { retryAfterSeconds: error.retryAfterSeconds } : {})
+        };
       }
     }
   };
