@@ -127,6 +127,10 @@ test("text draft is generated only with per-job consent and a ready provider", a
   assert.equal(result.capability.canExecute, false);
   assert.equal(result.capability.canGenerateTextDraft, true);
   assert.equal(result.stages[1].output.content, "سلام دنیا");
+  assert.equal(result.stages[1].output.deterministicTextScreening.performed, true);
+  assert.equal(result.stages[1].output.deterministicTextScreening.status, "revision_required");
+  assert.ok(result.stages[1].output.deterministicTextScreening.issues.includes("متن خروجی برای ارزیابی اولیه بسیار کوتاه است."));
+  assert.equal(result.stages[2].output.deterministicTextScreening.status, "revision_required");
   assert.equal(result.stages[2].output.humanReviewRequired, true);
   assert.equal(result.stages[3].output.fileCreated, false);
 });

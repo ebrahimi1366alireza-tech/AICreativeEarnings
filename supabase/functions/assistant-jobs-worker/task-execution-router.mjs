@@ -2,6 +2,7 @@ import { runFiveAssistantReviews } from "./five-assistant-model-reviews.mjs";
 
 import { getTaskCapability } from "./task-capability-registry.mjs";
 import { buildTaskDeliverableArtifact } from "./task-deliverable-artifact.mjs";
+import { reviewCreativeDeliverable } from "./quality-reviewer.mjs";
 
 const REQUIRED_INPUTS = {
   image: ["brief"], video: ["brief"], audio: ["brief"], text: ["brief"],
@@ -146,6 +147,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   const browserExecutionConsent = input.browserAutomationApproved === true && input.meteredBrowserUsageApproved === true && input.budgetApproved === true;
   let providerStatus = modelClient?.status || "not_connected";
   let generatedDraft = null;
+  let deterministicTextScreening = null;
   let generatedMedia = null;
   let providerInvocationCount = 0;
   let modelReviews = { status: externalConsent ? "not_started" : "consent_required", providerConfigured: Boolean(modelClient?.enabled), externalCalls: 0, reviews: [] };
@@ -238,12 +240,29 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     const qualityReviewer = modelReviews.reviews.find(review => review.id === "quality_review");
     if (producer?.status === "task_output_generated" && typeof producer.output === "string" && producer.output.trim() && qualityReviewer?.status === "task_quality_reviewed" && typeof qualityReviewer.output === "string" && qualityReviewer.output.trim()) {
       const finalContent = qualityReviewer.output;
+      const screeningRightsStatus = rights === "owned" ? "confirmed_owned"
+        : rights === "licensed" ? "licensed"
+        : rights === "client_supplied" ? "client_permission"
+        : rights === "prohibited" ? "prohibited"
+        : "unknown";
+      deterministicTextScreening = reviewCreativeDeliverable({
+        brief: taskBrief,
+        deliverable: finalContent,
+        artifactContent: finalContent,
+        format: input.specifications || input.targetLanguage || capability.id,
+        rightsStatus: screeningRightsStatus,
+        rightsEvidenceReference: input.rightsEvidenceReference || "",
+        checks: {}
+      }).artifactInspection;
       const artifact = await buildTaskDeliverableArtifact({
         title: input.title || capability.label,
         capability: capability.id,
         content: finalContent,
         model: producer.model || "configured_model"
       });
+      if (artifact.ok && deterministicTextScreening) {
+        artifact.metadata.deterministicTextScreening = deterministicTextScreening;
+      }
       if (artifact.ok && typeof persistTextArtifact === "function") {
         const stored = await persistTextArtifact({
           ownerId,
@@ -258,6 +277,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
             content: artifact.content,
             producerDraft: producer.output,
             qualityReview: qualityReviewer?.output || null,
+            deterministicTextScreening,
             artifact: {
               ...artifact.metadata,
               storageBucket: stored.bucket,
@@ -281,6 +301,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
           content: artifact.content,
           producerDraft: producer.output,
           qualityReview: qualityReviewer?.output || null,
+          deterministicTextScreening,
           artifact: artifact.metadata,
           model: artifact.metadata.model,
           generatedAt: artifact.metadata.generatedAt,
@@ -439,7 +460,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   const stages = [
     { id: "opportunity_triage", assistant: "Task Intake Assistant", status: missingInputs.length ? "needs_input" : "intake_validated", output: { capability: capability.id, missingInputs } },
     { id: "creative_production", assistant: "Creative Producer", status: browserArtifact ? "browser_inspection_saved" : generatedMedia ? "media_generated" : generatedDraft ? "draft_generated" : status, output: browserArtifact ? { kind: "browser_inspection", artifact: browserArtifact, runId: browserResult?.runId || null } : generatedMedia || generatedDraft || { executionPerformed: false, providerRequired: true, capability: capability.id } },
-    { id: "quality_review", assistant: "Quality Reviewer", status: browserArtifact ? "browser_artifact_integrity_verified_needs_human_review" : generatedMedia ? "media_needs_human_visual_review" : modelReviews.reviews.find(review => review.id === "quality_review")?.status || (generatedDraft ? "draft_needs_human_review" : "not_started_no_deliverable"), output: { contentPresent: Boolean(generatedDraft?.content || browserArtifact), browserArtifactIntegrityVerified: Boolean(browserArtifact?.storedInProjectAssets && browserArtifact?.sha256), browserContentAccuracyVerified: false, browserReportStorageVerified: Boolean(browserArtifact?.storedInProjectAssets), mediaAssetId: generatedMedia?.assetId || null, review: modelReviews.reviews.find(review => review.id === "quality_review")?.output || null, automatedFactCheckPerformed: false, humanReviewRequired: Boolean(generatedDraft || generatedMedia || browserArtifact), mediaInspectionPerformed: false } },
+    { id: "quality_review", assistant: "Quality Reviewer", status: browserArtifact ? "browser_artifact_integrity_verified_needs_human_review" : generatedMedia ? "media_needs_human_visual_review" : modelReviews.reviews.find(review => review.id === "quality_review")?.status || (generatedDraft ? "draft_needs_human_review" : "not_started_no_deliverable"), output: { contentPresent: Boolean(generatedDraft?.content || browserArtifact), deterministicTextScreening: deterministicTextScreening || null, browserArtifactIntegrityVerified: Boolean(browserArtifact?.storedInProjectAssets && browserArtifact?.sha256), browserContentAccuracyVerified: false, browserReportStorageVerified: Boolean(browserArtifact?.storedInProjectAssets), mediaAssetId: generatedMedia?.assetId || null, review: modelReviews.reviews.find(review => review.id === "quality_review")?.output || null, automatedFactCheckPerformed: false, humanReviewRequired: Boolean(generatedDraft || generatedMedia || browserArtifact), mediaInspectionPerformed: false } },
     { id: "delivery_preparation", assistant: "Delivery Assistant", status: browserArtifact ? "private_browser_report_saved_not_delivered" : generatedMedia ? "private_asset_saved_not_delivered" : generatedDraft?.fileCreated ? "private_text_artifact_saved_not_delivered" : modelReviews.reviews.find(review => review.id === "delivery_preparation")?.status || (generatedDraft ? "draft_ready_no_upload" : "not_started_no_deliverable"), output: { package: modelReviews.reviews.find(review => review.id === "delivery_preparation")?.output || null, assetId: generatedMedia?.assetId || null, uploadPerformed: Boolean(generatedMedia), privateStorageUploadPerformed: Boolean(generatedDraft?.fileCreated || browserArtifact), sendPerformed: false, fileCreated: Boolean(generatedMedia || generatedDraft?.fileCreated || browserArtifact), storageBucket: generatedDraft?.artifact?.storageBucket || browserArtifact?.storageBucket || null, storagePath: generatedDraft?.artifact?.storagePath || browserArtifact?.storagePath || null } },
     { id: "earnings_audit", assistant: "Earnings Auditor", status: modelReviews.reviews.find(review => review.id === "earnings_audit")?.status || "not_started_no_deliverable", output: { audit: modelReviews.reviews.find(review => review.id === "earnings_audit")?.output || null, paymentVerificationPerformed: false } }
   ];
