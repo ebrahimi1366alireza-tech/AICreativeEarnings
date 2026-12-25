@@ -353,7 +353,8 @@
         "tests/assistant-pipeline-media-approval.test.mjs",
         "tests/task-execution-integration.test.mjs",
         "tests/job-bound-human-handoff.test.mjs",
-        "e2e/app-smoke.spec.ts"
+        "e2e/app-smoke.spec.ts",
+        "tests/assistant-workflow-policy.test.mjs"
       ]
     },
     {
@@ -1094,6 +1095,12 @@
       "pattern": "^tests/kyc-multi-method\\.test\\.mjs$",
       "tests": [
         "tests/kyc-multi-method.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/assistants/status/route\\.ts$",
+      "tests": [
+        "tests/assistant-workflow-policy.test.mjs"
       ]
     }
   ],

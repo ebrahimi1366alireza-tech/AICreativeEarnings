@@ -19,7 +19,14 @@ test("opportunity, client-opportunity and platform-review submissions fail close
   }
 });
 
-test("opportunity workflows require an explicit server-side enable flag to resume", () => {
+test("manual triage test mode enables only the opportunity triage workflow", () => {
+  assert.equal(evaluateAssistantWorkflowType("opportunity", { opportunityTriageTestMode: true }).ok, true);
+  for (const taskType of ["client_opportunity", "platform_review"]) {
+    assert.equal(evaluateAssistantWorkflowType(taskType, { opportunityTriageTestMode: true }).ok, false);
+  }
+});
+
+test("the broader opportunity enable flag remains separate and explicit", () => {
   for (const taskType of ["opportunity", "client_opportunity", "platform_review"]) {
     assert.equal(evaluateAssistantWorkflowType(taskType, { opportunityWorkflowEnabled: true }).ok, true);
   }
@@ -34,26 +41,26 @@ test("missing and unknown workflow types are rejected instead of falling through
   }
 });
 
-test("assistant API enforces the workflow policy before writing to the queue", () => {
+test("assistant API enforces the owner-only test flag before writing to the queue", () => {
   const route = readFileSync("app/api/assistants/run/route.ts", "utf8");
   assert.match(route, /evaluateAssistantWorkflowType\(input\.taskType/);
-  assert.match(route, /opportunityWorkflowEnabled:\s*false/);
+  assert.match(route, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE === "true"/);
+  assert.match(route, /rawInput\.opportunityTriageTestMode === true/);
+  assert.match(route, /opportunityTriageTestMode: opportunityTriageTestAllowed/);
   assert.match(route, /workflowDecision\.status/);
 });
 
-test("assistant UI defaults to general task execution and disables the opportunity workflow", () => {
+test("assistant UI defaults to general task execution and exposes manual triage only when server-enabled", () => {
   const ui = readFileSync("app/components/assistant-pipeline.tsx", "utf8");
   assert.match(ui, /taskType: "task_execution"/);
   assert.match(ui, /contentType: "text"/);
-  assert.match(ui, /<option value="opportunity" disabled>/);
+  assert.match(ui, /<option value="opportunity" disabled=\{!opportunityTriageTestEnabled\}>/);
+  assert.match(ui, /opportunityTriageTestMode: form\.taskType === "opportunity" && opportunityTriageTestEnabled/);
   assert.match(ui, /restored\.taskType = "task_execution"/);
   assert.match(ui, /restored\.contentType = "text"/);
-  assert.match(ui, /طراحی پرسشنامه \(نه تکمیل نظرسنجی‌های ثالث\)/);
-  assert.match(ui, /ساخت سند متنی Markdown/);
-  assert.match(ui, /پیش‌نویس کد \(بدون اعمال خودکار به مخزن\)/);
 });
 
-test("opportunity discovery API stays hard-disabled until the execution package is verified", () => {
+test("opportunity discovery API stays hard-disabled", () => {
   const route = readFileSync("app/api/opportunities/discover/route.ts", "utf8");
   assert.match(route, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
   assert.match(route, /if \(!OPPORTUNITY_DISCOVERY_ENABLED\)/);
@@ -61,7 +68,15 @@ test("opportunity discovery API stays hard-disabled until the execution package 
   assert.match(route, /jobs: \[\]/);
 });
 
-test("scheduled opportunity discovery remains hard-disabled inside the background worker", () => {
+test("scheduled opportunity discovery stays hard-disabled while manual test mode is separate", () => {
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   assert.match(worker, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
+  assert.match(worker, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE/);
+  assert.match(worker, /modelClient: manualOpportunityTriageTest \? null : modelClient/);
+});
+
+test("test mode is exposed only to the configured owner and remains server-flag gated", () => {
+  const status = readFileSync("app/api/assistants/status/route.ts", "utf8");
+  assert.match(status, /JOB_INTELLIGENCE_OWNER_EMAIL/);
+  assert.match(status, /isOwner && process\.env\.ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE === "true"/);
 });

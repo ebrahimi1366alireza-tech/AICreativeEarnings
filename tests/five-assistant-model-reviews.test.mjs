@@ -399,3 +399,20 @@ test("delivery assistant model review enforces a supervised manifest and final Q
   assert.match(deliveryRequest.system, /path traversal/);
   assert.match(deliveryRequest.system, /no upload or message was sent/i);
 });
+
+
+test("a null model client guarantees zero external calls even when job consent is true", async () => {
+  const result = await runFiveAssistantReviews({
+    input: { ...input, allowExternalProcessing: true },
+    production: { stages: ["plan"] },
+    quality: { status: "review_required" },
+    delivery: { status: "preview_only" },
+    earnings: { status: "pending_payment" },
+    opportunity: { status: "review_required" },
+    modelClient: null
+  });
+  assert.equal(result.status, "disabled");
+  assert.equal(result.externalCalls, 0);
+  assert.equal(result.providerConfigured, false);
+  assert.ok(result.reviews.every(review => review.status === "model_disabled"));
+});
