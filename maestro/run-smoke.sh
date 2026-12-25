@@ -51,10 +51,10 @@ timeout 15s adb pull /sdcard/maestro-final.png maestro-results/final-screen.png 
 
 if [ "$test_status" -eq 0 ]; then
   if ! grep -Fq "اعلان‌های AI Creative فعال شد" maestro-results/android-notifications.txt; then
-    echo "WARNING: notification evidence was not found; app-launch smoke does not trigger notification creation."
-  else
-    echo "Notification evidence found."
+    echo "ERROR: Maestro UI flow passed but Android notification service did not contain the scheduled test notification."
+    exit 1
   fi
+  echo "Notification evidence found in Android notification service."
 fi
 
 exit "$test_status"
