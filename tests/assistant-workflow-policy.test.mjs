@@ -46,7 +46,7 @@ test("assistant API enforces the owner-only test flag before writing to the queu
   assert.match(route, /evaluateAssistantWorkflowType\(input\.taskType/);
   assert.match(route, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE === "true"/);
   assert.match(route, /rawInput\.opportunityTriageTestMode === true/);
-  assert.match(route, /opportunityTriageTestMode: opportunityTriageTestAllowed/);
+  assert.match(route, /opportunityTriageTestMode: true, allowExternalProcessing: false/);
   assert.match(route, /workflowDecision\.status/);
 });
 
@@ -56,6 +56,8 @@ test("assistant UI defaults to general task execution and exposes manual triage 
   assert.match(ui, /contentType: "text"/);
   assert.match(ui, /<option value="opportunity" disabled=\{!opportunityTriageTestEnabled\}>/);
   assert.match(ui, /opportunityTriageTestMode: form\.taskType === "opportunity" && opportunityTriageTestEnabled/);
+  assert.match(ui, /if\(e\.target\.value==="opportunity"\)setAiConsent\(false\)/);
+  assert.match(ui, /form\.taskType === "opportunity" && opportunityTriageTestEnabled\s*\? <p role="status">/);
   assert.match(ui, /restored\.taskType = "task_execution"/);
   assert.match(ui, /restored\.contentType = "text"/);
 });
