@@ -6,5 +6,23 @@ appId: com.aicreativeearnings.app
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
 - assertVisible: "شروع بدون سرمایه"
+- scrollUntilVisible:
+    element:
+      text: "تأییدهای موردنیاز از شما"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "فعال‌سازی و آزمایش اعلان"
+- tapOn: "فعال‌سازی و آزمایش اعلان"
+- extendedWaitUntil:
+    visible: "اعلان آزمایشی محلی زمان‌بندی شد"
+    timeout: 30000
 - waitForAnimationToEnd:
     timeout: 5000
+- swipe:
+    start: 50%, 0%
+    end: 50%, 80%
+    duration: 600
+- extendedWaitUntil:
+    visible: "اعلان‌های AI Creative فعال شد"
+    timeout: 30000
+- assertVisible: "اعلان‌های AI Creative فعال شد"
