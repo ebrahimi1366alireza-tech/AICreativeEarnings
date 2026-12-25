@@ -166,7 +166,7 @@ test("task API validates attached assets against the signed-in owner and worker 
   assert.match(api, /assetIds\.some/);
   assert.match(api, /owner_id=eq\.\$\{encodeURIComponent\(user\.id\)\}/);
   assert.match(api, /verifiedAssetRefs = assetRows\.map/);
-  assert.match(api, /payload: \{ \.\.\.input, id, assetRefs: verifiedAssetRefs \}/);
+  assert.match(api, /payload: \{ \.\.\.input, id, assetRefs: verifiedAssetRefs,/);
   assert.match(worker, /\.eq\("owner_id", job\.owner_id\)/);
   assert.match(worker, /\.in\("id", assetIds\)/);
   assert.match(worker, /Storage paths and signed URLs are never accepted/);
