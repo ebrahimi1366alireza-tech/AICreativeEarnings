@@ -11,15 +11,18 @@ appId: com.aicreativeearnings.app
 - extendedWaitUntil:
     visible: "منوی اصلی برنامه"
     timeout: 10000
-# The navigation drawer is a clipped WebView panel. Scroll inside the drawer,
-# not the long dashboard behind it, until the notification action is visible.
+# Swipe inside the drawer's scrollable content, above the fixed bottom tab bar.
 - swipe:
-    start: 42%, 88%
-    end: 42%, 42%
+    start: 70%, 70%
+    end: 70%, 35%
+    duration: 700
+- swipe:
+    start: 70%, 70%
+    end: 70%, 35%
     duration: 700
 - extendedWaitUntil:
     visible: "اعلان‌ها و تأییدها"
-    timeout: 15000
+    timeout: 20000
 - tapOn: "اعلان‌ها و تأییدها"
 - extendedWaitUntil:
     visible: "فعال‌سازی و آزمایش اعلان"
