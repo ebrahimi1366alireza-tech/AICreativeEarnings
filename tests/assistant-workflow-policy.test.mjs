@@ -72,6 +72,8 @@ test("scheduled opportunity discovery stays hard-disabled while manual test mode
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   assert.match(worker, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
   assert.match(worker, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE/);
+  assert.match(worker, /MANUAL_OPPORTUNITY_TRIAGE_OWNER_ID/);
+  assert.match(worker, /job\.owner_id === MANUAL_OPPORTUNITY_TRIAGE_OWNER_ID/);
   assert.match(worker, /modelClient: manualOpportunityTriageTest \? null : modelClient/);
 });
 
