@@ -63,3 +63,15 @@ test("fails closed when a quota snapshot is timestamped in the future", () => {
   assert.equal(result.selectedProvider, null);
   assert.equal(result.status, "quota_unknown");
 });
+
+
+test("does not schedule from stale or mixed quota snapshots", () => {
+  const stale = evaluateFreeTierCapacity([provider({ used: 100, observedAt: "2026-12-23T23:00:00.000Z" })], { now });
+  assert.equal(scheduleAfterQuotaExhaustion(stale).status, "paused_quota_unknown");
+
+  const mixed = evaluateFreeTierCapacity([
+    provider({ used: 100 }),
+    provider({ id: "unknown-provider", free: undefined })
+  ], { now });
+  assert.equal(scheduleAfterQuotaExhaustion(mixed).status, "paused_quota_unknown");
+});
