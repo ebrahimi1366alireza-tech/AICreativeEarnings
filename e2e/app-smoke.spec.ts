@@ -618,7 +618,7 @@ test("registration mode and profile editor are visible and protected until sign-
 
 test("owner-only manual opportunity triage appears and submits without model consent", async ({ page }) => {
   const runId = "c7a03d8e-3e2b-4c3f-8f30-22f5ab0e7c02";
-  let submitted: Record<string, unknown> | null = null;
+  const submissions: Array<Record<string, unknown>> = [];
 
   await page.route("**/api/job-intelligence/status", async route => {
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: true }) });
@@ -633,7 +633,7 @@ test("owner-only manual opportunity triage appears and submits without model con
   });
   await page.route("**/api/assistants/run", async route => {
     if (route.request().method() === "POST") {
-      submitted = route.request().postDataJSON();
+      submissions.push(route.request().postDataJSON());
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, runId }) });
       return;
     }
@@ -656,8 +656,8 @@ test("owner-only manual opportunity triage appears and submits without model con
   await panel.getByLabel("شرح سفارش یا هدف اجرایی").fill("Synthetic test only. No external model, registration, delivery, or payment.");
   await panel.getByRole("button", { name: "ثبت در صف و اجرای خودکار پنج دستیار" }).click();
 
-  await expect.poll(() => submitted?.opportunityTriageTestMode).toBe(true);
-  expect(submitted?.taskType).toBe("opportunity");
-  expect(submitted?.allowExternalProcessing).toBe(false);
+  await expect.poll(() => submissions[0]?.opportunityTriageTestMode).toBe(true);
+  expect(submissions[0]?.taskType).toBe("opportunity");
+  expect(submissions[0]?.allowExternalProcessing).toBe(false);
   await expect(panel.getByText("درخواست در صف پایدار ثبت شد. پردازشگر ابری آن را اجرا می‌کند؛ حتی با بستن این صفحه، کار در صف باقی می‌ماند.")).toBeVisible();
 });
