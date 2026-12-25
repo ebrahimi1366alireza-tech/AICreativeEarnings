@@ -31,7 +31,7 @@ appId: com.aicreativeearnings.app
 - tapOn:
     text: ".*فعال.*سازی و آزمایش اعلان.*"
 - extendedWaitUntil:
-    visible: "اعلان آزمایشی محلی زمان‌بندی شد"
+    visible: ".*اعلان آزمایشی محلی زمان‌بندی شد.*"
     timeout: 30000
 - waitForAnimationToEnd:
     timeout: 5000
