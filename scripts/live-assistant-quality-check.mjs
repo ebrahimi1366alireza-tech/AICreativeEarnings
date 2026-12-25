@@ -84,7 +84,7 @@ const rules = {
   },
   delivery_preparation: {
     statuses: ["delivery_pack_prepared"],
-    patterns: [/[؀-ۿ]/, /چک.?لیست|فهرست|بسته|موارد تحویل/, /پیش.?نویس/]
+    patterns: [/[؀-ۿ]/, /چک.?لیست|فهرست|بسته|موارد تحویل|اقلام تحویل/, /تحویل|مقاله|متن|خروجی|نسخه/]
   },
   earnings_audit: {
     statuses: ["advisory_generated"],
@@ -114,7 +114,7 @@ for (const [id, rule] of Object.entries(rules)) {
     assistant: id,
     status: review?.status || "missing",
     outputLength: output.length,
-    outputPreview: ["creative_production", "quality_review"].includes(id) ? output.slice(0, 900) : undefined,
+    outputPreview: ["creative_production", "quality_review", "delivery_preparation"].includes(id) ? output.slice(0, 900) : undefined,
     error: review?.error || null,
     providerStatus: review?.providerStatus || null,
     providerMessage: review?.providerMessage || null,
