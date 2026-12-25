@@ -438,9 +438,13 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
+      const manualOpportunityTriageTest =
+        payload?.taskType === "opportunity" &&
+        payload?.opportunityTriageTestMode === true &&
+        Deno.env.get("ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE") === "true";
       const result = await runAssistantPipeline(payload, {
-        opportunityWorkflowEnabled: false,
-        modelClient,
+        opportunityWorkflowEnabled: manualOpportunityTriageTest,
+        modelClient: manualOpportunityTriageTest ? null : modelClient,
         tinyFishClient: tinyFishResearchClient,
         tinyFishBrowserClient,
         imageExecutor,
