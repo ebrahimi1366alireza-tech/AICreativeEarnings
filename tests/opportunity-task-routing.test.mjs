@@ -144,6 +144,9 @@ test("manual opportunity triage attaches free TinyFish public research without c
   assert.equal(searches.length, 1);
   assert.equal(searches[0].options.language, "en");
   assert.match(searches[0].query, /official eligibility terms/);
+  assert.match(searches[0].query, /Iranian passport Armenia residence/);
+  assert.match(searches[0].query, /USDT USDC supported payout methods/);
+  assert.match(searches[0].query, /mandatory deposit registration fee subscription/);
   assert.equal(result.webResearch.status, "completed");
   assert.equal(result.webResearch.sources.length, 1);
   assert.equal(result.webResearch.independentVerificationPerformed, false);

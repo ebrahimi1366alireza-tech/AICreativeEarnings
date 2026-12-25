@@ -58,8 +58,10 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
         title,
         String(input.platform || ""),
         sourceHost,
-        "official eligibility terms Iranian nationality passport KYC supported countries payout withdrawal fees mandatory deposit"
-      ].filter(Boolean).join(" ").slice(0, 480);
+        "official eligibility terms Iranian nationality Iranian passport Armenia residence visitor status supported countries KYC verification",
+        "direct cryptocurrency wallet withdrawal USDT USDC supported payout methods withdrawal minimum fees",
+        "mandatory deposit registration fee subscription upfront purchase required"
+      ].filter(Boolean).join(" ").slice(0, 720);
       const language = /^[a-z]{2}$/i.test(String(input.researchLanguage || "")) ? String(input.researchLanguage).toLowerCase() : "en";
       const research = await tinyFishClient.searchAndFetch(publicQuery, { language });
       if (research?.ok === true) {
