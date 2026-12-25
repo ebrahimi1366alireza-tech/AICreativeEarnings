@@ -37,3 +37,22 @@ test("text review decisions stay disabled until the exact private artifact hash 
   assert.match(source, /onVerifiedChange\(null\)/);
   assert.match(source, /verifiedTextPreviews\[item\.id\] !== draft\?\.artifact\?\.sha256/);
 });
+
+
+test("renders public web research evidence in both run history and the selected pipeline result", () => {
+  assert.match(source, /function PublicResearchEvidence/);
+  assert.match(source, /<PublicResearchEvidence research=\{item\.result\?\.webResearch\} \/>/);
+  assert.match(source, /<PublicResearchEvidence research=\{result\.webResearch\} \/>/);
+  assert.match(source, /independentVerificationPerformed/);
+  assert.match(source, /رسمی‌بودن منبع، پذیرش کشور\/تابعیت، KYC، هزینه و پرداخت/);
+});
+
+test("only links HTTPS research sources without embedded credentials or sensitive query parameters", () => {
+  const start = source.indexOf("function safePublicSourceUrl");
+  const end = source.indexOf("function PublicResearchEvidence", start);
+  assert.ok(start >= 0 && end > start);
+  const helper = source.slice(start, end);
+  assert.match(helper, /url\.protocol !== "https:"/);
+  assert.match(helper, /url\.username \|\| url\.password/);
+  assert.match(helper, /sensitiveQuery/);
+});
