@@ -140,6 +140,7 @@ export default function AssistantPipeline() {
   const [aiAdvice, setAiAdvice] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiStatus, setAiStatus] = useState<"checking" | "ready" | "disabled" | "login_required" | "error">("checking");
+  const [opportunityTriageTestEnabled, setOpportunityTriageTestEnabled] = useState(false);
   const [assistantConsents, setAssistantConsents] = useState<Record<string, boolean>>({});
   const [consentLoading, setConsentLoading] = useState(true);
   const [consentSaving, setConsentSaving] = useState<string | null>(null);
@@ -186,7 +187,7 @@ export default function AssistantPipeline() {
         const data = await response.json().catch(() => ({}));
         if (response.status === 401) setAiStatus("login_required");
         else if (!response.ok) setAiStatus("error");
-        else setAiStatus(data.enabled === true ? "ready" : "disabled");
+        else { setAiStatus(data.enabled === true ? "ready" : "disabled"); setOpportunityTriageTestEnabled(data.opportunityTriageTestMode === true); }
       })
       .catch(() => { if (!controller.signal.aborted) setAiStatus("error"); });
     return () => controller.abort();
@@ -445,7 +446,7 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: form.contentType === "browser_task" ? false : aiConsent, mediaGenerationApproved, browserAutomationApproved, meteredBrowserUsageApproved, browserProfileUseApproved, budgetApproved: form.contentType === "browser_task" ? browserBudgetApproved : mediaBudgetApproved, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform, eligibilityReviewed: kycEligibilityReviewed, eligibilityEvidenceUrl: form.checkpointEvidenceUrl } : undefined })
+        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: form.contentType === "browser_task" ? false : aiConsent, mediaGenerationApproved, browserAutomationApproved, meteredBrowserUsageApproved, browserProfileUseApproved, budgetApproved: form.contentType === "browser_task" ? browserBudgetApproved : mediaBudgetApproved, opportunityTriageTestMode: form.taskType === "opportunity" && opportunityTriageTestEnabled, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform, eligibilityReviewed: kycEligibilityReviewed, eligibilityEvidenceUrl: form.checkpointEvidenceUrl } : undefined })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
@@ -495,7 +496,8 @@ export default function AssistantPipeline() {
     <p className="hub-intro">اطلاعات فرم هنگام تایپ به‌صورت خودکار در همین مرورگر ذخیره می‌شود؛ با رفتن به چت یا برگشتن به صفحه، پیش‌نویس باقی می‌ماند. پس از ثبت موفق درخواست، پیش‌نویس پاک می‌شود. یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج مرحله دستیار را اجرا می‌کند. پنج مرحله قواعدمحور همیشه فعال‌اند. پس از پیکربندی امن کلید مدل در Secrets سرور، هر دستیار یک تحلیل کمکی جداگانه دریافت می‌کند؛ این تحلیل‌ها جای بررسی مستند و تأیید انسانی را نمی‌گیرند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
     <form className="opportunity-form" onSubmit={run}>
       <strong>۱. نوع گردش‌کار</strong>
-      <select value={form.taskType} onChange={e=>update("taskType" as keyof typeof initial,e.target.value)} aria-label="نوع گردش‌کار"><option value="opportunity" disabled>فرصت درآمد و سفارش تولید · متوقف تا تکمیل بسته اجرا</option><option value="project_ops">کار اجرایی توسعه و مدیریت پروژه</option><option value="task_execution">اجرای عمومی تسک‌ها</option></select>
+      {opportunityTriageTestEnabled && <p role="status">حالت آزمایشی غربالگری دستی فعال است؛ این گزینه فقط داده واردشده را بررسی می‌کند و فرصت‌یابی عمومی یا اقدام خارجی را فعال نمی‌کند.</p> }
+      <select value={form.taskType} onChange={e=>update("taskType" as keyof typeof initial,e.target.value)} aria-label="نوع گردش‌کار"><option value="opportunity" disabled={!opportunityTriageTestEnabled}>بررسی آزمایشی دستی فرصت · فقط مالک، بدون اقدام خارجی</option><option value="project_ops">کار اجرایی توسعه و مدیریت پروژه</option><option value="task_execution">اجرای عمومی تسک‌ها</option></select>
       <strong>{form.taskType === "project_ops" ? "۲. مشخصات کار اجرایی" : form.taskType === "task_execution" ? "۲. مشخصات تسک" : "۲. مشخصات پروژه و فرصت"}</strong>
       <input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="عنوان پروژه" aria-label="عنوان پروژه"/>
       {form.taskType === "opportunity" && <>
