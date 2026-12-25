@@ -21,13 +21,15 @@ appId: com.aicreativeearnings.app
     end: 70%, 35%
     duration: 700
 - extendedWaitUntil:
-    visible: "اعلان‌ها و تأییدها"
+    visible: ".*اعلان.*تأییدها.*"
     timeout: 20000
-- tapOn: "اعلان‌ها و تأییدها"
+- tapOn:
+    text: ".*اعلان.*تأییدها.*"
 - extendedWaitUntil:
-    visible: "فعال‌سازی و آزمایش اعلان"
+    visible: ".*فعال.*سازی و آزمایش اعلان.*"
     timeout: 20000
-- tapOn: "فعال‌سازی و آزمایش اعلان"
+- tapOn:
+    text: ".*فعال.*سازی و آزمایش اعلان.*"
 - extendedWaitUntil:
     visible: "اعلان آزمایشی محلی زمان‌بندی شد"
     timeout: 30000
