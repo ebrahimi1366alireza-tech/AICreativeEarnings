@@ -34,10 +34,48 @@ function validateOpportunityIntake(input = {}) {
 }
 
 
-async function opportunityTriageOnlyResult(input, opportunity, modelClient, checkpointOptions = {}) {
+async function opportunityTriageOnlyResult(input, opportunity, modelClient, checkpointOptions = {}, tinyFishClient = null) {
   const intakeValidation = validateOpportunityIntake(input);
   const title = String(input.title || "").trim();
   const brief = [input.message, input.specifications].filter(Boolean).join("\n") || title;
+
+  // Public, privacy-filtered research uses TinyFish Search/Fetch Hobby only.
+  // Research is attached as unverified evidence; it never changes deterministic eligibility.
+  let webResearch = {
+    status: tinyFishClient?.status === "ready" ? "not_run" : "not_configured",
+    sources: [],
+    context: "",
+    independentVerificationPerformed: false
+  };
+  if (tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function") {
+    try {
+      let sourceHost = "";
+      try {
+        const source = new URL(String(input.sourceUrl || ""));
+        if (source.protocol === "https:" && !source.username && !source.password) sourceHost = source.hostname;
+      } catch {}
+      const publicQuery = [
+        title,
+        String(input.platform || ""),
+        sourceHost,
+        "official eligibility terms Iranian nationality passport KYC supported countries payout withdrawal fees mandatory deposit"
+      ].filter(Boolean).join(" ").slice(0, 480);
+      const language = /^[a-z]{2}$/i.test(String(input.researchLanguage || "")) ? String(input.researchLanguage).toLowerCase() : "en";
+      const research = await tinyFishClient.searchAndFetch(publicQuery, { language });
+      if (research?.ok === true) {
+        webResearch = {
+          status: research.status || "completed",
+          sources: Array.isArray(research.sources) ? research.sources.slice(0, 5) : [],
+          context: String(research.context || "").slice(0, 8000),
+          independentVerificationPerformed: false
+        };
+      } else {
+        webResearch.status = research?.status || "research_unavailable";
+      }
+    } catch {
+      webResearch.status = "research_unavailable";
+    }
+  }
   const production = buildCreativeProductionPlan({
     contentType: input.contentType || "other", platform: input.platform,
     product: input.product || title, audience: input.audience || "مشتری سفارش‌دهنده",
@@ -112,6 +150,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
     },
     stages,
     intakeValidation,
+    webResearch,
     modelExecution: {
       status: modelReviews.status,
       providerConfigured: modelReviews.providerConfigured,
@@ -127,7 +166,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
     limitations: [
       "هر پنج ماژول برای غربال و آماده‌سازی پیش‌نویس اجرا شدند؛ هیچ‌کدام فرصت را خودکار قبول یا ارسال نمی‌کنند.",
       "مدل‌های کمکی فقط در صورت رضایت صریح همین کار اجرا می‌شوند؛ خروجی آن‌ها تأیید مستقل یا مدرک رسمی نیست.",
-      "مدل متصل‌شده دسترسی وب ندارد؛ لینک‌ها، کشورها، KYC، حقوق محتوا و پرداخت‌ها مستقلاً راستی‌آزمایی نمی‌شوند.",
+      "نتایج وب عمومی فقط برای بررسی انسانی ضمیمه می‌شوند؛ رسمی‌بودن منابع و انطباق آن‌ها با شروط فرصت خودکار تأیید نمی‌شود.",
       "برنامه تولید، کنترل کیفیت و تحویل فقط پیش‌نویس‌اند و تا پذیرش فرصت و تأیید حقوق/فایل اجرا نمی‌شوند.",
       "هیچ ثبت‌نام، هزینه، اتصال کیف پول، آپلود، ارسال پیام، پذیرش سفارش یا اقدام مالی انجام نمی‌شود."
     ]
@@ -238,7 +277,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
 
   // Discovered opportunity jobs are triage-only and must never call external models.
   if (input.taskType === "opportunity" || input.taskType === "opportunity_scan") {
-    return await opportunityTriageOnlyResult(input, opportunity, modelClient, checkpointOptions);
+    return await opportunityTriageOnlyResult(input, opportunity, modelClient, checkpointOptions, tinyFishClient);
   }
 
   const production = buildCreativeProductionPlan({
