@@ -165,9 +165,6 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     if (browserResult?.ok === true) {
       const content = ["# TinyFish read-only browser inspection", "", "URL: " + String(input.sourceUrl || input.target || ""), "Run ID: " + String(browserResult.runId || "not supplied"), "Steps: " + String(browserResult.steps ?? "not supplied"), "Saved browser profile used: " + (input.browserProfileUseApproved === true ? "yes" : "no"), "", "Read-only result:", JSON.stringify(browserResult.result, null, 2), "", "No login, submission, payment, upload, or external delivery was performed."].join("\n");
       const artifact = await buildTaskDeliverableArtifact({ title: input.title || "TinyFish browser inspection", capability: "browser_task", content, model: "TinyFish" });
-      if (artifact.ok && deterministicTextScreening) {
-        artifact.metadata.deterministicTextScreening = deterministicTextScreening;
-      }
       if (artifact.ok && typeof persistTextArtifact === "function") {
         const stored = await persistTextArtifact({ ownerId, jobId: input.id, title: input.title || "TinyFish browser inspection", content: artifact.content, metadata: artifact.metadata });
         if (stored?.ok === true && stored.sha256 === artifact.metadata.sha256) { browserArtifact = { ...artifact.metadata, storageBucket: stored.bucket, storagePath: stored.path, storedInProjectAssets: true }; executionStatus = "browser_inspection_saved_needs_review"; }
@@ -263,6 +260,9 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
         content: finalContent,
         model: producer.model || "configured_model"
       });
+      if (artifact.ok && deterministicTextScreening) {
+        artifact.metadata.deterministicTextScreening = deterministicTextScreening;
+      }
       if (artifact.ok && typeof persistTextArtifact === "function") {
         const stored = await persistTextArtifact({
           ownerId,
