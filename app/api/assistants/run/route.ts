@@ -231,8 +231,11 @@ export async function POST(request: NextRequest) {
   }
   const input = cleanInput(body);
   if (typeof input?.title !== "string" || !input.title) return NextResponse.json({ error: "عنوان پروژه الزامی است." }, { status: 400 });
+  const opportunityTriageTestAllowed = input.taskType === "opportunity" &&
+    rawInput.opportunityTriageTestMode === true &&
+    process.env.ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE === "true";
   const workflowDecision = evaluateAssistantWorkflowType(input.taskType, {
-    opportunityWorkflowEnabled: false
+    opportunityTriageTestMode: opportunityTriageTestAllowed
   });
   if (!workflowDecision.ok) {
     const message = workflowDecision.reason === "opportunity_workflow_paused"
@@ -319,7 +322,7 @@ export async function POST(request: NextRequest) {
         id,
         owner_id: user.id,
         title: input.title,
-        payload: { ...input, id, assetRefs: verifiedAssetRefs },
+        payload: { ...input, id, assetRefs: verifiedAssetRefs, ...(opportunityTriageTestAllowed ? { opportunityTriageTestMode: true } : {}) },
         status: "queued"
       }),
       cache: "no-store"
