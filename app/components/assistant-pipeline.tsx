@@ -628,7 +628,7 @@ export default function AssistantPipeline() {
       </>}
       <button type="submit" disabled={aiBusy || submitting}>{submitting ? "در حال ثبت..." : "ثبت در صف و اجرای خودکار پنج دستیار"}</button>
     </form>
-    {form.taskType !== "task_execution" &&     <div className="panel" style={{marginTop:16}}>
+    {form.taskType !== "task_execution" && !(form.taskType === "opportunity" && opportunityTriageTestEnabled) &&     <div className="panel" style={{marginTop:16}}>
       <strong>۴. مشاوره اختیاری مدل هوش مصنوعی</strong>
       <p className="hub-intro">تحلیل‌های مدل فقط پس از فعال‌کردن رضایت در فرم اصلی اجرا می‌شوند. اطلاعات هویتی، تابعیت، محل اقامت، KYC، شناسه حساب، مبالغ دقیق، کیف پول و شناسه تراکنش ارسال نمی‌شوند.</p>
       <p className="backup-notice" role="status" aria-live="polite">{aiStatus === "checking" ? "در حال بررسی اتصال دستیار..." : aiStatus === "ready" ? "تنظیمات مدل روی سرور ثبت شده است؛ اتصال واقعی، دسترسی مدل و سهمیه هنوز تأیید نشده‌اند. ارسال هر بریف همچنان به رضایت جداگانه نیاز دارد." : aiStatus === "login_required" ? "برای بررسی و استفاده از اتصال مدل، ابتدا وارد حساب شو." : aiStatus === "disabled" ? "اتصال مدل روی سرور خاموش یا ناقص است؛ پنج مرحله قواعدمحور بدون مدل خارجی همچنان اجرا می‌شوند." : "وضعیت ارائه‌دهنده قابل بررسی نیست؛ مراحل قواعدمحور همچنان در دسترس‌اند."}</p>
