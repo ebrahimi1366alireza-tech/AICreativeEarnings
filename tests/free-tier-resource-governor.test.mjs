@@ -6,6 +6,7 @@ const now = Date.parse("2026-12-24T00:00:00.000Z");
 const provider = (overrides = {}) => ({
   id: "tinyfish-search-fetch",
   enabled: true,
+  free: true,
   paid: false,
   metered: false,
   limit: 100,
@@ -25,6 +26,9 @@ test("fails closed for stale, missing, paid, or metered quota data", () => {
   for (const candidate of [
     provider({ observedAt: "2026-12-23T23:00:00.000Z" }),
     provider({ observedAt: undefined }),
+    provider({ free: undefined }),
+    provider({ paid: undefined }),
+    provider({ metered: undefined }),
     provider({ paid: true }),
     provider({ metered: true }),
     provider({ limit: undefined })
@@ -51,4 +55,11 @@ test("chooses the next eligible free provider when the first is exhausted", () =
     provider({ id: "github-actions", limit: 1000, used: 10 })
   ], { now });
   assert.equal(result.selectedProvider, "github-actions");
+});
+
+
+test("fails closed when a quota snapshot is timestamped in the future", () => {
+  const result = evaluateFreeTierCapacity([provider({ observedAt: "2026-12-24T00:01:00.000Z" })], { now });
+  assert.equal(result.selectedProvider, null);
+  assert.equal(result.status, "quota_unknown");
 });
