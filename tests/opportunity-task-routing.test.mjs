@@ -120,3 +120,46 @@ test("worker normalizes task type before dispatch so whitespace cannot fall thro
   assert.equal(result.taskType, "task_execution");
   assert.equal(result.capability.id, "text");
 });
+
+test("manual opportunity triage attaches free TinyFish public research without changing eligibility or triggering model calls", async () => {
+  const searches = [];
+  let modelCalls = 0;
+  const tinyFishClient = {
+    status: "ready",
+    searchAndFetch: async (query, options) => {
+      searches.push({ query, options });
+      return {
+        ok: true,
+        status: "completed",
+        sources: [{ title: "Official terms", url: "https://official.example/terms", fetchStatus: "fetched" }],
+        context: "Public terms excerpt"
+      };
+    }
+  };
+  const result = await runWorker(opportunity, {
+    opportunityWorkflowEnabled: true,
+    modelClient: { enabled: true, status: "ready", complete: async () => { modelCalls++; return { ok: true, content: "advisory" }; } },
+    tinyFishClient
+  });
+  assert.equal(searches.length, 1);
+  assert.equal(searches[0].options.language, "en");
+  assert.match(searches[0].query, /official eligibility terms/);
+  assert.equal(result.webResearch.status, "completed");
+  assert.equal(result.webResearch.sources.length, 1);
+  assert.equal(result.webResearch.independentVerificationPerformed, false);
+  assert.equal(result.stages[0].output.status, "review_required");
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.equal(modelCalls, 0);
+  assert.equal(result.project.externalActionsPerformed, false);
+});
+
+test("manual opportunity triage remains safe when free TinyFish research is unavailable", async () => {
+  const result = await runWorker(opportunity, {
+    opportunityWorkflowEnabled: true,
+    tinyFishClient: { status: "ready", searchAndFetch: async () => ({ ok: false, status: "wallet_payment_required" }) }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.webResearch.status, "wallet_payment_required");
+  assert.equal(result.stages[0].output.status, "review_required");
+  assert.equal(result.project.externalActionsPerformed, false);
+});
