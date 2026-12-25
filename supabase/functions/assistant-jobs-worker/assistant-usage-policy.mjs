@@ -13,17 +13,17 @@ export function resolveAssistantUsagePolicy(env) {
     textModel: {
       freeTierConfirmed: textFreeTierConfirmed,
       paidUsageApproved: textPaidUsageApproved,
-      authorized: textFreeTierConfirmed || textPaidUsageApproved
+      authorized: textFreeTierConfirmed
     },
     imageModel: {
       freeTierConfirmed: imageFreeTierConfirmed,
       paidUsageApproved: imagePaidUsageApproved,
-      authorized: imageFreeTierConfirmed || imagePaidUsageApproved
+      authorized: imageFreeTierConfirmed
     },
     ergoModel: {
       freeTierConfirmed: ergoFreeTierConfirmed,
       paidUsageApproved: ergoPaidUsageApproved,
-      authorized: ergoFreeTierConfirmed || ergoPaidUsageApproved
+      authorized: ergoFreeTierConfirmed
     }
   };
 }

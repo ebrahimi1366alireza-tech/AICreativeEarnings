@@ -78,13 +78,12 @@ test("Next.js assistant provider fails closed without explicit usage authorizati
   assert.deepEqual(config, { enabled: false, reason: "usage_not_authorized" });
 });
 
-test("explicit paid-usage approval authorizes the configured Next.js assistant provider", () => {
+test("paid-usage approval cannot authorize the configured Next.js assistant provider", () => {
   const config = getAssistantProviderConfig({
     AI_ASSISTANTS_ENABLED: "true", NODE_ENV: "production",
     AI_MODEL_BASE_URL: "https://api.example/v1",
     AI_MODEL_API_KEY: "server-secret", AI_MODEL_NAME: "example-model",
     AI_MODEL_PAID_USAGE_APPROVED: "true"
   });
-  assert.equal(config.enabled, true);
-  assert.equal(config.model, "example-model");
+  assert.deepEqual(config, { enabled: false, reason: "usage_not_authorized" });
 });

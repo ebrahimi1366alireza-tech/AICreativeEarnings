@@ -132,7 +132,7 @@ test("primary provider diagnostic makes one non-generative catalog request and n
 test("Ergo diagnostic runs only when explicitly requested and configured", async () => {
   let ergoCalls = 0;
   const diagnostics = await buildAssistantWorkerDiagnostics({
-    env: envFrom({ ERGO_ASSISTANT_ENABLED: "true", ERGO_MODEL_API_KEY: "secret", ERGO_MODEL_PAID_USAGE_APPROVED: "true" }),
+    env: envFrom({ ERGO_ASSISTANT_ENABLED: "true", ERGO_MODEL_API_KEY: "secret", ERGO_MODEL_FREE_TIER_CONFIRMED: "true" }),
     modelClient: { status: "disabled", async complete() { throw new Error("must not call"); } },
     imageExecutor: { status: "disabled" },
     ergoModelClient: { status: "ready", async complete() { ergoCalls += 1; return { ok: true, content: "OK" }; } },
@@ -159,7 +159,7 @@ test("free-tier confirmations and paid approvals authorize only their matching m
   assert.equal(policy.textModel.authorized, true);
   assert.equal(policy.textModel.freeTierConfirmed, true);
   assert.equal(policy.textModel.paidUsageApproved, false);
-  assert.equal(policy.imageModel.authorized, true);
+  assert.equal(policy.imageModel.authorized, false);
   assert.equal(policy.imageModel.paidUsageApproved, true);
   assert.equal(policy.ergoModel.authorized, false);
 });

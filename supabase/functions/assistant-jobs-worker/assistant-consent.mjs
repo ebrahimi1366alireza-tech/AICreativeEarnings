@@ -7,7 +7,7 @@ export const REQUIRED_ASSISTANT_CONSENTS = Object.freeze([
 ]);
 
 export function isModelCostApproved(policy) {
-  return policy?.freeTierConfirmed === true || policy?.paidUsageApproved === true;
+  return policy?.freeTierConfirmed === true;
 }
 
 export function shouldAllowExternalProcessing(jobPayload, consentRows, costPolicy) {
