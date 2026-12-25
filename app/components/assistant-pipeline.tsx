@@ -497,7 +497,7 @@ export default function AssistantPipeline() {
     <form className="opportunity-form" onSubmit={run}>
       <strong>۱. نوع گردش‌کار</strong>
       {opportunityTriageTestEnabled && <p role="status">حالت آزمایشی غربالگری دستی فعال است؛ این گزینه فقط داده واردشده را بررسی می‌کند و فرصت‌یابی عمومی یا اقدام خارجی را فعال نمی‌کند.</p> }
-      <select value={form.taskType} onChange={e=>update("taskType" as keyof typeof initial,e.target.value)} aria-label="نوع گردش‌کار"><option value="opportunity" disabled={!opportunityTriageTestEnabled}>بررسی آزمایشی دستی فرصت · فقط مالک، بدون اقدام خارجی</option><option value="project_ops">کار اجرایی توسعه و مدیریت پروژه</option><option value="task_execution">اجرای عمومی تسک‌ها</option></select>
+      <select value={form.taskType} onChange={e=>{update("taskType" as keyof typeof initial,e.target.value);if(e.target.value==="opportunity")setAiConsent(false);}} aria-label="نوع گردش‌کار"><option value="opportunity" disabled={!opportunityTriageTestEnabled}>بررسی آزمایشی دستی فرصت · فقط مالک، بدون اقدام خارجی</option><option value="project_ops">کار اجرایی توسعه و مدیریت پروژه</option><option value="task_execution">اجرای عمومی تسک‌ها</option></select>
       <strong>{form.taskType === "project_ops" ? "۲. مشخصات کار اجرایی" : form.taskType === "task_execution" ? "۲. مشخصات تسک" : "۲. مشخصات پروژه و فرصت"}</strong>
       <input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="عنوان پروژه" aria-label="عنوان پروژه"/>
       {form.taskType === "opportunity" && <>
@@ -619,10 +619,12 @@ export default function AssistantPipeline() {
       <strong>{form.taskType === "project_ops" ? "۴. کنترل هزینه و مجوزهای اجرا" : "۳. پیش‌نویس حساب درآمد"}</strong>
       <input value={form.currency} onChange={e=>update("currency",e.target.value)} placeholder="ارز مورد انتظار، اختیاری" aria-label="ارز"/>
       <input value={form.expectedAmount} onChange={e=>update("expectedAmount",e.target.value)} placeholder="مبلغ مورد انتظار، اختیاری" aria-label="مبلغ مورد انتظار"/>
-      <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
-        <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
-        <span>رضایت می‌دهم اطلاعات عمومی فرصت و بریف غیرحساس تولید محتوا برای پنج تحلیل کمکی به ارائه‌دهنده مدل خارجی ارسال شود. این درخواست ممکن است از اعتبار یا بودجه API مصرف کند؛ فقط در صورت پذیرش هزینه احتمالی همین اجرا تیک بزن. تابعیت، محل اقامت، گذرنامه، جزئیات KYC، مبالغ دقیق، اطلاعات حساب و کیف پول ارسال نمی‌شوند.</span>
-      </label>
+      {form.taskType === "opportunity" && opportunityTriageTestEnabled
+        ? <p role="status">در حالت آزمایشی غربالگری دستی، پردازش مدل خارجی خاموش است و رضایت مدل قابل فعال‌سازی نیست.</p>
+        : <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
+            <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
+            <span>رضایت می‌دهم اطلاعات عمومی فرصت و بریف غیرحساس تولید محتوا برای پنج تحلیل کمکی به ارائه‌دهنده مدل خارجی ارسال شود. این درخواست ممکن است از اعتبار یا بودجه API مصرف کند؛ فقط در صورت پذیرش هزینه احتمالی همین اجرا تیک بزن. تابعیت، محل اقامت، گذرنامه، جزئیات KYC، مبالغ دقیق، اطلاعات حساب و کیف پول ارسال نمی‌شوند.</span>
+          </label>}
       </>}
       <button type="submit" disabled={aiBusy || submitting}>{submitting ? "در حال ثبت..." : "ثبت در صف و اجرای خودکار پنج دستیار"}</button>
     </form>
