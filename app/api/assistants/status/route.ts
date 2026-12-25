@@ -15,10 +15,13 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  const ownerEmail = process.env.JOB_INTELLIGENCE_OWNER_EMAIL?.trim().toLowerCase();
+  const isOwner = Boolean(ownerEmail && user.email?.trim().toLowerCase() === ownerEmail);
   const config = getAssistantProviderConfig();
   return NextResponse.json({
     authenticated: true,
     enabled: config.enabled,
-    reason: config.enabled ? "ready" : config.reason
+    reason: config.enabled ? "ready" : config.reason,
+    opportunityTriageTestMode: isOwner && process.env.ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE === "true"
   }, { headers: { "Cache-Control": "no-store" } });
 }
