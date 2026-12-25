@@ -614,3 +614,50 @@ test("registration mode and profile editor are visible and protected until sign-
   await expect(profile.getByRole("button", { name: "ذخیره پروفایل" })).toBeDisabled();
   await expect(profile.getByText(/ابتدا وارد حساب شو/)).toBeVisible();
 });
+
+
+test("owner-only manual opportunity triage appears and submits without model consent", async ({ page }) => {
+  const runId = "c7a03d8e-3e2b-4c3f-8f30-22f5ab0e7c02";
+  const submissions: Array<Record<string, unknown>> = [];
+
+  await page.route("**/api/job-intelligence/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, enabled: true }) });
+  });
+  await page.route("**/api/assistants/consents", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+      consents: ["opportunity_triage","creative_production","quality_review","delivery_preparation","earnings_audit"].map(assistant_id => ({ assistant_id, granted: true }))
+    }) });
+  });
+  await page.route("**/api/assistants/status", async route => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: false, opportunityTriageTestMode: true }) });
+  });
+  await page.route("**/api/assistants/run", async route => {
+    if (route.request().method() === "POST") {
+      submissions.push(route.request().postDataJSON());
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, runId }) });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ runs: [{
+      id: runId, title: "[INTERNAL TEST] Manual opportunity triage UI", status: "queued",
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), payload: { taskType: "opportunity" }
+    }] }) });
+  });
+
+  await page.goto("/");
+  await page.locator("button.nav-item").filter({ hasText: "دستیارهای هوشمند" }).click();
+  const panel = page.locator("#assistant-pipeline");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText("حالت آزمایشی غربالگری دستی فعال است")).toBeVisible();
+  await panel.getByLabel("نوع گردش‌کار").selectOption("opportunity");
+  await panel.getByLabel("عنوان پروژه").fill("[INTERNAL TEST] Manual opportunity triage UI");
+  await panel.getByLabel("پلتفرم مقصد").fill("Internal QA only");
+  await panel.getByLabel("محصول").fill("Synthetic test record");
+  await panel.getByLabel("مخاطب").fill("Internal QA");
+  await panel.getByLabel("شرح سفارش یا هدف اجرایی").fill("Synthetic test only. No external model, registration, delivery, or payment.");
+  await panel.getByRole("button", { name: "ثبت در صف و اجرای خودکار پنج دستیار" }).click();
+
+  await expect.poll(() => submissions[0]?.opportunityTriageTestMode).toBe(true);
+  expect(submissions[0]?.taskType).toBe("opportunity");
+  expect(submissions[0]?.allowExternalProcessing).toBe(false);
+  await expect(panel.getByText("درخواست در صف پایدار ثبت شد. پردازشگر ابری آن را اجرا می‌کند؛ حتی با بستن این صفحه، کار در صف باقی می‌ماند.")).toBeVisible();
+});
