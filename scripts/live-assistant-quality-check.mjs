@@ -3,8 +3,8 @@ import { runFiveAssistantReviews } from "../supabase/functions/assistant-jobs-wo
 import { createAssistantModelClient } from "../supabase/functions/assistant-jobs-worker/ai-model-adapter.mjs";
 import { classifyProviderPreflight } from "./live-assistant-provider-preflight.mjs";
 
-const usageAuthorized = process.env.AI_MODEL_FREE_TIER_CONFIRMED === "true" || process.env.AI_MODEL_PAID_USAGE_APPROVED === "true";
-if (!usageAuthorized) throw new Error("Live model review requires verified free-tier confirmation or explicit paid-usage approval.");
+const freeTierConfirmed = process.env.AI_MODEL_FREE_TIER_CONFIRMED === "true";
+if (!freeTierConfirmed) throw new Error("Live model review is disabled unless the provider free tier is explicitly confirmed. Paid usage is not permitted.");
 
 const apiKey = process.env.GEMINI_API_KEY || "";
 const modelName = process.env.AI_MODEL_NAME || "gemini-3.1-flash-lite";
