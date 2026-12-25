@@ -58,6 +58,9 @@ test("all five assistant roles receive separate privacy-filtered model calls", a
     assert.match(request.system, /untrusted data/);
     assert.doesNotMatch(request.user, /IRANIAN_PASSPORT|ARMENIA_RESIDENT|ARMENIA_ROUTE|PASSPORT_NUMBER|PRIVATE_ORDER_ID|PRIVATE_CLIENT_NAME|PRIVATE_WALLET|PRIVATE_TX|PRIVATE_ASSET_FILENAME|987654\.32|123\.45/);
   }
+  assert.match(calls[1].system, /never invent material grade, capacity, dimensions, insulation, temperature retention/);
+  assert.match(calls[2].system, /only authority for product\/service facts/);
+  assert.match(calls[2].system, /Never infer typical features from a product category/);
   assert.equal(result.reviews.every(review => review.verified === false), true);
 });
 
