@@ -47,3 +47,11 @@ test("lease and checkpoint RPCs are not callable by browser roles", () => {
   assert.match(migration, /grant execute on function public\.pause_assistant_job_for_human\(uuid, uuid, uuid, jsonb\) to service_role/i);
   assert.match(migration, /grant execute on function public\.quarantine_assistant_job_checkpoint\(uuid, uuid, uuid, text\) to service_role/i);
 });
+
+
+test("historical review-required and failed rows are never auto-reclaimed by the worker", () => {
+  const candidateClaim = migration.split("with candidates as (")[1]?.split("order by")[0] || "";
+  assert.match(candidateClaim, /status = 'queued' and next_attempt_at <= now\(\)/i);
+  assert.match(candidateClaim, /status = 'running' and locked_at < now\(\) - interval '5 minutes'/i);
+  assert.doesNotMatch(candidateClaim, /review_required|failed/i);
+});
