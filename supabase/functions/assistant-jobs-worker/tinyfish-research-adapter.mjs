@@ -33,8 +33,26 @@ function safeResultUrl(value) {
 async function requestJson(url, init, fetchImpl, timeoutMs) {
   const response = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    const freeAllowanceExhausted = response.status === 429 &&
+      (payload?.details?.reason === "free_allowance_exhausted" ||
+       payload?.error?.details?.reason === "free_allowance_exhausted");
     const error = new Error("tinyfish_http_" + response.status);
-    error.code = response.status === 429 ? "rate_limited" : response.status === 402 ? "wallet_payment_required" : response.status === 401 ? "invalid_api_key" : "provider_error";
+    error.code = freeAllowanceExhausted ? "free_quota_exhausted"
+      : response.status === 429 ? "rate_limited"
+      : response.status === 402 ? "wallet_payment_required"
+      : response.status === 401 ? "invalid_api_key"
+      : "provider_error";
+    if (freeAllowanceExhausted) {
+      const now = new Date();
+      error.quotaResetAt = new Date(Date.UTC(
+        now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1
+      )).toISOString();
+    }
+    if (response.status === 429) {
+      const retryAfter = Number(response.headers.get("Retry-After"));
+      if (Number.isFinite(retryAfter) && retryAfter > 0) error.retryAfterSeconds = retryAfter;
+    }
     throw error;
   }
   return await response.json();
