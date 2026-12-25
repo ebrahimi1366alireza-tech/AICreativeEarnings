@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { REQUIRED_ASSISTANT_CONSENTS, isModelCostApproved, shouldAllowExternalProcessing } from "../supabase/functions/assistant-jobs-worker/assistant-consent.mjs";
+import { resolveAssistantUsagePolicy } from "../supabase/functions/assistant-jobs-worker/assistant-usage-policy.mjs";
 
 const allGranted = REQUIRED_ASSISTANT_CONSENTS.map((assistant_id) => ({ assistant_id, granted: true }));
 
@@ -28,7 +29,7 @@ test("malformed consent rows cannot authorize external processing", () => {
 test("model usage authorization is required independently of per-job and assistant consent", () => {
   assert.equal(isModelCostApproved({ freeTierConfirmed: false, paidUsageApproved: false }), false);
   assert.equal(isModelCostApproved({ freeTierConfirmed: true, paidUsageApproved: false }), true);
-  assert.equal(isModelCostApproved({ freeTierConfirmed: false, paidUsageApproved: true }), true);
+  assert.equal(isModelCostApproved({ freeTierConfirmed: false, paidUsageApproved: true }), false);
   assert.equal(shouldAllowExternalProcessing({ allowExternalProcessing: true }, allGranted), false);
   assert.equal(shouldAllowExternalProcessing({ allowExternalProcessing: true }, allGranted, { freeTierConfirmed: false, paidUsageApproved: false }), false);
 });
@@ -41,4 +42,25 @@ test("duplicate assistant-consent rows fail closed instead of letting the last r
 test("worker always supplies the current text-model cost authorization policy", () => {
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   assert.match(worker, /shouldAllowExternalProcessing\(job\.payload, consentRows, assistantUsagePolicy\.textModel\)/);
+});
+
+
+test("paid approval flags never authorize text, image, or Ergo model usage", () => {
+  const policy = resolveAssistantUsagePolicy(new Map([
+    ["AI_MODEL_PAID_USAGE_APPROVED", "true"],
+    ["AI_IMAGE_PAID_USAGE_APPROVED", "true"],
+    ["ERGO_MODEL_PAID_USAGE_APPROVED", "true"]
+  ]));
+  assert.equal(policy.textModel.authorized, false);
+  assert.equal(policy.imageModel.authorized, false);
+  assert.equal(policy.ergoModel.authorized, false);
+});
+
+test("free-tier confirmation independently authorizes each configured model class", () => {
+  const policy = resolveAssistantUsagePolicy(new Map([
+    ["AI_MODEL_FREE_TIER_CONFIRMED", "true"]
+  ]));
+  assert.equal(policy.textModel.authorized, true);
+  assert.equal(policy.imageModel.authorized, false);
+  assert.equal(policy.ergoModel.authorized, false);
 });
