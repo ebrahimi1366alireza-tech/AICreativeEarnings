@@ -53,7 +53,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   }
 
 
-  // Defense in depth while the database race-guard migration is pending deployment.
+  // Defense in depth: the database race-guard triggers are active; keep this API-level check as an additional fail-closed guard.
   // Once a manual delivery exists, never allow the review decision to be changed.
   const deliveryLockResponse = await fetch(
     `${base}/rest/v1/assistant_manual_deliveries?owner_id=eq.${encodeURIComponent(user.id)}&job_id=eq.${encodeURIComponent(id)}&select=id&limit=1`,
