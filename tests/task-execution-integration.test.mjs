@@ -115,6 +115,11 @@ test("worker hard-disables opportunity discovery even when an explicit action is
   assert.match(source, /Opportunity discovery is paused; existing task jobs only/);
 });
 
+test("assistant history excludes explicitly tagged synthetic integration jobs", () => {
+  const source = readFileSync("app/api/assistants/run/route.ts", "utf8");
+  assert.match(source, /row\.payload\?\.syntheticTest === true\) return false/);
+});
+
 test("task execution API accepts a per-job consent flag and task-specific fields", () => {
   const source = readFileSync("app/api/assistants/run/route.ts", "utf8");
   assert.match(source, /targetLanguage: 100/);
