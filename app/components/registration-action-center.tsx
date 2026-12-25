@@ -159,16 +159,34 @@ export default function RegistrationActionCenter() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ actionType, title: action.title, description: action.reason, providerUrl: action.url, platform: action.platform, assistantJobId: action.assistantJobId })
       }).then(async (response) => {
-        if (!response.ok) return;
-        const data = await response.json();
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          setCopyNotice("ثبت مرحله انسانی در سرور انجام نشد؛ تسک متوقف می‌ماند تا ثبت آن تأیید شود.");
+          return;
+        }
         const handoffId = data?.handoff?.id;
-        if (typeof handoffId !== "string") return;
+        if (typeof handoffId !== "string") {
+          setCopyNotice("شناسه مرحله انسانی از سرور دریافت نشد؛ تسک همچنان متوقف است.");
+          return;
+        }
         setActions((current) => {
           const next = current.map((item) => item.id === action.id ? { ...item, handoffId } : item);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
           return next;
         });
-      }).catch(() => undefined);
+        if (data.pushStatus === "sent_unmarked") {
+          // FCM already delivered; suppress the local fallback to avoid a duplicate alert.
+          localStorage.setItem("creativeops-handoff-notified-" + handoffId, "sent");
+        }
+        const pushMessages: Record<string, string> = {
+          sent: "اعلان پوش به دستگاه ثبت‌شده ارسال شد.",
+          sent_unmarked: "اعلان پوش ارسال شد، اما وضعیت اعلان در سرور همگام نشد.",
+          not_configured: "اعلان پوش سرور پیکربندی نشده؛ مرحله در فهرست اقدامات داخل اپ باقی است.",
+          no_devices: "دستگاه اندرویدی برای اعلان پوش ثبت نشده؛ مرحله داخل اپ باقی است.",
+          failed: "ارسال اعلان پوش ناموفق بود؛ مرحله داخل اپ باقی است."
+        };
+        setCopyNotice(pushMessages[data.pushStatus] || "مرحله انسانی ثبت شد؛ وضعیت اعلان پوش نامشخص است.");
+      }).catch(() => setCopyNotice("ارتباط با سرور برای ثبت مرحله انسانی برقرار نشد؛ تسک متوقف می‌ماند."));
 
       // Notifications are sent only by HumanVerificationCenter after the authenticated
       // handoff is persisted. This prevents duplicate alerts for the same checkpoint.

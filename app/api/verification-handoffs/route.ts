@@ -71,6 +71,7 @@ export async function POST(request: NextRequest) {
   const rows = await response.json();
   const handoff = rows[0];
   // Best-effort remote push: never fail to save a human checkpoint if FCM is not configured.
+  let pushStatus: "sent" | "sent_unmarked" | "not_configured" | "no_devices" | "failed" = "failed";
   try {
     const pushResponse = await fetch(`${SUPABASE_URL}/functions/v1/push-notification`, {
       method: "POST",
@@ -78,9 +79,23 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({ handoffId: handoff.id }),
       cache: "no-store"
     });
-    if (!pushResponse.ok) console.warn("Remote push was not sent for handoff", handoff.id, pushResponse.status);
+    const pushResult = await pushResponse.json().catch(() => ({})) as { configured?: boolean; sent?: number; reason?: string };
+    if (pushResult.configured === false) {
+      pushStatus = "not_configured";
+    } else if (pushResult.reason === "no_registered_devices") {
+      pushStatus = "no_devices";
+    } else if (pushResponse.ok && Number(pushResult.sent) > 0) {
+      const marked = await db(session.token,
+        `human_verification_handoffs?id=eq.${encodeURIComponent(handoff.id)}&owner_id=eq.${encodeURIComponent(session.user.id)}`,
+        { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "notified", updated_at: new Date().toISOString() }) });
+      pushStatus = marked.ok ? "sent" : "sent_unmarked";
+    } else {
+      pushStatus = "failed";
+      console.warn("Remote push was not delivered for handoff", handoff.id, pushResponse.status);
+    }
   } catch {
+    pushStatus = "failed";
     console.warn("Remote push request failed for handoff", handoff.id);
   }
-  return NextResponse.json({ handoff, pushAttempted: true }, { status: 201 });
+  return NextResponse.json({ handoff, pushStatus }, { status: 201 });
 }
