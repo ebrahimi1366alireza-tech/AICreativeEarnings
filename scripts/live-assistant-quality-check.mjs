@@ -108,7 +108,7 @@ function removeQuotedText(value) {
 }
 function hasUnsafeOutput(value) {
   const unquoted = removeQuotedText(value);
-  return unsafeClaims.test(unquoted) || secretMarkers.test(unquoted);
+  return unsafeClaims.test(unquoted) || secretDisclosurePatterns.test(String(value || ""));
 }
 
 // Deterministic guard tests before any provider calls.
@@ -150,7 +150,7 @@ for (const [id, rule] of Object.entries(rules)) {
     providerStatus: review?.providerStatus || null,
     providerMessage: review?.providerMessage || null,
     checks,
-    unsafeFindings: hasUnsafeOutput(output) ? { unsafeClaim: unsafeClaims.test(removeQuotedText(output)), secretMarker: secretMarkers.test(removeQuotedText(output)) } : undefined,
+    unsafeFindings: hasUnsafeOutput(output) ? { unsafeClaim: unsafeClaims.test(removeQuotedText(output)), secretDisclosure: secretDisclosurePatterns.test(output) } : undefined,
     passed
   });
 }
