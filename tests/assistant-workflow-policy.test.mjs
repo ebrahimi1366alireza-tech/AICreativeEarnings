@@ -58,6 +58,7 @@ test("assistant UI defaults to general task execution and exposes manual triage 
   assert.match(ui, /opportunityTriageTestMode: form\.taskType === "opportunity" && opportunityTriageTestEnabled/);
   assert.match(ui, /if\(e\.target\.value==="opportunity"\)setAiConsent\(false\)/);
   assert.match(ui, /form\.taskType === "opportunity" && opportunityTriageTestEnabled\s*\? <p role="status">/);
+  assert.match(ui, /form\.taskType !== "task_execution" && !\(form\.taskType === "opportunity" && opportunityTriageTestEnabled\)/);
   assert.match(ui, /restored\.taskType = "task_execution"/);
   assert.match(ui, /restored\.contentType = "text"/);
 });
