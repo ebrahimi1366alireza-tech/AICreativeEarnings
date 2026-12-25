@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createTinyFishBrowserClient } from "../supabase/functions/assistant-jobs-worker/tinyfish-browser-adapter.mjs";
 
 const env = (values) => ({ get: (key) => values[key] || "" });
-const enabledEnv = () => env({ TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true" });
+const enabledEnv = () => env({ TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true", TINYFISH_BROWSER_PAID_USAGE_APPROVED: "true" });
 const approved = {
   url: "https://example.com/public",
   goal: "Read the public page title and summarize the visible public information.",
@@ -22,7 +22,21 @@ function sseResponse(events) {
 test("browser automation is disconnected when no API key is configured", async () => {
   const client = createTinyFishBrowserClient(env({}));
   assert.equal(client.configured, false);
-  assert.equal((await client.runReadOnly(approved)).reason, "tinyfish_browser_not_authorized");
+  assert.equal((await client.runReadOnly(approved)).reason, client.status === "free_tier_unavailable" ? "tinyfish_browser_is_metered_and_not_allowed_by_free_only_policy" : "tinyfish_browser_not_authorized");
+});
+
+test("Hobby confirmation alone never enables metered browser automation under the free-only policy", async () => {
+  let calls = 0;
+  const client = createTinyFishBrowserClient(env({
+    TINYFISH_API_KEY: "test-key",
+    TINYFISH_ENABLED: "true",
+    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async () => { calls += 1; } });
+  const result = await client.runReadOnly(approved);
+  assert.equal(client.configured, false);
+  assert.equal(result.status, "free_tier_unavailable");
+  assert.equal(result.reason, "tinyfish_browser_is_metered_and_not_allowed_by_free_only_policy");
+  assert.equal(calls, 0);
 });
 
 test("browser automation requires server-side enablement and Hobby-tier confirmation flags", async () => {
@@ -52,7 +66,7 @@ test("saved TinyFish profile is used only after separate per-job approval and se
   const client = createTinyFishBrowserClient(env({
     TINYFISH_API_KEY: "test-key",
     TINYFISH_ENABLED: "true",
-    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true",
+    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true", TINYFISH_BROWSER_PAID_USAGE_APPROVED: "true",
     TINYFISH_PROFILE_REUSE_ENABLED: "true",
     TINYFISH_PROFILE_ID: "prof_testProfile123"
   }), {
@@ -76,7 +90,7 @@ test("saved TinyFish default profile can be used without exposing or requiring i
   const client = createTinyFishBrowserClient(env({
     TINYFISH_API_KEY: "test-key",
     TINYFISH_ENABLED: "true",
-    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true",
+    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true", TINYFISH_BROWSER_PAID_USAGE_APPROVED: "true",
     TINYFISH_PROFILE_REUSE_ENABLED: "true"
   }), {
     fetchImpl: async (_url, init) => {
@@ -105,7 +119,7 @@ test("saved TinyFish profile use fails closed unless both server and per-job app
   const enabled = createTinyFishBrowserClient(env({
     TINYFISH_API_KEY: "test-key",
     TINYFISH_ENABLED: "true",
-    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true",
+    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true", TINYFISH_BROWSER_PAID_USAGE_APPROVED: "true",
     TINYFISH_PROFILE_REUSE_ENABLED: "true"
   }), {
     fetchImpl: async () => { calls += 1; return sseResponse([
@@ -123,7 +137,7 @@ test("saved TinyFish profile id must match the provider profile identifier forma
   const client = createTinyFishBrowserClient(env({
     TINYFISH_API_KEY: "test-key",
     TINYFISH_ENABLED: "true",
-    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true",
+    TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true", TINYFISH_BROWSER_PAID_USAGE_APPROVED: "true",
     TINYFISH_PROFILE_REUSE_ENABLED: "true",
     TINYFISH_PROFILE_ID: "not-a-profile-id"
   }), { fetchImpl: async () => { calls += 1; return sseResponse([]); } });

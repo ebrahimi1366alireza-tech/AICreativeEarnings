@@ -59,16 +59,23 @@ export function createTinyFishBrowserClient(env, { fetchImpl = fetch, timeoutMs 
   const apiKey = String(read("TINYFISH_API_KEY")).trim();
   const enabled = read("TINYFISH_ENABLED") === "true";
   const hobbyConfirmed = read("TINYFISH_HOBBY_FREE_TIER_CONFIRMED") === "true";
+  // TinyFish Browser/Agent is metered even on Hobby. Keep it disabled unless a separate paid-use flag is explicitly set.
+  const browserPaidUsageApproved = read("TINYFISH_BROWSER_PAID_USAGE_APPROVED") === "true";
   const profileReuseEnabled = read("TINYFISH_PROFILE_REUSE_ENABLED") === "true";
   const profileId = String(read("TINYFISH_PROFILE_ID")).trim();
   const profileIdValid = /^prof_[a-zA-Z0-9_-]{8,128}$/.test(profileId);
-  const configured = Boolean(apiKey && enabled && hobbyConfirmed);
+  const configured = Boolean(apiKey && enabled && hobbyConfirmed && browserPaidUsageApproved);
+  const freeTierOnlyBlocked = Boolean(apiKey && enabled && hobbyConfirmed && !browserPaidUsageApproved);
 
   return {
-    status: configured ? "ready_requires_per_job_approval" : apiKey ? "authorization_required" : "not_connected",
+    status: configured ? "ready_requires_per_job_approval" : freeTierOnlyBlocked ? "free_tier_unavailable" : apiKey ? "authorization_required" : "not_connected",
     configured,
     async runReadOnly(input = {}) {
-      if (!configured) return { ok: false, status: this.status, reason: "tinyfish_browser_not_authorized" };
+      if (!configured) return {
+        ok: false,
+        status: this.status,
+        reason: freeTierOnlyBlocked ? "tinyfish_browser_is_metered_and_not_allowed_by_free_only_policy" : "tinyfish_browser_not_authorized"
+      };
       if (input.allowExternalProcessing !== true ||
           input.browserAutomationApproved !== true ||
           input.meteredBrowserUsageApproved !== true ||
