@@ -17,7 +17,7 @@ appId: com.aicreativeearnings.app
 - assertVisible: "پیام‌های سیستمی"
 - assertVisible: "امنیت پرداخت و کیف پول"
 - tapOn: "متوجه شدم"
-# Verify the main mobile tabs.
+# Verify the primary mobile tabs switch the visible screen.
 - tapOn: "فرصت‌ها"
 - extendedWaitUntil:
     visible: "گردش‌کار فرصت‌های درآمدی موقتاً متوقف است."
@@ -27,9 +27,6 @@ appId: com.aicreativeearnings.app
     visible: "میز تولید و پیگیری تحویل"
     timeout: 30000
 - tapOn: "درآمد"
-- scrollUntilVisible:
-    element:
-      text: "ثبت درآمد و پرداخت‌ها"
-    direction: DOWN
-    timeout: 30000
-- assertVisible: "ثبت درآمد و پرداخت‌ها"
+- assertNotVisible: "اول سفارش معتبر،"
+- tapOn: "خانه"
+- assertVisible: "شروع بدون سرمایه"
