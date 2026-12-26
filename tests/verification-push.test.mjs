@@ -47,6 +47,7 @@ test("human verification center owns one FCM registration and the matching Andro
   assert.match(center, /pushListeners\.current\.push/);
   assert.match(center, /PushNotifications\.register\(\)/);
   assert.match(center, /PushNotifications\.requestPermissions\(\)/);
+  assert.ok(center.indexOf("await LocalNotifications.schedule") < center.indexOf("await PushNotifications.register()"), "local notification must be scheduled before optional FCM registration");
   assert.match(page, /<HumanVerificationCenter\s*\/>/);
   assert.doesNotMatch(page, /PushNotificationSetup/);
 });
