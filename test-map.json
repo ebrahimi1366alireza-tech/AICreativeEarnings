@@ -5,8 +5,7 @@
     {
       "pattern": "^scripts/android-emulator-ci\\.sh$",
       "tests": [
-        "e2e/app-smoke.spec.ts",
-        "maestro/flows/app-launch.yaml"
+        "e2e/app-smoke.spec.ts"
       ]
     },
     {
@@ -883,12 +882,6 @@
       ]
     },
     {
-      "pattern": "^maestro/.*\\.yaml$",
-      "tests": [
-        "maestro/flows/app-launch.yaml"
-      ]
-    },
-    {
       "pattern": "^e2e/.*\\.spec\\.(ts|js)$",
       "tests": [
         "e2e/app-smoke.spec.ts"
@@ -1115,17 +1108,9 @@
       "tests": [
         "tests/motor-test-engine.test.mjs"
       ]
-    },
-    {
-      "pattern": "^maestro/(flows/app-launch\\.yaml|run-smoke\\.sh)$",
-      "tests": [
-        "tests/verification-push.test.mjs",
-        "tests/verification-push.test.mjs"
-      ]
     }
   ],
   "ignored": [
-    "^maestro/.*\\.sh$",
     "^docs/",
     "^README",
     "^PROJECT_STATUS\\.md$",
