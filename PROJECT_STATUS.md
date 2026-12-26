@@ -2461,3 +2461,11 @@ This section corrects the interpretation of the user's instruction. The items be
 
 - [VERIFIED] Live production_orders and assets tables are both empty (0 rows). This does not block POST /api/assistants/run task_execution jobs, which enqueue directly in assistant_jobs without a production_order_id.
 - [NON-BLOCKING GAP] The database content_type check permits production_orders.content_type='text' and the assistant_jobs RLS policy 'Owner creates in-app text tasks' requires a linked text production_order. However, POST /api/production-orders currently normalizes accepted contentType values to image/video/image_video/other and maps text to other. Therefore the separate linked text-production-order path is unreachable through that API as currently written. This does not block the background task_execution route, but should be reconciled before relying on text tasks with production-order asset linkage. No code or database change was made.
+
+
+## Storage event correlation for the two 2026-12-25 orphan objects — 2026-12-26
+
+- [VERIFIED] Supabase storage_logs/edge_logs for 2026-12-25 16:30–18:10 UTC show successful POST 200 ObjectCreated events for the two current orphan paths: job UUID d4a2e9b7-53cb-4a96-8a1d-c1a76b5e9f20 at 16:41:13.553/16:41:13.827 UTC and job UUID b7c21f84-9c4a-4a37-a0d1-9f4b2d6e8c31 at 16:45:13.232/16:45:13.845 UTC. Both requests came from the deployed Deno Edge Runtime. Both job UUIDs are absent from the current assistant_jobs table.
+- [VERIFIED] No ObjectRemoved/DELETE event for assistant-task-artifacts appears in that same 16:30–18:10 UTC log window. A separate owner-scoped two-row DELETE against assistant_jobs is recorded at 17:53:40 UTC, after both objects were created.
+- [LIKELY, NOT ID-MATCHED] The strongest current explanation for the two Dec-25 orphan objects is that their corresponding assistant_jobs rows were deleted after successful worker artifact uploads, without a matching Storage-object cleanup. The count, owner, sequence and timing align, but pg_stat_statements does not retain the bound job UUIDs/titles, so this is not a proven exact match. The Dec-20 and Dec-21 objects remain outside the available log-retention window.
+- [SCOPE] No object bytes were downloaded, no rows/objects were changed, and no cleanup was attempted. Preserve all four objects pending an explicit retention/repair decision.
