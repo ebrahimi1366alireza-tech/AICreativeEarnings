@@ -11,14 +11,16 @@ monitor_host() {
       adb devices -l 2>&1
       ps -eo pid,ppid,rss,stat,etime,args | grep -E '[q]emu-system|[e]mulator.*-avd' || true
       awk '/MemAvailable|MemFree|SwapFree/ {print}' /proc/meminfo
-      for metric in memory.current memory.max memory.events; do
-        if [[ -r "/sys/fs/cgroup/$metric" ]]; then
+      cat /proc/pressure/memory 2>/dev/null || true
+      cat /proc/pressure/cpu 2>/dev/null || true
+      for metric in /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events /sys/fs/cgroup/memory/memory.usage_in_bytes /sys/fs/cgroup/memory/memory.limit_in_bytes /sys/fs/cgroup/memory/memory.failcnt /sys/fs/cgroup/memory/memory.oom_control; do
+        if [[ -r "$metric" ]]; then
           printf '%s=' "$metric"
-          tr '\n' ' ' < "/sys/fs/cgroup/$metric"
+          tr '\n' ' ' < "$metric"
           printf '\n'
         fi
       done
-      find "$HOME/.android" /tmp -maxdepth 4 -type f \( -iname '*crash*' -o -iname '*emulator*.log' -o -iname '*qemu*.log' \) -mmin -10 -print 2>/dev/null | head -30
+      find "$HOME/.android" /tmp -maxdepth 5 -type f \( -iname '*crash*' -o -iname '*emulator*.log' -o -iname '*qemu*.log' \) -mmin -10 -print 2>/dev/null | head -30
     } >> maestro-results/host-emulator-monitor.log
     sleep 10
   done
