@@ -2378,3 +2378,9 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED] Live push_devices count is 0 (0 enabled), so there is no registered Android device token for remote FCM delivery. There are 2 pending_user human-verification handoffs, but neither is linked to an existing assistant_jobs row; no job is paused_for_human for these records. Do not treat them as task-execution proof or mutate them during this audit.
 - [NOT_VERIFIED] Presence/validity of FCM_SERVICE_ACCOUNT_JSON is not observable from the read-only sources available here and must not be assumed. Repository coverage documentation explicitly marks remote FCM as unverified until a device token is registered and a real FCM test succeeds. No FCM endpoint was invoked and no token was registered.
 - [BLOCKED] Local Android notification UI test also remains incomplete: current main Maestro run matched clipped/hidden accessibility nodes before reaching the notification activation button. Android emulator install/launch/WebView rendering passed, but notification permission prompt, denied-permission recovery, tap-through routing, remote FCM and physical-device delivery are not verified.
+
+
+## Notification browser test confirmation — 2026-12-26
+
+- [VERIFIED] The same main-head quality run's Playwright suite explicitly passed e2e/app-smoke.spec.ts test 17: “human verification handoffs trigger one browser notification and acknowledge delivery.” This validates the browser notification path under the Playwright test environment; it does not validate native Android permission UI, FCM credentials, registered Android devices, remote delivery, or notification tap routing.
+- [VERIFIED] Unit tests 776–784 also passed for authenticated best-effort FCM dispatch, owner-scoped handoffs/device tokens, and truthful push-state reporting. These are mocked/integration-contract tests, not a live FCM send.
