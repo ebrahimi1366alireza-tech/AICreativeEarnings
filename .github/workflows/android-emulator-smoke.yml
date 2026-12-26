@@ -87,7 +87,7 @@ jobs:
       - name: Install Android emulator packages
         run: |
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install 'build-tools;37.0.0' platform-tools 'platforms;android-36' emulator 'system-images;android-36;google_apis;x86_64' --channel=0
+          sdkmanager --install 'build-tools;37.0.0' platform-tools 'platforms;android-35' emulator 'system-images;android-35;google_apis;x86_64' --channel=0
 
       - name: Verify production app responds before emulator launch
         run: |
@@ -99,7 +99,7 @@ jobs:
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 36
+          api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
