@@ -39,7 +39,12 @@ test("Android Maestro smoke covers the mobile drawer, message center and primary
     'tapOn: "فرصت‌ها"',
     'tapOn: "کارها"',
     'tapOn: "درآمد"',
-    'assertNotVisible: "اول سفارش معتبر،"',
+    'scrollUntilVisible:',
+    'گردش‌کار فرصت‌های درآمدی موقتاً متوقف است.',
+    'میز تولید و پیگیری تحویل',
+    'ثبت درآمد و پرداخت‌ها',
+    'فعال‌سازی و آزمایش اعلان',
+    'اعلان‌های AI Creative فعال شد',
     'tapOn: "خانه"',
   ]) assert.ok(androidFlow.includes(expected), "missing Android UI assertion: " + expected);
 });
