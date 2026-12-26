@@ -2,13 +2,6 @@ appId: com.aicreativeearnings.app
 ---
 - launchApp:
     clearState: false
-# Hosted Android 36 images can occasionally show a transient System UI ANR.
-# Dismiss it with Wait, then assert the app itself is responsive.
-- tapOn:
-    text: "Wait"
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 5000
 - extendedWaitUntil:
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
