@@ -54,7 +54,7 @@ export default function HumanVerificationCenter() {
     // Background refresh must never trigger an OS permission prompt. Only an explicit
     // user tap on "یادآوری با اعلان" may request notification permission.
     if(permission.display!=="granted" && !automatic)permission=await LocalNotifications.requestPermissions();
-    if(permission.display==="granted"){let notificationId=0;for(const char of item.id.replace(/-/g,""))notificationId=(notificationId*31+char.charCodeAt(0))&0x7fffffff;await LocalNotifications.schedule({notifications:[{id:notificationId||1,title:body.title,body:body.body,extra:{handoffId:item.id,providerUrl:item.provider_url},schedule:{at:new Date(Date.now()+1000)}}]});if(automatic){const update=await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"notified"})});if(!update.ok)setNotice("اعلان زمان‌بندی شد، اما ثبت وضعیت آن در سرور انجام نشد؛ کار در فهرست باقی می‌ماند.");}return true;}
+    if(permission.display==="granted"){if(Capacitor.getPlatform()==="android")await LocalNotifications.createChannel({id:"verification-handoffs",name:"تأییدهای موردنیاز",description:"یادآوری اقدام‌های انسانی لازم برای ادامه کار",importance:5,visibility:1,sound:"default"});let notificationId=0;for(const char of item.id.replace(/-/g,""))notificationId=(notificationId*31+char.charCodeAt(0))&0x7fffffff;await LocalNotifications.schedule({notifications:[{id:notificationId||1,title:body.title,body:body.body,channelId:"verification-handoffs",isExactNotification:false,extra:{handoffId:item.id,providerUrl:item.provider_url},schedule:{at:new Date(Date.now()+1000)}}]});if(automatic){const update=await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"notified"})});if(!update.ok)setNotice("اعلان زمان‌بندی شد، اما ثبت وضعیت آن در سرور انجام نشد؛ کار در فهرست باقی می‌ماند.");}return true;}
     else setNotice(automatic ? "برای این کار اعلان خودکار ارسال نشد؛ می‌توانی با دکمه یادآوری، مجوز اعلان را فعال کنی." : "اجازه اعلان گوشی داده نشده؛ کار در فهرست داخل اپ باقی می‌ماند.");
    }else if("Notification" in window){
     let permission=Notification.permission;
@@ -74,10 +74,10 @@ export default function HumanVerificationCenter() {
     if(permission.display==="granted"){
      // Schedule the local test notification before optional FCM registration. A missing
      // Firebase config or registration failure must not suppress on-device notifications.
-     await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی محلی است؛ Push از راه دور پس از تکمیل اعتبارنامه سرور فعال می‌شود.",isExactNotification:false,schedule:{at:new Date(Date.now()+3000)}}]});
      if(Capacitor.getPlatform()==="android"){
       await PushNotifications.createChannel({id:"verification-handoffs",name:"تأییدهای موردنیاز",description:"یادآوری اقدام‌های انسانی لازم برای ادامه کار",importance:5,visibility:1,sound:"default"});
      }
+     await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی محلی است؛ Push از راه دور پس از تکمیل اعتبارنامه سرور فعال می‌شود.",channelId:"verification-handoffs",isExactNotification:false,schedule:{at:new Date(Date.now()+3000)}}]});
      const existingPushPermission=await PushNotifications.checkPermissions();
      const pushPermission=existingPushPermission.receive==="granted"?existingPushPermission:await PushNotifications.requestPermissions();
      if(pushPermission.receive==="granted"&&!pushRegistrationStarted.current){

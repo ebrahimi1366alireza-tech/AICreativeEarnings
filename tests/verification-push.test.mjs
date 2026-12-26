@@ -47,8 +47,10 @@ test("human verification center owns one FCM registration and the matching Andro
   assert.match(center, /pushListeners\.current\.push/);
   assert.match(center, /PushNotifications\.register\(\)/);
   assert.match(center, /PushNotifications\.requestPermissions\(\)/);
+  assert.ok(center.indexOf("createChannel") < center.indexOf("await LocalNotifications.schedule"), "Android channel must exist before local notification scheduling");
   assert.ok(center.indexOf("await LocalNotifications.schedule") < center.indexOf("await PushNotifications.register()"), "local notification must be scheduled before optional FCM registration");
-  assert.match(center, /isExactNotification:false/, "local test notification must not open Android exact-alarm settings");
+  assert.match(center, /channelId:"verification-handoffs"/);
+  assert.match(center, /isExactNotification:false/, "local notifications must not request exact-alarm access");
   assert.match(page, /<HumanVerificationCenter\s*\/>/);
   assert.doesNotMatch(page, /PushNotificationSetup/);
 });
