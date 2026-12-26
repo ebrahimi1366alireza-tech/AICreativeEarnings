@@ -2384,3 +2384,9 @@ This section corrects the interpretation of the user's instruction. The items be
 
 - [VERIFIED] The same main-head quality run's Playwright suite explicitly passed e2e/app-smoke.spec.ts test 17: “human verification handoffs trigger one browser notification and acknowledge delivery.” This validates the browser notification path under the Playwright test environment; it does not validate native Android permission UI, FCM credentials, registered Android devices, remote delivery, or notification tap routing.
 - [VERIFIED] Unit tests 776–784 also passed for authenticated best-effort FCM dispatch, owner-scoped handoffs/device tokens, and truthful push-state reporting. These are mocked/integration-contract tests, not a live FCM send.
+
+
+## Clarification on artifact owner identity — 2026-12-26
+
+- [CLARIFICATION] The path owner UUID 39ff2a4a-5852-4a95-8313-984014098dd6 is not established as a disposable/test account. It is the same owner UUID referenced by the worker's narrowly scoped MANUAL_OPPORTUNITY_TRIAGE_OWNER_ID guard and by the owner-only queue migration; the corresponding auth.users row currently exists. All 415 current assistant_jobs rows belong to this same owner. Therefore the matching UUID only establishes owner identity plus the existence of a test-mode code path; it does not prove the four orphan objects came from test data.
+- [VERIFIED] Read-only catalog search found no current PostgreSQL function, trigger, or active cron cleanup command that deletes assistant_jobs. No current app/API DELETE route for assistant_jobs exists in the tracked main tree. This still cannot rule out historical admin/manual deletion or a previous temporary function version. Exact object provenance remains NOT_VERIFIED; do not delete or expose the objects.
