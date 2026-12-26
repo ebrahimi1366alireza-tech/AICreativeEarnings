@@ -1060,7 +1060,7 @@
       ]
     },
     {
-      "pattern": "^tests/platform-kyc-checkpoint\\.test\\.mjs$",
+      "pattern": "^app/components/platform-kyc-checkpoint\\.tsx$",
       "tests": [
         "tests/platform-kyc-checkpoint.test.mjs"
       ]
