@@ -2448,3 +2448,10 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] TinyFish Browser is separately blocked unless TINYFISH_BROWSER_PAID_USAGE_APPROVED is true and per-job metered-use consent is present. This audit did not enable it or make any TinyFish request.
 - [NOT_VERIFIED] The current worker response exposes no TinyFish runtime-status field; its last 24-hour invocations all report discovery paused and claimed=0. Actual API-key validity and the live free-tier confirmation flags therefore remain untested. Source integration exists, but a live Search/Fetch connection is not proven by idle polling.
 - [CAUTION] PR #438's TinyFish free-tier governor remains open/unmerged and only adds a policy helper; no persistent quota accounting or worker integration is established on main. Since discovery is paused, no TinyFish quota is being consumed by the current worker.
+
+
+## Task-execution queue readiness — 2026-12-26
+
+- [VERIFIED] All five assistant-level consent records for the owner are granted. However, live assistant_jobs contains 0 task_execution jobs, 0 task_execution jobs with per-job external-processing consent, and 0 queued task_execution jobs. The 415 existing rows are opportunity/platform-review/history items, not production task executions.
+- [VERIFIED] The current POST /api/assistants/run route can enqueue a task_execution job directly with status=queued and does not require production_order_id; per-job allowExternalProcessing remains an explicit input. Therefore the empty production_orders table does not block this background-worker route, although it leaves the separate order/asset workflow unused.
+- [BLOCKED BY SCOPE] Do not create a synthetic production row or queue job in live Supabase during this audit. The worker remains idle until a separately authorized controlled task is permitted; current synthetic CI coverage is the only task-execution evidence.
