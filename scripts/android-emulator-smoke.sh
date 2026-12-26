@@ -16,8 +16,25 @@ adb start-server > "$RESULT_DIR/adb-start-server.txt" 2>&1 || true
 ADB_READY=0
 for attempt in $(seq 1 12); do
   timeout 5s adb reconnect offline > "$RESULT_DIR/adb-reconnect-$attempt.txt" 2>&1 || true
-  if timeout 8s adb wait-for-device > "$RESULT_DIR/adb-wait-$attempt.txt" 2>&1 &&
-     timeout 5s adb shell getprop sys.boot_completed 2>/dev/null | grep -q '^1adb install -r "$APK_PATH" | tee "$RESULT_DIR/install.txt"
+  if timeout 8s adb wait-for-device > "$RESULT_DIR/adb-wait-$attempt.txt" 2>&1; then
+    BOOT_COMPLETED="$(timeout 5s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" || true
+    if [[ "$BOOT_COMPLETED" == "1" ]]; then
+      ADB_READY=1
+      break
+    fi
+  fi
+  sleep 3
+done
+timeout 8s adb devices -l > "$RESULT_DIR/adb-devices.txt" 2>&1 || true
+if [[ "$ADB_READY" -ne 1 ]]; then
+  ps -eo pid,ppid,rss,comm,args | grep -Ei "emulator|qemu|adb" | grep -v grep > "$RESULT_DIR/runner-processes-adb-unavailable.txt" || true
+  free -h > "$RESULT_DIR/runner-memory-adb-unavailable.txt" 2>&1 || true
+  sudo dmesg -T 2>/dev/null | tail -200 > "$RESULT_DIR/runner-kernel-adb-unavailable.txt" || true
+  echo "ADB did not reach a boot-complete Android device after 12 bounded recovery attempts." >&2
+  exit 1
+fi
+
+timeout --signal=TERM --kill-after=10s 90s adb install -r "$APK_PATH" | tee "$RESULT_DIR/install.txt"
 
 if ! adb shell pm grant "$PACKAGE_ID" android.permission.POST_NOTIFICATIONS > "$RESULT_DIR/notification-permission.txt" 2>&1; then
   echo "Could not grant POST_NOTIFICATIONS to the Android app." >&2
