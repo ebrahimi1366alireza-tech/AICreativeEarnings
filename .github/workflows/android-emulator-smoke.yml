@@ -1,6 +1,8 @@
 name: Android emulator smoke (advisory)
 
 on:
+  push:
+    branches: ["fix/**"]
   workflow_run:
     workflows: ["Build Android APK"]
     types: [completed]
@@ -14,12 +16,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-emulator-smoke-${{ github.event_name }}-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.event.pull_request.head.ref }}
+  group: android-emulator-smoke-${{ github.event_name }}-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   android-ui-smoke:
-    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/maestro-notification-smoke') }}
+    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/maestro-notification-smoke') }}
     name: Android emulator UI and Maestro smoke tests
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -27,7 +29,7 @@ jobs:
       - name: Check out the exact APK source commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Node.js for WebView diagnostics
@@ -43,7 +45,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha || github.sha }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           if [ "$EVENT_NAME" = "workflow_run" ]; then
@@ -52,15 +54,15 @@ jobs:
           fi
           RUN_ID=""
           for attempt in $(seq 1 90); do
-            RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$PR_HEAD_SHA&per_page=100" --jq '[.workflow_runs[] | select(.name == "Build Android APK" and .conclusion == "success" and (.event == "push" or .event == "pull_request"))] | sort_by(.run_number) | last | .id // empty')
+            RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SOURCE_SHA&per_page=100" --jq '[.workflow_runs[] | select(.name == "Build Android APK" and .conclusion == "success" and .event == "push")] | sort_by(.run_number) | last | .id // empty')
             if [ -n "$RUN_ID" ]; then
               break
             fi
-            echo "Waiting for the APK build for $PR_HEAD_SHA (attempt $attempt/90)"
+            echo "Waiting for the APK build for $SOURCE_SHA (attempt $attempt/90)"
             sleep 10
           done
           if [ -z "$RUN_ID" ]; then
-            echo "No successful APK build completed for PR head $PR_HEAD_SHA within 15 minutes" >&2
+            echo "No successful APK build completed for source commit $SOURCE_SHA within 15 minutes" >&2
             exit 1
           fi
           echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
@@ -104,8 +106,8 @@ jobs:
           force-avd-creation: true
           emulator-boot-timeout: 600
           cores: 2
-          ram-size: 3072M
-          heap-size: 512M
+          ram-size: 2048M
+          heap-size: 192M
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -no-snapshot-save -camera-back none -netdelay none -netspeed full -dns-server 8.8.8.8,1.1.1.1
           disable-animations: true
