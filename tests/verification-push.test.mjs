@@ -96,6 +96,9 @@ test("Android emulator smoke triggers and verifies a real local notification", (
   const flow = read("../maestro/flows/app-launch.yaml");
   const runner = read("../maestro/run-smoke.sh");
   assert.match(flow, /فعال‌سازی و آزمایش اعلان/);
+  assert.match(flow, /scrollUntilVisible:[\s\S]*گردش‌کار فرصت‌های درآمدی موقتاً متوقف است/);
+  assert.match(flow, /scrollUntilVisible:[\s\S]*میز تولید و پیگیری تحویل/);
+  assert.match(flow, /scrollUntilVisible:[\s\S]*ثبت درآمد و پرداخت‌ها/);
   assert.doesNotMatch(flow, /text: "Wait"/);
   assert.match(flow, /اعلان‌های AI Creative فعال شد/);
   assert.match(flow, /swipe:/);

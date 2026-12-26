@@ -8,26 +8,34 @@ appId: com.aicreativeearnings.app
 - assertVisible: "شروع بدون سرمایه"
 - waitForAnimationToEnd:
     timeout: 5000
-# Verify the mobile drawer opens and closes without leaving the current screen.
 - tapOn: "بازکردن منوی اصلی"
 - assertVisible: "فضای کاری شما"
 - tapOn: "بستن منو"
-# Verify the in-app system message center and its safety notice.
 - tapOn: "بازکردن پیام‌ها"
 - assertVisible: "پیام‌های سیستمی"
 - assertVisible: "امنیت پرداخت و کیف پول"
 - tapOn: "متوجه شدم"
-# Verify the primary mobile tabs switch the visible screen.
 - tapOn: "فرصت‌ها"
-- extendedWaitUntil:
-    visible: "گردش‌کار فرصت‌های درآمدی موقتاً متوقف است."
+- scrollUntilVisible:
+    element:
+      text: "گردش‌کار فرصت‌های درآمدی موقتاً متوقف است."
+    direction: DOWN
     timeout: 30000
+- assertVisible: "گردش‌کار فرصت‌های درآمدی موقتاً متوقف است."
 - tapOn: "کارها"
-- extendedWaitUntil:
-    visible: "میز تولید و پیگیری تحویل"
+- scrollUntilVisible:
+    element:
+      text: "میز تولید و پیگیری تحویل"
+    direction: DOWN
     timeout: 30000
+- assertVisible: "میز تولید و پیگیری تحویل"
 - tapOn: "درآمد"
-- assertNotVisible: "اول سفارش معتبر،"
+- scrollUntilVisible:
+    element:
+      text: "ثبت درآمد و پرداخت‌ها"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "ثبت درآمد و پرداخت‌ها"
 - tapOn: "خانه"
 - assertVisible: "شروع بدون سرمایه"
 # Exercise the real Android notification permission and local notification path.
