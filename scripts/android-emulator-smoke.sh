@@ -269,6 +269,9 @@ echo "Android install, launch, and rendered remote WebView UI smoke test passed;
 done
 timeout 8s adb devices -l > "$RESULT_DIR/adb-devices.txt" 2>&1 || true
 if [[ "$ADB_READY" -ne 1 ]]; then
+  ps -eo pid,ppid,rss,comm,args | grep -Ei "emulator|qemu|adb" | grep -v grep > "$RESULT_DIR/runner-processes-adb-unavailable.txt" || true
+  free -h > "$RESULT_DIR/runner-memory-adb-unavailable.txt" 2>&1 || true
+  sudo dmesg -T 2>/dev/null | tail -200 > "$RESULT_DIR/runner-kernel-adb-unavailable.txt" || true
   echo "ADB did not reach a boot-complete Android device after 12 bounded recovery attempts." >&2
   exit 1
 fi

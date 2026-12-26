@@ -2,17 +2,27 @@
 set +e
 mkdir -p android-smoke-results maestro-results
 
+capture_runner_diagnostics() {
+  local tag="$1"
+  ps -eo pid,ppid,rss,comm,args | grep -Ei 'emulator|qemu|adb' | grep -v grep > "android-smoke-results/runner-processes-${tag}.txt" || true
+  free -h > "android-smoke-results/runner-memory-${tag}.txt" 2>&1 || true
+  df -h > "android-smoke-results/runner-disk-${tag}.txt" 2>&1 || true
+  sudo dmesg -T 2>/dev/null | tail -200 > "android-smoke-results/runner-kernel-${tag}.txt" || true
+}
+
 # Run Maestro first while the emulator is freshly booted. The WebView/CDP
 # diagnostics are intentionally second: on hosted runners, the emulator can
 # disappear after several minutes of diagnostics and idle time.
 timeout --signal=TERM --kill-after=30s 15m bash maestro/run-smoke.sh
 maestro_status=$?
+capture_runner_diagnostics after-maestro
 if [[ "$maestro_status" -eq 124 || "$maestro_status" -eq 137 ]]; then
   printf 'Maestro phase exceeded its 15-minute watchdog.\\n' > maestro-results/watchdog-timeout.txt
 fi
 
 timeout --signal=TERM --kill-after=30s 20m bash scripts/android-emulator-smoke.sh
 android_status=$?
+capture_runner_diagnostics after-android-smoke
 if [[ "$android_status" -eq 124 || "$android_status" -eq 137 ]]; then
   printf 'Android emulator/WebView smoke phase exceeded its 20-minute watchdog.\\n' > android-smoke-results/watchdog-timeout.txt
 fi
