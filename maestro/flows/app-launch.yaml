@@ -11,17 +11,11 @@ appId: com.aicreativeearnings.app
 - extendedWaitUntil:
     visible: "منوی اصلی برنامه"
     timeout: 10000
-# Swipe inside the drawer's scrollable content, above the fixed bottom tab bar.
-- swipe:
-    start: 70%, 70%
-    end: 70%, 35%
-    duration: 700
-- swipe:
-    start: 70%, 70%
-    end: 70%, 35%
-    duration: 700
-- extendedWaitUntil:
-    visible: ".*اعلان.*تأییدها.*"
+# Scroll the drawer until the notification destination is physically on-screen.
+- scrollUntilVisible:
+    element:
+      text: ".*اعلان.*تأییدها.*"
+    direction: DOWN
     timeout: 20000
 - tapOn:
     text: ".*اعلان.*تأییدها.*"
@@ -30,8 +24,11 @@ appId: com.aicreativeearnings.app
 - extendedWaitUntil:
     visible: "تأییدهای موردنیاز از شما"
     timeout: 15000
-- extendedWaitUntil:
-    visible: "فعال‌سازی و آزمایش اعلان"
+# Scroll the page itself to the handoff action before tapping it.
+- scrollUntilVisible:
+    element:
+      text: "فعال‌سازی و آزمایش اعلان"
+    direction: DOWN
     timeout: 20000
 - tapOn:
     text: "فعال‌سازی و آزمایش اعلان"
