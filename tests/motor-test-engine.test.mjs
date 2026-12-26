@@ -30,7 +30,7 @@ test("Motor Test Engine CI retains reports and does not require an Android emula
   assert.ok(!workflow.includes("adb "));
 });
 
-test("Android Maestro smoke covers the mobile drawer, message center and all primary tabs", () => {
+test("Android Maestro smoke covers the mobile drawer, message center and primary tab navigation", () => {
   for (const expected of [
     'tapOn: "بازکردن منوی اصلی"',
     'assertVisible: "فضای کاری شما"',
@@ -39,6 +39,7 @@ test("Android Maestro smoke covers the mobile drawer, message center and all pri
     'tapOn: "فرصت‌ها"',
     'tapOn: "کارها"',
     'tapOn: "درآمد"',
-    'ثبت درآمد و پرداخت‌ها',
+    'assertNotVisible: "اول سفارش معتبر,"',
+    'tapOn: "خانه"',
   ]) assert.ok(androidFlow.includes(expected), "missing Android UI assertion: " + expected);
 });
