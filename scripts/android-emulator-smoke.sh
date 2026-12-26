@@ -278,22 +278,6 @@ if grep -Eqi 'Uncaught (TypeError|ReferenceError)|FATAL EXCEPTION' "$RESULT_DIR/
 fi
 
 echo "Android install, launch, and rendered remote WebView UI smoke test passed; PID=$APP_PID; screenshot_bytes=$SCREENSHOT_BYTES."
-; then
-    ADB_READY=1
-    break
-  fi
-  sleep 3
-done
-timeout 8s adb devices -l > "$RESULT_DIR/adb-devices.txt" 2>&1 || true
-if [[ "$ADB_READY" -ne 1 ]]; then
-  ps -eo pid,ppid,rss,comm,args | grep -Ei "emulator|qemu|adb" | grep -v grep > "$RESULT_DIR/runner-processes-adb-unavailable.txt" || true
-  free -h > "$RESULT_DIR/runner-memory-adb-unavailable.txt" 2>&1 || true
-  sudo dmesg -T 2>/dev/null | tail -200 > "$RESULT_DIR/runner-kernel-adb-unavailable.txt" || true
-  echo "ADB did not reach a boot-complete Android device after 12 bounded recovery attempts." >&2
-  exit 1
-fi
-adb install -r "$APK_PATH" | tee "$RESULT_DIR/install.txt"
-
 if ! adb shell pm grant "$PACKAGE_ID" android.permission.POST_NOTIFICATIONS > "$RESULT_DIR/notification-permission.txt" 2>&1; then
   echo "Could not grant POST_NOTIFICATIONS to the Android app." >&2
   exit 1
