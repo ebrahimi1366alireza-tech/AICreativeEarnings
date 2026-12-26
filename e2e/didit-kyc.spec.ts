@@ -21,6 +21,7 @@ test("platform KYC checkpoint saves only a user-reported requirement and officia
   await panel.getByLabel("پیوند رسمی صفحه احراز هویت").fill("https://example.com/verify");
   await panel.getByLabel("پیوند رسمی شرایط تابعیت و اقامت").fill("https://example.com/eligibility");
   await panel.getByLabel("یادداشت بررسی (بدون اطلاعات حساس)").fill("پذیرش تابعیت باید از منبع رسمی بررسی شود.");
+  await panel.getByLabel("من منبع رسمی پذیرش تابعیت، مدرک و کشور محل اقامت را بررسی کرده‌ام.").check();
   await panel.getByRole("button", { name: "ثبت مرحله KYC" }).click();
 
   await expect(panel.getByRole("status")).toContainText("ثبت شد");
@@ -31,6 +32,7 @@ test("platform KYC checkpoint saves only a user-reported requirement and officia
     platform: "Example Work Platform"
   });
   expect(JSON.stringify(submitted)).toContain("منبع رسمی شرایط پذیرش");
+  expect(submitted).toMatchObject({ eligibilityReviewed: true, eligibilityEvidenceUrl: "https://example.com/eligibility" });
   expect(JSON.stringify(submitted)).not.toMatch(/base64|passportImage|faceImage|biometricData/i);
   expect(JSON.stringify(submitted)).toContain("checkpoint مدیریتی است، نه تأیید هویت");
 });
@@ -55,7 +57,13 @@ test("platform KYC checkpoint rejects missing or non-HTTPS official links before
   await panel.getByLabel("پیوند رسمی صفحه احراز هویت").fill("https://example.com/verify");
   await panel.getByLabel("پیوند رسمی شرایط تابعیت و اقامت").fill("");
   await panel.getByRole("button", { name: "ثبت مرحله KYC" }).click();
-  await expect(panel.getByRole("status")).toContainText("HTTPS معتبر");
+  await expect(panel.getByRole("status")).toContainText("HTTPS");
+  expect(postCount).toBe(0);
+
+  await panel.getByLabel("پیوند رسمی صفحه احراز هویت").fill("https://example.com/verify");
+  await panel.getByLabel("پیوند رسمی شرایط تابعیت و اقامت").fill("https://example.com/terms");
+  await panel.getByRole("button", { name: "ثبت مرحله KYC" }).click();
+  await expect(panel.getByRole("status")).toContainText("بررسی و تأیید");
   expect(postCount).toBe(0);
 });
 
