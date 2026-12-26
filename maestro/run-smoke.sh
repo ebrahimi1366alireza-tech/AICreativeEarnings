@@ -21,7 +21,7 @@ fi
 timeout 15s adb shell pm grant com.aicreativeearnings.app android.permission.POST_NOTIFICATIONS || true
 sleep 5
 
-"$HOME/.maestro/bin/maestro" check-syntax maestro/flows
+find maestro/flows -type f -name "*.yaml" -print0 | xargs -0 -r -n1 "$HOME/.maestro/bin/maestro" check-syntax
 syntax_status=$?
 if [ "$syntax_status" -ne 0 ]; then
   exit "$syntax_status"
