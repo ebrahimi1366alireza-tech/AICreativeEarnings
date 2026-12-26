@@ -2505,3 +2505,10 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] The successful main run 51864213353 used API 36 / Pixel 2 with 2048M RAM and 192M heap and completed Maestro app-launch plus WebView smoke in about 3m13s.
 - [VERIFIED] PR #440 pull_request run 51918260250 used the same API/profile but increased emulator allocation to 3072M RAM and 512M heap; the ADB device disappeared during the Maestro menu sequence. A separate PR workflow_run attempt 51918437113 using the PR branch kept the device alive but failed the hidden-node notification UI assertion.
 - [NOT_VERIFIED] No OOM, kernel kill, ANR, or emulator crash reason was captured, so the larger RAM/heap setting is only a correlation and not a proven cause. Reverting to the stable main allocation is a candidate diagnostic, not applied in this audit.
+
+
+## Native notification tap-through coverage gap — 2026-12-26
+
+- [VERIFIED] Main human-verification-center.tsx implements LocalNotifications.localNotificationActionPerformed and Capacitor App.appUrlOpen handlers that route a notification carrying a valid handoffId to /?verification_handoff=<id>. PushNotifications.pushNotificationActionPerformed has a corresponding route handler.
+- [LIMITATION] PR #440's Maestro flow schedules a generic local test notification without handoffId/providerUrl and only checks notification-shade text. It does not tap the notification or verify opening the matching human-verification handoff. No native Android tap-through or remote FCM tap-through test is established.
+- [NEXT SAFE TEST] A later synthetic UI test should use a non-production handoff fixture with a deterministic UUID, attach that handoffId to the local notification extra, tap the notification, and assert the matching handoff card/URL is opened. Do not use the two existing production handoff rows or create records under current scope.
