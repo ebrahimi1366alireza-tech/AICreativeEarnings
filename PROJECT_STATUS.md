@@ -2434,3 +2434,9 @@ This section corrects the interpretation of the user's instruction. The items be
 
 - [VERIFIED] Run 51864213353 explicitly downloaded APK artifact from source run 51864045607 (main SHA f2e35b150ca7c6f7c5457a9e81206faae8731ef9), not a PR artifact. Its saved 1080×1920 emulator screenshot visibly renders the current AI Creative Earnings home screen, header, hero card and bottom navigation. WebView runtime diagnostics passed with no JavaScript exceptions or failed network resources; the exact remote production URL was loaded.
 - [LIMITATION] The screenshot is app-home evidence only. It does not show notification permission being granted, a local notification being scheduled, or notification-shade delivery. The main Maestro YAML at that SHA only checks app title and start CTA.
+
+
+## Status branch integrity check — 2026-12-26
+
+- [VERIFIED] Current automation/project-status HEAD is 4be6b80db29b4951dfc3934060e092c8df5693c7. GitHub compare against main reports only PROJECT_STATUS.md as modified (751 additions, 0 deletions); no application, workflow, migration, or config file is changed on this branch.
+- [CAUTION] The status branch history is diverged from main (55 commits ahead, 174 behind; merge base c04720b40f65b60e07887f87fe263a457ce98d77). Do not merge or open a PR from this stale branch without an explicit later reconciliation; this audit leaves it separate and does not rewrite its history.
