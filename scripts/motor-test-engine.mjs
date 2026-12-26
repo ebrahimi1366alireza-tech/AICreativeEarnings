@@ -11,6 +11,7 @@ mkdirSync(outputDir, { recursive: true });
 const ci = process.argv.includes("--ci") || process.env.CI === "true";
 const timeoutMs = Number(process.env.MOTOR_TEST_TIMEOUT_MS || 20 * 60 * 1000);
 const commands = [
+  { name: "Changed-file test map", command: "npm", args: ["run", "test:map"] },
   { name: "TypeScript", command: "npm", args: ["run", "lint"] },
   { name: "Unit and assistant tests", command: "npm", args: ["test"] },
   { name: "Production build", command: "npm", args: ["run", "build"] },
