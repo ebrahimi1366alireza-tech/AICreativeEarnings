@@ -101,12 +101,14 @@ test("Android emulator smoke triggers and verifies a real local notification", (
   const flow = read("../maestro/flows/app-launch.yaml");
   const runner = read("../maestro/run-smoke.sh");
   assert.match(flow, /فعال‌سازی و آزمایش اعلان/);
-  assert.match(flow, /scrollUntilVisible:[\s\S]*فرصت‌های درآمدی/);
-  assert.match(flow, /scrollUntilVisible:[\s\S]*میز تولید و پیگیری تحویل/);
-  assert.match(flow, /scrollUntilVisible:[\s\S]*ثبت درآمد و پرداخت‌ها/);
   assert.doesNotMatch(flow, /text: "Wait"/);
   assert.match(flow, /اعلان‌های AI Creative فعال شد/);
   assert.match(flow, /swipe:/);
+  assert.doesNotMatch(flow, /point:|فرصت‌های درآمدی|میز تولید و پیگیری تحویل|ثبت درآمد و پرداخت‌ها/);
+  const androidSmoke = read("../scripts/android-emulator-smoke.sh");
+  assert.equal((androidSmoke.match(/if ! adb shell pm grant/g) || []).length, 1, "Android smoke script must not contain duplicated execution blocks");
+  assert.equal((androidSmoke.match(/Android install, launch/g) || []).length, 1);
+  for (const tab of ["opportunities", "tasks", "income", "home"]) assert.match(androidSmoke, new RegExp("capture_tab " + tab));
   assert.match(runner, /maestro" test --debug-output maestro-results\/debug maestro\/flows/);
   assert.match(runner, /ERROR: notification evidence was not found/);
   assert.match(runner, /timeout --signal=TERM --kill-after=10s 90s adb install/);
@@ -115,6 +117,8 @@ test("Android emulator smoke triggers and verifies a real local notification", (
   const androidWorkflow = read("../.github/workflows/android-emulator-smoke.yml");
   assert.match(androidWorkflow, /cores: 4[\s\S]*ram-size: 4096M[\s\S]*heap-size: 512M/);
   assert.match(androidWorkflow, /-verbose -show-kernel/);
+  assert.match(androidWorkflow, /system-images;android-35;default;x86_64/);
+  assert.match(androidWorkflow, /target: default/);
   assert.match(read("../scripts/android-emulator-ci.sh"), /capture_runner_diagnostics after-maestro/);
   assert.match(webviewSmoke, /timeout --signal=TERM --kill-after=5s 45s node scripts\/android-webview-inspect\.mjs/);
   assert.match(read("../scripts/android-webview-inspect.mjs"), /timed out after 15 seconds/);
