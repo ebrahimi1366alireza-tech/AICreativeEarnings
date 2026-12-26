@@ -2519,3 +2519,9 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] In both main and PR versions, scripts/android-emulator-ci.sh runs scripts/android-emulator-smoke.sh unconditionally after the Maestro phase, even when Maestro has already lost the emulator. The WebView script begins with an unbounded adb wait-for-device; only the outer wrapper limits it to 20 minutes.
 - [VERIFIED] In PR pull_request run 51918260250, ADB lost emulator-5554 during Maestro at 07:59:35 UTC. The WebView script then waited until the 20-minute watchdog at 08:19:56 UTC, producing android_webview_smoke_exit=124. This is why the job remained occupied for 20 minutes after the device was already gone.
 - [NEXT SAFE FIX, NOT APPLIED] After Maestro, check adb get-state with a short bounded timeout. If the device is absent, record an explicit infrastructure failure and skip WebView diagnostics immediately; also bound adb wait-for-device inside android-emulator-smoke.sh (for example 60 seconds). Preserve artifacts and fail the job without consuming the full 20-minute watchdog. No script/workflow edit was made.
+
+
+## PR #440 freshness check — 2026-12-26
+
+- [VERIFIED] PR #440 base is f76a398ca433c1cfd348fe9859078227e53f096f while current main is f2e35b150ca7c6f7c5457a9e81206faae8731ef9. GitHub compare reports the PR branch diverged: 21 commits ahead and 3 commits behind main; its six-file diff is limited to the Android emulator workflow/scripts, Maestro flow, menu icon, and human-verification-center notification logic.
+- [CAUTION] The PR's green app-quality/APK/triage checks are for its older base/head, not a rebased current-main candidate. Rebase and rerun required checks before any later review/merge. No rebase, PR update, review, or merge was performed.
