@@ -72,6 +72,9 @@ export default function HumanVerificationCenter() {
     let permission=await LocalNotifications.checkPermissions();
     if(permission.display!=="granted")permission=await LocalNotifications.requestPermissions();
     if(permission.display==="granted"){
+     // Schedule the local test notification before optional FCM registration. A missing
+     // Firebase config or registration failure must not suppress on-device notifications.
+     await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی محلی است؛ Push از راه دور پس از تکمیل اعتبارنامه سرور فعال می‌شود.",schedule:{at:new Date(Date.now()+3000)}}]});
      if(Capacitor.getPlatform()==="android"){
       await PushNotifications.createChannel({id:"verification-handoffs",name:"تأییدهای موردنیاز",description:"یادآوری اقدام‌های انسانی لازم برای ادامه کار",importance:5,visibility:1,sound:"default"});
      }
@@ -96,8 +99,7 @@ export default function HumanVerificationCenter() {
       pushListeners.current.push(action);
       await PushNotifications.register();
      }else if(pushPermission.receive!=="granted")setNotice("مجوز Push داده نشد؛ اعلان محلی همچنان قابل استفاده است.");
-     await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی محلی است؛ Push از راه دور پس از تکمیل اعتبارنامه سرور فعال می‌شود.",schedule:{at:new Date(Date.now()+3000)}}]});
-     setNotice("مجوز اعلان فعال شد؛ ثبت دستگاه برای Push آغاز شد و اعلان آزمایشی محلی زمان‌بندی شد.");
+     setNotice("مجوز اعلان فعال شد؛ اعلان آزمایشی محلی زمان‌بندی شد و ثبت دستگاه برای Push آغاز شد.");
     }else setNotice("مجوز اعلان گوشی داده نشد؛ کارها همچنان داخل اپ نمایش داده می‌شوند.");
    }else if("Notification" in window){
     let permission=Notification.permission;
