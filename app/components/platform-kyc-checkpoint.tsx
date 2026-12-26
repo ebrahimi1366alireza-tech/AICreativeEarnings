@@ -33,7 +33,7 @@ export default function PlatformKycCheckpoint() {
       platform: platform.trim(),
       eligibilityReviewed
     });
-    if (!prepared.ok) {
+    if (!prepared.ok || !prepared.checkpoint) {
       setNotice("ثبت انجام نشد: " + prepared.error);
       const targetId = !verificationUrl.trim() ? "kyc-verification-url"
         : !evidenceUrl.trim() ? "kyc-evidence-url"
