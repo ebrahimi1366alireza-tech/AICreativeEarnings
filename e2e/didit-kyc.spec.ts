@@ -17,7 +17,7 @@ test("platform KYC checkpoint saves only a user-reported requirement and officia
   const panel = page.locator("#platform-kyc-checkpoint");
   await expect(panel).toBeVisible();
   await panel.getByLabel("نام پلتفرم").fill("Example Work Platform");
-  await panel.getByLabel("نوع مرحله").selectOption("kyc_identity_details");
+  await panel.getByLabel("نوع مرحله").selectOption("passport identity document");
   await panel.getByLabel("پیوند رسمی صفحه احراز هویت").fill("https://example.com/verify");
   await panel.getByLabel("پیوند رسمی شرایط تابعیت و اقامت").fill("https://example.com/eligibility");
   await panel.getByLabel("یادداشت بررسی (بدون اطلاعات حساس)").fill("پذیرش تابعیت باید از منبع رسمی بررسی شود.");
