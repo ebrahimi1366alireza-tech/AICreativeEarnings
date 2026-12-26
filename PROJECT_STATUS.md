@@ -2525,3 +2525,9 @@ This section corrects the interpretation of the user's instruction. The items be
 
 - [VERIFIED] PR #440 base is f76a398ca433c1cfd348fe9859078227e53f096f while current main is f2e35b150ca7c6f7c5457a9e81206faae8731ef9. GitHub compare reports the PR branch diverged: 21 commits ahead and 3 commits behind main; its six-file diff is limited to the Android emulator workflow/scripts, Maestro flow, menu icon, and human-verification-center notification logic.
 - [CAUTION] The PR's green app-quality/APK/triage checks are for its older base/head, not a rebased current-main candidate. Rebase and rerun required checks before any later review/merge. No rebase, PR update, review, or merge was performed.
+
+
+## Duplicate Android CI trigger found in PR #440 — 2026-12-26
+
+- [VERIFIED] PR #440 adds both pull_request and workflow_run triggers to android-emulator-smoke.yml. For the same PR head 7088bcf, GitHub ran an emulator job directly from pull_request (51918260250) and another after its APK build workflow_run (51918437113). Both used the same PR source commit and same notification Maestro flow.
+- [LIKELY WASTE] These duplicate emulator runs consume additional hosted-runner minutes without testing different source code. The workflow_run path already downloads the exact successful APK artifact; keeping a single artifact-bound trigger would avoid duplicate CI load. No workflow edit was made.
