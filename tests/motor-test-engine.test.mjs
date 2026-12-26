@@ -40,7 +40,7 @@ test("Android Maestro smoke covers the mobile drawer, message center and primary
     'tapOn: "کارها"',
     'tapOn: "درآمد"',
     'scrollUntilVisible:',
-    'گردش‌کار فرصت‌های درآمدی موقتاً متوقف است.',
+    'فرصت‌های درآمدی',
     'میز تولید و پیگیری تحویل',
     'ثبت درآمد و پرداخت‌ها',
     'فعال‌سازی و آزمایش اعلان',

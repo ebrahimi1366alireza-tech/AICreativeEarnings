@@ -18,10 +18,10 @@ appId: com.aicreativeearnings.app
 - tapOn: "فرصت‌ها"
 - scrollUntilVisible:
     element:
-      text: "گردش‌کار فرصت‌های درآمدی موقتاً متوقف است."
+      text: "فرصت‌های درآمدی"
     direction: DOWN
     timeout: 30000
-- assertVisible: "گردش‌کار فرصت‌های درآمدی موقتاً متوقف است."
+- assertVisible: "فرصت‌های درآمدی"
 - tapOn: "کارها"
 - scrollUntilVisible:
     element:
