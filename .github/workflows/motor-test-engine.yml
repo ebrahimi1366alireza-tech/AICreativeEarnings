@@ -27,6 +27,7 @@ on:
       - "scripts/**"
       - "package.json"
       - "package-lock.json"
+      - "test-map.json"
       - "playwright.config.ts"
       - "tsconfig.json"
 
