@@ -1103,6 +1103,18 @@
       "tests": [
         "tests/assistant-workflow-policy.test.mjs"
       ]
+    },
+    {
+      "pattern": "^scripts/motor-test-engine\\.mjs$",
+      "tests": [
+        "tests/motor-test-engine.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/motor-test-engine\\.test\\.mjs$",
+      "tests": [
+        "tests/motor-test-engine.test.mjs"
+      ]
     }
   ],
   "ignored": [
