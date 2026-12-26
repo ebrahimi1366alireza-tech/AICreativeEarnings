@@ -212,9 +212,17 @@ export default function Home() {
   }, [menuOpen, messagesOpen]);
 
   useEffect(() => {
-    if (activeTab !== "assistants") return;
+    const targets: Record<typeof activeTab, string | null> = {
+      home: null,
+      opportunities: "opportunities",
+      production: "production",
+      assistants: "assistants",
+      account: "income-log",
+    };
     const frame = window.requestAnimationFrame(() => {
-      document.getElementById("assistants")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const target = targets[activeTab];
+      if (target) document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      else window.scrollTo({ top: 0, behavior: "smooth" });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [activeTab]);
@@ -866,7 +874,7 @@ export default function Home() {
 
           <div className="panel-head" style={{marginTop:24}}><div><span className="eyebrow">CREATIVE TOOLKIT</span><h3>ابزارهای تولید محتوا</h3></div><span className="free-tag">دسترسی مستقیم</span></div><p className="hub-intro">ابزارها از اینجا باز می‌شوند. تا وقتی API و ذخیره‌سازی خروجی در خود اپ آزمایش نشده، آن‌ها را متصل حساب نمی‌کنیم.</p><div className="tool-grid">{tools.map(tool => <article className="tool-card" key={tool.mark}><div className="tool-mark">{tool.mark}</div><div><strong>{tool.name}</strong><p>{tool.note}</p><small>{tool.status}</small><a href={tool.url} target="_blank" rel="noreferrer" style={{display:"inline-block",marginTop:7,color:"#b9a4ff",fontSize:10,textDecoration:"none"}}>بازکردن ابزار ↗</a></div></article>)}</div>
         </div></section>
-        <section className="panel income-log" hidden={activeTab !== "account"}><div className="panel-head"><div><span className="eyebrow">PAYMENT TRACKER</span><h2>ثبت درآمد و پرداخت‌ها</h2></div><span className="free-tag">ثبت دستی و شفاف</span></div><p className="hub-intro">طلب یا مبلغی را که از انجام کار کسب کرده‌ای، حتی بدون اتصال کیف پول، در این دفتر با وضعیت «در انتظار دریافت» ثبت کن. فقط پس از رسیدن واقعی وجه، گزینه دریافت‌شده را علامت بزن. اتصال کیف پول فقط برای دریافت یا برداشت وجه است و شرط ثبت درآمد نیست. اطلاعات ابتدا در همین دستگاه ذخیره و پس از ورود طبق وضعیت همگام‌سازی حساب به فضای ابری منتقل می‌شود.</p>
+        <section className="panel income-log" id="income-log" hidden={activeTab !== "account"}><div className="panel-head"><div><span className="eyebrow">PAYMENT TRACKER</span><h2>ثبت درآمد و پرداخت‌ها</h2></div><span className="free-tag">ثبت دستی و شفاف</span></div><p className="hub-intro">طلب یا مبلغی را که از انجام کار کسب کرده‌ای، حتی بدون اتصال کیف پول، در این دفتر با وضعیت «در انتظار دریافت» ثبت کن. فقط پس از رسیدن واقعی وجه، گزینه دریافت‌شده را علامت بزن. اتصال کیف پول فقط برای دریافت یا برداشت وجه است و شرط ثبت درآمد نیست. اطلاعات ابتدا در همین دستگاه ذخیره و پس از ورود طبق وضعیت همگام‌سازی حساب به فضای ابری منتقل می‌شود.</p>
           <form className="income-form" onSubmit={addIncome}><input name="incomeSource" required placeholder="منبع درآمد / سفارش" aria-label="منبع درآمد"/><input name="amount" type="number" min="0.01" step="0.01" required placeholder="مبلغ" aria-label="مبلغ"/><input name="currency" required maxLength={20} pattern="[A-Za-z0-9._-]{2,20}" placeholder="نماد ارز یا توکن، مثلاً USD، EUR یا USDT" aria-label="نماد ارز یا توکن"/><label className="received-check"><input name="received" type="checkbox"/> واقعاً دریافت شده</label><button type="submit">+ ثبت درآمد</button></form>
           {income.length === 0 ? <div className="empty-state"><span>¤</span><strong>هنوز پرداختی ثبت نشده</strong><p>درآمد واقعی را پس از دریافت ثبت کن.</p></div> : <div className="saved-opportunities">{income.map(item => <article className="saved-opportunity" key={item.id}><div><strong>{item.source}</strong><p>{item.date} · {item.amount.toFixed(2)} {item.currency}</p></div><label className="received-check"><input type="checkbox" checked={item.received} onChange={e => setIncome(rows => rows.map(row => row.id === item.id ? {...row,received:e.target.checked} : row))}/>{item.received ? "دریافت شده" : "در انتظار دریافت"}</label><button type="button" className="remove-opportunity" onClick={() => setIncome(rows => rows.filter(row => row.id !== item.id))} aria-label="حذف درآمد">×</button></article>)}</div>}
         </section>
