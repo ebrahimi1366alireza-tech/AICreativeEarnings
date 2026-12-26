@@ -15,28 +15,40 @@ appId: com.aicreativeearnings.app
 - assertVisible: "پیام‌های سیستمی"
 - assertVisible: "امنیت پرداخت و کیف پول"
 - tapOn: "متوجه شدم"
-- tapOn: "فرصت‌ها"
+- tapOn:
+    point: "69%,90%"
+- waitForAnimationToEnd:
+    timeout: 3000
 - scrollUntilVisible:
     element:
       text: "فرصت‌های درآمدی"
     direction: DOWN
     timeout: 30000
 - assertVisible: "فرصت‌های درآمدی"
-- tapOn: "کارها"
+- tapOn:
+    point: "50%,90%"
+- waitForAnimationToEnd:
+    timeout: 3000
 - scrollUntilVisible:
     element:
       text: "میز تولید و پیگیری تحویل"
     direction: DOWN
     timeout: 30000
 - assertVisible: "میز تولید و پیگیری تحویل"
-- tapOn: "درآمد"
+- tapOn:
+    point: "31%,90%"
+- waitForAnimationToEnd:
+    timeout: 3000
 - scrollUntilVisible:
     element:
       text: "ثبت درآمد و پرداخت‌ها"
     direction: DOWN
     timeout: 30000
 - assertVisible: "ثبت درآمد و پرداخت‌ها"
-- tapOn: "خانه"
+- tapOn:
+    point: "87%,90%"
+- waitForAnimationToEnd:
+    timeout: 3000
 - assertVisible: "شروع بدون سرمایه"
 # Exercise the real Android notification permission and local notification path.
 - scrollUntilVisible:
