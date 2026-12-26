@@ -314,13 +314,18 @@ test("social account connection status requires an authenticated app session", a
 });
 
 
-test("notifications navigation opens the human verification center", async ({ page }) => {
+test("mobile drawer navigation unlocks page scrolling before opening the human verification center", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const notifications = page.locator("button.nav-item").filter({ hasText: "اعلان‌ها و تأییدها" });
+  await page.getByRole("button", { name: "بازکردن منوی اصلی" }).click();
+  const drawer = page.getByRole("complementary", { name: "منوی اصلی برنامه" });
+  await expect(drawer).toBeVisible();
+  const notifications = drawer.locator("button.nav-item").filter({ hasText: "اعلان‌ها و تأییدها" });
   await expect(notifications).toBeEnabled();
   await notifications.click();
+  await expect(drawer).toBeHidden();
   const center = page.locator("#human-verification-center");
-  await expect(center).toBeInViewport();
+  await expect(center).toBeInViewport({ ratio: 0.1 });
   await expect(center.getByRole("button", { name: "فعال‌سازی و آزمایش اعلان" })).toBeVisible();
   await expect(center.getByText("برای دیدن کارهای منتظر، وارد حساب شو.")).toBeVisible();
 });
