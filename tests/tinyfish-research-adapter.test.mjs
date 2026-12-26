@@ -161,3 +161,50 @@ test("TinyFish never fetches private hosts or credential-bearing search result U
   assert.equal(result.status, "no_results");
   assert.equal(calls.length, 1);
 });
+
+test("TinyFish stops before Fetch when TinySearch reports exhausted free daily allowance", async () => {
+  let searchCalls = 0;
+  let fetchCalls = 0;
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async url => {
+    if (String(url).startsWith("https://api.search.tinyfish.ai")) {
+      searchCalls += 1;
+      return new Response(JSON.stringify({
+        error: { code: "RATE_LIMIT_EXCEEDED", details: { reason: "free_allowance_exhausted" } }
+      }), { status: 429, headers: { "content-type": "application/json" } });
+    }
+    fetchCalls += 1;
+    return new Response("{}", { status: 200 });
+  } });
+  const result = await client.searchAndFetch("public research topic", { language: "en" });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "free_quota_exhausted");
+  assert.equal(result.reason, "free_quota_exhausted");
+  assert.equal(searchCalls, 1);
+  assert.equal(fetchCalls, 0);
+  assert.match(result.quotaResetAt, /T00:00:00\.000Z$/);
+  assert.ok(Date.parse(result.quotaResetAt) > Date.now());
+});
+
+test("TinyFish reports exhausted free allowance from TinyFetch without retry or paid fallback", async () => {
+  let fetchCalls = 0;
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async (url, init) => {
+    if (String(url).startsWith("https://api.search.tinyfish.ai")) {
+      return new Response(JSON.stringify({
+        results: [{ title: "One", snippet: "Evidence", url: "https://one.example/a" }]
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    fetchCalls += 1;
+    return new Response(JSON.stringify({
+      details: { reason: "free_allowance_exhausted" }
+    }), { status: 429, headers: { "content-type": "application/json" } });
+  } });
+  const result = await client.searchAndFetch("public research topic", { language: "en" });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "free_quota_exhausted");
+  assert.equal(fetchCalls, 1);
+  assert.match(result.quotaResetAt, /T00:00:00\.000Z$/);
+});
