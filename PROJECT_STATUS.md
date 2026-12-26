@@ -2355,3 +2355,10 @@ This section corrects the interpretation of the user's instruction. The items be
 
 ### Scope
 - [SCOPE] Only read-only GitHub, Vercel and Supabase inspection was performed, plus this PROJECT_STATUS.md append on automation/project-status. No production code, configuration, secret, deployment, function, migration, queue, storage object, provider, task, delivery, payment, or PR state was changed. Main remains untouched.
+
+
+## CI lifecycle test evidence — 2026-12-26
+
+- [VERIFIED] Main-head App quality run 51864045575 completed the unit/pipeline test job successfully: 791 tests passed, 0 failed, 0 skipped; TypeScript check, production build, and Playwright browser E2E also succeeded.
+- [VERIFIED] The passing test log explicitly includes private artifact hash/owner/job checks, missing/corrupt/invalid-UTF-8 fail-closed cases, exact lease-specific paths, stale-lease cleanup, owner-only lifecycle routes, exact-artifact human review, manual-delivery confirmation, earnings gating, and a synthetic end-to-end test connecting all five assistants through artifact integrity, QC, human approval, manual delivery and user-attested earnings.
+- [LIMITATION] These are automated synthetic/unit/integration tests with mocked storage/database/provider behavior. They do not create or process a real production task, do not prove production upload/readback, do not write live QC/review/delivery/earnings records, and do not validate real payment receipt. Production lifecycle remains BLOCKED despite the strong code-level test coverage.
