@@ -6,5 +6,44 @@ appId: com.aicreativeearnings.app
     visible: "استودیوی درآمد خلاق"
     timeout: 60000
 - assertVisible: "شروع بدون سرمایه"
+- tapOn:
+    text: "بازکردن منوی اصلی"
+- extendedWaitUntil:
+    visible: "منوی اصلی برنامه"
+    timeout: 10000
+# Swipe inside the drawer's scrollable content, above the fixed bottom tab bar.
+- swipe:
+    start: 70%, 70%
+    end: 70%, 35%
+    duration: 700
+- swipe:
+    start: 70%, 70%
+    end: 70%, 35%
+    duration: 700
+- extendedWaitUntil:
+    visible: ".*اعلان.*تأییدها.*"
+    timeout: 20000
+- tapOn:
+    text: ".*اعلان.*تأییدها.*"
+# The drawer handler closes the drawer and scrolls the page to the target section.
+# Let that UI transition finish before querying the WebView accessibility tree.
 - waitForAnimationToEnd:
     timeout: 5000
+- extendedWaitUntil:
+    visible: "فعال‌سازی و آزمایش اعلان"
+    timeout: 20000
+- tapOn:
+    text: "فعال‌سازی و آزمایش اعلان"
+- extendedWaitUntil:
+    visible: ".*اعلان آزمایشی محلی زمان‌بندی شد.*"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- swipe:
+    start: 50%, 0%
+    end: 50%, 80%
+    duration: 600
+- extendedWaitUntil:
+    visible: "اعلان‌های AI Creative فعال شد"
+    timeout: 30000
+- assertVisible: "اعلان‌های AI Creative فعال شد"

@@ -71,23 +71,55 @@ export default function HumanVerificationCenter() {
    if(Capacitor.isNativePlatform()){
     let permission=await LocalNotifications.checkPermissions();
     if(permission.display!=="granted")permission=await LocalNotifications.requestPermissions();
-    if(permission.display==="granted"){
+    if(permission.display!=="granted"){
+     setNotice("مجوز اعلان گوشی داده نشد؛ کارها همچنان داخل اپ نمایش داده می‌شوند.");
+     return;
+    }
+
+    // The local-notification smoke path must not depend on Firebase/remote-push
+    // permissions or credentials. Schedule it first and report its own result.
+    await LocalNotifications.schedule({notifications:[{
+     id:2100000000,
+     title:"اعلان‌های AI Creative فعال شد",
+     body:"این اعلان آزمایشی محلی است؛ Push از راه دور پس از تکمیل اعتبارنامه سرور فعال می‌شود.",
+     schedule:{at:new Date(Date.now()+3000)}
+    }]});
+    setNotice("مجوز اعلان فعال شد؛ اعلان آزمایشی محلی زمان‌بندی شد.");
+
+    // Remote push registration is best-effort and must never invalidate the
+    // successful local-notification path.
+    try{
      if(Capacitor.getPlatform()==="android"){
-      await PushNotifications.createChannel({id:"verification-handoffs",name:"تأییدهای موردنیاز",description:"یادآوری اقدام‌های انسانی لازم برای ادامه کار",importance:5,visibility:1,sound:"default"});
+      await PushNotifications.createChannel({
+       id:"verification-handoffs",
+       name:"تأییدهای موردنیاز",
+       description:"یادآوری اقدام‌های انسانی لازم برای ادامه کار",
+       importance:5,
+       visibility:1,
+       sound:"default"
+      });
      }
-     const existingPushPermission=await PushNotifications.checkPermissions();
-     const pushPermission=existingPushPermission.receive==="granted"?existingPushPermission:await PushNotifications.requestPermissions();
+     const existing=await PushNotifications.checkPermissions();
+     const pushPermission=existing.receive==="granted"?existing:await PushNotifications.requestPermissions();
      if(pushPermission.receive==="granted"&&!pushRegistrationStarted.current){
       pushRegistrationStarted.current=true;
       const registration=await PushNotifications.addListener("registration",async token=>{
-       const response=await fetch("/api/push-tokens",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:token.value,platform:Capacitor.getPlatform()==="ios"?"ios":"android"})});
-       if(!response.ok)setNotice("مجوز Push فعال شد، اما ثبت دستگاه در سرور ناموفق بود.");
-       else setNotice("دستگاه برای دریافت Push ثبت شد؛ ارسال از سرور پس از تکمیل کلید امن Firebase فعال می‌شود.");
+       const response=await fetch("/api/push-tokens",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({token:token.value,platform:Capacitor.getPlatform()==="ios"?"ios":"android"})
+       });
+       if(!response.ok)setNotice("اعلان محلی فعال است؛ ثبت دستگاه برای Push در سرور ناموفق بود.");
+       else setNotice("اعلان محلی فعال است؛ دستگاه برای دریافت Push ثبت شد.");
       });
       pushListeners.current.push(registration);
-      const registrationError=await PushNotifications.addListener("registrationError",()=>setNotice("ثبت دستگاه در Firebase Push ناموفق بود؛ اعلان محلی همچنان قابل استفاده است."));
+      const registrationError=await PushNotifications.addListener("registrationError",()=>{
+       setNotice("اعلان محلی فعال است؛ ثبت دستگاه برای Firebase Push ناموفق بود.");
+      });
       pushListeners.current.push(registrationError);
-      const received=await PushNotifications.addListener("pushNotificationReceived",notification=>setNotice("اعلان جدید: "+(notification.title||notification.body||"AI Creative")));
+      const received=await PushNotifications.addListener("pushNotificationReceived",notification=>{
+       setNotice("اعلان جدید: "+(notification.title||notification.body||"AI Creative"));
+      });
       pushListeners.current.push(received);
       const action=await PushNotifications.addListener("pushNotificationActionPerformed",event=>{
        const handoffId=String(event.notification.data?.handoffId||"");
@@ -95,10 +127,12 @@ export default function HumanVerificationCenter() {
       });
       pushListeners.current.push(action);
       await PushNotifications.register();
-     }else if(pushPermission.receive!=="granted")setNotice("مجوز Push داده نشد؛ اعلان محلی همچنان قابل استفاده است.");
-     await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی محلی است؛ Push از راه دور پس از تکمیل اعتبارنامه سرور فعال می‌شود.",schedule:{at:new Date(Date.now()+3000)}}]});
-     setNotice("مجوز اعلان فعال شد؛ ثبت دستگاه برای Push آغاز شد و اعلان آزمایشی محلی زمان‌بندی شد.");
-    }else setNotice("مجوز اعلان گوشی داده نشد؛ کارها همچنان داخل اپ نمایش داده می‌شوند.");
+     }else if(pushPermission.receive!=="granted"){
+      setNotice("اعلان محلی فعال است؛ مجوز Push داده نشد و ثبت دستگاه انجام نشد.");
+     }
+    }catch{
+     setNotice("اعلان آزمایشی محلی زمان‌بندی شد؛ ثبت Push در این اجرا در دسترس نبود.");
+    }
    }else if("Notification" in window){
     let permission=Notification.permission;
     if(permission==="default")permission=await Notification.requestPermission();
@@ -107,7 +141,9 @@ export default function HumanVerificationCenter() {
      setNotice("مجوز اعلان مرورگر فعال شد و اعلان آزمایشی ارسال شد.");
     }else setNotice("مجوز اعلان مرورگر داده نشد؛ کارها همچنان داخل اپ نمایش داده می‌شوند.");
    }else setNotice("این محیط از اعلان مرورگر پشتیبانی نمی‌کند؛ فهرست داخل اپ در دسترس است.");
-  }catch{setNotice("فعال‌سازی یا آزمایش اعلان‌ها ممکن نشد؛ تنظیمات اعلان Android را هم بررسی کن.");}
+  }catch{
+   setNotice("فعال‌سازی یا زمان‌بندی اعلان محلی ممکن نشد؛ تنظیمات اعلان Android را هم بررسی کن.");
+  }
  }
  async function openProvider(item:Handoff){
   try{const opening=Capacitor.isNativePlatform()?Browser.open({url:item.provider_url,presentationStyle:"popover"}):Promise.resolve(window.open(item.provider_url,"_blank","noopener,noreferrer"));const r=await fetch("/api/verification-handoffs/"+item.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"opened"})});if(!r.ok)throw new Error();await opening;await refresh();}

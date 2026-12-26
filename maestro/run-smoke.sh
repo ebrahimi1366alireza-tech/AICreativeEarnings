@@ -19,7 +19,24 @@ if [ "$install_status" -ne 0 ]; then
 fi
 
 timeout 15s adb shell pm grant com.aicreativeearnings.app android.permission.POST_NOTIFICATIONS || true
-sleep 5
+
+# Android 14+ gates exact local alarms behind the special SCHEDULE_EXACT_ALARM
+# app-op. Capacitor's local-notification plugin can open the system settings
+# page when this is denied; pre-authorize it in the disposable CI emulator.
+timeout 15s adb shell appops set com.aicreativeearnings.app SCHEDULE_EXACT_ALARM allow
+appops_status=$?
+if [ "$appops_status" -ne 0 ]; then
+  echo "Unable to grant SCHEDULE_EXACT_ALARM to the CI emulator app." >&2
+  exit "$appops_status"
+fi
+timeout 15s adb shell appops get com.aicreativeearnings.app SCHEDULE_EXACT_ALARM > maestro-results/exact-alarm-appop.txt 2>&1
+grep -qi "allow" maestro-results/exact-alarm-appop.txt
+if [ "$?" -ne 0 ]; then
+  echo "SCHEDULE_EXACT_ALARM app-op is not allowed in the CI emulator." >&2
+  cat maestro-results/exact-alarm-appop.txt >&2
+  exit 1
+fi
+sleep 3
 
 "$HOME/.maestro/bin/maestro" check-syntax maestro/flows/app-launch.yaml
 syntax_status=$?
@@ -51,10 +68,10 @@ timeout 15s adb pull /sdcard/maestro-final.png maestro-results/final-screen.png 
 
 if [ "$test_status" -eq 0 ]; then
   if ! grep -Fq "اعلان‌های AI Creative فعال شد" maestro-results/android-notifications.txt; then
-    echo "WARNING: notification evidence was not found; app-launch smoke does not trigger notification creation."
-  else
-    echo "Notification evidence found."
+    echo "ERROR: Maestro UI flow passed but Android notification service did not contain the scheduled test notification."
+    exit 1
   fi
+  echo "Notification evidence found in Android notification service."
 fi
 
 exit "$test_status"

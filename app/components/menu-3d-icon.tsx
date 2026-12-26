@@ -180,8 +180,23 @@ function IconModel({ name }: { name: IconName }) {
 export default function Menu3DIcon({ name }: { name: IconName }) {
   const containerRef = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(false);
+  const [useFallback, setUseFallback] = useState(false);
+
+  const fallbackGlyphs: Record<IconName, string> = {
+    home: "⌂", search: "⌕", production: "▣", assistant: "✧", account: "●", wallet: "▰",
+    messages: "▱", notifications: "♢", settings: "⚙", help: "?", logout: "↗",
+    star: "✦", fire: "♨", chart: "▥", briefcase: "▣", cart: "🛒"
+  };
 
   useEffect(() => {
+    // Android WebViews can lose their limited WebGL context while rendering
+    // multiple menu canvases. Prefer deterministic CSS glyphs on Android;
+    // desktop browsers retain the full 3D icons.
+    if (/Android/i.test(window.navigator.userAgent)) {
+      setUseFallback(true);
+      return;
+    }
+
     const element = containerRef.current;
     if (!element) return;
     if (typeof IntersectionObserver === "undefined") {
@@ -195,25 +210,25 @@ export default function Menu3DIcon({ name }: { name: IconName }) {
     return () => observer.disconnect();
   }, []);
 
-  const fallbackGlyphs: Record<IconName, string> = {
-    home: "⌂", search: "⌕", production: "▣", assistant: "✧", account: "●", wallet: "▰",
-    messages: "▱", notifications: "♢", settings: "⚙", help: "?", logout: "↗",
-    star: "✦", fire: "♨", chart: "▥", briefcase: "▣", cart: "🛒"
-  };
+  const fallback = <span className={`menu-3d-fallback menu-3d-fallback-${name}`}>{fallbackGlyphs[name]}</span>;
 
   return (
     <span ref={containerRef} className="menu-3d-icon" aria-hidden="true">
-      {visible && <WebGLErrorBoundary fallback={<span className={`menu-3d-fallback menu-3d-fallback-${name}`}>{fallbackGlyphs[name]}</span>}><Canvas
-        camera={{ position: [0, 0, 4.1], fov: 36 }}
-        dpr={[1, 1.25]}
-        frameloop="demand"
-        gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
-        fallback={<span className={`menu-3d-fallback menu-3d-fallback-${name}`}>{fallbackGlyphs[name]}</span>}
-      >
-        <Suspense fallback={null}>
-          <IconModel name={name} />
-        </Suspense>
-      </Canvas></WebGLErrorBoundary>}
+      {useFallback ? fallback : visible && (
+        <WebGLErrorBoundary fallback={fallback}>
+          <Canvas
+            camera={{ position: [0, 0, 4.1], fov: 36 }}
+            dpr={[1, 1.25]}
+            frameloop="demand"
+            gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
+            fallback={fallback}
+          >
+            <Suspense fallback={null}>
+              <IconModel name={name} />
+            </Suspense>
+          </Canvas>
+        </WebGLErrorBoundary>
+      )}
     </span>
   );
 }
