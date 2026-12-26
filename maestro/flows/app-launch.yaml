@@ -25,13 +25,15 @@ appId: com.aicreativeearnings.app
     timeout: 20000
 - tapOn:
     text: ".*اعلان.*تأییدها.*"
-- scrollUntilVisible:
-    element:
-      text: ".*فعال.*سازی و آزمایش اعلان.*"
-    direction: DOWN
+# The drawer handler closes the drawer and scrolls the page to the target section.
+# Let that UI transition finish before querying the WebView accessibility tree.
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "فعال‌سازی و آزمایش اعلان"
     timeout: 20000
 - tapOn:
-    text: ".*فعال.*سازی و آزمایش اعلان.*"
+    text: "فعال‌سازی و آزمایش اعلان"
 - extendedWaitUntil:
     visible: ".*اعلان آزمایشی محلی زمان‌بندی شد.*"
     timeout: 30000
