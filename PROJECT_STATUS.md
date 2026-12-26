@@ -2440,3 +2440,11 @@ This section corrects the interpretation of the user's instruction. The items be
 
 - [VERIFIED] Current automation/project-status HEAD is 4be6b80db29b4951dfc3934060e092c8df5693c7. GitHub compare against main reports only PROJECT_STATUS.md as modified (751 additions, 0 deletions); no application, workflow, migration, or config file is changed on this branch.
 - [CAUTION] The status branch history is diverged from main (55 commits ahead, 174 behind; merge base c04720b40f65b60e07887f87fe263a457ce98d77). Do not merge or open a PR from this stale branch without an explicit later reconciliation; this audit leaves it separate and does not rewrite its history.
+
+
+## TinyFish runtime verification boundary — 2026-12-26
+
+- [VERIFIED] Deployed assistant-jobs-worker source includes TinyFish research Search/Fetch and a separate browser adapter. Research calls require TINYFISH_ENABLED, TINYFISH_HOBBY_FREE_TIER_CONFIRMED, and TINYFISH_API_KEY. HTTP 402 becomes wallet_payment_required and HTTP 429 becomes rate_limited; the adapter does not retry through a paid Browser/Agent fallback.
+- [VERIFIED] TinyFish Browser is separately blocked unless TINYFISH_BROWSER_PAID_USAGE_APPROVED is true and per-job metered-use consent is present. This audit did not enable it or make any TinyFish request.
+- [NOT_VERIFIED] The current worker response exposes no TinyFish runtime-status field; its last 24-hour invocations all report discovery paused and claimed=0. Actual API-key validity and the live free-tier confirmation flags therefore remain untested. Source integration exists, but a live Search/Fetch connection is not proven by idle polling.
+- [CAUTION] PR #438's TinyFish free-tier governor remains open/unmerged and only adds a policy helper; no persistent quota accounting or worker integration is established on main. Since discovery is paused, no TinyFish quota is being consumed by the current worker.
