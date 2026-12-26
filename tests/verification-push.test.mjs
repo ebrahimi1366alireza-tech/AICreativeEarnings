@@ -101,4 +101,7 @@ test("Android emulator smoke triggers and verifies a real local notification", (
   assert.match(flow, /swipe:/);
   assert.match(runner, /maestro" test --debug-output maestro-results\/debug maestro\/flows/);
   assert.match(runner, /ERROR: notification evidence was not found/);
+  const webviewSmoke = read("../scripts/android-emulator-smoke.sh");
+  assert.match(webviewSmoke, /timeout --signal=TERM --kill-after=5s 45s node scripts\/android-webview-inspect\.mjs/);
+  assert.match(read("../scripts/android-webview-inspect.mjs"), /timed out after 15 seconds/);
 });
