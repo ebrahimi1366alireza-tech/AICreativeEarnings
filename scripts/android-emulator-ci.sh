@@ -8,6 +8,7 @@ capture_runner_diagnostics() {
   free -h > "android-smoke-results/runner-memory-${tag}.txt" 2>&1 || true
   df -h > "android-smoke-results/runner-disk-${tag}.txt" 2>&1 || true
   sudo dmesg -T 2>/dev/null | tail -200 > "android-smoke-results/runner-kernel-${tag}.txt" || true
+  find "$HOME/.android" /tmp -maxdepth 4 -type f \( -iname "*emulator*.log" -o -iname "qemu*.log" -o -name "emulator.log" \) -print -exec tail -250 {} \; > "android-smoke-results/runner-emulator-logs-${tag}.txt" 2>&1 || true
 }
 
 # Run Maestro first while the emulator is freshly booted. The WebView/CDP
