@@ -98,6 +98,6 @@ test("Android emulator smoke triggers and verifies a real local notification", (
   assert.match(flow, /فعال‌سازی و آزمایش اعلان/);
   assert.match(flow, /اعلان‌های AI Creative فعال شد/);
   assert.match(flow, /swipe:/);
-  assert.match(runner, /maestro test --debug-output maestro-results\/debug maestro\/flows/);
+  assert.match(runner, /maestro" test --debug-output maestro-results\/debug maestro\/flows/);
   assert.match(runner, /ERROR: notification evidence was not found/);
 });
