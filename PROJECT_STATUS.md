@@ -2289,3 +2289,21 @@ This section corrects the interpretation of the user's instruction. The items be
 
 ### Scope
 - [SCOPE] This follow-up was read-only except for this status-file append on `automation/project-status`. No main-branch, source-code, PR, Supabase, queue, secret, Vercel, sandbox, provider, payment, or external-task state was changed. No opportunity research or task execution was performed.
+
+
+## Motor continuation verification — 2026-12-26 (artifact-path and lifecycle audit)
+
+### Important correction: private bucket write policy
+- [VERIFIED] The absence of an authenticated INSERT policy on `assistant-task-artifacts` is not, by itself, proof that the worker cannot write. The deployed worker uses the Supabase service-role client and calls `persistPrivateTaskArtifact`; the helper validates owner/job/lease, recomputes SHA-256 before upload, uploads with the service role, then rechecks the same running job lease and removes a stale upload. Therefore do not add a broad authenticated INSERT policy merely to make the bucket writable.
+- [VERIFIED] The authenticated SELECT policy is owner-scoped by path owner UUID plus a matching `assistant_jobs.id` and `assistant_jobs.owner_id`. This is the intended read boundary.
+
+### Live private artifact inventory — read-only
+- [VERIFIED] The private bucket currently contains 4 objects totaling 10,562 metadata bytes. All four paths have the expected four-segment shape and UUID-length owner/job/lease segments, with a 64-character SHA-256 filename plus `.md`.
+- [BLOCKED] Cross-checking the four stored paths against live `assistant_jobs` found 4/4 owner UUIDs still exist, but 0/4 referenced job UUIDs exist in `assistant_jobs`. As the authenticated SELECT policy requires the referenced job to exist and belong to the owner, these four existing objects do not currently demonstrate owner-readable artifacts. They appear orphaned relative to the live job table. No object was downloaded, changed, or deleted.
+- [NOT_VERIFIED] Stored object bytes were not downloaded; SHA-256 was not recomputed against the actual object bytes. The path filename shape alone is not integrity proof.
+
+### Persisted downstream lifecycle — read-only
+- [VERIFIED] Live aggregate queries returned no rows in `assistant_deliverable_reviews`, `assistant_manual_deliveries`, `assistant_earnings_ledger`, or `earnings` (all four tables currently have zero records).
+- [VERIFIED] Current `assistant_jobs` aggregate remains 415 total: 411 `review_required`, 4 `failed`, and 0 `queued/running`.
+- [BLOCKED] No persisted QC decision, explicit human approval, manual delivery confirmation, or earnings/payment ledger record currently exists in those lifecycle tables. The production task-to-income loop is therefore not operationally demonstrated.
+- [SCOPE] No worker invocation, task execution, SQL write, object upload/download/delete, migration, policy change, deployment, secret edit, PR merge, paid provider request, or external transaction was performed. Only this status-file append was made on `automation/project-status`.
