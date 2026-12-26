@@ -2265,3 +2265,27 @@ This section corrects the interpretation of the user's instruction. The items be
 - [IN_PROGRESS] Main now includes deterministic text artifact QC screening and tests that prevent paid model flags from authorizing usage; CI is green at current main head. These are code/CI signals, not live-provider execution.
 - [BLOCKED] The production task-to-income acceptance gate remains unmet. Continue with the existing lifecycle and private-artifact evidence gaps; do not redesign prior work.
 - [SCOPE] No opportunity discovery, platform research, browser-game review, client acquisition, registration, application, income task, OAuth, KYC, payout, external delivery, transaction, paid inference, paid API, subscription, or new infrastructure was used. No source code, production configuration, secrets, Supabase data/schema/functions, Vercel settings, sandbox state, or queue was changed. Only this status file on `automation/project-status` was updated.
+
+
+## Motor continuation verification — 2026-12-26 (read-only; follow-up)
+
+### GitHub / Android evidence
+- [VERIFIED] Rechecked main-head push workflows for `f2e35b150ca7c6f7c5457a9e81206faae8731ef9`: App quality `51864045575`, Opportunity triage `51864045554`, and Android APK build `51864045607` all report SUCCESS.
+- [VERIFIED] Android run `51864045607` contains only the installable debug APK build job. Steps completed: Android SDK setup, Capacitor project generation, INTERNET permission checks, Gradle build, merged APK package/permission checks, and artifact upload. No Maestro, emulator install/launch, or physical-device step appears in this run. Do not report Maestro or emulator as completed from this build.
+- [VERIFIED] Scheduled browser wake run `51910638540` reports all steps successful, including the workflow step labelled “Resume sandbox and restore Chrome if needed”. This workflow result does not prove a live named sandbox.
+
+### Supabase production — read-only
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` is `ACTIVE_HEALTHY`. Current migration listing still does not include protected source migrations `20261217000100` or `20261217000200`; no migration or migration-history repair was performed.
+- [VERIFIED] `assistant-jobs-worker` remains ACTIVE version 97, source SHA-256 `25485a8011e500e3f85f052fbe2cf3a8dfa9e00daa3e97ea93063b0161577732`.
+- [VERIFIED] `assistant-task-artifacts` is private, 409,600-byte limit, Markdown-only. The only matching live storage policy returned is authenticated SELECT, scoped to the signed-in owner UUID and a matching assistant job owned by that user. No matching INSERT/UPDATE policy was returned.
+- [VERIFIED] Read-only queue query returned 411 `review_required` and 4 `failed`; no queued/running statuses were returned. No queue row was modified.
+- [BLOCKED] Fresh authenticated private-artifact upload/readback/hash verification and cross-owner denial remain unproven. Persisted QC/review, explicit human approval, manual delivery, and earnings-ledger completion remain unverified. Do not start a worker or run a production task to bypass these gates.
+- [VERIFIED] Deployed worker source keeps opportunity discovery hard-disabled. TinyFish Browser/Agent is explicitly treated as metered and remains unavailable unless a separate paid-use authorization flag is enabled; do not enable it under the free-only owner policy. No TinyFish call was made.
+
+### Vercel / cloud browser
+- [VERIFIED] Vercel project `ai-creative-earnings` resolves to `prj_oSARzWMIqftbusB6tEJkTP71lJEu`.
+- [VERIFIED / BLOCKED] Named sandbox `aicreative-opencode-memory` is STOPPED; last session `sbx_1DriW00jtdPHRjbjZt8p1oXzU86M` stopped by timeout and has no routes. Snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` is still CREATED. The snapshot is not an active browser session. No resume, extend, create, or paid action was attempted.
+- [NOT_VERIFIED] OpenHands/OpenCode active runtime remains unverified.
+
+### Scope
+- [SCOPE] This follow-up was read-only except for this status-file append on `automation/project-status`. No main-branch, source-code, PR, Supabase, queue, secret, Vercel, sandbox, provider, payment, or external-task state was changed. No opportunity research or task execution was performed.
