@@ -12,7 +12,7 @@ if [ "$install_status" -ne 0 ]; then
   exit "$install_status"
 fi
 
-adb install artifacts/app-debug.apk
+timeout --signal=TERM --kill-after=10s 90s adb install artifacts/app-debug.apk
 install_status=$?
 if [ "$install_status" -ne 0 ]; then
   exit "$install_status"
