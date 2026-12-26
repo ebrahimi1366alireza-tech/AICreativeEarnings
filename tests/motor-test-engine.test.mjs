@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const runner = readFileSync(new URL("../scripts/motor-test-engine.mjs", import.meta.url), "utf8");
 const workflow = readFileSync(new URL("../.github/workflows/motor-test-engine.yml", import.meta.url), "utf8");
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+const androidFlow = readFileSync(new URL("../maestro/flows/app-launch.yaml", import.meta.url), "utf8");
 
 test("Motor Test Engine runs mapping, type, unit, production and browser suites", () => {
   for (const expected of [
@@ -27,4 +28,17 @@ test("Motor Test Engine CI retains reports and does not require an Android emula
   assert.ok(workflow.includes("workflow_dispatch:"));
   assert.ok(!workflow.includes("maestro test"));
   assert.ok(!workflow.includes("adb "));
+});
+
+test("Android Maestro smoke covers the mobile drawer, message center and all primary tabs", () => {
+  for (const expected of [
+    'tapOn: "بازکردن منوی اصلی"',
+    'assertVisible: "فضای کاری شما"',
+    'tapOn: "بازکردن پیام‌ها"',
+    'assertVisible: "امنیت پرداخت و کیف پول"',
+    'tapOn: "فرصت‌ها"',
+    'tapOn: "کارها"',
+    'tapOn: "درآمد"',
+    'ثبت درآمد و پرداخت‌ها',
+  ]) assert.ok(androidFlow.includes(expected), "missing Android UI assertion: " + expected);
 });

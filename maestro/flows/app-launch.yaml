@@ -8,3 +8,28 @@ appId: com.aicreativeearnings.app
 - assertVisible: "شروع بدون سرمایه"
 - waitForAnimationToEnd:
     timeout: 5000
+# Verify the mobile drawer opens and closes without leaving the current screen.
+- tapOn: "بازکردن منوی اصلی"
+- assertVisible: "فضای کاری شما"
+- tapOn: "بستن منو"
+# Verify the in-app system message center and its safety notice.
+- tapOn: "بازکردن پیام‌ها"
+- assertVisible: "پیام‌های سیستمی"
+- assertVisible: "امنیت پرداخت و کیف پول"
+- tapOn: "متوجه شدم"
+# Verify the main mobile tabs.
+- tapOn: "فرصت‌ها"
+- extendedWaitUntil:
+    visible: "گردش‌کار فرصت‌های درآمدی موقتاً متوقف است."
+    timeout: 30000
+- tapOn: "کارها"
+- extendedWaitUntil:
+    visible: "میز تولید و پیگیری تحویل"
+    timeout: 30000
+- tapOn: "درآمد"
+- scrollUntilVisible:
+    element:
+      text: "ثبت درآمد و پرداخت‌ها"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "ثبت درآمد و پرداخت‌ها"
