@@ -74,7 +74,7 @@ export default function HumanVerificationCenter() {
     if(permission.display==="granted"){
      // Schedule the local test notification before optional FCM registration. A missing
      // Firebase config or registration failure must not suppress on-device notifications.
-     await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی محلی است؛ Push از راه دور پس از تکمیل اعتبارنامه سرور فعال می‌شود.",schedule:{at:new Date(Date.now()+3000)}}]});
+     await LocalNotifications.schedule({notifications:[{id:2100000000,title:"اعلان‌های AI Creative فعال شد",body:"این اعلان آزمایشی محلی است؛ Push از راه دور پس از تکمیل اعتبارنامه سرور فعال می‌شود.",isExactNotification:false,schedule:{at:new Date(Date.now()+3000)}}]});
      if(Capacitor.getPlatform()==="android"){
       await PushNotifications.createChannel({id:"verification-handoffs",name:"تأییدهای موردنیاز",description:"یادآوری اقدام‌های انسانی لازم برای ادامه کار",importance:5,visibility:1,sound:"default"});
      }
