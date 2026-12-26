@@ -2531,3 +2531,10 @@ This section corrects the interpretation of the user's instruction. The items be
 
 - [VERIFIED] PR #440 adds both pull_request and workflow_run triggers to android-emulator-smoke.yml. For the same PR head 7088bcf, GitHub ran an emulator job directly from pull_request (51918260250) and another after its APK build workflow_run (51918437113). Both used the same PR source commit and same notification Maestro flow.
 - [LIKELY WASTE] These duplicate emulator runs consume additional hosted-runner minutes without testing different source code. The workflow_run path already downloads the exact successful APK artifact; keeping a single artifact-bound trigger would avoid duplicate CI load. No workflow edit was made.
+
+
+## Vercel deployment error classification — 2026-12-26
+
+- [VERIFIED] The two earlier production-target deployment errors (dpl_4Y2zAJAiufe86aC3Lrp3gkwnbjTL on 0a94ebf and dpl_7pwnSsnEdboCmRGcjCeeN2LWSpEk on 9853d93) did not fail during Next.js compilation. Their release-gate script stopped because the required GitHub check 'Test mapping, TypeScript, unit, API and browser E2E' had conclusion cancelled while still in progress.
+- [VERIFIED] The subsequent current-main deployment dpl_CQbjX5DeWd1EydYSV9G2hdnS6sHp on f2e35b150ca7c6f7c5457a9e81206faae8731ef9 completed Next.js build and deployment successfully; Vercel reports READY and the build logs show 'Deployment completed'. Thus the current production deployment is healthy; the two prior ERROR entries are failed intermediate releases caused by cancelled required CI, not evidence that the current app build is broken.
+- [CAUTION] The release gate treats a cancelled required check as a hard failure. Avoid overlapping/cancelled CI runs for a commit intended for production; no build-gate or workflow change was made.
