@@ -28,6 +28,9 @@ appId: com.aicreativeearnings.app
 - waitForAnimationToEnd:
     timeout: 5000
 - extendedWaitUntil:
+    visible: "تأییدهای موردنیاز از شما"
+    timeout: 15000
+- extendedWaitUntil:
     visible: "فعال‌سازی و آزمایش اعلان"
     timeout: 20000
 - tapOn:
