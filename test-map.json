@@ -1115,6 +1115,13 @@
       "tests": [
         "tests/motor-test-engine.test.mjs"
       ]
+    },
+    {
+      "pattern": "^maestro/(flows/app-launch\\.yaml|run-smoke\\.sh)$",
+      "tests": [
+        "tests/verification-push.test.mjs",
+        "tests/verification-push.test.mjs"
+      ]
     }
   ],
   "ignored": [

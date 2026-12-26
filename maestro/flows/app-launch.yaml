@@ -30,3 +30,21 @@ appId: com.aicreativeearnings.app
 - assertNotVisible: "اول سفارش معتبر،"
 - tapOn: "خانه"
 - assertVisible: "شروع بدون سرمایه"
+# Exercise the real Android notification permission and local notification path.
+- scrollUntilVisible:
+    element:
+      text: "فعال‌سازی و آزمایش اعلان"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "فعال‌سازی و آزمایش اعلان"
+- waitForAnimationToEnd:
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 5000
+- swipe:
+    start: "50%, 5%"
+    end: "50%, 85%"
+    duration: 700
+- extendedWaitUntil:
+    visible: "اعلان‌های AI Creative فعال شد"
+    timeout: 15000

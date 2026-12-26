@@ -90,3 +90,14 @@ test("handoff push changes resolve to focused delivery regression coverage", () 
     assert.ok(rule.tests.includes("tests/verification-push.test.mjs"), `Missing push delivery test for ${path}`);
   }
 });
+
+
+test("Android emulator smoke triggers and verifies a real local notification", () => {
+  const flow = read("../maestro/flows/app-launch.yaml");
+  const runner = read("../maestro/run-smoke.sh");
+  assert.match(flow, /فعال‌سازی و آزمایش اعلان/);
+  assert.match(flow, /اعلان‌های AI Creative فعال شد/);
+  assert.match(flow, /swipe:/);
+  assert.match(runner, /maestro test --debug-output maestro-results\/debug maestro\/flows/);
+  assert.match(runner, /ERROR: notification evidence was not found/);
+});

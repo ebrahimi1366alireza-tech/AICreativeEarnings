@@ -21,7 +21,7 @@ fi
 timeout 15s adb shell pm grant com.aicreativeearnings.app android.permission.POST_NOTIFICATIONS || true
 sleep 5
 
-"$HOME/.maestro/bin/maestro" check-syntax maestro/flows/app-launch.yaml
+"$HOME/.maestro/bin/maestro" check-syntax maestro/flows
 syntax_status=$?
 if [ "$syntax_status" -ne 0 ]; then
   exit "$syntax_status"
@@ -31,7 +31,7 @@ set +e
 adb logcat -c || true
 adb logcat -v time -b all > maestro-results/android-live-logcat.txt 2>&1 &
 LOGCAT_PID=$!
-timeout --signal=TERM --kill-after=30s 12m "$HOME/.maestro/bin/maestro" test --debug-output maestro-results/debug maestro/flows/app-launch.yaml 2>&1 | tee maestro-results/maestro.log
+timeout --signal=TERM --kill-after=30s 12m "$HOME/.maestro/bin/maestro" test --debug-output maestro-results/debug maestro/flows 2>&1 | tee maestro-results/maestro.log
 test_status=${PIPESTATUS[0]}
 kill "$LOGCAT_PID" 2>/dev/null || true
 wait "$LOGCAT_PID" 2>/dev/null || true
@@ -51,7 +51,8 @@ timeout 15s adb pull /sdcard/maestro-final.png maestro-results/final-screen.png 
 
 if [ "$test_status" -eq 0 ]; then
   if ! grep -Fq "اعلان‌های AI Creative فعال شد" maestro-results/android-notifications.txt; then
-    echo "WARNING: notification evidence was not found; app-launch smoke does not trigger notification creation."
+    echo "ERROR: notification evidence was not found after the Android notification smoke flow." >&2
+    exit 1
   else
     echo "Notification evidence found."
   fi
