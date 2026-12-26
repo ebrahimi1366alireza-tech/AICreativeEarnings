@@ -2498,3 +2498,10 @@ This section corrects the interpretation of the user's instruction. The items be
 - [CORRECTION] The follow-on unauthenticated-token race described above is already addressed in PR #440's modified human-verification-center.tsx. The PR schedules the local notification first, sets a local-success notice, then performs Firebase Push registration in a separate best-effort try/catch; a 401 from /api/push-tokens changes the notice to a partial Push warning without cancelling the local notification. This correction exists on PR head 7088bcf, not on main until merged.
 - [NOT_VERIFIED] Neither PR emulator run reached the notification activation code reliably: pull_request run 51918260250 lost emulator/ADB during the Maestro sequence; workflow_run PR run 51918437113 kept the emulator but failed earlier because the drawer remained open and the test matched clipped accessibility nodes. The local-first Push fix therefore has no runtime Android evidence yet.
 - [STATUS] The previous potential race should not be treated as an unresolved code defect in PR #440; the remaining test blockers are drawer visibility/scroll selection and emulator stability. PR #440 remains open/unmerged.
+
+
+## Emulator stability comparison — 2026-12-26
+
+- [VERIFIED] The successful main run 51864213353 used API 36 / Pixel 2 with 2048M RAM and 192M heap and completed Maestro app-launch plus WebView smoke in about 3m13s.
+- [VERIFIED] PR #440 pull_request run 51918260250 used the same API/profile but increased emulator allocation to 3072M RAM and 512M heap; the ADB device disappeared during the Maestro menu sequence. A separate PR workflow_run attempt 51918437113 using the PR branch kept the device alive but failed the hidden-node notification UI assertion.
+- [NOT_VERIFIED] No OOM, kernel kill, ANR, or emulator crash reason was captured, so the larger RAM/heap setting is only a correlation and not a proven cause. Reverting to the stable main allocation is a candidate diagnostic, not applied in this audit.
