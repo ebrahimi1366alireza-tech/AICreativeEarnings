@@ -39,10 +39,12 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
   const intakeValidation = validateOpportunityIntake(input);
   const title = String(input.title || "").trim();
   const brief = [input.message, input.specifications].filter(Boolean).join("\n") || title;
-  const officialEvidenceVerification = await verifyOfficialSanctionsEvidence({
-    url: input.evidenceByField?.sanctions,
-    quote: input.sanctionsEvidenceQuote
-  });
+  const officialEvidenceVerification = input.syntheticTest === true
+    ? { status: "synthetic_test_skipped", independentlyFetched: false, quoteMatched: false, reason: "synthetic_test_skipped" }
+    : await verifyOfficialSanctionsEvidence({
+      url: input.evidenceByField?.sanctions,
+      quote: input.sanctionsEvidenceQuote
+    });
 
   // Public, privacy-filtered research uses TinyFish Search/Fetch Hobby only.
   // Research is attached as unverified evidence; it never changes deterministic eligibility.
