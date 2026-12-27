@@ -50,7 +50,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
     status: tinyFishClient?.status === "ready" ? "not_run" : "not_configured",
     sources: [],
     context: "",
-    independentVerificationPerformed: officialEvidenceVerification.independentlyFetched && officialEvidenceVerification.quoteMatched
+    independentVerificationPerformed: false
   };
   if (tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function") {
     try {
@@ -74,7 +74,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
           status: research.status || "completed",
           sources: Array.isArray(research.sources) ? research.sources.slice(0, 5) : [],
           context: String(research.context || "").slice(0, 8000),
-          independentVerificationPerformed: officialEvidenceVerification.independentlyFetched && officialEvidenceVerification.quoteMatched
+          independentVerificationPerformed: false
         };
       } else {
         webResearch.status = research?.status || "research_unavailable";
