@@ -70,6 +70,17 @@ test("explicitly requested short product copy is not rejected for being under 80
   assert.equal(result.status, "ready_for_human_review");
 });
 
+test("ordinary long-form requests still flag drafts under 80 words", () => {
+  const result = reviewCreativeDeliverable({
+    ...complete,
+    brief: "Write a detailed article about a fictional desk lamp.",
+    format: "Long-form article",
+    artifactContent: "A simple desk lamp for a quiet workspace."
+  });
+  assert.ok(result.artifactInspection.issues.some(item => item.includes("کوتاه")));
+  assert.equal(result.artifactInspection.status, "revision_required");
+});
+
 test("text screening flags placeholders and short draft content", () => {
   const result = reviewCreativeDeliverable({ ...complete, artifactContent: "این متن کوتاه است [منبع 1] TODO" });
   assert.equal(result.artifactInspection.performed, true);
