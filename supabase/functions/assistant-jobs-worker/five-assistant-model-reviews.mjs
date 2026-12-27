@@ -243,7 +243,7 @@ export async function runFiveAssistantReviews({
       providerConfigured: true,
       externalCalls: 0,
       privacy: "No external model request was made because explicit per-job consent was not provided. Deterministic in-app stages continue independently.",
-      reviews: ROLES.map(role => restoredReviews.has(role.id)
+      reviews: selectedRoles.map(role => restoredReviews.has(role.id)
         ? checkpointReview(restoredReviews.get(role.id))
         : { id: role.id, assistant: role.assistant, status: "skipped_consent", verified: false, output: null })
     };
