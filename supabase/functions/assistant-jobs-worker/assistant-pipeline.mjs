@@ -70,9 +70,12 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
         "mandatory deposit registration fee subscription upfront purchase"
       ].filter(Boolean).join(" ").slice(0, 500);
       const evidencePriority = ["citizenship", "kyc", "phoneVerification", "payout", "minimum", "fee", "entryCost", "asset", "network", "provider", "withdrawalRoute"];
-      const evidenceUrls = evidencePriority
-        .filter(field => typeof input.evidenceByField?.[field] === "string")
-        .map(field => ({ field, url: input.evidenceByField[field] }));
+      const evidenceUrls = [
+        ...(typeof input.sourceUrl === "string" ? [{ field: "listing", url: input.sourceUrl }] : []),
+        ...evidencePriority
+          .filter(field => typeof input.evidenceByField?.[field] === "string")
+          .map(field => ({ field, url: input.evidenceByField[field] }))
+      ];
       const language = /^[a-z]{2}$/i.test(String(input.researchLanguage || "")) ? String(input.researchLanguage).toLowerCase() : "en";
       const research = await tinyFishClient.searchAndFetch(publicQuery, { language, evidenceUrls });
       if (research?.ok === true) {
