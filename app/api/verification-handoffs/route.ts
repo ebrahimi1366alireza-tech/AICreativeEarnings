@@ -17,8 +17,15 @@ async function auth(request: NextRequest) {
 }
 function validProviderUrl(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 2048) return false;
-  try { const url = new URL(value); return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password; }
-  catch { return false; }
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || !url.hostname || url.username || url.password || url.hash) return false;
+    const host = url.hostname.toLowerCase();
+    if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return false;
+    if (/(?:^|\\/)(?:session|token|auth|challenge)\\/[A-Za-z0-9_-]{16,}(?:\\/|$)/i.test(url.pathname)) return false;
+    if ([...url.searchParams.keys()].some(key => /token|session|auth|code|otp|secret|signature|ticket|jwt|api.?key/i.test(key))) return false;
+    return true;
+  } catch { return false; }
 }
 function validExpiry(value: unknown): value is string | null | undefined {
   if (value === undefined || value === null) return true;
