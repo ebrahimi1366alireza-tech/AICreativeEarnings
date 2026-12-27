@@ -62,7 +62,7 @@ export function auditOpportunityEvidence({ sourceUrl = "", sources = [], evidenc
   const sourceType = classifySourceUrl(sourceUrl);
   const fields = REQUIRED_FIELDS.map(field => {
     const candidates = (Array.isArray(sources) ? sources : [])
-      .filter(source => source?.evidenceField === field);
+      .filter(source => source?.evidenceField === field || !source?.evidenceField);
     if (!candidates.length) return { field, status: "not_provided", sourceUrl: null, quote: null };
     const official = candidates.filter(source => sameOfficialDomain(sourceUrl, source.url));
     if (!official.length) return { field, status: "source_not_official", sourceUrl: null, quote: null };
