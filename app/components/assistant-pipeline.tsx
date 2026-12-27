@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import ManualDeliveryLedger from "./manual-delivery-ledger";
 import { extractSupportedTextAsset } from "../../supabase/functions/assistant-jobs-worker/text-asset-extractor.mjs";
 import { buildKycCheckpoint } from "../../lib/kyc-checkpoint.mjs";
-type PipelineResult = { ok: boolean; taskType?: string; intakeValidation?: { status: string; missingBeforeAudit: string[]; deliveryPrerequisites: string[]; rightsEvidenceReferenceRecorded: boolean; rightsEvidenceVerification: string; externalVerificationPerformed: boolean }; execution?: { generatedMedia?: { kind?: string; assetId?: string; orderId?: string; fileName?: string; mimeType?: string; sha256?: string; humanVisualReviewRequired?: boolean; externallyDelivered?: boolean } | null }; project?: { title: string }; automationPolicy?: { decision: string; autoApproved: boolean; internalTasksAllowed: boolean; internalTasks: string[]; riskLabels: string[]; externalActionsAllowed: boolean; humanApprovalRequiredFor: string[]; explanation: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; webResearch?: { status: string; sources?: Array<{ title?: string; url?: string; fetchStatus?: string; location?: string | null }>; context?: string; independentVerificationPerformed?: boolean }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
+type PipelineResult = { ok: boolean; taskType?: string; intakeValidation?: { status: string; missingBeforeAudit: string[]; deliveryPrerequisites: string[]; rightsEvidenceReferenceRecorded: boolean; rightsEvidenceVerification: string; externalVerificationPerformed: boolean }; execution?: { generatedMedia?: { kind?: string; assetId?: string; orderId?: string; fileName?: string; mimeType?: string; sha256?: string; humanVisualReviewRequired?: boolean; externallyDelivered?: boolean } | null }; project?: { title: string }; automationPolicy?: { decision: string; autoApproved: boolean; internalTasksAllowed: boolean; internalTasks: string[]; riskLabels: string[]; externalActionsAllowed: boolean; humanApprovalRequiredFor: string[]; explanation: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; webResearch?: { status: string; sources?: Array<{ title?: string; url?: string; fetchStatus?: string; location?: string | null; evidenceField?: string }>; context?: string; independentVerificationPerformed?: boolean }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
 function safePublicSourceUrl(value: unknown): string | null {
   try {
     const url = new URL(String(value || ""));
@@ -18,9 +18,18 @@ function PublicResearchEvidence({ research }: { research?: PipelineResult["webRe
   if (!research) return null;
   const sources = Array.isArray(research.sources) ? research.sources.slice(0, 5) : [];
   const statusLabel = research.status === "completed" ? "منابع عمومی دریافت شد" :
+    research.status === "partial_results" ? "بخشی از منابع دریافت شد" :
+    research.status === "partial_no_results" || research.status === "no_results" ? "منبع قابل‌استفاده پیدا نشد" :
+    research.status === "synthetic_test_skipped" ? "تست مصنوعی؛ سهمیه مصرف نشد" :
     research.status === "not_configured" ? "اتصال تحقیق پیکربندی نشده" :
     research.status === "wallet_payment_required" ? "سهمیه رایگان در دسترس نیست" :
     research.status === "not_run" ? "هنوز اجرا نشده" : "تحقیق در دسترس نبود";
+  const evidenceFieldLabels: Record<string, string> = {
+    listing: "آگهی اصلی", citizenship: "تابعیت و کشور", kyc: "احراز هویت",
+    phoneVerification: "تأیید تلفن", payout: "مسیر پرداخت", minimum: "حداقل برداشت",
+    fee: "کارمزد", entryCost: "هزینه ورود", asset: "دارایی پرداخت",
+    network: "شبکه", provider: "پرداخت‌یار", withdrawalRoute: "مسیر برداشت"
+  };
   return <section className="saved-opportunity" aria-label="شواهد تحقیق وب عمومی" style={{ marginTop: 12 }}>
     <strong>تحقیق وب عمومی · {statusLabel}</strong>
     <p className="opportunity-meta">{sources.length} منبع ثبت‌شده · راستی‌آزمایی مستقل: {research.independentVerificationPerformed === true ? "انجام شد" : "انجام نشده"}</p>
@@ -31,7 +40,7 @@ function PublicResearchEvidence({ research }: { research?: PipelineResult["webRe
         const title = source.title || href || "منبع عمومی";
         return <li key={index}>
           {href ? <a href={href} target="_blank" rel="noreferrer">{title}</a> : <span>{title}</span>}
-          <small className="opportunity-meta"> · {source.fetchStatus === "fetched" ? "متن صفحه دریافت شد" : "خلاصه جست‌وجو"}{source.location ? " · " + source.location : ""}</small>
+          <small className="opportunity-meta"> · {source.fetchStatus === "fetched" ? "متن صفحه دریافت شد" : "خلاصه جست‌وجو"}{source.evidenceField ? " · مدرک مرتبط با " + (evidenceFieldLabels[source.evidenceField] || source.evidenceField) : ""}{source.location ? " · " + source.location : ""}</small>
         </li>;
       })}</ul>
     </details>}
