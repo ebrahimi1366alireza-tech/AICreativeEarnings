@@ -233,13 +233,14 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       modelClient,
       resumeReviews: resumeCheckpoint?.resumeData?.modelReviews || [],
       pendingAssistantId: resumeCheckpoint?.resumeData?.pendingAssistantId || null,
-      onCheckpoint
+      onCheckpoint,
+      roleIds: input.assistantMode === "creative_producer" ? ["creative_production"] : undefined
     });
     providerInvocationCount = modelReviews.externalCalls;
     const producer = modelReviews.reviews.find(review => review.id === "creative_production");
     const qualityReviewer = modelReviews.reviews.find(review => review.id === "quality_review");
-    if (producer?.status === "task_output_generated" && typeof producer.output === "string" && producer.output.trim() && qualityReviewer?.status === "task_quality_reviewed" && typeof qualityReviewer.output === "string" && qualityReviewer.output.trim()) {
-      const finalContent = qualityReviewer.output;
+    if (producer?.status === "task_output_generated" && typeof producer.output === "string" && producer.output.trim() && (input.assistantMode === "creative_producer" || (qualityReviewer?.status === "task_quality_reviewed" && typeof qualityReviewer.output === "string" && qualityReviewer.output.trim()))) {
+      const finalContent = input.assistantMode === "creative_producer" ? producer.output : qualityReviewer.output;
       const screeningRightsStatus = rights === "owned" ? "confirmed_owned"
         : rights === "licensed" ? "licensed"
         : rights === "client_supplied" ? "client_permission"
@@ -313,7 +314,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
         executionStatus = artifact.ok ? "task_artifact_storage_unavailable" : artifact.reason;
       }
     } else {
-      executionStatus = qualityReviewer && qualityReviewer.status !== "task_quality_reviewed"
+      executionStatus = input.assistantMode !== "creative_producer" && qualityReviewer && qualityReviewer.status !== "task_quality_reviewed"
         ? qualityReviewer.error || "quality_provider_unavailable"
         : producer?.error || "task_generation_failed";
     }
