@@ -4,6 +4,8 @@ import { getTaskCapability } from "./task-capability-registry.mjs";
 import { buildTaskDeliverableArtifact } from "./task-deliverable-artifact.mjs";
 import { reviewCreativeDeliverable } from "./quality-reviewer.mjs";
 
+const TINYFISH_BROWSER_EXECUTION_ENABLED = false;
+
 const REQUIRED_INPUTS = {
   image: ["brief"], video: ["brief"], audio: ["brief"], text: ["brief"],
   translation: ["sourceText", "targetLanguage"],
@@ -160,7 +162,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     researchResult = await tinyFishClient.searchAndFetch(inputValues.question, researchLocale);
   }
   const researchReady = capability.id !== "research" || (researchResult?.ok === true && Array.isArray(researchResult.sources) && researchResult.sources.length > 0);
-  if (capability.id === "browser_task" && browserExecutionConsent && !missingInputs.length && !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired && tinyFishBrowserClient?.configured === true) {
+  if (TINYFISH_BROWSER_EXECUTION_ENABLED && capability.id === "browser_task" && browserExecutionConsent && !missingInputs.length && !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired && tinyFishBrowserClient?.configured === true) {
     browserResult = await tinyFishBrowserClient.runReadOnly({ url: input.sourceUrl || input.target, goal: inputValues.taskInstructions, allowExternalProcessing: true, browserAutomationApproved: true, meteredBrowserUsageApproved: true, budgetApproved: true, browserProfileUseApproved: input.browserProfileUseApproved === true, readOnly: true, onStreamingUrl: onBrowserPreview });
     if (browserResult?.ok === true) {
       const content = ["# TinyFish read-only browser inspection", "", "URL: " + String(input.sourceUrl || input.target || ""), "Run ID: " + String(browserResult.runId || "not supplied"), "Steps: " + String(browserResult.steps ?? "not supplied"), "Saved browser profile used: " + (input.browserProfileUseApproved === true ? "yes" : "no"), "", "Read-only result:", JSON.stringify(browserResult.result, null, 2), "", "No login, submission, payment, upload, or external delivery was performed."].join("\n");
@@ -172,7 +174,8 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       } else executionStatus = artifact.ok ? "browser_artifact_storage_unavailable" : artifact.reason;
     } else executionStatus = browserResult?.status || "browser_run_failed";
   }
-  if (missingInputs.length) executionStatus = "needs_input";
+  if (capability.id === "browser_task") executionStatus = "disabled_by_policy";
+  else if (missingInputs.length) executionStatus = "needs_input";
   else if (rightsBlocked) executionStatus = "blocked_rights";
   else if (rightsReviewRequired) executionStatus = "awaiting_rights_review";
   else if (budgetApprovalRequired) executionStatus = "awaiting_budget_approval";
