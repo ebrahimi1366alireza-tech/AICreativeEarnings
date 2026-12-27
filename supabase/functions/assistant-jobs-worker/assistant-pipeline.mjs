@@ -92,8 +92,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
           independentVerificationPerformed: false,
           evidenceAudit: auditOpportunityEvidence({
             sourceUrl: input.sourceUrl,
-            sources: researchSources,
-            evidenceByField: input.evidenceByField
+            sources: researchSources
           })
         };
       } else {
