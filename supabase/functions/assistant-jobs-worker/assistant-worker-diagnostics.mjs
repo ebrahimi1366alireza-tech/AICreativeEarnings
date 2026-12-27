@@ -61,6 +61,10 @@ export async function buildAssistantWorkerDiagnostics({
   let tinyFishResearchConnectivity = "not_tested";
   let tinyFishResearchTestStatus = "not_tested";
   let tinyFishResearchSourceCount = 0;
+  let tinyFishResearchFetchedSourceCount = 0;
+  let tinyFishResearchFetchFailedCount = 0;
+  let tinyFishResearchSnippetOnlyCount = 0;
+  let tinyFishResearchContextChars = 0;
   if (requestBody.testTinyFish === true) {
     if (tinyFishResearchClient?.status === "ready" && typeof tinyFishResearchClient.searchAndFetch === "function") {
       try {
@@ -71,6 +75,10 @@ export async function buildAssistantWorkerDiagnostics({
         tinyFishResearchConnectivity = probe?.ok === true ? "connected" : probe?.status || "connection_failed";
         tinyFishResearchTestStatus = probe?.status || "unknown";
         tinyFishResearchSourceCount = Array.isArray(probe?.sources) ? probe.sources.length : 0;
+        tinyFishResearchFetchedSourceCount = probe?.sources?.filter((source) => source?.fetchStatus === "fetched").length || 0;
+        tinyFishResearchFetchFailedCount = probe?.sources?.filter((source) => source?.fetchStatus === "fetch_failed").length || 0;
+        tinyFishResearchSnippetOnlyCount = probe?.sources?.filter((source) => source?.fetchStatus === "search_snippet_only").length || 0;
+        tinyFishResearchContextChars = typeof probe?.context === "string" ? probe.context.length : 0;
       } catch {
         tinyFishResearchConnectivity = "connection_failed";
         tinyFishResearchTestStatus = "request_failed";
@@ -136,6 +144,10 @@ export async function buildAssistantWorkerDiagnostics({
     tinyFishResearchConfigured: tinyFishResearchClient?.configured === true,
     tinyFishResearchConnectivity,
     tinyFishResearchTestStatus,
-    tinyFishResearchSourceCount
+    tinyFishResearchSourceCount,
+    tinyFishResearchFetchedSourceCount,
+    tinyFishResearchFetchFailedCount,
+    tinyFishResearchSnippetOnlyCount,
+    tinyFishResearchContextChars
   };
 }
