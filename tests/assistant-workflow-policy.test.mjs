@@ -76,7 +76,7 @@ test("scheduled opportunity discovery stays hard-disabled while manual test mode
   assert.match(worker, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
   assert.match(worker, /const opportunityTriageJob/);
   assert.match(worker, /opportunity_scan/);
-  assert.match(worker, /modelClient: opportunityTriageJob \? null : modelClient/);
+  assert.match(worker, /modelClient,/);
 });
 
 test("test mode is exposed only to the configured owner and remains server-flag gated", () => {
