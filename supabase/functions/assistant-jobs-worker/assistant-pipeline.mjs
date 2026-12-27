@@ -68,8 +68,8 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
         title,
         String(input.platform || ""),
         sourceHost ? "official website " + sourceHost : "",
-        "official eligibility terms supported countries country of residence identity documents KYC phone verification",
-        "payout methods cryptocurrency wallet USDT USDC withdrawal minimum fees",
+        "official terms of service terms of use help center FAQ eligibility policy supported countries country of residence identity documents KYC phone verification",
+        "payout and withdrawal policies payment methods cryptocurrency wallet USDT USDC withdrawal minimum fees",
         "mandatory deposit registration fee subscription upfront purchase"
       ].filter(Boolean).join(" ").slice(0, 500);
       const evidencePriority = ["citizenship", "kyc", "phoneVerification", "payout", "minimum", "fee", "entryCost", "asset", "network", "provider", "withdrawalRoute"];
