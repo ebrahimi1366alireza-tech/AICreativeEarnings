@@ -156,6 +156,7 @@ test("manual opportunity triage attaches free TinyFish public research without c
   assert.match(searches[0].query, /USDT USDC withdrawal minimum fees/);
   assert.match(searches[0].query, /mandatory deposit registration fee subscription/);
   assert.deepEqual(searches[0].options.evidenceUrls, [
+    { field: "listing", url: "https://example.org/listing" },
     { field: "kyc", url: "https://official.example/kyc" },
     { field: "payout", url: "https://official.example/payout" }
   ]);
