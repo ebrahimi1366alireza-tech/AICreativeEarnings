@@ -27,14 +27,10 @@ const opportunity = {
 };
 
 const expectedStages = [
-  "opportunity_triage",
-  "creative_production",
-  "quality_review",
-  "delivery_preparation",
-  "earnings_audit"
+  "opportunity_triage"
 ];
 
-test("discovered opportunity jobs run all five deterministic assistant stages without external processing", async () => {
+test("discovered opportunity jobs run only the first assistant without external processing", async () => {
   const local = runLocal(opportunity);
   let calls = 0;
   const worker = await runWorker(opportunity, { opportunityWorkflowEnabled: true,
@@ -43,7 +39,7 @@ test("discovered opportunity jobs run all five deterministic assistant stages wi
   assert.equal(local.ok, true);
   assert.deepEqual(local.stages.map(stage => stage.id), expectedStages);
   assert.deepEqual(worker.stages.map(stage => stage.id), expectedStages);
-  assert.equal(worker.modelExecution.status, "consent_required");
+  assert.equal(worker.modelExecution.status, "not_run");
   assert.equal(worker.modelExecution.externalCalls, 0);
   assert.equal(calls, 0);
   assert.equal(worker.project.status, "review_required");
@@ -53,7 +49,7 @@ test("discovered opportunity jobs run all five deterministic assistant stages wi
   assert.equal(worker.stages[4].output.paymentClaimAcceptedAsVerified, false);
 });
 
-test("five model advisers run only when the individual opportunity job has explicit consent", async () => {
+test("opportunity consent never launches downstream model advisers before triage is complete", async () => {
   const requests = [];
   const result = await runWorker({ ...opportunity, allowExternalProcessing: true }, { opportunityWorkflowEnabled: true,
     modelClient: {
@@ -62,16 +58,16 @@ test("five model advisers run only when the individual opportunity job has expli
       complete: async (request) => { requests.push(request); return { ok: true, content: "تحلیل کمکی" }; }
     }
   });
-  assert.equal(requests.length, 5);
-  assert.equal(result.modelExecution.status, "all_advisories_generated");
-  assert.equal(result.modelExecution.externalCalls, 5);
-  assert.ok(result.stages.every(stage => stage.modelReview?.status === "advisory_generated"));
+  assert.equal(requests.length, 0);
+  assert.equal(result.modelExecution.status, "not_run");
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
   assert.equal(result.project.externalActionsPerformed, false);
   assert.ok(requests.every(request => !request.user.includes("citizenshipAcceptance")));
   assert.ok(requests.every(request => !request.user.includes("phoneVerification")));
 });
 
-test("legacy opportunity_scan also runs five local stages but never overrides review-required status", async () => {
+test("legacy opportunity_scan also runs only Opportunity Triage and remains review-required", async () => {
   const result = await runWorker({ ...opportunity, taskType: "opportunity_scan" }, { opportunityWorkflowEnabled: true,
     modelClient: { enabled: true, status: "ready", complete: async () => ({ ok: true, content: "advisory" }) }
   });
@@ -121,7 +117,7 @@ test("worker normalizes task type before dispatch so whitespace cannot fall thro
   assert.equal(result.capability.id, "text");
 });
 
-test("manual opportunity triage attaches free TinyFish public research without changing eligibility or triggering model calls", async () => {
+test("Opportunity Triage interprets fetched official excerpts in one model call and keeps human review", async () => {
   const searches = [];
   let modelCalls = 0;
   const tinyFishClient = {
@@ -131,13 +127,15 @@ test("manual opportunity triage attaches free TinyFish public research without c
       return {
         ok: true,
         status: "completed",
-        sources: [{ title: "Official terms", url: "https://official.example/terms", fetchStatus: "fetched" }],
+        sources: [{ title: "Official terms", url: "https://official.example/terms", fetchStatus: "fetched", content: "Iranian passport holders are not accepted for this program. A mandatory subscription fee is required before tasks can be accepted. USDC payouts are processed to an external wallet." }],
         context: "Public terms excerpt"
       };
     }
   };
   const input = {
     ...opportunity,
+    sourceUrl: "https://official.example/listing",
+    allowExternalProcessing: true,
     evidenceByField: {
       kyc: "https://official.example/kyc",
       payout: "https://official.example/payout",
@@ -146,17 +144,17 @@ test("manual opportunity triage attaches free TinyFish public research without c
   };
   const result = await runWorker(input, {
     opportunityWorkflowEnabled: true,
-    modelClient: { enabled: true, status: "ready", complete: async () => { modelCalls++; return { ok: true, content: "advisory" }; } },
+    modelClient: { enabled: true, status: "ready", complete: async ({ user }) => { modelCalls++; const { evidence } = JSON.parse(user); return { ok: true, model: "test-model", content: JSON.stringify({ fields: evidence.map(item => ({ ...item, status: item.field === "payout" || item.field === "entryCost" ? "confirmed_positive" : "confirmed_negative", value: item.field === "payout" ? "USDC to external wallet" : "explicit restriction or mandatory cost" })) }) }; } },
     tinyFishClient
   });
   assert.equal(searches.length, 1);
   assert.equal(searches[0].options.language, "en");
-  assert.match(searches[0].query, /official terms of service terms of use help center FAQ eligibility policy supported countries/);
+  assert.match(searches[0].query, /official eligibility terms supported countries/);
   assert.doesNotMatch(searches[0].query, /Iranian nationality|Iranian passport|Armenia residence|visitor status/i);
   assert.match(searches[0].query, /USDT USDC withdrawal minimum fees/);
   assert.match(searches[0].query, /mandatory deposit registration fee subscription/);
   assert.deepEqual(searches[0].options.evidenceUrls, [
-    { field: "listing", url: "https://example.org/listing" },
+    { field: "listing", url: "https://official.example/listing" },
     { field: "kyc", url: "https://official.example/kyc" },
     { field: "payout", url: "https://official.example/payout" }
   ]);
@@ -164,8 +162,13 @@ test("manual opportunity triage attaches free TinyFish public research without c
   assert.equal(result.webResearch.sources.length, 1);
   assert.equal(result.webResearch.independentVerificationPerformed, false);
   assert.equal(result.stages[0].output.status, "review_required");
-  assert.equal(result.modelExecution.externalCalls, 0);
-  assert.equal(modelCalls, 0);
+  assert.equal(result.modelExecution.externalCalls, 1);
+  assert.equal(modelCalls, 1);
+  assert.equal(result.stages[0].output.evidenceInterpretation.status, "structured_extraction_completed");
+  assert.equal(result.stages[0].output.evidenceInterpretation.independentlyVerified, false);
+  assert.ok(result.stages[0].output.evidenceInterpretation.riskFlags.includes("possible_explicit_nationality_restriction"));
+  assert.ok(result.stages[0].output.evidenceInterpretation.riskFlags.includes("possible_mandatory_upfront_cost"));
+  assert.equal(result.stages[0].output.status, "review_required");
   assert.equal(result.project.externalActionsPerformed, false);
 });
 
@@ -196,7 +199,7 @@ test("synthetic opportunity fixtures never make outbound research or sanctions r
 });
 
 test("manual opportunity triage remains safe when free TinyFish research is unavailable", async () => {
-  const result = await runWorker(opportunity, {
+  const result = await runWorker({ ...opportunity, allowExternalProcessing: true }, {
     opportunityWorkflowEnabled: true,
     tinyFishClient: { status: "ready", searchAndFetch: async () => ({ ok: false, status: "wallet_payment_required" }) }
   });
@@ -255,7 +258,7 @@ test("unscoped or unverified sanctions evidence remains review-required in both 
 
 test("manual triage scopes the public research query and fetches to the supplied platform host", async () => {
   const calls = [];
-  const result = await runWorker({ ...opportunity, sourceUrl: "https://www.example.org/jobs/123" }, {
+  const result = await runWorker({ ...opportunity, sourceUrl: "https://www.example.org/jobs/123", allowExternalProcessing: true }, {
     opportunityWorkflowEnabled: true,
     tinyFishClient: {
       status: "ready",
