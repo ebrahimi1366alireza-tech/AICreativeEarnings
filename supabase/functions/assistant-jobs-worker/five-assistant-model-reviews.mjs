@@ -214,8 +214,9 @@ function checkpointReview(review) {
 
 export async function runFiveAssistantReviews({
   input = {}, production, quality, delivery, earnings, opportunity, modelClient,
-  resumeReviews = [], pendingAssistantId = null, onCheckpoint
+  resumeReviews = [], pendingAssistantId = null, onCheckpoint, roleIds = ROLES.map(role => role.id)
 } = {}) {
+  const selectedRoles = ROLES.filter(role => roleIds.includes(role.id));
   const reviews = [];
   if (pendingAssistantId) {
     const error = new Error("A provider request was interrupted after it was marked pending. Automatic replay is blocked to avoid duplicate provider work.");
@@ -230,7 +231,7 @@ export async function runFiveAssistantReviews({
       providerConfigured: false,
       externalCalls: 0,
       privacy: "Only non-sensitive task fields are eligible for model transmission; sensitive identity and financial identifiers are excluded.",
-      reviews: ROLES.map(role => restoredReviews.has(role.id)
+      reviews: selectedRoles.map(role => restoredReviews.has(role.id)
         ? checkpointReview(restoredReviews.get(role.id))
         : { id: role.id, assistant: role.assistant, status: "model_disabled", verified: false, output: null })
     };
@@ -241,14 +242,14 @@ export async function runFiveAssistantReviews({
       providerConfigured: true,
       externalCalls: 0,
       privacy: "No external model request was made because explicit per-job consent was not provided. Deterministic in-app stages continue independently.",
-      reviews: ROLES.map(role => restoredReviews.has(role.id)
+      reviews: selectedRoles.map(role => restoredReviews.has(role.id)
         ? checkpointReview(restoredReviews.get(role.id))
         : { id: role.id, assistant: role.assistant, status: "skipped_consent", verified: false, output: null })
     };
   }
 
   let externalCalls = 0;
-  for (const role of ROLES) {
+  for (const role of selectedRoles) {
     const savedReview = resumeReviews.find(review => review?.id === role.id);
     if (savedReview) {
       reviews.push(checkpointReview(savedReview));
@@ -260,7 +261,7 @@ export async function runFiveAssistantReviews({
       error.checkpointPauseRequired = true;
       throw error;
     }
-    const completedStages = ROLES.slice(0, ROLES.findIndex(item => item.id === role.id)).map(item => item.id);
+    const completedStages = selectedRoles.slice(0, selectedRoles.findIndex(item => item.id === role.id)).map(item => item.id);
     if (onCheckpoint) {
       await onCheckpoint({
         stage: role.id,
