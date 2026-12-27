@@ -4,7 +4,21 @@ import { useEffect, useRef, useState } from "react";
 import ManualDeliveryLedger from "./manual-delivery-ledger";
 import { extractSupportedTextAsset } from "../../supabase/functions/assistant-jobs-worker/text-asset-extractor.mjs";
 import { buildKycCheckpoint } from "../../lib/kyc-checkpoint.mjs";
-type PipelineResult = { ok: boolean; taskType?: string; intakeValidation?: { status: string; missingBeforeAudit: string[]; deliveryPrerequisites: string[]; rightsEvidenceReferenceRecorded: boolean; rightsEvidenceVerification: string; externalVerificationPerformed: boolean }; execution?: { generatedMedia?: { kind?: string; assetId?: string; orderId?: string; fileName?: string; mimeType?: string; sha256?: string; humanVisualReviewRequired?: boolean; externallyDelivered?: boolean } | null }; project?: { title: string }; automationPolicy?: { decision: string; autoApproved: boolean; internalTasksAllowed: boolean; internalTasks: string[]; riskLabels: string[]; externalActionsAllowed: boolean; humanApprovalRequiredFor: string[]; explanation: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; webResearch?: { status: string; sources?: Array<{ title?: string; url?: string; fetchStatus?: string; location?: string | null; evidenceField?: string }>; context?: string; independentVerificationPerformed?: boolean }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
+type PipelineResult = { ok: boolean; taskType?: string; intakeValidation?: { status: string; missingBeforeAudit: string[]; deliveryPrerequisites: string[]; rightsEvidenceReferenceRecorded: boolean; rightsEvidenceVerification: string; externalVerificationPerformed: boolean }; execution?: { generatedMedia?: { kind?: string; assetId?: string; orderId?: string; fileName?: string; mimeType?: string; sha256?: string; humanVisualReviewRequired?: boolean; externallyDelivered?: boolean } | null }; project?: { title: string }; automationPolicy?: { decision: string; autoApproved: boolean; internalTasksAllowed: boolean; internalTasks: string[]; riskLabels: string[]; externalActionsAllowed: boolean; humanApprovalRequiredFor: string[]; explanation: string }; modelExecution?: { status: string; providerConfigured: boolean; externalCalls: number; privacy?: string }; webResearch?: {
+    status: string;
+    sources?: Array<{ title?: string; url?: string; fetchStatus?: string; location?: string | null; evidenceField?: string }>;
+    context?: string;
+    independentVerificationPerformed?: boolean;
+    evidenceAudit?: {
+      sourceType?: string;
+      requiresSpecificListing?: boolean;
+      verificationStatus?: string;
+      independentlyVerified?: boolean;
+      fieldEvidenceFound?: number;
+      fieldEvidenceMissing?: string[];
+      fields?: Array<{ field: string; status: string; sourceUrl?: string | null; quote?: string | null }>;
+    };
+  }; stages?: Array<{ id: string; assistant: string; status: string; output: unknown; handoff: string; modelReview?: { status: string; output?: string | null; error?: string | null; verified?: boolean } | null }>; limitations?: string[] };
 function safePublicSourceUrl(value: unknown): string | null {
   try {
     const url = new URL(String(value || ""));
@@ -30,6 +44,19 @@ function PublicResearchEvidence({ research }: { research?: PipelineResult["webRe
     fee: "کارمزد", entryCost: "هزینه ورود", asset: "دارایی پرداخت",
     network: "شبکه", provider: "پرداخت‌یار", withdrawalRoute: "مسیر برداشت"
   };
+  const evidenceAudit = research.evidenceAudit;
+  const sourceTypeLabel = evidenceAudit?.sourceType === "directory_listing" ? "صفحه فهرست یا دسته‌بندی" :
+    evidenceAudit?.sourceType === "individual_listing_or_detail" ? "صفحه آگهی یا جزئیات تکی" :
+    evidenceAudit?.sourceType === "invalid" ? "نشانی نامعتبر" : "نامشخص";
+  const evidenceStatusLabels: Record<string, string> = {
+    excerpt_found_needs_human_review: "عبارت مرتبط پیدا شد؛ فقط سرنخ و نیازمند بازبینی انسانی",
+    no_policy_source: "صفحه رسمی شرایط یا سیاست مرتبط پیدا نشد",
+    source_not_official: "منبع خارج از دامنه رسمی رد شد",
+    snippet_only: "فقط خلاصه جست‌وجو موجود است؛ متن صفحه دریافت نشده",
+    fetch_failed: "دریافت صفحه ناموفق بود",
+    no_relevant_excerpt: "عبارت مرتبط در صفحه رسمی پیدا نشد",
+    not_provided: "مدرک مرتبط ارائه یا پیدا نشد"
+  };
   return <section className="saved-opportunity" aria-label="شواهد تحقیق وب عمومی" style={{ marginTop: 12 }}>
     <strong>تحقیق وب عمومی · {statusLabel}</strong>
     <p className="opportunity-meta">{sources.length} منبع ثبت‌شده · راستی‌آزمایی مستقل: {research.independentVerificationPerformed === true ? "انجام شد" : "انجام نشده"}</p>
@@ -44,6 +71,21 @@ function PublicResearchEvidence({ research }: { research?: PipelineResult["webRe
         </li>;
       })}</ul>
     </details>}
+    {evidenceAudit && <section aria-label="نتیجه ارزیابی شواهد رسمی" style={{ marginTop: 12, padding: 12, border: "1px solid var(--line, #777)", borderRadius: 10 }}>
+      <strong>ارزیابی شواهد رسمی · {sourceTypeLabel}</strong>
+      <p className="opportunity-meta">سرنخ‌های متنی: {Number.isFinite(evidenceAudit.fieldEvidenceFound) ? evidenceAudit.fieldEvidenceFound : 0} · وضعیت: تأیید مستقل انجام نشده · تصمیم نهایی: نیازمند بازبینی انسانی</p>
+      {evidenceAudit.requiresSpecificListing && <p role="note" className="opportunity-meta">این نشانی صفحه فهرست یا دسته‌بندی است، نه آگهی تکی. برای ارزیابی نهایی باید پیوند خودِ آگهی وارد شود.</p>}
+      {Array.isArray(evidenceAudit.fields) && <ul>{evidenceAudit.fields.map(field => {
+        const href = safePublicSourceUrl(field.sourceUrl);
+        return <li key={field.field} style={{ marginBottom: 8 }}>
+          <strong>{evidenceFieldLabels[field.field] || field.field}</strong>
+          <span> · {evidenceStatusLabels[field.status] || "وضعیت نامشخص"}</span>
+          {href && <> · <a href={href} target="_blank" rel="noreferrer">منبع</a></>}
+          {field.quote && <blockquote style={{ margin: "6px 0", paddingInlineStart: 10, borderInlineStart: "2px solid var(--line, #777)" }}>{field.quote}</blockquote>}
+        </li>;
+      })}</ul>}
+      <p className="opportunity-meta">هیچ عبارت استخراج‌شده‌ای به‌تنهایی پذیرش کشور، KYC، روش پرداخت، حداقل برداشت یا نبود کارمزد را تأیید نمی‌کند.</p>
+    </section>}
     {typeof research.context === "string" && research.context.trim().length > 0 && <details>
       <summary>متن استخراج‌شده برای بررسی انسانی</summary>
       <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 320, overflow: "auto", fontFamily: "inherit", lineHeight: 1.7 }}>{research.context}</pre>
