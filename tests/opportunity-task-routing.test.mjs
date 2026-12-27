@@ -116,7 +116,7 @@ test("worker normalizes task type before dispatch so whitespace cannot fall thro
   assert.equal(result.capability.id, "text");
 });
 
-test("manual opportunity triage attaches free TinyFish public research without changing eligibility or triggering model calls", async () => {
+test("Opportunity Triage interprets fetched official excerpts in one model call and keeps human review", async () => {
   const searches = [];
   let modelCalls = 0;
   const tinyFishClient = {
@@ -126,13 +126,14 @@ test("manual opportunity triage attaches free TinyFish public research without c
       return {
         ok: true,
         status: "completed",
-        sources: [{ title: "Official terms", url: "https://official.example/terms", fetchStatus: "fetched" }],
+        sources: [{ title: "Official terms", url: "https://official.example/terms", fetchStatus: "fetched", content: "Iranian passport holders are not accepted for this program. A mandatory monthly subscription is required before tasks can be accepted. USDC payouts are processed to an external wallet." }],
         context: "Public terms excerpt"
       };
     }
   };
   const input = {
     ...opportunity,
+    sourceUrl: "https://official.example/listing",
     allowExternalProcessing: true,
     evidenceByField: {
       kyc: "https://official.example/kyc",
@@ -142,7 +143,7 @@ test("manual opportunity triage attaches free TinyFish public research without c
   };
   const result = await runWorker(input, {
     opportunityWorkflowEnabled: true,
-    modelClient: { enabled: true, status: "ready", complete: async () => { modelCalls++; return { ok: true, content: "advisory" }; } },
+    modelClient: { enabled: true, status: "ready", complete: async ({ user }) => { modelCalls++; const { evidence } = JSON.parse(user); return { ok: true, model: "test-model", content: JSON.stringify({ fields: evidence.map(item => ({ ...item, status: item.field === "payout" ? "confirmed_positive" : "confirmed_negative", value: item.field === "payout" ? "USDC to external wallet" : "explicit restriction or mandatory cost" })) }) }; } },
     tinyFishClient
   });
   assert.equal(searches.length, 1);
@@ -152,7 +153,7 @@ test("manual opportunity triage attaches free TinyFish public research without c
   assert.match(searches[0].query, /USDT USDC withdrawal minimum fees/);
   assert.match(searches[0].query, /mandatory deposit registration fee subscription/);
   assert.deepEqual(searches[0].options.evidenceUrls, [
-    { field: "listing", url: "https://example.org/listing" },
+    { field: "listing", url: "https://official.example/listing" },
     { field: "kyc", url: "https://official.example/kyc" },
     { field: "payout", url: "https://official.example/payout" }
   ]);
@@ -160,8 +161,13 @@ test("manual opportunity triage attaches free TinyFish public research without c
   assert.equal(result.webResearch.sources.length, 1);
   assert.equal(result.webResearch.independentVerificationPerformed, false);
   assert.equal(result.stages[0].output.status, "review_required");
-  assert.equal(result.modelExecution.externalCalls, 0);
-  assert.equal(modelCalls, 0);
+  assert.equal(result.modelExecution.externalCalls, 1);
+  assert.equal(modelCalls, 1);
+  assert.equal(result.stages[0].output.evidenceInterpretation.status, "structured_extraction_completed");
+  assert.equal(result.stages[0].output.evidenceInterpretation.independentlyVerified, false);
+  assert.ok(result.stages[0].output.evidenceInterpretation.riskFlags.includes("possible_explicit_nationality_restriction"));
+  assert.ok(result.stages[0].output.evidenceInterpretation.riskFlags.includes("possible_mandatory_upfront_cost"));
+  assert.equal(result.stages[0].output.status, "review_required");
   assert.equal(result.project.externalActionsPerformed, false);
 });
 
