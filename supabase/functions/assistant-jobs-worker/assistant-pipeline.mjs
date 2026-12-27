@@ -1,5 +1,6 @@
 import { assessOpportunity, parseOpportunityEvidence } from "./opportunity-triage.mjs";
 import { auditOpportunityEvidence } from "./opportunity-evidence-audit.mjs";
+import { reviewOpportunityEvidence } from "./opportunity-triage-model-review.mjs";
 import { verifyOfficialSanctionsEvidence } from "./official-evidence-verifier.mjs";
 import { buildCreativeProductionPlan } from "./creative-producer.mjs";
 import { buildProductionPrompt } from "./production-prompt.mjs";
@@ -36,28 +37,27 @@ function validateOpportunityIntake(input = {}) {
 }
 
 
-async function opportunityTriageOnlyResult(input, opportunity, modelClient, checkpointOptions = {}, tinyFishClient = null) {
-  const intakeValidation = validateOpportunityIntake(input);
+async function opportunityTriageOnlyResult(input, opportunity, modelClient = null, tinyFishClient = null) {
   const title = String(input.title || "").trim();
-  const brief = [input.message, input.specifications].filter(Boolean).join("\n") || title;
+  const intakeValidation = validateOpportunityIntake(input);
+  const hasConsent = input.allowExternalProcessing === true;
   const officialEvidenceVerification = input.syntheticTest === true
     ? { status: "synthetic_test_skipped", independentlyFetched: false, quoteMatched: false, reason: "synthetic_test_skipped" }
-    : await verifyOfficialSanctionsEvidence({
-      url: input.evidenceByField?.sanctions,
-      quote: input.sanctionsEvidenceQuote
-    });
+    : !hasConsent
+      ? { status: "consent_required", independentlyFetched: false, quoteMatched: false, reason: "external_processing_consent_required" }
+      : await verifyOfficialSanctionsEvidence({
+        url: input.evidenceByField?.sanctions,
+        quote: input.sanctionsEvidenceQuote
+      });
 
-  // Public, privacy-filtered research uses TinyFish Search/Fetch Hobby only.
-  // Research is attached as unverified evidence; it never changes deterministic eligibility.
   let webResearch = {
-    status: tinyFishClient?.status === "ready" ? "not_run" : "not_configured",
+    status: input.syntheticTest === true ? "synthetic_test_skipped" : !hasConsent ? "consent_required" :
+      tinyFishClient?.status === "ready" ? "not_run" : "not_configured",
     sources: [],
-    context: "",
     independentVerificationPerformed: false
   };
-  if (input.syntheticTest === true) {
-    webResearch.status = "synthetic_test_skipped";
-  } else if (tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function") {
+  if (input.syntheticTest !== true && hasConsent &&
+      tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function") {
     try {
       let sourceHost = "";
       try {
@@ -68,8 +68,8 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
         title,
         String(input.platform || ""),
         sourceHost ? "site:" + sourceHost + " official website " + sourceHost : "",
-        "official terms of service terms of use help center FAQ eligibility policy supported countries country of residence identity documents KYC phone verification",
-        "payout and withdrawal policies payment methods cryptocurrency wallet USDT USDC withdrawal minimum fees",
+        "official eligibility terms supported countries country of residence identity documents KYC phone verification",
+        "payout methods cryptocurrency wallet USDT USDC withdrawal minimum fees",
         "mandatory deposit registration fee subscription upfront purchase"
       ].filter(Boolean).join(" ").slice(0, 500);
       const evidencePriority = ["citizenship", "kyc", "phoneVerification", "payout", "minimum", "fee", "entryCost", "asset", "network", "provider", "withdrawalRoute"];
@@ -83,17 +83,14 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
       const research = await tinyFishClient.searchAndFetch(publicQuery, { language, evidenceUrls, allowedHost: sourceHost });
       if (research?.ok === true) {
         const researchSources = Array.isArray(research.sources) ? research.sources.slice(0, 5) : [];
+        const evidenceAudit = auditOpportunityEvidence({ sourceUrl: input.sourceUrl, sources: researchSources });
         webResearch = {
           status: research.status || "completed",
           sources: researchSources.map(({ title, url, fetchStatus, location, evidenceField }) => ({
             title, url, fetchStatus, location, ...(evidenceField ? { evidenceField } : {})
           })),
-          context: String(research.context || "").slice(0, 8000),
-          independentVerificationPerformed: false,
-          evidenceAudit: auditOpportunityEvidence({
-            sourceUrl: input.sourceUrl,
-            sources: researchSources
-          })
+          evidenceAudit,
+          independentVerificationPerformed: false
         };
       } else {
         webResearch.status = research?.status || "research_unavailable";
@@ -102,99 +99,70 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
       webResearch.status = "research_unavailable";
     }
   }
-  const production = buildCreativeProductionPlan({
-    contentType: input.contentType || "other", platform: input.platform,
-    product: input.product || title, audience: input.audience || "مشتری سفارش‌دهنده",
-    message: brief, specifications: input.specifications || "طبق شرح آگهی اصلی",
-    existingAssets: input.existingAssets, rights: input.rights || "unknown", budget: "0"
-  });
-  const productionPrompt = buildProductionPrompt(input);
-  production.productionPrompt = productionPrompt;
-  production.executionAllowed = false;
-  production.executionGate = "opportunity_acceptance_required";
 
-  const quality = reviewCreativeDeliverable({
-    brief, deliverable: production.stages.join("\n"),
-    format: input.specifications || "طبق شرح آگهی اصلی",
-    rightsStatus: "unknown", rightsEvidenceReference: intakeValidation.rightsEvidenceReferenceRecorded ? String(input.rightsEvidenceReference).trim() : "", checks: {}
+  const evidenceInterpretation = await reviewOpportunityEvidence({
+    evidenceAudit: webResearch.evidenceAudit,
+    platform: input.platform,
+    modelClient,
+    allowExternalProcessing: hasConsent
   });
-  const delivery = prepareDeliveryPack({
-    orderId: `opportunity-review:${String(input.id || title)}`,
-    brief, clientName: "", deliveryChannel: "", version: "preview",
-    requiredAssets: splitLines(input.requiredAssets || input.existingAssets),
-    includedAssets: splitLines(input.includedAssets),
-    format: input.specifications || "طبق شرح آگهی اصلی",
-    qcStatus: quality.status, rightsStatus: "unknown",
-    rightsEvidenceReference: intakeValidation.rightsEvidenceReferenceRecorded ? String(input.rightsEvidenceReference).trim() : "",
-    outstanding: quality.unchecked.map((item) => item.label).concat(quality.missing)
-  });
-  delivery.previewOnly = true;
-  delivery.sendPerformed = false;
-  delivery.uploadPerformed = false;
-
-  const earnings = auditEarning({
-    source: String(input.platform || title),
-    orderId: `opportunity-review:${String(input.id || title)}`,
-    currency: input.currency, expectedAmount: input.expectedAmount,
-    paymentStatus: "pending", receivedAmount: "", feeAmount: "0",
-    notes: "پیش‌نمایش حسابداری فرصت؛ تا زمان پذیرش سفارش و ثبت و راستی‌آزمایی دریافت، درآمد محسوب نمی‌شود."
-  });
-  earnings.previewOnly = true;
-  earnings.paymentClaimAcceptedAsVerified = false;
-
   const automationPolicy = evaluateAutomationPolicy({
     eligibilityStatus: opportunity.status,
     evidenceVerification: opportunity.evidenceVerification,
     missingEvidence: opportunity.missingEvidence,
-    mandatoryUpfrontCost: input.deposit === "سپرده یا خرید اجباری دارد" ? true : input.deposit === "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری" ? false : null,
-    costEvidenceVerified: opportunity.evidenceVerification === "verified"
+    mandatoryUpfrontCost: input.deposit === "سپرده یا خرید اجباری دارد" ? true :
+      input.deposit === "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری" ? false : null,
+    costEvidenceVerified: false
   });
-
-  // The five model advisers run only when this specific job has explicit external-processing consent.
-  // Their output is advisory only and cannot override deterministic eligibility, rights, QC or payment gates.
-  const modelReviews = await runFiveAssistantReviews({
-    input, production, quality, delivery, earnings, opportunity, modelClient,
-    resumeReviews: checkpointOptions.resumeCheckpoint?.resumeData?.modelReviews || [],
-    pendingAssistantId: checkpointOptions.resumeCheckpoint?.resumeData?.pendingAssistantId || null,
-    onCheckpoint: checkpointOptions.onCheckpoint
-  });
-  const modelReviewById = new Map(modelReviews.reviews.map(review => [review.id, review]));
-  const stages = [
-    { id: "opportunity_triage", assistant: "Opportunity Triage", status: opportunity.status, output: opportunity, handoff: "وضعیت کشور، تابعیت، KYC، تلفن، هزینه و پرداخت فقط بر پایه شواهد موجود ارزیابی شد." },
-    { id: "creative_production", assistant: "Creative Producer", status: production.ready ? "plan_ready_after_acceptance" : "needs_input", output: production, handoff: "فقط پیش‌نویس برنامه تولید؛ اجرای واقعی تا پذیرش فرصت متوقف است." },
-    { id: "quality_review", assistant: "Quality Reviewer", status: "blocked_pending_acceptance", output: quality, handoff: "کنترل برنامه انجام شد؛ فایل نهایی و حقوق محتوا هنوز بررسی نشده‌اند." },
-    { id: "delivery_preparation", assistant: "Delivery Assistant", status: "blocked_pending_acceptance", output: delivery, handoff: "چک‌لیست تحویل پیش‌نویس است؛ هیچ فایل یا پیامی ارسال نمی‌شود." },
-    { id: "earnings_audit", assistant: "Earnings Auditor", status: "not_started_no_accepted_order", output: earnings, handoff: "فقط پیش‌نمایش دفتر درآمد؛ هیچ درآمدی ثبت یا دریافت‌شده فرض نشده است." }
-  ].map(stage => ({ ...stage, modelReview: modelReviewById.get(stage.id) || null }));
-
+  const triageOutput = {
+    ...opportunity,
+    officialEvidenceVerification,
+    evidenceAudit: webResearch.evidenceAudit || null,
+    evidenceInterpretation,
+    webResearchStatus: webResearch.status,
+    triageOnly: true
+  };
+  const stage = {
+    id: "opportunity_triage",
+    assistant: "Opportunity Triage",
+    status: opportunity.status,
+    output: triageOutput,
+    handoff: "فقط غربال فرصت و بررسی شواهد انجام شد؛ دستیارهای بعدی هنوز اجرا نشده‌اند."
+  };
   return {
-    ok: true, taskType: input.taskType, automationPolicy,
+    ok: true,
+    taskType: input.taskType,
+    automationPolicy,
     project: {
-      id: String(input.id || ""), title, createdAt: new Date().toISOString(),
-      currentStage: "opportunity_triage", status: opportunity.status,
+      id: String(input.id || ""),
+      title,
+      createdAt: new Date().toISOString(),
+      currentStage: "opportunity_triage",
+      status: opportunity.status,
       externalActionsPerformed: false
     },
-    stages,
+    stages: [stage],
     intakeValidation,
     webResearch,
     officialEvidenceVerification,
     modelExecution: {
-      status: modelReviews.status,
-      providerConfigured: modelReviews.providerConfigured,
-      externalCalls: modelReviews.externalCalls,
-      privacy: modelReviews.privacy
+      status: evidenceInterpretation.externalCalls ? "triage_evidence_interpreted" : "not_run",
+      providerConfigured: modelClient?.enabled === true,
+      externalCalls: evidenceInterpretation.externalCalls || 0,
+      privacy: evidenceInterpretation.externalCalls ? "one consented triage-only model call using official fetched excerpts" : "no external model processing"
     },
-    eventLog: stages.map(stage => ({
-      event: "assistant_executed", assistant: stage.assistant,
-      stage: stage.id, status: stage.status,
-      modelReviewStatus: stage.modelReview?.status || "not_run",
+    eventLog: [{
+      event: "assistant_executed",
+      assistant: "Opportunity Triage",
+      stage: "opportunity_triage",
+      status: opportunity.status,
+      modelReviewStatus: evidenceInterpretation.status,
       at: new Date().toISOString()
-    })),
+    }],
     limitations: [
-      "هر پنج ماژول برای غربال و آماده‌سازی پیش‌نویس اجرا شدند؛ هیچ‌کدام فرصت را خودکار قبول یا ارسال نمی‌کنند.",
-      "مدل‌های کمکی فقط در صورت رضایت صریح همین کار اجرا می‌شوند؛ خروجی آن‌ها تأیید مستقل یا مدرک رسمی نیست.",
-      "منبع تحریم فقط از دامنه رسمی OFAC و با fetch مستقیم محدود بررسی می‌شود؛ تطبیق نقل‌قول، تصمیم حقوقی یا احراز واجدشرایط‌بودن نیست و وضعیت همچنان نیازمند بررسی انسانی می‌ماند.",
-      "برنامه تولید، کنترل کیفیت و تحویل فقط پیش‌نویس‌اند و تا پذیرش فرصت و تأیید حقوق/فایل اجرا نمی‌شوند.",
+      "این اجرا فقط دستیار Opportunity Triage را اجرا می‌کند؛ چهار دستیار بعدی شروع نشده‌اند.",
+      "شواهد وب فقط از صفحات عمومی دریافت و به‌عنوان سرنخ مستنداتی دسته‌بندی می‌شوند؛ تأیید نهایی واجدشرایط‌بودن نیازمند بررسی انسانی است.",
+      "بدون رضایت صریح پردازش خارجی، هیچ درخواست TinyFish یا بررسی بیرونی OFAC اجرا نمی‌شود.",
       "هیچ ثبت‌نام، هزینه، اتصال کیف پول، آپلود، ارسال پیام، پذیرش سفارش یا اقدام مالی انجام نمی‌شود."
     ]
   };
@@ -311,8 +279,8 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
   });
 
   // Discovered opportunity jobs are triage-only and must never call external models.
-  if (input.taskType === "opportunity" || input.taskType === "opportunity_scan") {
-    return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, modelClient, checkpointOptions, tinyFishClient);
+  if (input.taskType === "opportunity" || input.taskType === "client_opportunity" || input.taskType === "opportunity_scan") {
+    return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, modelClient, tinyFishClient);
   }
 
   const production = buildCreativeProductionPlan({
