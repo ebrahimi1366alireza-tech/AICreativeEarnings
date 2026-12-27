@@ -268,3 +268,16 @@ test("manual triage scopes the public research query and fetches to the supplied
   assert.match(calls[0].query, /site:www\.example\.org/);
   assert.equal(calls[0].options.allowedHost, "www.example.org");
 });
+
+test("does not run broad public research when an opportunity has no supplied official host", async () => {
+  let researchCalls = 0;
+  const result = await runWorker({ ...opportunity, sourceUrl: "", allowExternalProcessing: true }, {
+    opportunityWorkflowEnabled: true,
+    modelClient: { enabled: true, status: "ready", complete: async () => { throw new Error("no evidence means no model call"); } },
+    tinyFishClient: { status: "ready", searchAndFetch: async () => { researchCalls++; return { ok: true, status: "completed", sources: [] }; } }
+  });
+  assert.equal(researchCalls, 0);
+  assert.equal(result.webResearch.status, "source_host_required");
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
+});
