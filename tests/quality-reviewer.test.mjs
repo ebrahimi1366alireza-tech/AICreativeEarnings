@@ -83,3 +83,56 @@ test("media without attached text is not falsely reported as inspected", () => {
   assert.equal(result.artifactInspection.performed, false);
   assert.equal(result.artifactInspection.status, "not_provided");
 });
+
+test("product description flags material claims absent from the brief", () => {
+  const result = reviewCreativeDeliverable({
+    ...complete,
+    brief: "Write a product description for a fictional desk lamp. No material specifications were supplied.",
+    artifactContent: Array(12).fill("This ceramic and aluminum desk lamp brings a calm presence to a reading corner.").join("\n")
+  });
+  assert.ok(result.artifactInspection.unsupportedProductClaims.includes("جنس و متریال"));
+  assert.equal(result.artifactInspection.unsupportedProductClaimCount, 1);
+  assert.equal(result.artifactInspection.status, "revision_required");
+  assert.ok(result.artifactInspection.issues.some(item => item.includes("ادعای محصول")));
+});
+
+test("product description flags unsupported certifications, warranty and technical claims", () => {
+  const result = reviewCreativeDeliverable({
+    ...complete,
+    brief: "Create a product description for a fictional desk lamp.",
+    artifactContent: Array(12).fill("The lamp is CE certified, waterproof, energy efficient and backed by a lifetime warranty.").join("\n")
+  });
+  assert.deepEqual(result.artifactInspection.unsupportedProductClaims, [
+    "عملکرد و مقاومت", "گواهی و استاندارد", "ضمانت و گارانتی", "سلامت، ایمنی و محیط زیست"
+  ]);
+  assert.equal(result.status, "revision_required");
+});
+
+test("supported product attributes explicitly present in the brief are not flagged", () => {
+  const result = reviewCreativeDeliverable({
+    ...complete,
+    brief: "Write a product description for a ceramic desk lamp with a 25 cm height.",
+    artifactContent: Array(12).fill("This ceramic desk lamp has a 25 cm height and a simple, balanced silhouette.").join("\n")
+  });
+  assert.equal(result.artifactInspection.unsupportedProductClaimCount, 0);
+  assert.equal(result.artifactInspection.status, "screening_passed_human_review_required");
+});
+
+test("repeated paragraphs are detected even when whitespace and punctuation differ", () => {
+  const paragraph = "A practical guide to a calmer desk setup with clear, simple styling.";
+  const result = reviewCreativeDeliverable({
+    ...complete,
+    artifactContent: Array(12).fill(paragraph).join("\n\n") + "\n\n" + paragraph.replace(".", "  ")
+  });
+  assert.ok(result.artifactInspection.repeatedParagraphCount > 0);
+  assert.equal(result.artifactInspection.status, "revision_required");
+});
+
+test("product claim screening does not misclassify unrelated non-product copy", () => {
+  const result = reviewCreativeDeliverable({
+    ...complete,
+    brief: "Write a short fictional story about a ceramic moon.",
+    artifactContent: Array(12).fill("The ceramic moon floated above the silent city.").join("\n")
+  });
+  assert.equal(result.artifactInspection.unsupportedProductClaimCount, 0);
+});
