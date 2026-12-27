@@ -44,8 +44,9 @@ test("discovered opportunity jobs run only the first assistant without external 
   assert.equal(calls, 0);
   assert.equal(worker.project.status, "review_required");
   assert.equal(worker.project.externalActionsPerformed, false);
-  assert.equal(worker.stages[0].output.triageOnly, true);
-  assert.equal(worker.stages.length, 1);
+  assert.equal(worker.stages[1].output.executionAllowed, false);
+  assert.equal(worker.stages[3].output.uploadPerformed, false);
+  assert.equal(worker.stages[4].output.paymentClaimAcceptedAsVerified, false);
 });
 
 test("opportunity consent never launches downstream model advisers before triage is complete", async () => {
@@ -95,8 +96,8 @@ test("scheduled opportunity discovery stays disabled while owner-only manual tri
   const api = readFileSync("app/api/assistants/run/route.ts", "utf8");
   const discovery = readFileSync("app/api/opportunities/discover/route.ts", "utf8");
   assert.match(worker, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
-  assert.match(worker, /const opportunityTriageJob/);
-  assert.match(worker, /opportunity_scan/);
+  assert.match(worker, /payload\?\.opportunityTriageTestMode === true/);
+  assert.match(worker, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE/);
   assert.match(api, /rawInput\.opportunityTriageTestMode === true/);
   assert.match(api, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE === "true"/);
   assert.match(discovery, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
@@ -252,4 +253,19 @@ test("unscoped or unverified sanctions evidence remains review-required in both 
   const worker = await runWorker(input, { opportunityWorkflowEnabled: true });
   assert.equal(local.project.status, "review_required");
   assert.equal(worker.project.status, "review_required");
+});
+
+
+test("manual triage scopes the public research query and fetches to the supplied platform host", async () => {
+  const calls = [];
+  const result = await runWorker({ ...opportunity, sourceUrl: "https://www.example.org/jobs/123", allowExternalProcessing: true }, {
+    opportunityWorkflowEnabled: true,
+    tinyFishClient: {
+      status: "ready",
+      searchAndFetch: async (query, options) => { calls.push({ query, options }); return { ok: true, status: "completed", sources: [], context: "" }; }
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.match(calls[0].query, /site:www\.example\.org/);
+  assert.equal(calls[0].options.allowedHost, "www.example.org");
 });
