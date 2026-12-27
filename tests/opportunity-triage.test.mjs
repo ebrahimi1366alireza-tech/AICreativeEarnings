@@ -6,7 +6,7 @@ const evidence = Object.fromEntries(["citizenship","sanctions","kyc","phoneVerif
 const eligibleForReview = {sourceUrl:"https://market.example/listing/123",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"No applicable sanctions restriction for Iranian nationals",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
 
 test("complete crypto evidence remains subject to human verification", () => {
- const r=assessOpportunity(eligibleForReview); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"crypto"); assert.equal(r.decision,"نیازمند راستی‌آزمایی انسانی لینک‌ها"); assert.equal(r.score,79); assert.ok(r.missingEvidence.includes("content_verification")); assert.equal(r.evidenceVerification,"not_verified");
+ const r=assessOpportunity(eligibleForReview); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"crypto"); assert.equal(r.decision,"نیازمند بررسی مستند"); assert.equal(r.score,79); assert.ok(r.missingEvidence.includes("sanctions")); assert.equal(r.evidenceVerification,"not_verified");
 });
 test("fiat payout is accepted as a reviewable route, not rejected by policy", () => {
  const r=assessOpportunity({...eligibleForReview,payout:"PayPal / bank transfer",paymentAsset:"نامشخص",network:"نامشخص",payoutProvider:"PayPal",withdrawalRoute:"برداشت به حساب یا کارت پشتیبانی‌شده",evidenceByField:evidence});
@@ -28,10 +28,11 @@ test("unknown sanctions screening remains review-required", () => {
  assert.equal(r.status,"review_required");
  assert.ok(r.missingEvidence.includes("sanctions"));
 });
-test("only an official, scoped sanctions prohibition can auto-reject", () => {
+test("even allowlisted sanctions URLs and caller quotes cannot auto-reject without independent verification", () => {
  const r=assessOpportunity({...eligibleForReview,sanctionsStatus:"applicable sanctions prohibition confirmed",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"Iranian nationals are prohibited by sanctions"});
- assert.equal(r.status,"ineligible");
- assert.match(r.reason,/محدودیت تحریمی/);
+ assert.equal(r.status,"review_required");
+ assert.ok(r.missingEvidence.includes("sanctions"));
+ assert.equal(r.evidenceVerification,"not_verified");
 });
 
 test("untrusted lookalike domains cannot trigger an automatic sanctions rejection", async () => {
@@ -45,7 +46,7 @@ test("untrusted lookalike domains cannot trigger an automatic sanctions rejectio
 
 test("a deposit is an automatic rejection", () => { const r=assessOpportunity({...eligibleForReview,deposit:"سپرده یا خرید اجباری دارد"}); assert.equal(r.status,"ineligible"); assert.equal(r.score,0); });
 test("passport KYC remains reviewable, not auto-approved", () => {
- const r=assessOpportunity({...eligibleForReview,kyc:"مدرک هویتی/پاسپورت"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("content_verification")); assert.equal(r.evidenceVerification,"not_verified");
+ const r=assessOpportunity({...eligibleForReview,kyc:"مدرک هویتی/پاسپورت"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("sanctions")); assert.equal(r.evidenceVerification,"not_verified");
 });
 test("proof of address or tax information alone is not treated as an Iranian passport ban", () => {
  const r=assessOpportunity({...eligibleForReview,kyc:"proof of address / utility bill / tax information"});
@@ -111,7 +112,7 @@ test("Armenian phone acceptance is checked separately from passport and KYC", ()
  assert.ok(missing.missingEvidence.includes("phoneVerification"));
  const accepted = assessOpportunity({...eligibleForReview});
  assert.equal(accepted.status,"review_required");
- assert.ok(accepted.missingEvidence.includes("content_verification"));
+ assert.ok(accepted.missingEvidence.includes("sanctions"));
  const notAccepted = assessOpportunity({...eligibleForReview,phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته نمی‌شود"});
  assert.equal(notAccepted.status,"review_required");
  assert.ok(notAccepted.missingEvidence.includes("phoneVerification"));

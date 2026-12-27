@@ -48,7 +48,7 @@ test("batch review passes explicit Iranian passport rejection into the triage ha
   assert.match(result.triageReason,/پاسپورت یا مدرک هویتی ایرانی/);
 });
 
-test("batch review passes official scoped sanctions evidence into triage", () => {
+test("batch review never treats an allowlisted URL and caller quote as verified sanctions evidence", () => {
   const result = reviewSingleOpportunity({
     id:"sanctions-ban", title:"Remote task", platform:"Example",
     proofUrl:"https://example.com/task",
@@ -58,8 +58,8 @@ test("batch review passes official scoped sanctions evidence into triage", () =>
     sanctionsEvidenceQuote:"Iranian nationals are prohibited under this program",
     evidenceByField:{sanctions:"https://ofac.treasury.gov/sanctions-programs-and-country-information"}
   });
-  assert.equal(result.triageStatus,"ineligible");
-  assert.match(result.triageReason,/محدودیت تحریمی/);
+  assert.equal(result.triageStatus,"review_required");
+  assert.ok(result.missingEvidence.includes("sanctions"));
 });
 
 test("unverified or unscoped sanctions remain review-required in batch review", () => {

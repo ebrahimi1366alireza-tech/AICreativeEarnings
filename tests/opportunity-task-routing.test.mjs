@@ -181,7 +181,7 @@ test("local and cloud Opportunity Triage carry explicit Iranian passport rejecti
   assert.match(worker.stages[0].output.reason, /پاسپورت یا مدرک هویتی ایرانی/);
 });
 
-test("local and cloud Opportunity Triage require official scoped sanctions evidence", async () => {
+test("local and cloud Opportunity Triage keep caller-supplied sanctions evidence in human review", async () => {
   const input = {
     ...opportunity,
     sanctionsStatus: "applicable sanctions prohibition confirmed",
@@ -192,10 +192,10 @@ test("local and cloud Opportunity Triage require official scoped sanctions evide
   };
   const local = runLocal(input);
   const worker = await runWorker(input, { opportunityWorkflowEnabled: true });
-  assert.equal(local.project.status, "ineligible");
-  assert.equal(worker.project.status, "ineligible");
-  assert.match(local.stages[0].output.reason, /محدودیت تحریمی/);
-  assert.match(worker.stages[0].output.reason, /محدودیت تحریمی/);
+  assert.equal(local.project.status, "review_required");
+  assert.equal(worker.project.status, "review_required");
+  assert.ok(local.stages[0].output.missingEvidence.includes("sanctions"));
+  assert.ok(worker.stages[0].output.missingEvidence.includes("sanctions"));
 });
 
 test("unscoped or unverified sanctions evidence remains review-required in both pipelines", async () => {

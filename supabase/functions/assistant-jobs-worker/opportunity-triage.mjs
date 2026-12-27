@@ -27,27 +27,6 @@ function classifyPayout(value) {
   return "other";
 }
 
-const OFFICIAL_SANCTIONS_DOMAINS = Object.freeze([
-  "ofac.treasury.gov",
-  "home.treasury.gov",
-  "eur-lex.europa.eu",
-  "finance.ec.europa.eu",
-  "consilium.europa.eu",
-  "gov.uk",
-  "un.org",
-  "dfat.gov.au",
-  "international.gc.ca",
-  "mfat.govt.nz",
-  "mofa.go.jp",
-  "admin.ch"
-]);
-function isOfficialSanctionsEvidenceUrl(value) {
-  if (!isHttpsUrl(value)) return false;
-  try {
-    const hostname = new URL(value).hostname.toLowerCase();
-    return OFFICIAL_SANCTIONS_DOMAINS.some(domain => hostname === domain || hostname.endsWith("." + domain));
-  } catch { return false; }
-}
 
 /** Parse one evidence URL per line using "field=https://..." format. */
 export function parseOpportunityEvidence(raw) {
@@ -63,19 +42,13 @@ export function parseOpportunityEvidence(raw) {
   return result;
 }
 /**
- * Unknown details are always review_required. Only explicit documented restrictions
- * and mandatory entry costs can be marked ineligible. Fiat and crypto are equal routes.
+ * Unknown details are always review_required. Sanctions claims remain review_required until
+ * server-fetched content is independently verified; caller-provided URLs and quotes are not proof.
+ * Mandatory entry costs and explicit identity-document restrictions retain their existing gates.
  */
 export function assessOpportunity(input = {}) {
   const hardReject = [];
   if (input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته نمی‌شود") hardReject.push("تابعیت ایرانی طبق مدرک ثبت‌شده پذیرفته نمی‌شود.");
-  if (input.sanctionsStatus === "applicable sanctions prohibition confirmed" &&
-      ["iranian_nationality", "iranian_passport", "payout"].includes(String(input.sanctionsScope || "")) &&
-      input.sanctionsEvidenceOfficial === true &&
-      isOfficialSanctionsEvidenceUrl(input.evidenceByField?.sanctions || "") &&
-      /iran|iranian|ایران|ایرانی/i.test(String(input.sanctionsEvidenceQuote || ""))) {
-    hardReject.push("منبع رسمی، محدودیت تحریمی قابل‌اعمال بر تابعیت، پاسپورت یا مسیر پرداخت را تأیید می‌کند.");
-  }
   const kycText = String(input.kyc || "").toLowerCase();
   const identityText = [
     input.passportAcceptance,
@@ -99,7 +72,7 @@ export function assessOpportunity(input = {}) {
   const requiredEvidenceFields = [...COMMON_EVIDENCE_FIELDS,...routeEvidenceFields];
   const values = {
     citizenship: input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته می‌شود",
-    sanctions: input.sanctionsStatus === "no applicable sanctions restriction" && ["iranian_nationality", "iranian_passport", "payout"].includes(String(input.sanctionsScope || "")) && input.sanctionsEvidenceOfficial === true && isOfficialSanctionsEvidenceUrl(input.evidenceByField?.sanctions || "") && /iran|iranian|ایران|ایرانی/i.test(String(input.sanctionsEvidenceQuote || "")),
+    sanctions: false, // Caller-provided URLs, booleans, and quotes are not independent sanctions verification.
     kyc: !isUnknown(input.kyc),
     phoneVerification: ["شماره تلفن لازم نیست","شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود"].includes(input.phoneVerification),
     payout: payoutType !== "unknown",
