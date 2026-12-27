@@ -223,7 +223,7 @@ test("OFAC source matching is not misreported as independent verification of gen
    taskType: "opportunity",
    title: "Synthetic opportunity provenance test",
    sourceUrl: "https://market.example/listing/1",
-   allowExternalProcessing: false,
+   allowExternalProcessing: true,
    evidenceByField: { sanctions: "https://ofac.treasury.gov/sanctions-programs-and-country-information" },
    sanctionsEvidenceQuote: quote,
    platform: "Synthetic",
