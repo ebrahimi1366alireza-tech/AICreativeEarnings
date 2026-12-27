@@ -60,7 +60,7 @@ test("only links HTTPS research sources without embedded credentials or sensitiv
 
 test("renders the field-level evidence audit without implying independent verification", () => {
   assert.match(source, /evidenceAudit\?:/);
-  assert.match(source, /evidenceAudit\\.fields\\.map/);
+  assert.match(source, /evidenceAudit\.fields\.map/);
   assert.match(source, /excerpt_found_needs_human_review/);
   assert.match(source, /no_policy_source/);
   assert.match(source, /requiresSpecificListing/);
