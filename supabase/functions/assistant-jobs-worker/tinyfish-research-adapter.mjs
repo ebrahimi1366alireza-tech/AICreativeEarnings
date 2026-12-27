@@ -93,8 +93,8 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
         }));
         const successfulSearches = searchAttempts.filter(item => item.status === "fulfilled").map(item => item.value);
         const searchErrorCount = searchAttempts.length - successfulSearches.length;
+        const suppliedEvidenceSeen = new Set();
         const suppliedEvidence = (Array.isArray(evidenceUrls) ? evidenceUrls : [])
-          .slice(0, MAX_FETCH_URLS)
           .map(item => ({
             title: "Provided evidence: " + String(item?.field || "source").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32),
             snippet: "",
@@ -102,7 +102,12 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
             location: null,
             evidenceField: /^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/.test(String(item?.field || "")) ? String(item.field) : null
           }))
-          .filter(item => item.url && item.evidenceField);
+          .filter(item => {
+            if (!item.url || !item.evidenceField || suppliedEvidenceSeen.has(item.url)) return false;
+            suppliedEvidenceSeen.add(item.url);
+            return true;
+          })
+          .slice(0, MAX_FETCH_URLS);
         if (!successfulSearches.length && !suppliedEvidence.length) {
           throw searchAttempts.find(item => item.status === "rejected")?.reason || new Error("tinyfish_search_failed");
         }
@@ -138,7 +143,7 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
             snippet: item.snippet,
             content: text,
             location: item.location,
-            fetchStatus: page ? "fetched" : "search_snippet_only",
+            fetchStatus: page ? "fetched" : item.evidenceField ? "fetch_failed" : "search_snippet_only",
             ...(item.evidenceField ? { evidenceField: item.evidenceField } : {})
           };
         });
