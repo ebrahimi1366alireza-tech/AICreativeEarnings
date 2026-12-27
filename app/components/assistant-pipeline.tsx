@@ -40,7 +40,7 @@ function PublicResearchEvidence({ research }: { research?: PipelineResult["webRe
         const title = source.title || href || "منبع عمومی";
         return <li key={index}>
           {href ? <a href={href} target="_blank" rel="noreferrer">{title}</a> : <span>{title}</span>}
-          <small className="opportunity-meta"> · {source.fetchStatus === "fetched" ? "متن صفحه دریافت شد" : "خلاصه جست‌وجو"}{source.evidenceField ? " · مدرک مرتبط با " + (evidenceFieldLabels[source.evidenceField] || source.evidenceField) : ""}{source.location ? " · " + source.location : ""}</small>
+          <small className="opportunity-meta"> · {source.fetchStatus === "fetched" ? "متن صفحه دریافت شد" : source.fetchStatus === "fetch_failed" ? "دریافت صفحه ناموفق" : "خلاصه جست‌وجو"}{source.evidenceField ? " · مدرک مرتبط با " + (evidenceFieldLabels[source.evidenceField] || source.evidenceField) : ""}{source.location ? " · " + source.location : ""}</small>
         </li>;
       })}</ul>
     </details>}
