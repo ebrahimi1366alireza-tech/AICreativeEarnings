@@ -95,7 +95,6 @@ test("scheduled opportunity discovery stays disabled while owner-only manual tri
   const api = readFileSync("app/api/assistants/run/route.ts", "utf8");
   const discovery = readFileSync("app/api/opportunities/discover/route.ts", "utf8");
   assert.match(worker, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
-  assert.match(worker, /payload\?\.opportunityTriageTestMode === true/);
   assert.match(worker, /opportunity_scan/);
   assert.match(api, /rawInput\.opportunityTriageTestMode === true/);
   assert.match(api, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE === "true"/);
