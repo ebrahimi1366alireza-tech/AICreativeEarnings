@@ -3,7 +3,7 @@ const FIELD_PATTERNS = {
   sanctions: /\b(?:sanctions?|sanctioned|ofac|prohibited countries|restricted jurisdictions)\b/i,
   kyc: /\b(?:kyc|identity verification|identity document|passport|government[- ]issued id|proof of address|verification documents)\b/i,
   phoneVerification: /\b(?:phone verification|mobile verification|phone number|mobile number|sms verification|otp|country code)\b/i,
-  payout: /\b(?:payout method|payment method|withdrawal process|withdrawal method|withdraw(?:al)? to|paid in|pays? in|payment processing)\b/i,
+  payout: /\b(?:payout methods?|payment methods?|withdrawal process|withdrawal methods?|withdrawals? (?:are )?(?:processed|available|supported)|withdraw(?:al)? to|payments? (?:are )?made in|paid in|pays? in|payment processing)\b/i,
   minimum: /\b(?:minimum withdrawal|minimum payout|minimum payment|withdrawal threshold|payout threshold|min(?:imum)?\.?\s+(?:withdrawal|payout|payment))\b/i,
   fee: /\b(?:fees?|commission|processing charge|withdrawal charge|transaction fee|service fee|deposit fee|payment processing fee)\b/i,
   entryCost: /\b(?:deposit required|no deposit|registration fee|no registration fee|subscription fee|no subscription fee|upfront|purchase required|mandatory purchase|paid membership)\b/i,
