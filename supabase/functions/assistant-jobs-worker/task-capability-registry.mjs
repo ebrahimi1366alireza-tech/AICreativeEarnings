@@ -72,14 +72,13 @@ function readinessFor(capability, providers = {}) {
     };
   }
   if (capability.id === "browser_task") {
-    const configured = providers.tinyFishBrowserClient?.configured === true;
     return {
-      executionStatus: configured ? "browser_ready_requires_per_job_approval" : "browser_not_connected_or_authorized",
-      providerConfigured: configured,
-      providerConnectionVerified: configured,
-      providerConnected: configured,
+      executionStatus: "disabled_by_policy",
+      providerConfigured: false,
+      providerConnectionVerified: false,
+      providerConnected: false,
       canExecute: false,
-      outputMode: "private_browser_report"
+      outputMode: "not_available"
     };
   }
   return {
