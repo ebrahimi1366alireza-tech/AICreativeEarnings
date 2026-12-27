@@ -58,7 +58,7 @@ function extractRelevantExcerpt(content, pattern) {
  * Finds field-relevant excerpts only on the platform's own HTTPS domain.
  * This is evidence discovery, never independent verification or an eligibility decision.
  */
-export function auditOpportunityEvidence({ sourceUrl = "", sources = [], evidenceByField = {} } = {}) {
+export function auditOpportunityEvidence({ sourceUrl = "", sources = [] } = {}) {
   const sourceType = classifySourceUrl(sourceUrl);
   const fields = REQUIRED_FIELDS.map(field => {
     const candidates = (Array.isArray(sources) ? sources : [])
