@@ -273,7 +273,13 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
     : parseOpportunityEvidence(input.evidenceText || "");
   const opportunity = assessOpportunity({
     sourceUrl: input.sourceUrl, countryCheck: input.countryCheck,
-    citizenshipAcceptance: input.citizenshipAcceptance,\n    passportAcceptance: input.passportAcceptance,\n    identityDocumentAcceptance: input.identityDocumentAcceptance,\n    sanctionsStatus: input.sanctionsStatus,\n    sanctionsScope: input.sanctionsScope,\n    sanctionsEvidenceOfficial: input.sanctionsEvidenceOfficial === true,\n    sanctionsEvidenceQuote: input.sanctionsEvidenceQuote, phoneVerification: input.phoneVerification, payout: input.payout,
+    citizenshipAcceptance: input.citizenshipAcceptance,
+    passportAcceptance: input.passportAcceptance,
+    identityDocumentAcceptance: input.identityDocumentAcceptance,
+    sanctionsStatus: input.sanctionsStatus,
+    sanctionsScope: input.sanctionsScope,
+    sanctionsEvidenceOfficial: input.sanctionsEvidenceOfficial === true,
+    sanctionsEvidenceQuote: input.sanctionsEvidenceQuote, phoneVerification: input.phoneVerification, payout: input.payout,
     payoutProvider: input.payoutProvider, withdrawalRoute: input.withdrawalRoute,
     deposit: input.deposit, paymentAsset: input.paymentAsset, network: input.network,
     minimum: input.minimum, fee: input.fee, kyc: input.kyc, evidenceByField
