@@ -27,14 +27,10 @@ const opportunity = {
 };
 
 const expectedStages = [
-  "opportunity_triage",
-  "creative_production",
-  "quality_review",
-  "delivery_preparation",
-  "earnings_audit"
+  "opportunity_triage"
 ];
 
-test("discovered opportunity jobs run all five deterministic assistant stages without external processing", async () => {
+test("discovered opportunity jobs run only the first assistant without external processing", async () => {
   const local = runLocal(opportunity);
   let calls = 0;
   const worker = await runWorker(opportunity, { opportunityWorkflowEnabled: true,
@@ -43,17 +39,16 @@ test("discovered opportunity jobs run all five deterministic assistant stages wi
   assert.equal(local.ok, true);
   assert.deepEqual(local.stages.map(stage => stage.id), expectedStages);
   assert.deepEqual(worker.stages.map(stage => stage.id), expectedStages);
-  assert.equal(worker.modelExecution.status, "consent_required");
+  assert.equal(worker.modelExecution.status, "not_run");
   assert.equal(worker.modelExecution.externalCalls, 0);
   assert.equal(calls, 0);
   assert.equal(worker.project.status, "review_required");
   assert.equal(worker.project.externalActionsPerformed, false);
-  assert.equal(worker.stages[1].output.executionAllowed, false);
-  assert.equal(worker.stages[3].output.uploadPerformed, false);
-  assert.equal(worker.stages[4].output.paymentClaimAcceptedAsVerified, false);
+  assert.equal(worker.stages[0].output.triageOnly, true);
+  assert.equal(worker.stages.length, 1);
 });
 
-test("five model advisers run only when the individual opportunity job has explicit consent", async () => {
+test("opportunity consent never launches downstream model advisers before triage is complete", async () => {
   const requests = [];
   const result = await runWorker({ ...opportunity, allowExternalProcessing: true }, { opportunityWorkflowEnabled: true,
     modelClient: {
@@ -62,16 +57,16 @@ test("five model advisers run only when the individual opportunity job has expli
       complete: async (request) => { requests.push(request); return { ok: true, content: "تحلیل کمکی" }; }
     }
   });
-  assert.equal(requests.length, 5);
-  assert.equal(result.modelExecution.status, "all_advisories_generated");
-  assert.equal(result.modelExecution.externalCalls, 5);
-  assert.ok(result.stages.every(stage => stage.modelReview?.status === "advisory_generated"));
+  assert.equal(requests.length, 0);
+  assert.equal(result.modelExecution.status, "not_run");
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
   assert.equal(result.project.externalActionsPerformed, false);
   assert.ok(requests.every(request => !request.user.includes("citizenshipAcceptance")));
   assert.ok(requests.every(request => !request.user.includes("phoneVerification")));
 });
 
-test("legacy opportunity_scan also runs five local stages but never overrides review-required status", async () => {
+test("legacy opportunity_scan also runs only Opportunity Triage and remains review-required", async () => {
   const result = await runWorker({ ...opportunity, taskType: "opportunity_scan" }, { opportunityWorkflowEnabled: true,
     modelClient: { enabled: true, status: "ready", complete: async () => ({ ok: true, content: "advisory" }) }
   });
@@ -138,6 +133,7 @@ test("manual opportunity triage attaches free TinyFish public research without c
   };
   const input = {
     ...opportunity,
+    allowExternalProcessing: true,
     evidenceByField: {
       kyc: "https://official.example/kyc",
       payout: "https://official.example/payout",
@@ -196,7 +192,7 @@ test("synthetic opportunity fixtures never make outbound research or sanctions r
 });
 
 test("manual opportunity triage remains safe when free TinyFish research is unavailable", async () => {
-  const result = await runWorker(opportunity, {
+  const result = await runWorker({ ...opportunity, allowExternalProcessing: true }, {
     opportunityWorkflowEnabled: true,
     tinyFishClient: { status: "ready", searchAndFetch: async () => ({ ok: false, status: "wallet_payment_required" }) }
   });
