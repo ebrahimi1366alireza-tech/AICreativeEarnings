@@ -50,7 +50,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
     status: tinyFishClient?.status === "ready" ? "not_run" : "not_configured",
     sources: [],
     context: "",
-    independentVerificationPerformed: officialEvidenceVerification.independentlyFetched && officialEvidenceVerification.quoteMatched
+    independentVerificationPerformed: false
   };
   if (tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function") {
     try {
