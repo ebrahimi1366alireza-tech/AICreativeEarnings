@@ -28,10 +28,11 @@ test("unknown sanctions screening remains review-required", () => {
  assert.equal(r.status,"review_required");
  assert.ok(r.missingEvidence.includes("sanctions"));
 });
-test("only an official, scoped sanctions prohibition can auto-reject", () => {
+test("even allowlisted sanctions URLs and caller quotes cannot auto-reject without independent verification", () => {
  const r=assessOpportunity({...eligibleForReview,sanctionsStatus:"applicable sanctions prohibition confirmed",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"Iranian nationals are prohibited by sanctions"});
- assert.equal(r.status,"ineligible");
- assert.match(r.reason,/محدودیت تحریمی/);
+ assert.equal(r.status,"review_required");
+ assert.ok(r.missingEvidence.includes("sanctions"));
+ assert.equal(r.evidenceVerification,"not_verified");
 });
 
 test("untrusted lookalike domains cannot trigger an automatic sanctions rejection", async () => {
