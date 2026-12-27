@@ -38,7 +38,7 @@ test("search snippets and unrelated fetched pages never count as field evidence"
     ]
   });
   assert.equal(result.fields.find(item => item.field === "citizenship").status, "snippet_only");
-  assert.equal(result.fields.find(item => item.field === "kyc").status, "no_relevant_excerpt");
+  assert.equal(result.fields.find(item => item.field === "kyc").status, "no_policy_source");
   assert.equal(result.independentlyVerified, false);
 });
 
