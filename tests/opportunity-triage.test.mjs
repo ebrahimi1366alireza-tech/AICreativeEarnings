@@ -85,7 +85,7 @@ test("evidence parser accepts only known fields and HTTPS URLs", () => {
 });
 test("missing source URL cannot be treated as verified", () => { const r=assessOpportunity({...eligibleForReview,sourceUrl:""}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source")); });
 test("evidence URLs reject embedded credentials and local-only hosts", () => {
- const p=parseOpportunityEvidence(["country=https://user:secret@official.example/country","kyc=https://localhost/kyc","payout=https://127.0.0.1/payout","asset=https://official.example/asset"].join("\n")); assert.deepEqual(Object.keys(p),["asset"]);
+ const p=parseOpportunityEvidence(["country=https://user:secret@official.example/country","kyc=https://localhost/kyc","payout=https://127.0.0.1/payout","private=https://192.168.1.2/payout","internal=https://metadata.google.internal/latest","asset=https://official.example/asset"].join("\n")); assert.deepEqual(Object.keys(p),["asset"]);
 });
 test("source URL with embedded credentials is not accepted", () => {
  const r=assessOpportunity({...eligibleForReview,sourceUrl:"https://user:secret@market.example/listing/123"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source"));
