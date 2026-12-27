@@ -40,6 +40,8 @@ function cleanInput(value: unknown) {
     payout: 500, payoutProvider: 180, withdrawalRoute: 500, deposit: 300, paymentAsset: 80, network: 100, minimum: 120, fee: 120,
     kyc: 300, phoneVerification: 180, evidenceText: 5000, contentType: 40, targetLanguage: 100, researchLocation: 20, researchLanguage: 2, sourceText: 8000, brief: 4000, platform: 120, product: 180,
     audience: 300, message: 2000, specifications: 2000, existingAssets: 1000,
+    question: 4000, surveySpecification: 4000, datasetReference: 4000, labelingRules: 4000,
+    requirements: 5000, repositoryOrFiles: 4000, taskInstructions: 4000, sourceAsset: 1000,
     requiredAssets: 1000, includedAssets: 1000, rights: 40, rightsEvidenceReference: 1000, aspectRatio: 10,
     budget: 40, currency: 20, expectedAmount: 40, orderId: 120, clientName: 120,
     deliveryChannel: 120, version: 40, feeAmount: 40, surveyQuestions: 5000, respondentFacts: 5000
