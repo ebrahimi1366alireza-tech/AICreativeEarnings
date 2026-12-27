@@ -185,7 +185,8 @@ export default function KycPaymentIntelligence() {
   const [newUrl,setNewUrl] = useState("");
   const [notice,setNotice] = useState("");
   const [remoteReady,setRemoteReady] = useState(false);
-  const [handoffBusy,setHandoffBusy] = useState<string | null>(null);\n  const [eligibilityReviewedIds,setEligibilityReviewedIds] = useState<Set<string>>(new Set());
+  const [handoffBusy,setHandoffBusy] = useState<string | null>(null);
+  const [eligibilityReviewedIds,setEligibilityReviewedIds] = useState<Set<string>>(new Set());
   const [syncStatus,setSyncStatus] = useState("در حال بررسی همگام‌سازی حساب…");
 
   useEffect(() => {
