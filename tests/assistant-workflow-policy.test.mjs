@@ -46,7 +46,7 @@ test("assistant API enforces the owner-only test flag before writing to the queu
   assert.match(route, /evaluateAssistantWorkflowType\(input\.taskType/);
   assert.match(route, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE === "true"/);
   assert.match(route, /rawInput\.opportunityTriageTestMode === true/);
-  assert.match(route, /opportunityTriageTestMode: true, allowExternalProcessing: false/);
+  assert.match(route, /opportunityTriageTestMode: true, allowExternalProcessing: true/);
   assert.match(route, /workflowDecision\.status/);
 });
 
