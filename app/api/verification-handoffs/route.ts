@@ -22,7 +22,7 @@ function validProviderUrl(value: unknown): value is string {
     if (url.protocol !== "https:" || !url.hostname || url.username || url.password || url.hash) return false;
     const host = url.hostname.toLowerCase();
     if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return false;
-    if (/(?:^|\\/)(?:session|token|auth|challenge)\\/[A-Za-z0-9_-]{16,}(?:\\/|$)/i.test(url.pathname)) return false;
+    if (/(?:^|\/)(?:session|token|auth|challenge)\/[A-Za-z0-9_-]{16,}(?:\/|$)/i.test(url.pathname)) return false;
     if ([...url.searchParams.keys()].some(key => /token|session|auth|code|otp|secret|signature|ticket|jwt|api.?key/i.test(key))) return false;
     return true;
   } catch { return false; }
