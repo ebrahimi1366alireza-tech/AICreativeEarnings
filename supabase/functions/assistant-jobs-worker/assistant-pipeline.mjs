@@ -38,6 +38,7 @@ function validateOpportunityIntake(input = {}) {
 
 async function opportunityTriageOnlyResult(input, opportunity, tinyFishClient = null) {
   const title = String(input.title || "").trim();
+  const intakeValidation = validateOpportunityIntake(input);
   const hasConsent = input.allowExternalProcessing === true;
   const officialEvidenceVerification = input.syntheticTest === true
     ? { status: "synthetic_test_skipped", independentlyFetched: false, quoteMatched: false, reason: "synthetic_test_skipped" }
@@ -133,6 +134,7 @@ async function opportunityTriageOnlyResult(input, opportunity, tinyFishClient = 
       externalActionsPerformed: false
     },
     stages: [stage],
+    intakeValidation,
     webResearch,
     officialEvidenceVerification,
     modelExecution: {
