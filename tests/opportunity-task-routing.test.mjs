@@ -166,3 +166,49 @@ test("manual opportunity triage remains safe when free TinyFish research is unav
   assert.equal(result.stages[0].output.status, "review_required");
   assert.equal(result.project.externalActionsPerformed, false);
 });
+
+
+test("local and cloud Opportunity Triage carry explicit Iranian passport rejection", async () => {
+  const input = {
+    ...opportunity,
+    passportAcceptance: { status: "rejected", country: "Iran" }
+  };
+  const local = runLocal(input);
+  const worker = await runWorker(input, { opportunityWorkflowEnabled: true });
+  assert.equal(local.project.status, "ineligible");
+  assert.equal(worker.project.status, "ineligible");
+  assert.match(local.stages[0].output.reason, /پاسپورت یا مدرک هویتی ایرانی/);
+  assert.match(worker.stages[0].output.reason, /پاسپورت یا مدرک هویتی ایرانی/);
+});
+
+test("local and cloud Opportunity Triage require official scoped sanctions evidence", async () => {
+  const input = {
+    ...opportunity,
+    sanctionsStatus: "applicable sanctions prohibition confirmed",
+    sanctionsScope: "iranian_nationality",
+    sanctionsEvidenceOfficial: true,
+    sanctionsEvidenceQuote: "Iranian nationals are prohibited under this program",
+    evidenceByField: { sanctions: "https://official.example/sanctions" }
+  };
+  const local = runLocal(input);
+  const worker = await runWorker(input, { opportunityWorkflowEnabled: true });
+  assert.equal(local.project.status, "ineligible");
+  assert.equal(worker.project.status, "ineligible");
+  assert.match(local.stages[0].output.reason, /محدودیت تحریمی/);
+  assert.match(worker.stages[0].output.reason, /محدودیت تحریمی/);
+});
+
+test("unscoped or unverified sanctions evidence remains review-required in both pipelines", async () => {
+  const input = {
+    ...opportunity,
+    sanctionsStatus: "applicable sanctions prohibition confirmed",
+    sanctionsScope: "general",
+    sanctionsEvidenceOfficial: false,
+    sanctionsEvidenceQuote: "Iran is mentioned",
+    evidenceByField: { sanctions: "https://official.example/sanctions" }
+  };
+  const local = runLocal(input);
+  const worker = await runWorker(input, { opportunityWorkflowEnabled: true });
+  assert.equal(local.project.status, "review_required");
+  assert.equal(worker.project.status, "review_required");
+});
