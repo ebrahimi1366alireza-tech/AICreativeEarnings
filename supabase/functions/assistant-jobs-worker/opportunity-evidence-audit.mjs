@@ -3,12 +3,12 @@ const FIELD_PATTERNS = {
   sanctions: /\b(?:sanctions?|sanctioned|ofac|prohibited countries|restricted jurisdictions)\b/i,
   kyc: /\b(?:kyc|identity verification|identity document|passport|government[- ]issued id|proof of address|verification documents)\b/i,
   phoneVerification: /\b(?:phone verification|mobile verification|phone number|mobile number|sms verification|otp|country code)\b/i,
-  payout: /\b(?:payout|payment method|withdrawal|withdraw|paid in|payment in|crypto|cryptocurrency|usdt|usdc|paypal|bank transfer)\b/i,
+  payout: /\b(?:payout methods?|payment methods?|withdrawal process|withdrawal methods?|withdrawals? (?:are )?(?:processed|available|supported)|withdraw(?:al)? to|payments? (?:are )?made in|paid in|pays? in|payment processing)\b/i,
   minimum: /\b(?:minimum withdrawal|minimum payout|minimum payment|withdrawal threshold|payout threshold|min(?:imum)?\.?\s+(?:withdrawal|payout|payment))\b/i,
-  fee: /\b(?:fees?|commission|processing charge|withdrawal charge|network fee)\b/i,
-  entryCost: /\b(?:deposit|registration fee|subscription fee|upfront|purchase required|mandatory purchase|paid membership)\b/i,
-  asset: /\b(?:usdt|usdc|bitcoin|btc|ethereum|eth|supported assets?|tokens?|stablecoins?)\b/i,
-  network: /\b(?:blockchain|network|erc[- ]?20|trc[- ]?20|polygon|base network|solana network)\b/i,
+  fee: /\b(?:fees?|commission|processing charge|withdrawal charge|transaction fee|service fee|deposit fee|payment processing fee)\b/i,
+  entryCost: /\b(?:deposit required|no deposit|registration fee|no registration fee|subscription fee|no subscription fee|upfront|purchase required|mandatory purchase|paid membership)\b/i,
+  asset: /\b(?:supported assets?|supported tokens?|usdt|usdc|bitcoin|btc|ethereum|eth|stablecoins?)\b/i,
+  network: /\b(?:blockchain|supported networks?|erc[- ]?20|trc[- ]?20|polygon network|base network|solana network|tron network)\b/i,
   provider: /\b(?:paypal|payoneer|wise|bank transfer|payment provider|payment processor|payout provider)\b/i,
   withdrawalRoute: /\b(?:withdrawal method|withdraw to|withdrawal route|cash out|bank account|external wallet|wallet address)\b/i
 };
@@ -30,6 +30,17 @@ function sameOfficialDomain(sourceUrl, candidateUrl) {
   const candidateHost = normalizedHost(candidateUrl);
   return Boolean(officialHost && candidateHost &&
     (candidateHost === officialHost || candidateHost.endsWith("." + officialHost)));
+}
+
+function isOfficialPolicyPage(value) {
+  try {
+    const url = new URL(String(value || ""));
+    const path = url.pathname.toLowerCase();
+    if (/\/(?:jobs?|vacancies|tasks?|projects?|freelance)(?:\/|$)/i.test(path)) return false;
+    return /(?:terms|conditions|faq|help|support|policy|legal|fees?|payments?|withdrawals?|payout|kyc|verification|identity|countries?|citizenship|wallet|pricing|minimum|threshold|cost|deposit|registration)/i.test(path);
+  } catch {
+    return false;
+  }
 }
 
 function classifySourceUrl(value) {
@@ -66,12 +77,14 @@ export function auditOpportunityEvidence({ sourceUrl = "", sources = [] } = {}) 
     if (!candidates.length) return { field, status: "not_provided", sourceUrl: null, quote: null };
     const official = candidates.filter(source => sameOfficialDomain(sourceUrl, source.url));
     if (!official.length) return { field, status: "source_not_official", sourceUrl: null, quote: null };
-    const fetched = official.filter(source => source.fetchStatus === "fetched");
+    const policyPages = official.filter(source => isOfficialPolicyPage(source.url));
+    if (!policyPages.length) return { field, status: "no_policy_source", sourceUrl: official[0].url, quote: null };
+    const fetched = policyPages.filter(source => source.fetchStatus === "fetched");
     if (!fetched.length) {
-      const status = official.some(source => source.fetchStatus === "fetch_failed")
+      const status = policyPages.some(source => source.fetchStatus === "fetch_failed")
         ? "fetch_failed"
         : "snippet_only";
-      return { field, status, sourceUrl: official[0].url, quote: null };
+      return { field, status, sourceUrl: policyPages[0].url, quote: null };
     }
     for (const source of fetched) {
       const quote = extractRelevantExcerpt(source.content, FIELD_PATTERNS[field]);

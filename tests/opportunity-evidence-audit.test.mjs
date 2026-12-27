@@ -38,7 +38,7 @@ test("search snippets and unrelated fetched pages never count as field evidence"
     ]
   });
   assert.equal(result.fields.find(item => item.field === "citizenship").status, "snippet_only");
-  assert.equal(result.fields.find(item => item.field === "kyc").status, "no_relevant_excerpt");
+  assert.equal(result.fields.find(item => item.field === "kyc").status, "no_policy_source");
   assert.equal(result.independentlyVerified, false);
 });
 
@@ -46,7 +46,7 @@ test("subdomains are allowed but lookalike domains are rejected", () => {
   const result = auditOpportunityEvidence({
     sourceUrl: "https://example.org/jobs/123",
     sources: [
-      { evidenceField: "phoneVerification", url: "https://help.example.org/phone", fetchStatus: "fetched", content: "Phone verification is completed by SMS." },
+      { evidenceField: "phoneVerification", url: "https://help.example.org/help/phone", fetchStatus: "fetched", content: "Phone verification is completed by SMS." },
       { evidenceField: "entryCost", url: "https://example.org.attacker.net/fees", fetchStatus: "fetched", content: "No deposit is required." }
     ]
   });
@@ -65,6 +65,34 @@ test("unmapped search results can reveal official field excerpts without becomin
   });
   assert.equal(result.fields.find(item => item.field === "payout").status, "excerpt_found_needs_human_review");
   assert.equal(result.fields.find(item => item.field === "network").status, "excerpt_found_needs_human_review");
+  assert.equal(result.fields.find(item => item.field === "fee").status, "excerpt_found_needs_human_review");
+  assert.equal(result.independentlyVerified, false);
+});
+
+
+test("homepage marketing copy and user-generated job posts are not policy evidence", () => {
+  const result = auditOpportunityEvidence({
+    sourceUrl: "https://laborx.com/vacancies",
+    sources: [
+      { url: "https://laborx.com/", fetchStatus: "fetched", content: "Premium account holders will enjoy fee-free use of LaborX. Payments and crypto are important to our industry." },
+      { url: "https://laborx.com/jobs/staking-platform-105959", fetchStatus: "fetched", content: "Open a Malaysia account with phone verification and use a crypto payout." }
+    ]
+  });
+  assert.equal(result.fields.find(item => item.field === "fee").status, "no_policy_source");
+  assert.equal(result.fields.find(item => item.field === "phoneVerification").status, "no_policy_source");
+  assert.equal(result.fields.find(item => item.field === "payout").status, "no_policy_source");
+  assert.equal(result.independentlyVerified, false);
+});
+
+test("specific official policy pages remain eligible for excerpt discovery", () => {
+  const result = auditOpportunityEvidence({
+    sourceUrl: "https://example.org/jobs/123",
+    sources: [
+      { url: "https://example.org/help/payments", fetchStatus: "fetched", content: "Payout methods include bank transfer and USDC withdrawals." },
+      { url: "https://example.org/terms/fees", fetchStatus: "fetched", content: "A transaction fee applies to withdrawals." }
+    ]
+  });
+  assert.equal(result.fields.find(item => item.field === "payout").status, "excerpt_found_needs_human_review");
   assert.equal(result.fields.find(item => item.field === "fee").status, "excerpt_found_needs_human_review");
   assert.equal(result.independentlyVerified, false);
 });
