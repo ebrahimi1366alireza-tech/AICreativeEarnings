@@ -46,7 +46,7 @@ test("subdomains are allowed but lookalike domains are rejected", () => {
   const result = auditOpportunityEvidence({
     sourceUrl: "https://example.org/jobs/123",
     sources: [
-      { evidenceField: "phoneVerification", url: "https://help.example.org/phone", fetchStatus: "fetched", content: "Phone verification is completed by SMS." },
+      { evidenceField: "phoneVerification", url: "https://help.example.org/help/phone", fetchStatus: "fetched", content: "Phone verification is completed by SMS." },
       { evidenceField: "entryCost", url: "https://example.org.attacker.net/fees", fetchStatus: "fetched", content: "No deposit is required." }
     ]
   });
