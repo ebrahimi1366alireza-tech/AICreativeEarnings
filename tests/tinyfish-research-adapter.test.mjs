@@ -65,6 +65,8 @@ test("TinyFish fetches only safe supplied evidence URLs and preserves field prov
     language: "en",
     evidenceUrls: [
       { field: "unsafe", url: "https://official.example/payout?token=secret" },
+      { field: "signed", url: "https://official.example/terms?X-Amz-Signature=secret" },
+      { field: "personal", url: "https://official.example/terms?email=user@example.com" },
       { field: "local", url: "https://127.0.0.1/private" },
       { field: "kyc", url: "https://official.example/kyc" },
       { field: "payout", url: "https://official.example/payout" },
