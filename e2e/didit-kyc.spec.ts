@@ -34,7 +34,7 @@ test("platform KYC checkpoint saves only a user-reported requirement and officia
   expect(JSON.stringify(submitted)).toContain("منبع رسمی شرایط پذیرش");
   expect(submitted).toMatchObject({ eligibilityReviewed: true, eligibilityEvidenceUrl: "https://example.com/eligibility" });
   expect(JSON.stringify(submitted)).not.toMatch(/base64|passportImage|faceImage|biometricData/i);
-  expect(JSON.stringify(submitted)).toContain("checkpoint مدیریتی است، نه تأیید هویت");
+  expect(JSON.stringify(submitted)).toContain("زدن «انجام شد» فقط اعلام کاربر است و تأیید رسمی پلتفرم محسوب نمی‌شود.");
 });
 
 test("platform KYC checkpoint rejects missing or non-HTTPS official links before sending", async ({ page }) => {
