@@ -65,6 +65,36 @@ test("all five assistant roles receive separate privacy-filtered model calls", a
 });
 
 
+test("Creative Producer honors the requested language for standalone text tasks", async () => {
+  const calls = [];
+  const result = await runFiveAssistantReviews({
+    input: {
+      ...input,
+      taskType: "task_execution",
+      assistantMode: "creative_producer",
+      contentType: "text",
+      product: "plain paper notebook",
+      audience: "general readers",
+      message: "Write a short promotional text in English. Only facts: this is a notebook made of paper."
+    },
+    roleIds: ["creative_production"],
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        calls.push(request);
+        return { ok: true, content: "A simple notebook for your notes." };
+      }
+    }
+  });
+  assert.equal(result.status, "selected_assistants_completed");
+  assert.equal(result.externalCalls, 1);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].system, /follow the language explicitly requested in the customer brief/);
+  assert.match(calls[0].system, /return only the requested deliverable/);
+  assert.match(calls[0].user, /Write a short promotional text in English/);
+});
+
+
 test("redacts common personal contact, identity, and wallet patterns from free-text briefs", async () => {
   const calls = [];
   const privateText = "Contact owner@example.test or +374 91 123 456. Wallet 0x0123456789abcdef0123456789abcdef01234567. Passport number AB1234567.";
