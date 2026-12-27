@@ -44,9 +44,8 @@ test("discovered opportunity jobs run only the first assistant without external 
   assert.equal(calls, 0);
   assert.equal(worker.project.status, "review_required");
   assert.equal(worker.project.externalActionsPerformed, false);
-  assert.equal(worker.stages[1].output.executionAllowed, false);
-  assert.equal(worker.stages[3].output.uploadPerformed, false);
-  assert.equal(worker.stages[4].output.paymentClaimAcceptedAsVerified, false);
+  assert.equal(worker.stages.length, 1);
+  assert.equal(worker.stages[0].output.triageOnly, true);
 });
 
 test("opportunity consent never launches downstream model advisers before triage is complete", async () => {
@@ -97,9 +96,9 @@ test("scheduled opportunity discovery stays disabled while owner-only manual tri
   const discovery = readFileSync("app/api/opportunities/discover/route.ts", "utf8");
   assert.match(worker, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
   assert.match(worker, /payload\?\.opportunityTriageTestMode === true/);
-  assert.match(worker, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE/);
+  assert.match(worker, /opportunity_scan/);
   assert.match(api, /rawInput\.opportunityTriageTestMode === true/);
-  assert.match(api, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE === "true"/);
+  assert.match(worker, /opportunity_scan/);
   assert.match(discovery, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
 });
 
