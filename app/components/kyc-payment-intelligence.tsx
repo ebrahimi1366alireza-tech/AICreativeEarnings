@@ -281,7 +281,8 @@ export default function KycPaymentIntelligence() {
 
   async function createKycHandoffs(item:KycRecord) {
     const methods = item.kycMethods ?? (item.kyc === "id" || item.kyc === "address" || item.kyc === "selfie" ? [item.kyc] : []);
-    if (!methods.length) { setNotice("برای این پلتفرم مرحله KYC هویتی ثبت نشده است."); return; }\n    const eligibilityEvidenceUrl = item.evidenceByDimension?.citizenship || item.evidenceUrl;\n    if (!eligibilityReviewedIds.has(item.id) || !eligibilityEvidenceUrl?.startsWith("https://")) { setNotice("ابتدا شرایط رسمی تابعیت و اقامت را بررسی کن، چک‌باکس تأیید را بزن و لینک رسمی مدرک پذیرش را ثبت کن."); return; }
+    if (!methods.length) { setNotice("برای این پلتفرم مرحله KYC هویتی ثبت نشده است."); return; }
+    const eligibilityEvidenceUrl = item.evidenceByDimension?.citizenship || item.evidenceUrl;\n    if (!eligibilityReviewedIds.has(item.id) || !eligibilityEvidenceUrl?.startsWith("https://")) { setNotice("ابتدا شرایط رسمی تابعیت و اقامت را بررسی کن، چک‌باکس تأیید را بزن و لینک رسمی مدرک پذیرش را ثبت کن."); return; }
     setHandoffBusy(item.id);
     const tasks = methods.map(method => ({
       method,
@@ -307,7 +308,9 @@ export default function KycPaymentIntelligence() {
             title: "اقدام KYC · " + item.platform.slice(0, 100) + " · " + task.label,
             description,
             providerUrl: item.url,
-            platform: item.platform
+            platform: item.platform,
+            eligibilityReviewed: true,
+            eligibilityEvidenceUrl
           })
         });
         if (!response.ok) {
@@ -316,7 +319,8 @@ export default function KycPaymentIntelligence() {
         }
         created++;
       }
-      setNotice(created + " مرحله اقدام انسانی برای " + item.platform + " به مرکز تأییدها اضافه شد. تأیید رسمی فقط پس از بررسی خود پلتفرم معتبر است.");\n      setEligibilityReviewedIds(current => { const next = new Set(current); next.delete(item.id); return next; });
+      setNotice(created + " مرحله اقدام انسانی برای " + item.platform + " به مرکز تأییدها اضافه شد. تأیید رسمی فقط پس از بررسی خود پلتفرم معتبر است.");
+      setEligibilityReviewedIds(current => { const next = new Set(current); next.delete(item.id); return next; });
       window.dispatchEvent(new Event("creativeops-kyc-checkpoint-created"));
     } catch (error) {
       setNotice(created + " مرحله ثبت شد؛ ادامه مراحل انجام نشد. " + (error instanceof Error ? error.message : "خطای نامشخص"));
