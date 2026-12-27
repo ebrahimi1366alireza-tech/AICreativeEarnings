@@ -53,7 +53,7 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
   return {
     status: configured ? "ready" : apiKey ? "authorization_required" : "not_connected",
     configured,
-    async searchAndFetch(query, { location = "", language = "", evidenceUrls = [] } = {}) {
+    async searchAndFetch(query, { location = "", language = "", evidenceUrls = [], allowedHost = "" } = {}) {
       if (!configured) return { ok: false, status: this.status, reason: "tinyfish_not_authorized" };
       const safeQuery = cleanQuery(query);
       if (!safeQuery) return { ok: false, status: "needs_query", reason: "empty_research_query" };
@@ -91,7 +91,13 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
               location: code || null,
               evidenceField: null
             }))
-            .filter(item => item.url);
+            .filter(item => {
+              if (!item.url) return false;
+              const expectedHost = String(allowedHost || "").trim().toLowerCase().replace(/^www\./, "");
+              if (!expectedHost) return true;
+              const candidateHost = new URL(item.url).hostname.toLowerCase().replace(/^www\./, "");
+              return candidateHost === expectedHost || candidateHost.endsWith("." + expectedHost);
+            });
           return candidates;
         }));
         const successfulSearches = searchAttempts.filter(item => item.status === "fulfilled").map(item => item.value);
