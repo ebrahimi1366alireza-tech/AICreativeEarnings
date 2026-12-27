@@ -1,4 +1,5 @@
 import { assessOpportunity, parseOpportunityEvidence } from "./opportunity-triage.mjs";
+import { auditOpportunityEvidence } from "./opportunity-evidence-audit.mjs";
 import { verifyOfficialSanctionsEvidence } from "./official-evidence-verifier.mjs";
 import { buildCreativeProductionPlan } from "./creative-producer.mjs";
 import { buildProductionPrompt } from "./production-prompt.mjs";
@@ -81,11 +82,18 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
       const language = /^[a-z]{2}$/i.test(String(input.researchLanguage || "")) ? String(input.researchLanguage).toLowerCase() : "en";
       const research = await tinyFishClient.searchAndFetch(publicQuery, { language, evidenceUrls });
       if (research?.ok === true) {
+        const researchSources = Array.isArray(research.sources) ? research.sources.slice(0, 5) : [];
         webResearch = {
           status: research.status || "completed",
-          sources: Array.isArray(research.sources) ? research.sources.slice(0, 5) : [],
+          sources: researchSources.map(({ title, url, fetchStatus, location, evidenceField }) => ({
+            title, url, fetchStatus, location, ...(evidenceField ? { evidenceField } : {})
+          })),
           context: String(research.context || "").slice(0, 8000),
-          independentVerificationPerformed: false
+          independentVerificationPerformed: false,
+          evidenceAudit: auditOpportunityEvidence({
+            sourceUrl: input.sourceUrl,
+            sources: researchSources
+          })
         };
       } else {
         webResearch.status = research?.status || "research_unavailable";
