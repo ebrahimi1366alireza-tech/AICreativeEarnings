@@ -136,7 +136,15 @@ test("manual opportunity triage attaches free TinyFish public research without c
       };
     }
   };
-  const result = await runWorker(opportunity, {
+  const input = {
+    ...opportunity,
+    evidenceByField: {
+      kyc: "https://official.example/kyc",
+      payout: "https://official.example/payout",
+      sanctions: "https://ofac.treasury.gov/sanctions-programs-and-country-information"
+    }
+  };
+  const result = await runWorker(input, {
     opportunityWorkflowEnabled: true,
     modelClient: { enabled: true, status: "ready", complete: async () => { modelCalls++; return { ok: true, content: "advisory" }; } },
     tinyFishClient
@@ -147,7 +155,10 @@ test("manual opportunity triage attaches free TinyFish public research without c
   assert.doesNotMatch(searches[0].query, /Iranian nationality|Iranian passport|Armenia residence|visitor status/i);
   assert.match(searches[0].query, /USDT USDC withdrawal minimum fees/);
   assert.match(searches[0].query, /mandatory deposit registration fee subscription/);
-  assert.deepEqual(searches[0].options.evidenceUrls, []);
+  assert.deepEqual(searches[0].options.evidenceUrls, [
+    { field: "kyc", url: "https://official.example/kyc" },
+    { field: "payout", url: "https://official.example/payout" }
+  ]);
   assert.equal(result.webResearch.status, "completed");
   assert.equal(result.webResearch.sources.length, 1);
   assert.equal(result.webResearch.independentVerificationPerformed, false);
