@@ -223,7 +223,7 @@ test("OFAC source matching is not misreported as independent verification of gen
    taskType: "opportunity",
    title: "Synthetic opportunity provenance test",
    sourceUrl: "https://market.example/listing/1",
-   allowExternalProcessing: false,
+   allowExternalProcessing: true,
    evidenceByField: { sanctions: "https://ofac.treasury.gov/sanctions-programs-and-country-information" },
    sanctionsEvidenceQuote: quote,
    platform: "Synthetic",
@@ -252,4 +252,75 @@ test("OFAC source matching is not misreported as independent verification of gen
  } finally {
   globalThis.fetch = previousFetch;
  }
+});
+
+
+test("Opportunity Triage runs alone and does not start downstream assistants", async () => {
+ let tinyFishCalls = 0;
+ let modelCalls = 0;
+ const result = await runAssistantPipeline({
+  taskType: "opportunity",
+  id: "triage-only-no-consent",
+  title: "Synthetic public creative listing",
+  sourceUrl: "https://market.example/listing/triage-only",
+  allowExternalProcessing: false,
+  syntheticTest: false,
+  payout: "USDC",
+  deposit: "نامشخص"
+ }, {
+  modelClient: { status: "ready", complete: async () => { modelCalls++; return { ok: true, text: "unexpected" }; } },
+  tinyFishClient: { status: "ready", searchAndFetch: async () => { tinyFishCalls++; return { ok: true, status: "completed", sources: [], context: "" }; } },
+  opportunityWorkflowEnabled: true
+ });
+ assert.equal(result.ok, true);
+ assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
+ assert.equal(result.stages[0].output.triageOnly, true);
+ assert.equal(result.stages[0].output.officialEvidenceVerification.status, "consent_required");
+ assert.equal(result.webResearch.status, "consent_required");
+ assert.equal(result.modelExecution.externalCalls, 0);
+ assert.equal(tinyFishCalls, 0);
+ assert.equal(modelCalls, 0);
+ assert.equal(result.project.externalActionsPerformed, false);
+});
+
+test("consented Opportunity Triage uses TinyFish evidence audit but still runs no other assistant", async () => {
+ let tinyFishCalls = 0;
+ const result = await runAssistantPipeline({
+  taskType: "opportunity",
+  id: "triage-only-consented",
+  title: "Synthetic public creative listing",
+  sourceUrl: "https://market.example/listing/triage-only",
+  allowExternalProcessing: true,
+  syntheticTest: false,
+  payout: "USDC",
+  deposit: "نامشخص"
+ }, {
+  modelClient: null,
+  tinyFishClient: {
+   status: "ready",
+   searchAndFetch: async () => {
+    tinyFishCalls++;
+    return {
+     ok: true,
+     status: "completed",
+     sources: [{
+      title: "Official payment policy",
+      url: "https://market.example/help/payments",
+      fetchStatus: "fetched",
+      content: "Withdrawals are processed in USDC to an external wallet."
+     }],
+     context: "bounded public context"
+    };
+   }
+  },
+  opportunityWorkflowEnabled: true
+ });
+ assert.equal(result.ok, true);
+ assert.equal(tinyFishCalls, 1);
+ assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
+ assert.equal(result.stages[0].output.triageOnly, true);
+ assert.equal(result.webResearch.evidenceAudit.independentlyVerified, false);
+ assert.equal(result.webResearch.evidenceAudit.fields.find(field => field.field === "payout").status, "excerpt_found_needs_human_review");
+ assert.equal(result.modelExecution.externalCalls, 0);
+ assert.equal(result.project.externalActionsPerformed, false);
 });
