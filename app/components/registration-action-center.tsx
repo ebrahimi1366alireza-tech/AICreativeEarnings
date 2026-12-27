@@ -150,7 +150,7 @@ export default function RegistrationActionCenter() {
       });
       setActiveId(action.id);
       const actionType = action.kind === "face" ? "face_liveness"
-         : action.kind === "document" ? "kyc_identity_details"
+         : action.kind === "document" ? "other_human_action"
          : action.kind === "email" ? "gmail_login_or_google_consent"
          : action.kind === "phone" ? "phone_verification"
          : action.kind === "captcha" ? "captcha"
