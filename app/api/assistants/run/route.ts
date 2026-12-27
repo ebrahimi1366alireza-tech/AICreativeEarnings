@@ -232,6 +232,9 @@ export async function POST(request: NextRequest) {
     }
   }
   const input = cleanInput(body);
+  if (input?.taskType === "task_execution" && input.contentType === "browser_task") {
+    return NextResponse.json({ error: "مرورگر TinyFish طبق سیاست اجرای رایگان غیرفعال است.", reason: "browser_disabled_by_policy" }, { status: 503 });
+  }
   if (typeof input?.title !== "string" || !input.title) return NextResponse.json({ error: "عنوان پروژه الزامی است." }, { status: 400 });
   if (input.assistantMode !== undefined && !["full_pipeline", "creative_producer"].includes(String(input.assistantMode))) {
     return NextResponse.json({ error: "حالت اجرای دستیار معتبر نیست." }, { status: 400 });
