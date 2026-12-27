@@ -20,7 +20,7 @@ const brief = {
   kyc: "unknown"
 };
 
-test("runs all deterministic assistant stages when external model consent is absent", async () => {
+test("runs only Opportunity Triage when external model consent is absent", async () => {
   let externalCalls = 0;
   const modelClient = {
     enabled: true,
@@ -39,16 +39,16 @@ test("runs all deterministic assistant stages when external model consent is abs
   assert.equal(result.ok, true);
   assert.deepEqual(
     result.stages.map((stage) => stage.id),
-    ["opportunity_triage", "creative_production", "quality_review", "delivery_preparation", "earnings_audit"]
+    ["opportunity_triage"]
   );
-  assert.equal(result.modelExecution.status, "consent_required");
+  assert.equal(result.modelExecution.status, "not_run");
   assert.equal(result.modelExecution.externalCalls, 0);
   assert.equal(externalCalls, 0);
-  assert.ok(result.stages.every((stage) => stage.output !== null));
+  assert.ok(result.stages.every((stage) => stage.output !== null && stage.output.triageOnly === true));
   assert.equal(result.project.externalActionsPerformed, false);
 });
 
-test("marks external model reviews as skipped when consent is absent", async () => {
+test("does not invoke any model or downstream assistant in triage-only mode", async () => {
   const result = await runAssistantPipeline(
     { ...brief, allowExternalProcessing: false },
     { opportunityWorkflowEnabled: true, modelClient: { enabled: true, status: "ready", async complete() {
@@ -56,6 +56,8 @@ test("marks external model reviews as skipped when consent is absent", async () 
     } } }
   );
 
-  assert.ok(result.stages.every((stage) => stage.modelReview?.status === "skipped_consent"));
+  assert.deepEqual(result.stages.map((stage) => stage.id), ["opportunity_triage"]);
+  assert.equal(result.stages[0].modelReview, undefined);
+  assert.equal(result.stages[0].output.triageOnly, true);
   assert.equal(result.modelExecution.externalCalls, 0);
 });
