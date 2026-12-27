@@ -324,8 +324,14 @@ export async function runFiveAssistantReviews({
     }
   }
   const successCount = reviews.filter(review => ["advisory_generated", "task_output_generated", "task_quality_reviewed", "delivery_pack_prepared"].includes(review.status)).length;
+  const allSelectedRolesSucceeded = selectedRoles.length > 0 && successCount === selectedRoles.length;
+  const fullFiveAssistantPipelineSelected = selectedRoles.length === ROLES.length;
   return {
-    status: successCount === ROLES.length ? (input.taskType === "task_execution" ? "five_assistants_completed" : "all_advisories_generated") : successCount ? "partially_generated" : "unavailable",
+    status: allSelectedRolesSucceeded
+      ? (fullFiveAssistantPipelineSelected
+          ? (input.taskType === "task_execution" ? "five_assistants_completed" : "all_advisories_generated")
+          : "selected_assistants_completed")
+      : successCount ? "partially_generated" : "unavailable",
     providerConfigured: true,
     externalCalls,
     privacy: "Structured identity, nationality, residence, passport, KYC, account, actual earnings and payment evidence fields are excluded. Common email, phone, ID-number and wallet-address patterns in free text are redacted on a best-effort basis; this cannot guarantee removal of every personal detail.",

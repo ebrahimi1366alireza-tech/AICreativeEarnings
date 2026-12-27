@@ -445,6 +445,7 @@ test("roleIds executes only the selected assistant and preserves the one-role ch
   assert.equal(result.externalCalls, 1);
   assert.equal(result.reviews.length, 1);
   assert.equal(result.reviews[0].id, "creative_production");
+  assert.equal(result.status, "selected_assistants_completed");
   assert.equal(checkpoints.length, 2);
   assert.deepEqual(checkpoints[0].completedStages, []);
   assert.equal(checkpoints[1].resumeData.pendingAssistantId, null);
