@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "اطلاعات مرحله انسانی معتبر نیست؛ شناسه کار، زمان انقضا و پیوند HTTPS باید معتبر باشند." }, { status: 400 });
   }
   if (KYC_TYPES.has(body.actionType) &&
-      (body.eligibilityReviewed !== true || !validProviderUrl(body.eligibilityEvidenceUrl))) {
+      (body.eligibilityReviewed !== true || !validProviderUrl(body.eligibilityEvidenceUrl) || (body.residenceEvidenceUrl !== undefined && !validProviderUrl(body.residenceEvidenceUrl)))) {
     return NextResponse.json({ error: "برای ثبت مرحله KYC، تأیید صریح بررسی شرایط رسمی و پیوند HTTPS منبع پذیرش تابعیت/اقامت الزامی است." }, { status: 400 });
   }
   const assistantJobId = body.assistantJobId || null;
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
     }
   }
   const payload = { owner_id: session.user.id, assistant_job_id: assistantJobId,
-    action_type: body.actionType, title: body.title.trim(), description: KYC_TYPES.has(body.actionType) ? (body.description + "\\nمنبع رسمی بررسی شرایط: " + body.eligibilityEvidenceUrl).slice(0, 1000) : body.description,
+    action_type: body.actionType, title: body.title.trim(), description: KYC_TYPES.has(body.actionType) ? (body.description + "\nمنبع رسمی بررسی شرایط: " + body.eligibilityEvidenceUrl).slice(0, 1000) : body.description,
     provider_url: body.providerUrl, platform: body.platform || null, opportunity_id: body.opportunityId || null,
     status: "pending_user", expires_at: body.expiresAt || null };
   const response = await db(session.token, "human_verification_handoffs?select=id,assistant_job_id,action_type,title,description,provider_url,status,opportunity_id,platform,expires_at,created_at,updated_at",
