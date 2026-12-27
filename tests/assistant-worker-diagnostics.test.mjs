@@ -208,42 +208,35 @@ test("Ergo diagnostic cannot make a generative request without explicit usage au
 });
 
 
-test("browser readiness diagnostics report configuration without starting a browser run", async () => {
+test("TinyFish Browser and saved profiles stay disabled by policy even when environment flags claim otherwise", async () => {
   let browserCalls = 0;
-  const configured = await buildAssistantWorkerDiagnostics({
-    env: envFrom({ TINYFISH_API_KEY: "secret", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true", TINYFISH_PROFILE_REUSE_ENABLED: "true", TINYFISH_PROFILE_ID: "prof_testProfile123" }),
+  const diagnostics = await buildAssistantWorkerDiagnostics({
+    env: envFrom({
+      TINYFISH_API_KEY: "shared-research-key",
+      TINYFISH_ENABLED: "true",
+      TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true",
+      TINYFISH_BROWSER_PAID_USAGE_APPROVED: "true",
+      TINYFISH_PROFILE_REUSE_ENABLED: "true",
+      TINYFISH_PROFILE_ID: "prof_testProfile123"
+    }),
     modelClient: { status: "disabled" },
     imageExecutor: { status: "disabled" },
     ergoModelClient: { status: "disabled" },
     tinyFishBrowserClient: {
-      status: "ready_requires_per_job_approval",
-      configured: true,
+      status: "disabled_by_policy",
+      configured: false,
       async runReadOnly() { browserCalls += 1; }
     }
   });
-  assert.equal(configured.tinyFishBrowserStatus, "ready_requires_per_job_approval");
-  assert.equal(configured.tinyFishBrowserConfigured, true);
-  assert.equal(configured.tinyFishBrowserApiKeyConfigured, true);
-  assert.equal(configured.tinyFishBrowserEnabled, true);
-  assert.equal(configured.tinyFishBrowserHobbyFreeTierConfirmed, true);
-  assert.equal(configured.tinyFishProfileReuseEnabled, true);
-  assert.equal(configured.tinyFishProfileIdConfigured, true);
-  assert.doesNotMatch(JSON.stringify(configured), /prof_testProfile123/);
-  assert.equal(configured.tinyFishBrowserPerJobApprovalRequired, true);
+  assert.equal(diagnostics.tinyFishBrowserStatus, "disabled_by_policy");
+  assert.equal(diagnostics.tinyFishBrowserConfigured, false);
+  assert.equal(diagnostics.tinyFishBrowserApiKeyConfigured, true);
+  assert.equal(diagnostics.tinyFishBrowserEnabled, false);
+  assert.equal(diagnostics.tinyFishBrowserHobbyFreeTierConfirmed, false);
+  assert.equal(diagnostics.tinyFishProfileReuseEnabled, false);
+  assert.equal(diagnostics.tinyFishProfileIdConfigured, false);
+  assert.equal(diagnostics.tinyFishBrowserPerJobApprovalRequired, false);
+  assert.equal(diagnostics.tinyFishBrowserPolicyDisabled, true);
+  assert.doesNotMatch(JSON.stringify(diagnostics), /prof_testProfile123/);
   assert.equal(browserCalls, 0);
-
-  const blocked = await buildAssistantWorkerDiagnostics({
-    env: envFrom(),
-    modelClient: { status: "disabled" },
-    imageExecutor: { status: "disabled" },
-    ergoModelClient: { status: "disabled" },
-    tinyFishBrowserClient: { status: "not_connected", configured: false }
-  });
-  assert.equal(blocked.tinyFishBrowserStatus, "not_connected");
-  assert.equal(blocked.tinyFishBrowserConfigured, false);
-  assert.equal(blocked.tinyFishBrowserApiKeyConfigured, false);
-  assert.equal(blocked.tinyFishBrowserEnabled, false);
-  assert.equal(blocked.tinyFishBrowserHobbyFreeTierConfirmed, false);
-  assert.equal(blocked.tinyFishProfileReuseEnabled, false);
-  assert.equal(blocked.tinyFishProfileIdConfigured, false);
 });

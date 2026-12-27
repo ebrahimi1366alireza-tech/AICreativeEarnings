@@ -30,7 +30,7 @@ test("unknown task types are not silently routed to another executor", () => {
 test("catalog never claims a job can execute before per-job approvals", () => {
   for (const item of listTaskCapabilities()) {
     assert.equal(item.canExecute, false);
-    assert.ok(["provider_not_connected", "executor_not_connected", "browser_not_connected_or_authorized", "browser_ready_requires_per_job_approval"].includes(item.executionStatus));
+    assert.ok(["provider_not_connected", "executor_not_connected", "disabled_by_policy"].includes(item.executionStatus));
     assert.equal(item.humanApprovalRequired, true);
   }
 });
@@ -93,7 +93,7 @@ test("worker registry leaves browser, video, audio and binary transcription disc
     });
     assert.equal(item.providerConnected, false, id);
     assert.equal(item.canExecute, false, id);
-    assert.equal(item.executionStatus, id === "browser_task" ? "browser_not_connected_or_authorized" : "executor_not_connected", id);
+    assert.equal(item.executionStatus, id === "browser_task" ? "disabled_by_policy" : "executor_not_connected", id);
   }
 });
 
@@ -182,7 +182,7 @@ test("unavailable task families expose no deliverable outputs until executors ex
   for (const id of ["transcription", "software_qa", "browser_task"]) {
     assert.deepEqual(getTaskCapability(id).outputs, [], id);
     assert.deepEqual(getWorkerTaskCapability(id).outputs, [], id);
-    const expectedStatus = id === "browser_task" ? "browser_not_connected_or_authorized" : "executor_not_connected";
+    const expectedStatus = id === "browser_task" ? "disabled_by_policy" : "executor_not_connected";
     assert.equal(getTaskCapability(id).executionStatus, expectedStatus, id);
     assert.equal(getWorkerTaskCapability(id).executionStatus, expectedStatus, id);
   }
@@ -200,4 +200,20 @@ test("graphic design is routed to the verified private image executor with separ
   assert.equal(design.outputMode, "private_image_draft");
   assert.equal(design.canExecute, false);
   assert.deepEqual(design.outputs, ["image"]);
+});
+
+test("Browser capability remains disabled even when the provider is configured and approved", () => {
+  for (const registry of [getTaskCapability, getWorkerTaskCapability]) {
+    const item = registry("browser_task", {
+      tinyFishBrowserClient: { status: "ready", configured: true },
+      browserAutomationApproved: true,
+      meteredBrowserUsageApproved: true,
+      budgetApproved: true
+    });
+    assert.equal(item.executionStatus, "disabled_by_policy");
+    assert.equal(item.providerConfigured, false);
+    assert.equal(item.providerConnected, false);
+    assert.equal(item.canExecute, false);
+    assert.equal(item.outputMode, "not_available");
+  }
 });
