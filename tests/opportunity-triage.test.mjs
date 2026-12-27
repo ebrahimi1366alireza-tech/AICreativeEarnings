@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { assessOpportunity, parseOpportunityEvidence } from "../lib/opportunity-triage.mjs";
 import { assessOpportunity as assessWorkerOpportunity } from "../supabase/functions/assistant-jobs-worker/opportunity-triage.mjs";
+import { verifyOfficialSanctionsEvidence } from "../supabase/functions/assistant-jobs-worker/official-evidence-verifier.mjs";
 const evidence = Object.fromEntries(["citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,field === "sanctions" ? "https://ofac.treasury.gov/sanctions-programs-and-country-information" : `https://official.example/${field}`]));
 const eligibleForReview = {sourceUrl:"https://market.example/listing/123",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"No applicable sanctions restriction for Iranian nationals",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
 
@@ -130,4 +131,77 @@ test("production worker does not reject a generic foreign passport or Armenian r
  const residence = assessWorkerOpportunity({...eligibleForReview, kyc:"A local residence permit is required"});
  assert.equal(foreignPassport.status,"review_required");
  assert.equal(residence.status,"review_required");
+});
+
+
+test("server verifier fetches the exact allowlisted OFAC page and matches its content, without making an eligibility decision", async () => {
+ const quote = "Iranian nationals are prohibited from participating in this program";
+ let requested = "";
+ const result = await verifyOfficialSanctionsEvidence({
+  url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
+  quote
+ }, {
+  fetchImpl: async (url, options) => {
+   requested = String(url);
+   assert.equal(options.redirect, "manual");
+   return {
+    status: 200, redirected: false,
+    url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
+    headers: new Headers({ "content-type": "text/html; charset=utf-8", "content-length": "150" }),
+    body: new Blob(['<html><body><p>' + quote + '</p></body></html>']).stream()
+   };
+  }
+ });
+ assert.equal(requested, "https://ofac.treasury.gov/sanctions-programs-and-country-information");
+ assert.equal(result.status, "official_page_quote_matched");
+ assert.equal(result.independentlyFetched, true);
+ assert.equal(result.quoteMatched, true);
+ assert.equal(result.sourceHost, "ofac.treasury.gov");
+});
+
+test("server verifier rejects lookalike hosts, redirects, and caller-invented quotes", async () => {
+ let calls = 0;
+ const fetchImpl = async () => {
+  calls++;
+  return {
+   status: 302, redirected: true, url: "https://attacker.example/redirect",
+   headers: new Headers({ "content-type": "text/html" }),
+   body: new Blob(["redirect"]).stream()
+  };
+ };
+ const lookalike = await verifyOfficialSanctionsEvidence({
+  url: "https://ofac.treasury.gov.attacker.example/sanctions-programs-and-country-information",
+  quote: "Iranian nationals are prohibited from participating in this program"
+ }, { fetchImpl });
+ assert.equal(lookalike.status, "rejected_source");
+ assert.equal(calls, 0);
+ const redirect = await verifyOfficialSanctionsEvidence({
+  url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
+  quote: "Iranian nationals are prohibited from participating in this program"
+ }, { fetchImpl });
+ assert.equal(redirect.status, "fetch_rejected");
+ assert.equal(redirect.independentlyFetched, false);
+ const shortQuote = await verifyOfficialSanctionsEvidence({
+  url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
+  quote: "Iran"
+ }, { fetchImpl });
+ assert.equal(shortQuote.status, "insufficient_quote");
+ assert.equal(calls, 1);
+});
+
+test("server verifier never marks a fetched page as matched when the caller quote is absent", async () => {
+ const result = await verifyOfficialSanctionsEvidence({
+  url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
+  quote: "Iranian nationals are prohibited from participating in this program"
+ }, {
+  fetchImpl: async () => ({
+   status: 200, redirected: false,
+   url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
+   headers: new Headers({ "content-type": "text/html" }),
+   body: new Blob(["<html><body>General sanctions information only.</body></html>"]).stream()
+  })
+ });
+ assert.equal(result.status, "official_page_quote_not_found");
+ assert.equal(result.independentlyFetched, true);
+ assert.equal(result.quoteMatched, false);
 });
