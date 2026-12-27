@@ -32,7 +32,11 @@ test("explicit TinyFish diagnostic performs one bounded Search/Fetch check and r
         calls += 1;
         query = input;
         locale = options;
-        return { ok: true, status: "completed", sources: [{ url: "https://docs.tinyfish.ai" }], context: "private page text" };
+        return { ok: true, status: "completed", sources: [
+          { url: "https://docs.tinyfish.ai", fetchStatus: "fetched" },
+          { url: "https://docs.tinyfish.ai/pricing", fetchStatus: "fetch_failed" },
+          { url: "https://docs.tinyfish.ai/faq", fetchStatus: "search_snippet_only" }
+        ], context: "private page text" };
       }
     },
     requestBody: { testTinyFish: true }
@@ -42,7 +46,11 @@ test("explicit TinyFish diagnostic performs one bounded Search/Fetch check and r
   assert.deepEqual(locale, { location: "US", language: "en" });
   assert.equal(diagnostics.tinyFishResearchConnectivity, "connected");
   assert.equal(diagnostics.tinyFishResearchTestStatus, "completed");
-  assert.equal(diagnostics.tinyFishResearchSourceCount, 1);
+  assert.equal(diagnostics.tinyFishResearchSourceCount, 3);
+  assert.equal(diagnostics.tinyFishResearchFetchedSourceCount, 1);
+  assert.equal(diagnostics.tinyFishResearchFetchFailedCount, 1);
+  assert.equal(diagnostics.tinyFishResearchSnippetOnlyCount, 1);
+  assert.equal(diagnostics.tinyFishResearchContextChars, "private page text".length);
   assert.equal(Object.hasOwn(diagnostics, "tinyFishResearchContext"), false);
 });
 
