@@ -55,4 +55,15 @@ test("authenticated users cannot call the legacy resume RPC", () => {
   assert.match(revokeResumeMigration, /revoke all on function public\.complete_assistant_human_handoff\(uuid\)/i);
   assert.doesNotMatch(updateRoute, /complete_assistant_human_handoff/);
 });
-\n\ntest("KYC handoffs require explicit eligibility review and an official HTTPS evidence URL", () => {\n  assert.match(createRoute, /const KYC_TYPES = new Set\\(\\["passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof"\\]\\)/);\n  assert.match(createRoute, /KYC_TYPES\\.has\\(body\\.actionType\\)[\\s\\S]*body\\.eligibilityReviewed !== true[\\s\\S]*!validProviderUrl\\(body\\.eligibilityEvidenceUrl\\)/);\n  assert.match(createRoute, /منبع رسمی بررسی شرایط:/);\n});\n\ntest("non-KYC registration checkpoints are not forced through KYC eligibility review", () => {\n  assert.match(createRoute, /if \\(KYC_TYPES\\.has\\(body\\.actionType\\) &&/);\n  assert.match(createRoute, /KYC_TYPES\\.has\\(body\\.actionType\\) \\? \\(body\\.description/);\n});\n
+
+ 
+test("KYC handoffs require explicit eligibility review and an official HTTPS evidence URL", () => {
+  assert.match(createRoute, /const KYC_TYPES = new Set\(\["passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof"\]\)/);
+  assert.match(createRoute, /KYC_TYPES\.has\(body\.actionType\)[\s\S]*body\.eligibilityReviewed !== true[\s\S]*!validProviderUrl\(body\.eligibilityEvidenceUrl\)/);
+  assert.match(createRoute, /منبع رسمی بررسی شرایط:/);
+});
+
+test("non-KYC registration checkpoints are not forced through KYC eligibility review", () => {
+  assert.match(createRoute, /if \(KYC_TYPES\.has\(body\.actionType\) &&/);
+  assert.match(createRoute, /KYC_TYPES\.has\(body\.actionType\) \? \(body\.description/);
+});
