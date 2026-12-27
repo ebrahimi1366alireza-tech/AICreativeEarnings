@@ -67,7 +67,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
       const publicQuery = [
         title,
         String(input.platform || ""),
-        sourceHost ? "official website " + sourceHost : "",
+        sourceHost ? "site:" + sourceHost + " official website " + sourceHost : "",
         "official eligibility terms supported countries country of residence identity documents KYC phone verification",
         "payout methods cryptocurrency wallet USDT USDC withdrawal minimum fees",
         "mandatory deposit registration fee subscription upfront purchase"
@@ -80,7 +80,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
           .map(field => ({ field, url: input.evidenceByField[field] }))
       ];
       const language = /^[a-z]{2}$/i.test(String(input.researchLanguage || "")) ? String(input.researchLanguage).toLowerCase() : "en";
-      const research = await tinyFishClient.searchAndFetch(publicQuery, { language, evidenceUrls });
+      const research = await tinyFishClient.searchAndFetch(publicQuery, { language, evidenceUrls, allowedHost: sourceHost });
       if (research?.ok === true) {
         const researchSources = Array.isArray(research.sources) ? research.sources.slice(0, 5) : [];
         const evidenceAudit = auditOpportunityEvidence({ sourceUrl: input.sourceUrl, sources: researchSources });
