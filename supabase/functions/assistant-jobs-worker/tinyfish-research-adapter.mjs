@@ -148,7 +148,9 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
           "URL: " + item.url,
           item.content || item.snippet
         ].join("\n")).join("\n\n").slice(0, MAX_CONTEXT_CHARS);
-        return { ok: true, status: searchErrorCount ? "partial_results" : "completed", query: safeQuery, searchErrorCount, sources: sources.map(({ title, url, fetchStatus, location }) => ({ title, url, fetchStatus, location })), context };
+        return { ok: true, status: searchErrorCount ? "partial_results" : "completed", query: safeQuery, searchErrorCount, sources: sources.map(({ title, url, fetchStatus, location, evidenceField }) => ({
+          title, url, fetchStatus, location, ...(evidenceField ? { evidenceField } : {})
+        })), context };
       } catch (error) {
         const code = typeof error?.code === "string" ? error.code : "request_failed";
         return { ok: false, status: code, reason: code };
