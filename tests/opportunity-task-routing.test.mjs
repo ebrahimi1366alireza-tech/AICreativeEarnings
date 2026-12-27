@@ -143,16 +143,29 @@ test("manual opportunity triage attaches free TinyFish public research without c
   });
   assert.equal(searches.length, 1);
   assert.equal(searches[0].options.language, "en");
-  assert.match(searches[0].query, /official eligibility terms/);
-  assert.match(searches[0].query, /Iranian passport Armenia residence/);
-  assert.match(searches[0].query, /USDT USDC supported payout methods/);
+  assert.match(searches[0].query, /official eligibility terms supported countries/);
+  assert.doesNotMatch(searches[0].query, /Iranian nationality|Iranian passport|Armenia residence|visitor status/i);
+  assert.match(searches[0].query, /USDT USDC withdrawal minimum fees/);
   assert.match(searches[0].query, /mandatory deposit registration fee subscription/);
+  assert.deepEqual(searches[0].options.evidenceUrls, []);
   assert.equal(result.webResearch.status, "completed");
   assert.equal(result.webResearch.sources.length, 1);
   assert.equal(result.webResearch.independentVerificationPerformed, false);
   assert.equal(result.stages[0].output.status, "review_required");
   assert.equal(result.modelExecution.externalCalls, 0);
   assert.equal(modelCalls, 0);
+  assert.equal(result.project.externalActionsPerformed, false);
+});
+
+test("synthetic opportunity fixtures never spend TinyFish research quota", async () => {
+  let calls = 0;
+  const result = await runWorker({ ...opportunity, syntheticTest: true }, {
+    opportunityWorkflowEnabled: true,
+    tinyFishClient: { status: "ready", searchAndFetch: async () => { calls++; return { ok: true, status: "completed", sources: [] }; } }
+  });
+  assert.equal(calls, 0);
+  assert.equal(result.webResearch.status, "synthetic_test_skipped");
+  assert.equal(result.project.status, "review_required");
   assert.equal(result.project.externalActionsPerformed, false);
 });
 
