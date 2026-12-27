@@ -169,16 +169,30 @@ test("manual opportunity triage attaches free TinyFish public research without c
   assert.equal(result.project.externalActionsPerformed, false);
 });
 
-test("synthetic opportunity fixtures never spend TinyFish research quota", async () => {
-  let calls = 0;
-  const result = await runWorker({ ...opportunity, syntheticTest: true }, {
-    opportunityWorkflowEnabled: true,
-    tinyFishClient: { status: "ready", searchAndFetch: async () => { calls++; return { ok: true, status: "completed", sources: [] }; } }
-  });
-  assert.equal(calls, 0);
-  assert.equal(result.webResearch.status, "synthetic_test_skipped");
-  assert.equal(result.project.status, "review_required");
-  assert.equal(result.project.externalActionsPerformed, false);
+test("synthetic opportunity fixtures never make outbound research or sanctions requests", async () => {
+  let researchCalls = 0;
+  let fetchCalls = 0;
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async () => { fetchCalls++; throw new Error("synthetic fixture must not fetch"); };
+  try {
+    const result = await runWorker({
+      ...opportunity,
+      syntheticTest: true,
+      sanctionsEvidenceQuote: "Iranian nationals are prohibited under this synthetic fixture",
+      evidenceByField: { sanctions: "https://ofac.treasury.gov/sanctions-programs-and-country-information" }
+    }, {
+      opportunityWorkflowEnabled: true,
+      tinyFishClient: { status: "ready", searchAndFetch: async () => { researchCalls++; return { ok: true, status: "completed", sources: [] }; } }
+    });
+    assert.equal(researchCalls, 0);
+    assert.equal(fetchCalls, 0);
+    assert.equal(result.webResearch.status, "synthetic_test_skipped");
+    assert.equal(result.officialEvidenceVerification.status, "synthetic_test_skipped");
+    assert.equal(result.project.status, "review_required");
+    assert.equal(result.project.externalActionsPerformed, false);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
 });
 
 test("manual opportunity triage remains safe when free TinyFish research is unavailable", async () => {
