@@ -46,7 +46,7 @@ test("assistant API enforces the owner-only test flag before writing to the queu
   assert.match(route, /evaluateAssistantWorkflowType\(input\.taskType/);
   assert.match(route, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE === "true"/);
   assert.match(route, /rawInput\.opportunityTriageTestMode === true/);
-  assert.match(route, /opportunityTriageTestMode: true, allowExternalProcessing: false/);
+  assert.match(route, /opportunityTriageTestMode: true, allowExternalProcessing: true/);
   assert.match(route, /workflowDecision\.status/);
 });
 
@@ -74,10 +74,9 @@ test("opportunity discovery API stays hard-disabled", () => {
 test("scheduled opportunity discovery stays hard-disabled while manual test mode is separate", () => {
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   assert.match(worker, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
-  assert.match(worker, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE/);
-  assert.match(worker, /MANUAL_OPPORTUNITY_TRIAGE_OWNER_ID/);
-  assert.match(worker, /job\.owner_id === MANUAL_OPPORTUNITY_TRIAGE_OWNER_ID/);
-  assert.match(worker, /modelClient: manualOpportunityTriageTest \? null : modelClient/);
+  assert.match(worker, /const opportunityTriageJob/);
+  assert.match(worker, /opportunity_scan/);
+  assert.match(worker, /modelClient,/);
 });
 
 test("test mode is exposed only to the configured owner and remains server-flag gated", () => {

@@ -17,6 +17,17 @@ function cleanQuery(value) {
     .trim().slice(0, MAX_QUERY);
 }
 
+function matchesAllowedHost(value, allowedHost) {
+  const expected = String(allowedHost || "").trim().toLowerCase().replace(/^www\./, "");
+  if (!expected) return true;
+  try {
+    const candidate = new URL(value).hostname.toLowerCase().replace(/^www\./, "");
+    return candidate === expected || candidate.endsWith("." + expected);
+  } catch {
+    return false;
+  }
+}
+
 function safeResultUrl(value) {
   try {
     const url = new URL(value);
@@ -91,13 +102,7 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
               location: code || null,
               evidenceField: null
             }))
-            .filter(item => {
-              if (!item.url) return false;
-              const expectedHost = String(allowedHost || "").trim().toLowerCase().replace(/^www\./, "");
-              if (!expectedHost) return true;
-              const candidateHost = new URL(item.url).hostname.toLowerCase().replace(/^www\./, "");
-              return candidateHost === expectedHost || candidateHost.endsWith("." + expectedHost);
-            });
+            .filter(item => item.url && matchesAllowedHost(item.url, allowedHost));
           return candidates;
         }));
         const successfulSearches = searchAttempts.filter(item => item.status === "fulfilled").map(item => item.value);
@@ -112,7 +117,7 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
             evidenceField: /^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/.test(String(item?.field || "")) ? String(item.field) : null
           }))
           .filter(item => {
-            if (!item.url || !item.evidenceField || suppliedEvidenceSeen.has(item.url)) return false;
+            if (!item.url || !item.evidenceField || !matchesAllowedHost(item.url, allowedHost) || suppliedEvidenceSeen.has(item.url)) return false;
             suppliedEvidenceSeen.add(item.url);
             return true;
           })

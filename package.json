@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "test:triage": "node --test tests/opportunity-triage.test.mjs",
+    "test:triage": "node --test tests/opportunity-triage.test.mjs tests/opportunity-triage-model-review.test.mjs",
     "test:creative-producer": "node --test tests/creative-producer.test.mjs",
     "test:quality-reviewer": "node --test tests/quality-reviewer.test.mjs",
     "test:earnings-auditor": "node --test tests/earnings-auditor.test.mjs",
