@@ -45,7 +45,7 @@ test("interprets only exact fetched official quotes and never makes a final elig
         content: JSON.stringify({
           fields: evidence.map(item => ({
             ...item,
-            status: item.field === "payout" ? "confirmed_positive" : "confirmed_negative",
+            status: item.field === "payout" || item.field === "sanctions" || item.field === "entryCost" ? "confirmed_positive" : "confirmed_negative",
             value: item.field === "payout" ? "USDC to external wallet" : "explicit restriction or mandatory cost"
           }))
         })
