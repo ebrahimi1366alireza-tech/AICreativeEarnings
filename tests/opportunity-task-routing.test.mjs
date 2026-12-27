@@ -98,7 +98,7 @@ test("scheduled opportunity discovery stays disabled while owner-only manual tri
   assert.match(worker, /payload\?\.opportunityTriageTestMode === true/);
   assert.match(worker, /opportunity_scan/);
   assert.match(api, /rawInput\.opportunityTriageTestMode === true/);
-  assert.match(worker, /opportunity_scan/);
+  assert.match(api, /ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE === "true"/);
   assert.match(discovery, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
 });
 
