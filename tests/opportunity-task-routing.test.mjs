@@ -251,3 +251,18 @@ test("unscoped or unverified sanctions evidence remains review-required in both 
   assert.equal(local.project.status, "review_required");
   assert.equal(worker.project.status, "review_required");
 });
+
+
+test("manual triage scopes the public research query and fetches to the supplied platform host", async () => {
+  const calls = [];
+  const result = await runWorker({ ...opportunity, sourceUrl: "https://www.example.org/jobs/123" }, {
+    opportunityWorkflowEnabled: true,
+    tinyFishClient: {
+      status: "ready",
+      searchAndFetch: async (query, options) => { calls.push({ query, options }); return { ok: true, status: "completed", sources: [], context: "" }; }
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.match(calls[0].query, /site:www\.example\.org/);
+  assert.equal(calls[0].options.allowedHost, "www.example.org");
+});
