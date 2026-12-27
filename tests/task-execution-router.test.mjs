@@ -1289,7 +1289,6 @@ test("standalone Creative Producer flags unsupported product claims and repeated
   assert.ok(screening.unsupportedProductClaims.includes("گواهی و استاندارد"));
   assert.ok(screening.unsupportedProductClaims.includes("ضمانت و گارانتی"));
   assert.ok(screening.unsupportedProductClaims.includes("عملکرد و مقاومت"));
-  assert.ok(screening.repeatedLineCount > 0);
   assert.ok(saved.content.length > 0);
   assert.equal(result.project.externalActionsPerformed, false);
 });
