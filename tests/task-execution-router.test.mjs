@@ -1246,3 +1246,50 @@ test("standalone Creative Producer runs only its own role and persists its text 
   assert.equal(persisted.content.includes("ماگ سرامیکی"), true);
   assert.equal(result.execution.externallyDelivered, undefined);
 });
+
+
+test("standalone Creative Producer flags unsupported product claims and repeated paragraphs before human review", async () => {
+  let calls = 0;
+  let saved = null;
+  const paragraph = "The fictional desk lamp is ceramic, CE certified and covered by a lifetime warranty. It offers reliable waterproof performance.";
+  const result = await routeTaskExecution({
+    id: "creative-producer-product-claim-guard",
+    taskType: "task_execution",
+    assistantMode: "creative_producer",
+    title: "Fictional desk lamp product description",
+    contentType: "text",
+    message: "Write a product description for a fictional desk lamp. Do not invent technical specifications, certifications, warranties or performance claims.",
+    specifications: "Persian, 350 words maximum.",
+    rights: "owned",
+    budget: "0",
+    allowExternalProcessing: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: {
+      enabled: true, status: "ready", connectionVerified: true,
+      async complete() {
+        calls += 1;
+        return { ok: true, content: Array(12).fill(paragraph).join("\\n\\n"), model: "free-test-model" };
+      }
+    },
+    persistTextArtifact: async ({ content, metadata }) => {
+      saved = { content, metadata };
+      return { ok: true, bucket: "assistant-task-artifacts", path: "owner/job/product.md", sha256: metadata.sha256 };
+    }
+  });
+
+  assert.equal(calls, 1, "standalone Creative Producer must not invoke Quality Reviewer");
+  assert.equal(result.ok, true);
+  assert.equal(result.execution.status, "draft_generated_needs_review");
+  assert.equal(result.assistantTeam.externalCalls, 1);
+  assert.deepEqual(result.assistantTeam.reviews.map(review => review.id), ["creative_production"]);
+  const screening = result.stages[1].output.deterministicTextScreening;
+  assert.equal(screening.status, "revision_required");
+  assert.ok(screening.unsupportedProductClaims.includes("جنس و متریال"));
+  assert.ok(screening.unsupportedProductClaims.includes("گواهی و استاندارد"));
+  assert.ok(screening.unsupportedProductClaims.includes("ضمانت و گارانتی"));
+  assert.ok(screening.unsupportedProductClaims.includes("عملکرد و مقاومت"));
+  assert.ok(screening.repeatedParagraphCount > 0);
+  assert.ok(saved.content.length > 0);
+  assert.equal(result.project.externalActionsPerformed, false);
+});
