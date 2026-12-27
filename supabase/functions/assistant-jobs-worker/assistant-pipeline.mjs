@@ -146,8 +146,8 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
     webResearch,
     officialEvidenceVerification,
     modelExecution: {
-      status: "not_run",
-      providerConfigured: false,
+      status: evidenceInterpretation.externalCalls ? "triage_evidence_interpreted" : "not_run",
+      providerConfigured: modelClient?.enabled === true,
       externalCalls: evidenceInterpretation.externalCalls || 0,
       privacy: evidenceInterpretation.externalCalls ? "one consented triage-only model call using official fetched excerpts" : "no external model processing"
     },
