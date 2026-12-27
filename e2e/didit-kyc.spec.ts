@@ -51,7 +51,7 @@ test("platform KYC checkpoint rejects missing or non-HTTPS official links before
   await panel.getByLabel("پیوند رسمی صفحه احراز هویت").fill("http://example.com/verify");
   await panel.getByLabel("پیوند رسمی شرایط تابعیت و اقامت").fill("https://example.com/terms");
   await panel.getByRole("button", { name: "ثبت مرحله KYC" }).click();
-  await expect(panel.getByRole("status")).toContainText("بررسی و تأیید");
+  await expect(panel.getByRole("status")).toContainText("منبع رسمی پذیرش");
   expect(postCount).toBe(0);
 
   await panel.getByLabel("من منبع رسمی پذیرش تابعیت، مدرک و کشور محل اقامت را بررسی کرده‌ام.").check();
@@ -67,8 +67,9 @@ test("platform KYC checkpoint rejects missing or non-HTTPS official links before
 
   await panel.getByLabel("پیوند رسمی صفحه احراز هویت").fill("https://example.com/verify");
   await panel.getByLabel("پیوند رسمی شرایط تابعیت و اقامت").fill("https://example.com/terms");
+  await panel.getByLabel("من منبع رسمی پذیرش تابعیت، مدرک و کشور محل اقامت را بررسی کرده‌ام.").uncheck();
   await panel.getByRole("button", { name: "ثبت مرحله KYC" }).click();
-  await expect(panel.getByRole("status")).toContainText("بررسی و تأیید");
+  await expect(panel.getByRole("status")).toContainText("منبع رسمی پذیرش");
   expect(postCount).toBe(0);
 });
 
