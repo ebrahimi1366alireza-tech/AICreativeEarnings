@@ -64,6 +64,9 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
         const source = new URL(String(input.sourceUrl || ""));
         if (source.protocol === "https:" && !source.username && !source.password) sourceHost = source.hostname;
       } catch {}
+      if (!sourceHost) {
+        webResearch.status = "source_host_required";
+      } else {
       const publicQuery = [
         title,
         String(input.platform || ""),
@@ -94,6 +97,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
         };
       } else {
         webResearch.status = research?.status || "research_unavailable";
+      }
       }
     } catch {
       webResearch.status = "research_unavailable";
