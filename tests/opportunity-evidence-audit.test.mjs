@@ -96,3 +96,15 @@ test("specific official policy pages remain eligible for excerpt discovery", () 
   assert.equal(result.fields.find(item => item.field === "fee").status, "excerpt_found_needs_human_review");
   assert.equal(result.independentlyVerified, false);
 });
+
+
+test("generic blockchain marketplace language is not mistaken for a supported payout network", () => {
+  const result = auditOpportunityEvidence({
+    sourceUrl: "https://example.org/jobs/123",
+    sources: [
+      { url: "https://example.org/terms", fetchStatus: "fetched", content: "The service operates through an efficient blockchain-based marketplace." }
+    ]
+  });
+  assert.equal(result.fields.find(item => item.field === "network").status, "no_relevant_excerpt");
+  assert.equal(result.independentlyVerified, false);
+});
