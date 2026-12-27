@@ -23,7 +23,7 @@ function normalizedAllowedHost(value) {
   try {
     const url = new URL(raw.includes("://") ? raw : "https://" + raw);
     if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
-    return url.hostname.toLowerCase().replace(/^www\\./, "");
+    return url.hostname.toLowerCase().replace(/^www\./, "");
   } catch {
     return null;
   }
@@ -34,7 +34,7 @@ function matchesAllowedHost(value, allowedHost) {
   const expected = normalizedAllowedHost(allowedHost);
   if (expected === null || !expected) return false;
   try {
-    const actual = new URL(value).hostname.toLowerCase().replace(/^www\\./, "");
+    const actual = new URL(value).hostname.toLowerCase().replace(/^www\./, "");
     return actual === expected || actual.endsWith("." + expected);
   } catch {
     return false;
