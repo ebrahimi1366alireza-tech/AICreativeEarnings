@@ -445,7 +445,7 @@ Deno.serve(async (req: Request) => {
         ["opportunity", "client_opportunity", "opportunity_scan"].includes(payload?.taskType);
       const result = await runAssistantPipeline(payload, {
         opportunityWorkflowEnabled: opportunityTriageJob,
-        modelClient: opportunityTriageJob ? null : modelClient,
+        modelClient,
         tinyFishClient: tinyFishResearchClient,
         tinyFishBrowserClient,
         imageExecutor,
