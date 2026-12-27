@@ -347,7 +347,8 @@ test("task form blocks unavailable executors and requires capability-specific in
   assert.match(source, /value="transcription" disabled/);
   assert.match(source, /<option value="design">طراحی گرافیک \(خروجی تصویر خصوصی\)<\/option>/);
   assert.match(source, /value="software_qa" disabled/);
-  assert.match(source, /value="browser_task">بازرسی مرورگری فقط‌خواندنی/);
+  assert.match(source, /value="browser_task" disabled>مرورگر TinyFish · غیرفعال طبق سیاست بدون هزینه/);
+  assert.match(source, /مرورگر TinyFish طبق سیاست رایگان پروژه غیرفعال است/);
   assert.match(source, /browserAutomationApproved/);
   assert.match(source, /meteredBrowserUsageApproved/);
   assert.match(source, /browserBudgetApproved/);
