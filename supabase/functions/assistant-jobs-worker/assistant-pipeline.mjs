@@ -270,7 +270,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
 
   // Discovered opportunity jobs are triage-only and must never call external models.
   if (input.taskType === "opportunity" || input.taskType === "client_opportunity" || input.taskType === "opportunity_scan") {
-    return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, modelClient, checkpointOptions, tinyFishClient);
+    return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, tinyFishClient);
   }
 
   const production = buildCreativeProductionPlan({
