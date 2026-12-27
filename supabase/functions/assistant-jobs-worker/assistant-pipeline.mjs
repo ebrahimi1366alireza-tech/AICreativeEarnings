@@ -1,5 +1,6 @@
 import { assessOpportunity, parseOpportunityEvidence } from "./opportunity-triage.mjs";
 import { auditOpportunityEvidence } from "./opportunity-evidence-audit.mjs";
+import { reviewOpportunityEvidence } from "./opportunity-triage-model-review.mjs";
 import { verifyOfficialSanctionsEvidence } from "./official-evidence-verifier.mjs";
 import { buildCreativeProductionPlan } from "./creative-producer.mjs";
 import { buildProductionPrompt } from "./production-prompt.mjs";
@@ -36,7 +37,7 @@ function validateOpportunityIntake(input = {}) {
 }
 
 
-async function opportunityTriageOnlyResult(input, opportunity, tinyFishClient = null) {
+async function opportunityTriageOnlyResult(input, opportunity, modelClient = null, tinyFishClient = null) {
   const title = String(input.title || "").trim();
   const intakeValidation = validateOpportunityIntake(input);
   const hasConsent = input.allowExternalProcessing === true;
@@ -99,6 +100,12 @@ async function opportunityTriageOnlyResult(input, opportunity, tinyFishClient = 
     }
   }
 
+  const evidenceInterpretation = await reviewOpportunityEvidence({
+    evidenceAudit: webResearch.evidenceAudit,
+    platform: input.platform,
+    modelClient,
+    allowExternalProcessing: hasConsent
+  });
   const automationPolicy = evaluateAutomationPolicy({
     eligibilityStatus: opportunity.status,
     evidenceVerification: opportunity.evidenceVerification,
@@ -111,6 +118,7 @@ async function opportunityTriageOnlyResult(input, opportunity, tinyFishClient = 
     ...opportunity,
     officialEvidenceVerification,
     evidenceAudit: webResearch.evidenceAudit || null,
+    evidenceInterpretation,
     webResearchStatus: webResearch.status,
     triageOnly: true
   };
@@ -140,8 +148,8 @@ async function opportunityTriageOnlyResult(input, opportunity, tinyFishClient = 
     modelExecution: {
       status: "not_run",
       providerConfigured: false,
-      externalCalls: 0,
-      privacy: "no external model processing"
+      externalCalls: evidenceInterpretation.externalCalls || 0,
+      privacy: evidenceInterpretation.externalCalls ? "one consented triage-only model call using official fetched excerpts" : "no external model processing"
     },
     eventLog: [{
       event: "assistant_executed",
@@ -272,7 +280,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
 
   // Discovered opportunity jobs are triage-only and must never call external models.
   if (input.taskType === "opportunity" || input.taskType === "client_opportunity" || input.taskType === "opportunity_scan") {
-    return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, tinyFishClient);
+    return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, modelClient, tinyFishClient);
   }
 
   const production = buildCreativeProductionPlan({
