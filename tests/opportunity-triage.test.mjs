@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { assessOpportunity, parseOpportunityEvidence } from "../lib/opportunity-triage.mjs";
 import { assessOpportunity as assessWorkerOpportunity } from "../supabase/functions/assistant-jobs-worker/opportunity-triage.mjs";
 import { verifyOfficialSanctionsEvidence } from "../supabase/functions/assistant-jobs-worker/official-evidence-verifier.mjs";
+import { runAssistantPipeline } from "../supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs";
 const evidence = Object.fromEntries(["citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,field === "sanctions" ? "https://ofac.treasury.gov/sanctions-programs-and-country-information" : `https://official.example/${field}`]));
 const eligibleForReview = {sourceUrl:"https://market.example/listing/123",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"No applicable sanctions restriction for Iranian nationals",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
 
@@ -204,4 +205,51 @@ test("server verifier never marks a fetched page as matched when the caller quot
  assert.equal(result.status, "official_page_quote_not_found");
  assert.equal(result.independentlyFetched, true);
  assert.equal(result.quoteMatched, false);
+});
+
+
+test("OFAC source matching is not misreported as independent verification of general web research", async () => {
+ const previousFetch = globalThis.fetch;
+ const quote = "Iranian nationals are prohibited from participating in this program";
+ globalThis.fetch = async () => ({
+  status: 200,
+  redirected: false,
+  url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
+  headers: new Headers({ "content-type": "text/html; charset=utf-8" }),
+  body: new Blob(["<html><body>" + quote + "</body></html>"]).stream()
+ });
+ try {
+  const result = await runAssistantPipeline({
+   taskType: "opportunity",
+   title: "Synthetic opportunity provenance test",
+   sourceUrl: "https://market.example/listing/1",
+   allowExternalProcessing: false,
+   evidenceByField: { sanctions: "https://ofac.treasury.gov/sanctions-programs-and-country-information" },
+   sanctionsEvidenceQuote: quote,
+   platform: "Synthetic",
+   currency: "USD",
+   expectedAmount: "10"
+  }, {
+   modelClient: null,
+   tinyFishClient: {
+    status: "ready",
+    searchAndFetch: async () => ({
+     ok: true,
+     status: "completed",
+     sources: [{ url: "https://research.example/result" }],
+     context: "Unverified public research context."
+    })
+   },
+   opportunityWorkflowEnabled: true
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.officialEvidenceVerification.quoteMatched, true);
+  assert.equal(result.officialEvidenceVerification.independentlyFetched, true);
+  assert.equal(result.webResearch.status, "completed");
+  assert.equal(result.webResearch.independentVerificationPerformed, false);
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.equal(result.project.externalActionsPerformed, false);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
 });
