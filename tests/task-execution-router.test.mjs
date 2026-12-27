@@ -1205,3 +1205,44 @@ test("survey response drafts require platform permission and user-provided non-s
   assert.equal(localizedSensitive.execution.performed, false);
   assert.equal(calls, 0);
 });
+
+
+test("standalone Creative Producer runs only its own role and persists its text draft for human review", async () => {
+  let calls = 0;
+  let persisted = null;
+  const result = await routeTaskExecution({
+    id: "creative-producer-only-1",
+    taskType: "task_execution",
+    assistantMode: "creative_producer",
+    title: "Standalone producer",
+    contentType: "text",
+    message: "Write an original short product description using only these facts: ceramic mug, 300 ml.",
+    specifications: "Persian, 100 words maximum.",
+    rights: "owned",
+    budget: "0",
+    allowExternalProcessing: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: {
+      enabled: true, status: "ready", connectionVerified: true,
+      async complete(request) {
+        calls += 1;
+        assert.match(request.user, /واقعاً انجام بده/);
+        return { ok: true, content: "ماگ سرامیکی ۳۰۰ میلی‌لیتری؛ طراحی ساده برای نوشیدنی روزمره.", model: "free-test-model" };
+      }
+    },
+    persistTextArtifact: async ({ content, metadata }) => {
+      persisted = { content, metadata };
+      return { ok: true, bucket: "assistant-task-artifacts", path: "owner/job/creative.md", sha256: metadata.sha256 };
+    }
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.ok, true);
+  assert.equal(result.execution.performed, true);
+  assert.equal(result.execution.outputKind, "text_draft");
+  assert.equal(result.execution.status, "draft_generated_needs_review");
+  assert.equal(result.assistantTeam.reviews.length, 1);
+  assert.equal(result.assistantTeam.reviews[0].id, "creative_production");
+  assert.equal(persisted.content.includes("ماگ سرامیکی"), true);
+  assert.equal(result.execution.externallyDelivered, undefined);
+});

@@ -419,3 +419,34 @@ test("a null model client guarantees zero external calls even when job consent i
   assert.equal(result.providerConfigured, false);
   assert.ok(result.reviews.every(review => review.status === "model_disabled"));
 });
+
+
+test("roleIds executes only the selected assistant and preserves the one-role checkpoint", async () => {
+  const requests = [];
+  const checkpoints = [];
+  const result = await runFiveAssistantReviews({
+    input: { ...input, taskType: "task_execution", contentType: "text", allowExternalProcessing: true },
+    production: { stages: [] },
+    quality: { status: "not_started" },
+    delivery: { status: "not_started" },
+    earnings: { status: "not_started" },
+    opportunity: null,
+    roleIds: ["creative_production"],
+    onCheckpoint: async checkpoint => checkpoints.push(checkpoint),
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        requests.push(request);
+        return { ok: true, content: "Draft", model: "test-model" };
+      }
+    }
+  });
+  assert.equal(requests.length, 1);
+  assert.equal(result.externalCalls, 1);
+  assert.equal(result.reviews.length, 1);
+  assert.equal(result.reviews[0].id, "creative_production");
+  assert.equal(checkpoints.length, 2);
+  assert.deepEqual(checkpoints[0].completedStages, []);
+  assert.equal(checkpoints[1].resumeData.pendingAssistantId, null);
+  assert.equal(checkpoints[1].resumeData.modelReviews.length, 1);
+});
