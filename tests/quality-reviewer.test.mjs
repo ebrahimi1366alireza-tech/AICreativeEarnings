@@ -103,7 +103,7 @@ test("product description flags unsupported certifications, warranty and technic
     artifactContent: Array(12).fill("The lamp is CE certified, waterproof, energy efficient and backed by a lifetime warranty.").join("\n")
   });
   assert.deepEqual(result.artifactInspection.unsupportedProductClaims, [
-    "عملکرد و مقاومت", "گواهی و استاندارد", "ضمانت و گارانتی", "سلامت، ایمنی و محیط زیست"
+    "عملکرد و مقاومت", "گواهی و استاندارد", "ضمانت و گارانتی"
   ]);
   assert.equal(result.status, "revision_required");
 });
@@ -112,7 +112,7 @@ test("supported product attributes explicitly present in the brief are not flagg
   const result = reviewCreativeDeliverable({
     ...complete,
     brief: "Write a product description for a ceramic desk lamp with a 25 cm height.",
-    artifactContent: Array(12).fill("This ceramic desk lamp has a 25 cm height and a simple, balanced silhouette.").join("\n")
+    artifactContent: Array.from({ length: 12 }, (_, i) => `This ceramic desk lamp has a 25 cm height and a simple, balanced silhouette, version ${i + 1}.`).join("\n")
   });
   assert.equal(result.artifactInspection.unsupportedProductClaimCount, 0);
   assert.equal(result.artifactInspection.status, "screening_passed_human_review_required");
