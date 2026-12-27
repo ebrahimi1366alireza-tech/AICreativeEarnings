@@ -1115,6 +1115,13 @@
         "e2e/didit-kyc.spec.ts",
         "tests/platform-kyc-checkpoint.test.mjs"
       ]
+    },
+    {
+      "pattern": "^lib/opportunity-triage\\.d\\.mts$",
+      "tests": [
+        "tests/opportunity-triage.test.mjs",
+        "tests/opportunity-batch-review.test.mjs"
+      ]
     }
   ],
   "ignored": [
