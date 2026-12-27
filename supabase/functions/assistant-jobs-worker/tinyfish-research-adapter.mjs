@@ -17,25 +17,12 @@ function cleanQuery(value) {
     .trim().slice(0, MAX_QUERY);
 }
 
-function normalizedAllowedHost(value) {
-  const raw = String(value || "").trim().toLowerCase();
-  if (!raw) return "";
-  try {
-    const url = new URL(raw.includes("://") ? raw : "https://" + raw);
-    if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
-    return url.hostname.toLowerCase().replace(/^www\./, "");
-  } catch {
-    return null;
-  }
-}
-
 function matchesAllowedHost(value, allowedHost) {
-  if (!allowedHost) return true;
-  const expected = normalizedAllowedHost(allowedHost);
-  if (expected === null || !expected) return false;
+  const expected = String(allowedHost || "").trim().toLowerCase().replace(/^www\./, "");
+  if (!expected) return true;
   try {
-    const actual = new URL(value).hostname.toLowerCase().replace(/^www\./, "");
-    return actual === expected || actual.endsWith("." + expected);
+    const candidate = new URL(value).hostname.toLowerCase().replace(/^www\./, "");
+    return candidate === expected || candidate.endsWith("." + expected);
   } catch {
     return false;
   }
@@ -80,8 +67,6 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
     async searchAndFetch(query, { location = "", language = "", evidenceUrls = [], allowedHost = "" } = {}) {
       if (!configured) return { ok: false, status: this.status, reason: "tinyfish_not_authorized" };
       const safeQuery = cleanQuery(query);
-      const hostFilter = normalizedAllowedHost(allowedHost);
-      if (allowedHost && !hostFilter) return { ok: false, status: "invalid_allowed_host", reason: "allowed_host_must_be_a_public_hostname" };
       if (!safeQuery) return { ok: false, status: "needs_query", reason: "empty_research_query" };
       const rawLocation = String(location || "").trim();
       const rawLanguage = String(language || "").trim();
@@ -164,7 +149,7 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
         let remaining = MAX_CONTEXT_CHARS;
         const sources = candidates.map(item => {
           const page = fetchedByUrl.get(item.url);
-          const text = typeof page?.text === "string" ? page.text.slice(0, Math.min(4_000, remaining)) : "";
+          const text = typeof page?.text === "string" ? page.text.slice(0, Math.min(8_000, remaining)) : "";
           remaining -= text.length;
           return {
             title: page?.title || item.title,
