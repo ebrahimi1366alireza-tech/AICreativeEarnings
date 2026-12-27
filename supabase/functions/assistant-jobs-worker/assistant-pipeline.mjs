@@ -1,4 +1,5 @@
 import { assessOpportunity, parseOpportunityEvidence } from "./opportunity-triage.mjs";
+import { verifyOfficialSanctionsEvidence } from "./official-evidence-verifier.mjs";
 import { buildCreativeProductionPlan } from "./creative-producer.mjs";
 import { buildProductionPrompt } from "./production-prompt.mjs";
 import { reviewCreativeDeliverable } from "./quality-reviewer.mjs";
@@ -38,6 +39,10 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
   const intakeValidation = validateOpportunityIntake(input);
   const title = String(input.title || "").trim();
   const brief = [input.message, input.specifications].filter(Boolean).join("\n") || title;
+  const officialEvidenceVerification = await verifyOfficialSanctionsEvidence({
+    url: input.evidenceByField?.sanctions,
+    quote: input.sanctionsEvidenceQuote
+  });
 
   // Public, privacy-filtered research uses TinyFish Search/Fetch Hobby only.
   // Research is attached as unverified evidence; it never changes deterministic eligibility.
@@ -45,7 +50,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
     status: tinyFishClient?.status === "ready" ? "not_run" : "not_configured",
     sources: [],
     context: "",
-    independentVerificationPerformed: false
+    independentVerificationPerformed: officialEvidenceVerification.independentlyFetched && officialEvidenceVerification.quoteMatched
   };
   if (tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function") {
     try {
@@ -69,7 +74,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
           status: research.status || "completed",
           sources: Array.isArray(research.sources) ? research.sources.slice(0, 5) : [],
           context: String(research.context || "").slice(0, 8000),
-          independentVerificationPerformed: false
+          independentVerificationPerformed: officialEvidenceVerification.independentlyFetched && officialEvidenceVerification.quoteMatched
         };
       } else {
         webResearch.status = research?.status || "research_unavailable";
@@ -153,6 +158,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
     stages,
     intakeValidation,
     webResearch,
+    officialEvidenceVerification,
     modelExecution: {
       status: modelReviews.status,
       providerConfigured: modelReviews.providerConfigured,
@@ -168,7 +174,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
     limitations: [
       "هر پنج ماژول برای غربال و آماده‌سازی پیش‌نویس اجرا شدند؛ هیچ‌کدام فرصت را خودکار قبول یا ارسال نمی‌کنند.",
       "مدل‌های کمکی فقط در صورت رضایت صریح همین کار اجرا می‌شوند؛ خروجی آن‌ها تأیید مستقل یا مدرک رسمی نیست.",
-      "نتایج وب عمومی فقط برای بررسی انسانی ضمیمه می‌شوند؛ رسمی‌بودن منابع و انطباق آن‌ها با شروط فرصت خودکار تأیید نمی‌شود.",
+      "منبع تحریم فقط از دامنه رسمی OFAC و با fetch مستقیم محدود بررسی می‌شود؛ تطبیق نقل‌قول، تصمیم حقوقی یا احراز واجدشرایط‌بودن نیست و وضعیت همچنان نیازمند بررسی انسانی می‌ماند.",
       "برنامه تولید، کنترل کیفیت و تحویل فقط پیش‌نویس‌اند و تا پذیرش فرصت و تأیید حقوق/فایل اجرا نمی‌شوند.",
       "هیچ ثبت‌نام، هزینه، اتصال کیف پول، آپلود، ارسال پیام، پذیرش سفارش یا اقدام مالی انجام نمی‌شود."
     ]
