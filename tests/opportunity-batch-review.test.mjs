@@ -36,3 +36,42 @@ test("summary counts every opportunity and does not remove duplicates", () => {
     total:3, eligible:0, ineligible:1, reviewRequired:2, possibleDuplicates:1
   });
 });
+
+
+test("batch review passes explicit Iranian passport rejection into the triage hard stop", () => {
+  const result = reviewSingleOpportunity({
+    id:"passport-ban", title:"Remote task", platform:"Example",
+    proofUrl:"https://example.com/task",
+    passportAcceptance:{status:"rejected",country:"Iran"}
+  });
+  assert.equal(result.triageStatus,"ineligible");
+  assert.match(result.triageReason,/پاسپورت یا مدرک هویتی ایرانی/);
+});
+
+test("batch review passes official scoped sanctions evidence into triage", () => {
+  const result = reviewSingleOpportunity({
+    id:"sanctions-ban", title:"Remote task", platform:"Example",
+    proofUrl:"https://example.com/task",
+    sanctionsStatus:"applicable sanctions prohibition confirmed",
+    sanctionsScope:"iranian_nationality",
+    sanctionsEvidenceOfficial:true,
+    sanctionsEvidenceQuote:"Iranian nationals are prohibited under this program",
+    evidenceByField:{sanctions:"https://official.example/sanctions"}
+  });
+  assert.equal(result.triageStatus,"ineligible");
+  assert.match(result.triageReason,/محدودیت تحریمی/);
+});
+
+test("unverified or unscoped sanctions remain review-required in batch review", () => {
+  const result = reviewSingleOpportunity({
+    id:"unknown-sanctions", title:"Remote task", platform:"Example",
+    proofUrl:"https://example.com/task",
+    sanctionsStatus:"applicable sanctions prohibition confirmed",
+    sanctionsScope:"general",
+    sanctionsEvidenceOfficial:false,
+    sanctionsEvidenceQuote:"Iran is mentioned",
+    evidenceByField:{sanctions:"https://official.example/sanctions"}
+  });
+  assert.equal(result.triageStatus,"review_required");
+  assert.notEqual(result.triageStatus,"ineligible");
+});

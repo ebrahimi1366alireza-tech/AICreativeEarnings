@@ -1109,6 +1109,19 @@
         "tests/motor-test-engine.test.mjs"
       ]
     }
+    ,
+    {
+      "pattern": "^lib/opportunity-batch-review\\.mjs$",
+      "tests": ["tests/opportunity-batch-review.test.mjs"]
+    },
+    {
+      "pattern": "^app/components/opportunity-batch-review\\.tsx$",
+      "tests": ["tests/opportunity-batch-review.test.mjs", "e2e/app-smoke.spec.ts"]
+    },
+    {
+      "pattern": "^tests/opportunity-batch-review\\.test\\.mjs$",
+      "tests": ["tests/opportunity-batch-review.test.mjs"]
+    }
   ],
   "ignored": [
     "^docs/",
