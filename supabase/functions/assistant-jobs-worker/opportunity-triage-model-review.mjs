@@ -55,7 +55,7 @@ function interpretField(item, evidence) {
   }
   let status = STATUSES.has(item.status) ? item.status : "ambiguous";
   if (!requiresExplicitNationalityScope(field, quote)) status = "ambiguous";
-  if (field === "entryCost" && status === "confirmed_negative" &&
+  if (field === "entryCost" && status === "confirmed_positive" &&
       !/\b(?:required|mandatory|must|need|paid|fee|deposit|subscription|purchase)\b/i.test(quote)) {
     status = "ambiguous";
   }
@@ -91,7 +91,8 @@ export async function reviewOpportunityEvidence({ evidenceAudit, platform = "", 
     "You are the evidence interpreter for Opportunity Triage. You receive only short excerpts already fetched from the platform's own official HTTPS policy pages.",
     "Use only the exact supplied excerpts. Do not browse, use general knowledge, infer missing terms, or invent sources.",
     "Return JSON only: { \"fields\": [{ \"field\": string, \"status\": \"confirmed_positive\"|\"confirmed_negative\"|\"ambiguous\"|\"not_found\", \"value\": string, \"sourceUrl\": string, \"quote\": string }] }.",
-    "For every returned field, copy sourceUrl and quote exactly from one supplied excerpt. If the excerpt does not directly establish the fact, use ambiguous.",
+    "For every returned field, copy sourceUrl and quote exactly from one supplied excerpt. If the excerpt does not directly establish the fact, use ambiguous. confirmed_positive means the field-specific claim below is explicitly true; confirmed_negative means its opposite is explicitly true.",
+    "Field semantics: citizenship positive=Iranian passport/nationality accepted, negative=explicitly rejected; sanctions positive=an applicable restriction explicitly covers Iranian nationality/passport or a stated payout route, negative=officially states no such restriction; entryCost positive=mandatory deposit/subscription/purchase is required, negative=officially states none is required; payout positive=method available, negative=unavailable; phoneVerification and kyc positive=required, negative=not required; minimum and fee positive=threshold/fee applies, negative=none applies; asset, network, provider and withdrawalRoute positive=supported, negative=unsupported.",
     "For citizenship, distinguish citizenship/nationality/passport acceptance from residence, IP, geolocation, and phone country. A restriction on residents of Iran is not a restriction on Iranian citizens living elsewhere.",
     "For sanctions, do not infer a nationality restriction unless the official excerpt explicitly scopes it to Iranian nationals/citizens/passport holders or a specifically stated payout route. General mention of Iran, IP, or residence is not enough.",
     "For fees and entryCost, distinguish a mandatory deposit/subscription/purchase from optional services or withdrawal fees.",
@@ -121,8 +122,9 @@ export async function reviewOpportunityEvidence({ evidenceAudit, platform = "", 
   }).filter(Boolean);
   const riskFlags = [];
   if (fields.some(item => item.field === "citizenship" && item.status === "confirmed_negative")) riskFlags.push("possible_explicit_nationality_restriction");
-  if (fields.some(item => item.field === "sanctions" && item.status === "confirmed_negative")) riskFlags.push("possible_explicit_sanctions_restriction");
-  if (fields.some(item => item.field === "entryCost" && item.status === "confirmed_negative")) riskFlags.push("possible_mandatory_upfront_cost");
+  if (fields.some(item => item.field === "sanctions" && item.status === "confirmed_positive")) riskFlags.push("possible_explicit_sanctions_restriction");
+  if (fields.some(item => item.field === "entryCost" && item.status === "confirmed_positive")) riskFlags.push("possible_mandatory_upfront_cost");
+  if (fields.some(item => item.field === "payout" && item.status === "confirmed_negative")) riskFlags.push("possible_payout_unavailable");
   return {
     status: "structured_extraction_completed",
     externalCalls: 1,
