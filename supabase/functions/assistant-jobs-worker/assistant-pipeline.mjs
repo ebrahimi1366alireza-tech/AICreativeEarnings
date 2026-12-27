@@ -74,7 +74,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
           status: research.status || "completed",
           sources: Array.isArray(research.sources) ? research.sources.slice(0, 5) : [],
           context: String(research.context || "").slice(0, 8000),
-          independentVerificationPerformed: officialEvidenceVerification.independentlyFetched && officialEvidenceVerification.quoteMatched
+          independentVerificationPerformed: false
         };
       } else {
         webResearch.status = research?.status || "research_unavailable";
