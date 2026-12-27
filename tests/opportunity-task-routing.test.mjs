@@ -143,7 +143,7 @@ test("Opportunity Triage interprets fetched official excerpts in one model call 
   };
   const result = await runWorker(input, {
     opportunityWorkflowEnabled: true,
-    modelClient: { enabled: true, status: "ready", complete: async ({ user }) => { modelCalls++; const { evidence } = JSON.parse(user); return { ok: true, model: "test-model", content: JSON.stringify({ fields: evidence.map(item => ({ ...item, status: item.field === "payout" ? "confirmed_positive" : "confirmed_negative", value: item.field === "payout" ? "USDC to external wallet" : "explicit restriction or mandatory cost" })) }) }; } },
+    modelClient: { enabled: true, status: "ready", complete: async ({ user }) => { modelCalls++; const { evidence } = JSON.parse(user); return { ok: true, model: "test-model", content: JSON.stringify({ fields: evidence.map(item => ({ ...item, status: item.field === "payout" || item.field === "entryCost" ? "confirmed_positive" : "confirmed_negative", value: item.field === "payout" ? "USDC to external wallet" : "explicit restriction or mandatory cost" })) }) }; } },
     tinyFishClient
   });
   assert.equal(searches.length, 1);
