@@ -65,7 +65,7 @@ export default function OpportunityBatchReview<T extends { id: string; title: st
         <div><span className="eyebrow">BATCH OPPORTUNITY REVIEW</span><h2>فیلتر دسته‌ای همه فرصت‌ها</h2></div>
         <span className="free-tag">محلی · بدون هزینه API</span>
       </div>
-      <p className="hub-intro">تمام {opportunities.length.toLocaleString("fa-IR")} فرصت ذخیره‌شده در این دستگاه بررسی می‌شوند. تابعیت ایرانی، اقامت ارمنستان و نداشتن اجازه اقامت در ارزیابی لحاظ می‌شود؛ اما چون مدارک رسمی هر پلتفرم از اینجا خودکار راستی‌آزمایی نمی‌شوند، موارد نامشخص در صف بررسی می‌مانند. روش پرداخت فیات و رمزارز بدون اولویت است.</p>
+      <p className="hub-intro">تمام {opportunities.length.toLocaleString("fa-IR")} فرصت ذخیره‌شده در این دستگاه با قواعد محلی بررسی می‌شوند. پذیرش پاسپورت ایرانی و محدودیت تحریمی فقط با داده صریح و سند رسمی می‌تواند باعث رد شود؛ شرط اقامت یا نداشتن اجازه اقامت به‌تنهایی رد خودکار نیست. لینک‌ها از اینجا بازبینی محتوایی نمی‌شوند، بنابراین موارد نامشخص برای بررسی انسانی باقی می‌مانند. روش پرداخت فیات و رمزارز بدون اولویت است.</p>
       <div className="income-manager-stats">
         <div><small>کل فرصت‌ها</small><strong>{summary.total.toLocaleString("fa-IR")}</strong></div>
         <div><small>نیازمند بررسی</small><strong>{summary.reviewRequired.toLocaleString("fa-IR")}</strong></div>
