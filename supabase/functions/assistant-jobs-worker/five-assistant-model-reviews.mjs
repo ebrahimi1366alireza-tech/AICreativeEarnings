@@ -214,9 +214,11 @@ function checkpointReview(review) {
 
 export async function runFiveAssistantReviews({
   input = {}, production, quality, delivery, earnings, opportunity, modelClient,
-  resumeReviews = [], pendingAssistantId = null, onCheckpoint
+  resumeReviews = [], pendingAssistantId = null, onCheckpoint, assistantIds = null
 } = {}) {
+  const selectedRoles = Array.isArray(assistantIds) ? ROLES.filter(role => assistantIds.includes(role.id)) : ROLES;
   const reviews = [];
+  if (!selectedRoles.length) return { status: "no_assistants_selected", providerConfigured: Boolean(modelClient?.enabled), externalCalls: 0, reviews: [] };
   if (pendingAssistantId) {
     const error = new Error("A provider request was interrupted after it was marked pending. Automatic replay is blocked to avoid duplicate provider work.");
     error.name = "CheckpointNeedsHumanReview";
@@ -230,7 +232,7 @@ export async function runFiveAssistantReviews({
       providerConfigured: false,
       externalCalls: 0,
       privacy: "Only non-sensitive task fields are eligible for model transmission; sensitive identity and financial identifiers are excluded.",
-      reviews: ROLES.map(role => restoredReviews.has(role.id)
+      reviews: selectedRoles.map(role => restoredReviews.has(role.id)
         ? checkpointReview(restoredReviews.get(role.id))
         : { id: role.id, assistant: role.assistant, status: "model_disabled", verified: false, output: null })
     };
@@ -248,7 +250,7 @@ export async function runFiveAssistantReviews({
   }
 
   let externalCalls = 0;
-  for (const role of ROLES) {
+  for (const role of selectedRoles) {
     const savedReview = resumeReviews.find(review => review?.id === role.id);
     if (savedReview) {
       reviews.push(checkpointReview(savedReview));
@@ -324,7 +326,7 @@ export async function runFiveAssistantReviews({
   }
   const successCount = reviews.filter(review => ["advisory_generated", "task_output_generated", "task_quality_reviewed", "delivery_pack_prepared"].includes(review.status)).length;
   return {
-    status: successCount === ROLES.length ? (input.taskType === "task_execution" ? "five_assistants_completed" : "all_advisories_generated") : successCount ? "partially_generated" : "unavailable",
+    status: successCount === selectedRoles.length ? (selectedRoles.length === 1 && selectedRoles[0].id === "creative_production" ? "creative_producer_completed" : input.taskType === "task_execution" ? "five_assistants_completed" : "all_advisories_generated") : successCount ? "partially_generated" : "unavailable",
     providerConfigured: true,
     externalCalls,
     privacy: "Structured identity, nationality, residence, passport, KYC, account, actual earnings and payment evidence fields are excluded. Common email, phone, ID-number and wallet-address patterns in free text are redacted on a best-effort basis; this cannot guarantee removal of every personal detail.",
