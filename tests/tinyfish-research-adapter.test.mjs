@@ -46,6 +46,63 @@ test("TinyFish searches and fetches at most five public HTTPS pages", async () =
   assert.match(result.context, /Page one text/);
 });
 
+test("TinyFish fetches only safe supplied evidence URLs and preserves field provenance", async () => {
+  let fetchedUrls = [];
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async (url, init = {}) => {
+    if (String(url).startsWith("https://api.search.tinyfish.ai")) {
+      return new Response(JSON.stringify({ results: [
+        { title: "Search result", url: "https://search.example/terms", snippet: "Public terms" }
+      ] }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    fetchedUrls = JSON.parse(init.body).urls;
+    return new Response(JSON.stringify({
+      results: fetchedUrls.map(value => ({ url: value, title: "Fetched " + value, text: "Public evidence content" }))
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  } });
+  const result = await client.searchAndFetch("official platform eligibility", {
+    language: "en",
+    evidenceUrls: [
+      { field: "unsafe", url: "https://official.example/payout?token=secret" },
+      { field: "signed", url: "https://official.example/terms?X-Amz-Signature=secret" },
+      { field: "personal", url: "https://official.example/terms?email=user@example.com" },
+      { field: "local", url: "https://127.0.0.1/private" },
+      { field: "kyc", url: "https://official.example/kyc" },
+      { field: "payout", url: "https://official.example/payout" },
+      { field: "kycDuplicate", url: "https://official.example/kyc" }
+    ]
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(fetchedUrls, [
+    "https://official.example/kyc",
+    "https://official.example/payout",
+    "https://search.example/terms"
+  ]);
+  assert.deepEqual(result.sources.filter(source => source.evidenceField).map(source => source.evidenceField), ["kyc", "payout"]);
+  assert.equal(result.sources.find(source => source.evidenceField === "kyc").fetchStatus, "fetched");
+});
+
+test("TinyFish labels supplied evidence as fetch_failed when the provider returns no page", async () => {
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async (url) => {
+    if (String(url).startsWith("https://api.search.tinyfish.ai")) {
+      return new Response(JSON.stringify({ results: [] }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    return new Response(JSON.stringify({ results: [], errors: [{ url: "https://official.example/kyc", error: "not found" }] }), {
+      status: 200, headers: { "content-type": "application/json" }
+    });
+  } });
+  const result = await client.searchAndFetch("official platform eligibility", {
+    language: "en",
+    evidenceUrls: [{ field: "kyc", url: "https://official.example/kyc" }]
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.sources[0].evidenceField, "kyc");
+  assert.equal(result.sources[0].fetchStatus, "fetch_failed");
+});
+
 test("TinyFish strips obvious personal and credential values from outgoing search queries", async () => {
   let searchedUrl;
   const fetchImpl = async (url) => {

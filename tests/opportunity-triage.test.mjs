@@ -8,7 +8,7 @@ const evidence = Object.fromEntries(["citizenship","sanctions","kyc","phoneVerif
 const eligibleForReview = {sourceUrl:"https://market.example/listing/123",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"No applicable sanctions restriction for Iranian nationals",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
 
 test("complete crypto evidence remains subject to human verification", () => {
- const r=assessOpportunity(eligibleForReview); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"crypto"); assert.equal(r.decision,"نیازمند بررسی مستند"); assert.equal(r.score,79); assert.ok(r.missingEvidence.includes("sanctions")); assert.equal(r.evidenceVerification,"not_verified");
+ const r=assessOpportunity(eligibleForReview); const worker=assessWorkerOpportunity(eligibleForReview); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"crypto"); assert.equal(r.decision,"نیازمند بررسی مستند"); assert.equal(r.score,79); assert.ok(r.missingEvidence.includes("sanctions")); assert.equal(r.evidenceVerification,"not_verified"); assert.equal(r.scoreBasis,"intake_completeness_only"); assert.deepEqual(r.unverifiedEvidenceFields,worker.unverifiedEvidenceFields); assert.deepEqual(r.unverifiedEvidenceFields.sort(),["asset","citizenship","entryCost","fee","kyc","minimum","network","payout","phoneVerification"]); assert.equal(worker.scoreBasis,"intake_completeness_only");
 });
 test("fiat payout is accepted as a reviewable route, not rejected by policy", () => {
  const r=assessOpportunity({...eligibleForReview,payout:"PayPal / bank transfer",paymentAsset:"نامشخص",network:"نامشخص",payoutProvider:"PayPal",withdrawalRoute:"برداشت به حساب یا کارت پشتیبانی‌شده",evidenceByField:evidence});
@@ -85,7 +85,7 @@ test("evidence parser accepts only known fields and HTTPS URLs", () => {
 });
 test("missing source URL cannot be treated as verified", () => { const r=assessOpportunity({...eligibleForReview,sourceUrl:""}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source")); });
 test("evidence URLs reject embedded credentials and local-only hosts", () => {
- const p=parseOpportunityEvidence(["country=https://user:secret@official.example/country","kyc=https://localhost/kyc","payout=https://127.0.0.1/payout","asset=https://official.example/asset"].join("\n")); assert.deepEqual(Object.keys(p),["asset"]);
+ const p=parseOpportunityEvidence(["country=https://user:secret@official.example/country","kyc=https://localhost/kyc","payout=https://127.0.0.1/payout","private=https://192.168.1.2/payout","internal=https://metadata.google.internal/latest","asset=https://official.example/asset"].join("\n")); assert.deepEqual(Object.keys(p),["asset"]);
 });
 test("source URL with embedded credentials is not accepted", () => {
  const r=assessOpportunity({...eligibleForReview,sourceUrl:"https://user:secret@market.example/listing/123"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("source"));

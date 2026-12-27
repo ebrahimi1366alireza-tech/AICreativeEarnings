@@ -24,8 +24,11 @@ function safeResultUrl(value) {
     const localHost = host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
       host.endsWith(".internal") || host === "metadata.google.internal" || host === "metadata";
     const ipLiteral = host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
-    const sensitiveQuery = [...url.searchParams.keys()].some(key => /^(?:access[_-]?token|api[_-]?key|auth(?:orization)?|password|passwd|secret|session(?:[_-]?id)?|signature|sig|refresh[_-]?token|token|key|credential|jwt|bearer|sid|code)$/i.test(key));
+    const sensitiveQuery = [...url.searchParams.keys()].some(key =>
+      /^(?:access[_-]?token|api[_-]?key|auth(?:orization)?|password|passwd|secret|session(?:[_-]?id)?|signature|sig|refresh[_-]?token|token|key|credential|jwt|bearer|sid|code|email|phone|mobile|user(?:name)?|account|address|awsaccesskeyid|googleaccessid|policy|x-amz-(?:signature|credential|security-token)|x-goog-signature)$/i.test(key)
+    );
     if (url.protocol !== "https:" || url.username || url.password || localHost || ipLiteral || sensitiveQuery) return null;
+    url.hash = "";
     return url.toString();
   } catch { return null; }
 }
@@ -50,7 +53,7 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
   return {
     status: configured ? "ready" : apiKey ? "authorization_required" : "not_connected",
     configured,
-    async searchAndFetch(query, { location = "", language = "" } = {}) {
+    async searchAndFetch(query, { location = "", language = "", evidenceUrls = [] } = {}) {
       if (!configured) return { ok: false, status: this.status, reason: "tinyfish_not_authorized" };
       const safeQuery = cleanQuery(query);
       if (!safeQuery) return { ok: false, status: "needs_query", reason: "empty_research_query" };
@@ -85,16 +88,34 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
               title: String(item.title || "").slice(0, 240),
               snippet: String(item.snippet || "").slice(0, 900),
               url: safeResultUrl(item.url),
-              location: code || null
+              location: code || null,
+              evidenceField: null
             }))
             .filter(item => item.url);
           return candidates;
         }));
         const successfulSearches = searchAttempts.filter(item => item.status === "fulfilled").map(item => item.value);
         const searchErrorCount = searchAttempts.length - successfulSearches.length;
-        if (!successfulSearches.length) throw searchAttempts.find(item => item.status === "rejected")?.reason || new Error("tinyfish_search_failed");
-        const candidates = [];
-        const seenUrls = new Set();
+        const suppliedEvidenceSeen = new Set();
+        const suppliedEvidence = (Array.isArray(evidenceUrls) ? evidenceUrls : [])
+          .map(item => ({
+            title: "Provided evidence: " + String(item?.field || "source").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32),
+            snippet: "",
+            url: safeResultUrl(item?.url),
+            location: null,
+            evidenceField: /^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/.test(String(item?.field || "")) ? String(item.field) : null
+          }))
+          .filter(item => {
+            if (!item.url || !item.evidenceField || suppliedEvidenceSeen.has(item.url)) return false;
+            suppliedEvidenceSeen.add(item.url);
+            return true;
+          })
+          .slice(0, MAX_FETCH_URLS);
+        if (!successfulSearches.length && !suppliedEvidence.length) {
+          throw searchAttempts.find(item => item.status === "rejected")?.reason || new Error("tinyfish_search_failed");
+        }
+        const candidates = suppliedEvidence.slice();
+        const seenUrls = new Set(candidates.map(item => item.url));
         for (let index = 0; candidates.length < MAX_FETCH_URLS; index += 1) {
           let addedAtThisDepth = false;
           for (const regionalResults of successfulSearches) {
@@ -119,15 +140,26 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
           const page = fetchedByUrl.get(item.url);
           const text = typeof page?.text === "string" ? page.text.slice(0, Math.min(4_000, remaining)) : "";
           remaining -= text.length;
-          return { title: page?.title || item.title, url: item.url, snippet: item.snippet, content: text, location: item.location, fetchStatus: page ? "fetched" : "search_snippet_only" };
+          return {
+            title: page?.title || item.title,
+            url: item.url,
+            snippet: item.snippet,
+            content: text,
+            location: item.location,
+            fetchStatus: page ? "fetched" : item.evidenceField ? "fetch_failed" : "search_snippet_only",
+            ...(item.evidenceField ? { evidenceField: item.evidenceField } : {})
+          };
         });
         const context = sources.map((item, index) => [
           "[" + (index + 1) + "] " + item.title,
+          item.evidenceField ? "Evidence field: " + item.evidenceField : "",
           "Region: " + (item.location || "language-inferred"),
           "URL: " + item.url,
           item.content || item.snippet
-        ].join("\n")).join("\n\n").slice(0, MAX_CONTEXT_CHARS);
-        return { ok: true, status: searchErrorCount ? "partial_results" : "completed", query: safeQuery, searchErrorCount, sources: sources.map(({ title, url, fetchStatus, location }) => ({ title, url, fetchStatus, location })), context };
+        ].filter(Boolean).join("\n")).join("\n\n").slice(0, MAX_CONTEXT_CHARS);
+        return { ok: true, status: searchErrorCount ? "partial_results" : "completed", query: safeQuery, searchErrorCount, sources: sources.map(({ title, url, fetchStatus, location, evidenceField }) => ({
+          title, url, fetchStatus, location, ...(evidenceField ? { evidenceField } : {})
+        })), context };
       } catch (error) {
         const code = typeof error?.code === "string" ? error.code : "request_failed";
         return { ok: false, status: code, reason: code };

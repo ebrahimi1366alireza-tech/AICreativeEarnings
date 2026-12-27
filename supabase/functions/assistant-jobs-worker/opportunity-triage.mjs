@@ -14,9 +14,12 @@ function isUnknown(value) {
 function isHttpsUrl(value) {
   try {
     const url = new URL(value), hostname = url.hostname.toLowerCase();
+    const ipLiteral = hostname.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname);
+    const localHost = hostname === "localhost" || hostname.endsWith(".localhost") ||
+      hostname.endsWith(".local") || hostname.endsWith(".internal") ||
+      hostname === "metadata.google.internal" || hostname === "metadata";
     return url.protocol === "https:" && Boolean(hostname) && !url.username && !url.password &&
-      hostname !== "localhost" && !hostname.endsWith(".localhost") && hostname !== "127.0.0.1" &&
-      hostname !== "0.0.0.0" && hostname !== "[::1]";
+      !ipLiteral && !localHost;
   } catch { return false; }
 }
 function classifyPayout(value) {
@@ -66,7 +69,7 @@ export function assessOpportunity(input = {}) {
     hardReject.push("پلتفرم صراحتاً پاسپورت یا مدرک هویتی ایرانی را نمی‌پذیرد.");
   }
   if (["سپرده یا خرید اجباری دارد","هزینه ثبت‌نام یا اشتراک اجباری دارد"].includes(input.deposit || "")) hardReject.push("هزینه ورود، اشتراک اجباری، سپرده یا خرید اجباری با سیاست پروژه سازگار نیست.");
-  if (hardReject.length) return {score:0,decision:"رد خودکار",status:"ineligible",reason:hardReject.join(" "),missingEvidence:[],evidenceVerification:"not_verified",payoutType:classifyPayout(input.payout)};
+  if (hardReject.length) return {score:0,decision:"رد خودکار",status:"ineligible",reason:hardReject.join(" "),missingEvidence:[],unverifiedEvidenceFields:[],scoreBasis:"intake_completeness_only",evidenceVerification:"not_verified",payoutType:classifyPayout(input.payout)};
   const payoutType = classifyPayout(input.payout);
   const routeEvidenceFields = payoutType === "crypto" ? CRYPTO_EVIDENCE_FIELDS : FIAT_EVIDENCE_FIELDS;
   const requiredEvidenceFields = [...COMMON_EVIDENCE_FIELDS,...routeEvidenceFields];
@@ -85,14 +88,17 @@ export function assessOpportunity(input = {}) {
     withdrawalRoute: payoutType === "crypto" || !isUnknown(input.withdrawalRoute)
   };
   const missingEvidence = requiredEvidenceFields.filter(field => !values[field] || !isHttpsUrl(input.evidenceByField?.[field] || ""));
+  const unverifiedEvidenceFields = requiredEvidenceFields.filter(field =>
+    values[field] && isHttpsUrl(input.evidenceByField?.[field] || "")
+  );
   const sourceIsSecure = isHttpsUrl(input.sourceUrl || "");
-  const verifiedCount = requiredEvidenceFields.length - missingEvidence.length;
-  const score = Math.round((verifiedCount / requiredEvidenceFields.length) * 90 + (sourceIsSecure ? 10 : 0));
+  const providedCount = requiredEvidenceFields.length - missingEvidence.length;
+  const score = Math.round((providedCount / requiredEvidenceFields.length) * 90 + (sourceIsSecure ? 10 : 0));
   if (missingEvidence.length || !sourceIsSecure) {
     const missing = [...missingEvidence];
     if (!sourceIsSecure) missing.push("source");
-    return {score:Math.min(score,79),decision:"نیازمند بررسی مستند",status:"review_required",reason:"اطلاعات یا سند رسمی برای شروط تابعیت، تحریم‌ها، KYC، تلفن، هزینه و مسیر پرداخت کامل نیست. این فرصت حذف یا واجد شرایط فرض نشده است. محتوای صفحات و ارتباط آن‌ها با هر شرط هنوز مستقل بررسی نشده است.",missingEvidence:missing,evidenceVerification:"not_verified",payoutType};
+    return {score:Math.min(score,79),decision:"نیازمند بررسی مستند",status:"review_required",reason:"اطلاعات یا سند رسمی برای شروط تابعیت، تحریم‌ها، KYC، تلفن، هزینه و مسیر پرداخت کامل نیست. این فرصت حذف یا واجد شرایط فرض نشده است. محتوای صفحات و ارتباط آن‌ها با هر شرط هنوز مستقل بررسی نشده است.",missingEvidence:missing,unverifiedEvidenceFields,scoreBasis:"intake_completeness_only",evidenceVerification:"not_verified",payoutType};
   }
-  return {score:79,decision:"نیازمند راستی‌آزمایی انسانی لینک‌ها",status:"review_required",reason:"لینک‌های HTTPS ثبت شده‌اند، اما محتوای صفحات، رسمی‌بودن منبع و ارتباط آن‌ها با هر شرط هنوز مستقل بررسی نشده است.",missingEvidence:["content_verification"],evidenceVerification:"not_verified",payoutType};
+  return {score:79,decision:"نیازمند راستی‌آزمایی انسانی لینک‌ها",status:"review_required",reason:"لینک‌های HTTPS ثبت شده‌اند، اما محتوای صفحات، رسمی‌بودن منبع و ارتباط آن‌ها با هر شرط هنوز مستقل بررسی نشده است.",missingEvidence:["content_verification"],unverifiedEvidenceFields,scoreBasis:"intake_completeness_only",evidenceVerification:"not_verified",payoutType};
 }
 export const opportunityEvidenceFields = ALL_EVIDENCE_FIELDS;

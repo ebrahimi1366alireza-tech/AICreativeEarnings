@@ -1108,8 +1108,11 @@
       "tests": [
         "tests/motor-test-engine.test.mjs"
       ]
-    }
-    ,
+    },
+    {
+      "pattern": "^lib/opportunity-triage\\.d\\.mts$",
+      "tests": ["tests/opportunity-triage.test.mjs"]
+    },
     {
       "pattern": "^lib/opportunity-batch-review\\.mjs$",
       "tests": ["tests/opportunity-batch-review.test.mjs"]
