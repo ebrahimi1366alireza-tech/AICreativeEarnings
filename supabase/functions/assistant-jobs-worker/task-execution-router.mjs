@@ -82,10 +82,23 @@ function sanitizeTaskBrief(value) {
  * Routes a general task without passing it through opportunity eligibility.
  * This is a safe orchestration boundary, not a provider or browser executor.
  */
-export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview } = {}) {
+export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview, creativeProducerOnly = false } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia, tinyFishBrowserClient });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
+  }
+  const creativeProducerCapabilities = new Set(["image", "video", "audio", "text", "translation", "research", "survey", "survey_response", "data_labeling", "document", "coding", "design"]);
+  if (creativeProducerOnly && !creativeProducerCapabilities.has(capability.id)) {
+    return {
+      ok: true, taskType: "task_execution",
+      project: { id: String(input.id || ""), title: String(input.title || "").trim(), currentStage: "creative_production", status: "capability_not_supported_by_creative_producer", externalActionsPerformed: false },
+      capability: { id: capability.id, label: capability.label, outputMode: capability.outputMode, canExecute: false, canGenerateTextDraft: false, canGenerateImage: false, canGenerateDesign: false },
+      stages: [{ id: "creative_production", assistant: "Creative Producer", status: "capability_not_supported", output: { executionPerformed: false, capability: capability.id, nextAssistantNotStarted: true } }],
+      assistantTeam: { status: "not_started", completed: 0, externalCalls: 0, reviews: [] },
+      execution: { performed: false, status: "capability_not_supported_by_creative_producer", providerInvocationCount: 0, outputKind: "none", generatedMedia: null },
+      modelExecution: { status: "not_run", consentGranted: input.allowExternalProcessing === true, externalCalls: 0, privacy: "no external processing" },
+      limitations: ["این نوع تسک خارج از دامنهٔ Creative Producer است؛ دستیارهای بعدی هنوز اجرا نشده‌اند."]
+    };
   }
 
   const required = REQUIRED_INPUTS[capability.id] || ["brief"];
@@ -142,7 +155,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
 
   const draftCapableTypes = new Set(["video", "audio", "text", "translation", "research", "survey", "survey_response", "data_labeling", "document", "coding"]);
   const imageCapable = ["image", "design"].includes(capability.id);
-  const draftCapable = draftCapableTypes.has(capability.id);
+  const draftCapable = draftCapableTypes.has(capability.id) || (creativeProducerOnly && imageCapable);
   const externalConsent = input.allowExternalProcessing === true;
   const browserExecutionConsent = input.browserAutomationApproved === true && input.meteredBrowserUsageApproved === true && input.budgetApproved === true;
   let providerStatus = modelClient?.status || "not_connected";
@@ -180,10 +193,10 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   else if (capability.id === "browser_task" && tinyFishBrowserClient?.configured !== true) executionStatus = "browser_provider_unavailable";
   else if (capability.id === "browser_task" && browserArtifact) executionStatus = "browser_inspection_saved_needs_review";
   else if (capability.id === "browser_task" && browserResult && browserResult.ok !== true) executionStatus = browserResult.status || "browser_run_failed";
-  else if (imageCapable && input.mediaGenerationApproved !== true) executionStatus = "media_generation_consent_required";
+  else if (imageCapable && !creativeProducerOnly && input.mediaGenerationApproved !== true) executionStatus = "media_generation_consent_required";
   else if (imageCapable && !externalConsent) executionStatus = "consent_required";
-  else if (imageCapable && input.budgetApproved !== true) executionStatus = "media_budget_approval_required";
-  else if (imageCapable && (!imageExecutor || imageExecutor.status !== "ready" || typeof persistMedia !== "function")) executionStatus = "provider_unavailable";
+  else if (imageCapable && !creativeProducerOnly && input.budgetApproved !== true) executionStatus = "media_budget_approval_required";
+  else if (imageCapable && !creativeProducerOnly && (!imageExecutor || imageExecutor.status !== "ready" || typeof persistMedia !== "function")) executionStatus = "provider_unavailable";
   else if (draftCapable && !externalConsent) executionStatus = "consent_required";
   else if (capability.id === "research" && !researchReady) executionStatus = "research_provider_unavailable";
   else if (draftCapable && (!modelClient || modelClient.status !== "ready")) executionStatus = "provider_unavailable";
@@ -233,12 +246,56 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       modelClient,
       resumeReviews: resumeCheckpoint?.resumeData?.modelReviews || [],
       pendingAssistantId: resumeCheckpoint?.resumeData?.pendingAssistantId || null,
-      onCheckpoint
+      onCheckpoint,
+      assistantIds: creativeProducerOnly ? ["creative_production"] : undefined
     });
     providerInvocationCount = modelReviews.externalCalls;
     const producer = modelReviews.reviews.find(review => review.id === "creative_production");
     const qualityReviewer = modelReviews.reviews.find(review => review.id === "quality_review");
-    if (producer?.status === "task_output_generated" && typeof producer.output === "string" && producer.output.trim() && qualityReviewer?.status === "task_quality_reviewed" && typeof qualityReviewer.output === "string" && qualityReviewer.output.trim()) {
+    if (creativeProducerOnly) {
+      if (producer?.status === "task_output_generated" && typeof producer.output === "string" && producer.output.trim()) {
+        const finalContent = producer.output;
+        const screeningRightsStatus = rights === "owned" ? "confirmed_owned"
+          : rights === "licensed" ? "licensed"
+          : rights === "client_supplied" ? "client_permission"
+          : rights === "prohibited" ? "prohibited"
+          : "unknown";
+        deterministicTextScreening = reviewCreativeDeliverable({
+          brief: taskBrief, deliverable: finalContent, artifactContent: finalContent,
+          format: input.specifications || input.targetLanguage || capability.id,
+          rightsStatus: screeningRightsStatus, rightsEvidenceReference: input.rightsEvidenceReference || "", checks: {}
+        }).artifactInspection;
+        const artifact = await buildTaskDeliverableArtifact({
+          title: input.title || capability.label, capability: capability.id,
+          content: finalContent, model: producer.model || "configured_model"
+        });
+        if (artifact.ok && deterministicTextScreening) artifact.metadata.deterministicTextScreening = deterministicTextScreening;
+        const planOnly = ["image", "design", "video", "audio"].includes(capability.id);
+        if (artifact.ok && typeof persistTextArtifact === "function") {
+          const stored = await persistTextArtifact({ ownerId, jobId: input.id, title: input.title || capability.label, content: artifact.content, metadata: artifact.metadata });
+          if (stored?.ok === true && stored.sha256 === artifact.metadata.sha256) {
+            generatedDraft = {
+              kind: planOnly ? "production_plan_draft" : "text_draft",
+              content: artifact.content, producerDraft: producer.output, qualityReview: null,
+              deterministicTextScreening,
+              artifact: { ...artifact.metadata, storageBucket: stored.bucket, storagePath: stored.path, storedInProjectAssets: true },
+              model: artifact.metadata.model, generatedAt: artifact.metadata.generatedAt,
+              fileCreated: true, externallyDelivered: false, actualMediaGenerated: false
+            };
+            executionStatus = "draft_generated_needs_review";
+          } else executionStatus = stored?.reason || "task_artifact_storage_failed";
+        } else if (artifact.ok && !requireDurableArtifactPersistence) {
+          generatedDraft = {
+            kind: planOnly ? "production_plan_draft" : "text_draft",
+            content: artifact.content, producerDraft: producer.output, qualityReview: null,
+            deterministicTextScreening, artifact: artifact.metadata,
+            model: artifact.metadata.model, generatedAt: artifact.metadata.generatedAt,
+            fileCreated: false, externallyDelivered: false, actualMediaGenerated: false
+          };
+          executionStatus = "draft_generated_needs_review";
+        } else executionStatus = artifact.ok ? "task_artifact_storage_unavailable" : artifact.reason;
+      } else executionStatus = producer?.error || "task_generation_failed";
+    } else if (producer?.status === "task_output_generated" && typeof producer.output === "string" && producer.output.trim() && qualityReviewer?.status === "task_quality_reviewed" && typeof qualityReviewer.output === "string" && qualityReviewer.output.trim()) {
       const finalContent = qualityReviewer.output;
       const screeningRightsStatus = rights === "owned" ? "confirmed_owned"
         : rights === "licensed" ? "licensed"
@@ -246,76 +303,41 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
         : rights === "prohibited" ? "prohibited"
         : "unknown";
       deterministicTextScreening = reviewCreativeDeliverable({
-        brief: taskBrief,
-        deliverable: finalContent,
-        artifactContent: finalContent,
+        brief: taskBrief, deliverable: finalContent, artifactContent: finalContent,
         format: input.specifications || input.targetLanguage || capability.id,
-        rightsStatus: screeningRightsStatus,
-        rightsEvidenceReference: input.rightsEvidenceReference || "",
-        checks: {}
+        rightsStatus: screeningRightsStatus, rightsEvidenceReference: input.rightsEvidenceReference || "", checks: {}
       }).artifactInspection;
       const artifact = await buildTaskDeliverableArtifact({
-        title: input.title || capability.label,
-        capability: capability.id,
-        content: finalContent,
-        model: producer.model || "configured_model"
+        title: input.title || capability.label, capability: capability.id,
+        content: finalContent, model: producer.model || "configured_model"
       });
-      if (artifact.ok && deterministicTextScreening) {
-        artifact.metadata.deterministicTextScreening = deterministicTextScreening;
-      }
+      if (artifact.ok && deterministicTextScreening) artifact.metadata.deterministicTextScreening = deterministicTextScreening;
       if (artifact.ok && typeof persistTextArtifact === "function") {
-        const stored = await persistTextArtifact({
-          ownerId,
-          jobId: input.id,
-          title: input.title || capability.label,
-          content: artifact.content,
-          metadata: artifact.metadata
-        });
+        const stored = await persistTextArtifact({ ownerId, jobId: input.id, title: input.title || capability.label, content: artifact.content, metadata: artifact.metadata });
         if (stored?.ok === true && stored.sha256 === artifact.metadata.sha256) {
           generatedDraft = {
-            kind: "text_draft",
-            content: artifact.content,
-            producerDraft: producer.output,
-            qualityReview: qualityReviewer?.output || null,
-            deterministicTextScreening,
-            artifact: {
-              ...artifact.metadata,
-              storageBucket: stored.bucket,
-              storagePath: stored.path,
-              storedInProjectAssets: true
-            },
-            model: artifact.metadata.model,
-            generatedAt: artifact.metadata.generatedAt,
-            fileCreated: true,
-            externallyDelivered: false
+            kind: "text_draft", content: artifact.content, producerDraft: producer.output,
+            qualityReview: qualityReviewer?.output || null, deterministicTextScreening,
+            artifact: { ...artifact.metadata, storageBucket: stored.bucket, storagePath: stored.path, storedInProjectAssets: true },
+            model: artifact.metadata.model, generatedAt: artifact.metadata.generatedAt,
+            fileCreated: true, externallyDelivered: false
           };
           executionStatus = "draft_generated_needs_review";
-        } else {
-          executionStatus = stored?.reason || "task_artifact_storage_failed";
-        }
+        } else executionStatus = stored?.reason || "task_artifact_storage_failed";
       } else if (artifact.ok && !requireDurableArtifactPersistence) {
-        // Direct library/test callers may still inspect an in-memory draft.
-        // The production worker sets requireDurableArtifactPersistence=true.
         generatedDraft = {
-          kind: "text_draft",
-          content: artifact.content,
-          producerDraft: producer.output,
-          qualityReview: qualityReviewer?.output || null,
-          deterministicTextScreening,
-          artifact: artifact.metadata,
-          model: artifact.metadata.model,
-          generatedAt: artifact.metadata.generatedAt,
-          fileCreated: false,
-          externallyDelivered: false
+          kind: "text_draft", content: artifact.content, producerDraft: producer.output,
+          qualityReview: qualityReviewer?.output || null, deterministicTextScreening,
+          artifact: artifact.metadata, model: artifact.metadata.model, generatedAt: artifact.metadata.generatedAt,
+          fileCreated: false, externallyDelivered: false
         };
         executionStatus = "draft_generated_needs_review";
-      } else {
-        executionStatus = artifact.ok ? "task_artifact_storage_unavailable" : artifact.reason;
-      }
+      } else executionStatus = artifact.ok ? "task_artifact_storage_unavailable" : artifact.reason;
     } else {
       executionStatus = qualityReviewer && qualityReviewer.status !== "task_quality_reviewed"
         ? qualityReviewer.error || "quality_provider_unavailable"
         : producer?.error || "task_generation_failed";
+    }
     }
     }
   } else if (imageCapable && imageExecutor?.status === "ready" && typeof persistMedia === "function") {
@@ -457,7 +479,9 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   let status = executionStatus;
   const humanCheckpoint = normalizeHumanCheckpoint(input.humanCheckpoint);
 
-  const stages = [
+  const stages = creativeProducerOnly ? [
+    { id: "creative_production", assistant: "Creative Producer", status: generatedDraft ? "draft_generated_needs_review" : status, output: generatedDraft || { executionPerformed: false, status, capability: capability.id, nextAssistantNotStarted: true } }
+  ] : [
     { id: "opportunity_triage", assistant: "Task Intake Assistant", status: missingInputs.length ? "needs_input" : "intake_validated", output: { capability: capability.id, missingInputs } },
     { id: "creative_production", assistant: "Creative Producer", status: browserArtifact ? "browser_inspection_saved" : generatedMedia ? "media_generated" : generatedDraft ? "draft_generated" : status, output: browserArtifact ? { kind: "browser_inspection", artifact: browserArtifact, runId: browserResult?.runId || null } : generatedMedia || generatedDraft || { executionPerformed: false, providerRequired: true, capability: capability.id } },
     { id: "quality_review", assistant: "Quality Reviewer", status: browserArtifact ? "browser_artifact_integrity_verified_needs_human_review" : generatedMedia ? "media_needs_human_visual_review" : modelReviews.reviews.find(review => review.id === "quality_review")?.status || (generatedDraft ? "draft_needs_human_review" : "not_started_no_deliverable"), output: { contentPresent: Boolean(generatedDraft?.content || browserArtifact), deterministicTextScreening: deterministicTextScreening || null, browserArtifactIntegrityVerified: Boolean(browserArtifact?.storedInProjectAssets && browserArtifact?.sha256), browserContentAccuracyVerified: false, browserReportStorageVerified: Boolean(browserArtifact?.storedInProjectAssets), mediaAssetId: generatedMedia?.assetId || null, review: modelReviews.reviews.find(review => review.id === "quality_review")?.output || null, automatedFactCheckPerformed: false, humanReviewRequired: Boolean(generatedDraft || generatedMedia || browserArtifact), mediaInspectionPerformed: false } },
@@ -468,7 +492,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   const taskExecutionPassedPreflight = (capability.id === "browser_task" ? browserExecutionConsent : externalConsent) && !missingInputs.length &&
     !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired;
   const authorizedTextExecution = draftCapable && taskExecutionPassedPreflight;
-  const authorizedImageExecution = imageCapable && taskExecutionPassedPreflight &&
+  const authorizedImageExecution = !creativeProducerOnly && imageCapable && taskExecutionPassedPreflight &&
     input.mediaGenerationApproved === true && input.budgetApproved === true;
   const authorizedUnsupportedExecution = capability.outputMode === "not_available" && taskExecutionPassedPreflight;
   if (requireDurableArtifactPersistence &&
@@ -500,15 +524,15 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       label: capability.label,
       inputs: capability.inputs,
       outputs: capability.outputs,
-      outputMode: capability.outputMode,
+      outputMode: creativeProducerOnly && imageCapable ? "text_prompt_draft" : capability.outputMode,
       providerStatus,
       providerConfigured: capability.providerConfigured === true,
       providerConnectionVerified: capability.providerConnectionVerified === true,
       executionStatus: capability.executionStatus,
       canExecute: Boolean(generatedMedia || browserArtifact),
       canGenerateTextDraft: Boolean(generatedDraft),
-      canGenerateImage: capability.id === "image" && Boolean(generatedMedia),
-      canGenerateDesign: capability.id === "design" && Boolean(generatedMedia)
+      canGenerateImage: !creativeProducerOnly && capability.id === "image" && Boolean(generatedMedia),
+      canGenerateDesign: !creativeProducerOnly && capability.id === "design" && Boolean(generatedMedia)
     },
     attachedAssets: {
       count: Array.isArray(input.assetRefs) ? input.assetRefs.length : 0,
@@ -536,14 +560,19 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       performed: Boolean(generatedDraft || generatedMedia || browserArtifact),
       status: executionStatus,
       providerInvocationCount: providerInvocationCount + (browserResult?.ok ? 1 : 0),
-      outputKind: browserArtifact ? "browser_report" : generatedMedia ? (capability.id === "design" ? "design" : "image") : generatedDraft ? "text_draft" : "none",
+      outputKind: browserArtifact ? "browser_report" : generatedMedia ? (capability.id === "design" ? "design" : "image") : generatedDraft ? generatedDraft.kind : "none",
       generatedMedia: generatedMedia || null,
       browser: browserResult?.ok ? { status: "completed", runId: browserResult.runId || null, steps: browserResult.steps ?? null, readOnly: true, externallyDelivered: false, artifact: browserArtifact } : browserResult ? { status: browserResult.status, reason: browserResult.reason || null, readOnly: true } : null
     },
     eventLog: stages.map((stage) => ({ event: generatedMedia && stage.id === "creative_production" ? "task_media_generated" : generatedDraft && stage.id === "creative_production" ? "task_draft_generated" : "task_stage_routed", stage: stage.id, status: stage.status })),
     researchEvidence: capability.id === "research" ? { provider: "TinyFish", status: researchResult?.status || "not_run", location: researchLocale.location || null, language: researchLocale.language || null, searchErrorCount: researchResult?.searchErrorCount || 0, sources: researchResult?.sources || [] } : null,
-    modelExecution: { status: generatedMedia ? (capability.id === "design" ? "design_generated" : "image_generated") : generatedDraft ? modelReviews.status : executionStatus, consentGranted: externalConsent, browserConsentGranted: browserExecutionConsent, mediaGenerationApproved: input.mediaGenerationApproved === true, providerStatus: capability.id === "browser_task" ? (tinyFishBrowserClient?.configured ? "ready_requires_per_job_approval" : "not_connected_or_authorized") : imageCapable ? imageExecutor?.status || "not_connected" : modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? (generatedMedia ? "The five role-scoped requests and one image-generation request received only the task type, sanitized brief, and generated prompt; account, identity, and wallet fields were excluded." : "five role-scoped requests received only the task type, target language, instructions, and sanitized brief; account, identity, and wallet fields were excluded") : browserResult?.ok === true ? "no external model processing; a separate per-job approval authorized read-only browser processing" : "no external model processing" },
-    limitations: [
+    modelExecution: { status: generatedMedia ? (capability.id === "design" ? "design_generated" : "image_generated") : generatedDraft ? modelReviews.status : executionStatus, consentGranted: externalConsent, browserConsentGranted: browserExecutionConsent, mediaGenerationApproved: input.mediaGenerationApproved === true, providerStatus: capability.id === "browser_task" ? (tinyFishBrowserClient?.configured ? "ready_requires_per_job_approval" : "not_connected_or_authorized") : imageCapable && !creativeProducerOnly ? imageExecutor?.status || "not_connected" : modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? (creativeProducerOnly ? "one Creative Producer request received only the task type, target language, sanitized brief and approved source text; account, identity and wallet fields were excluded" : generatedMedia ? "The five role-scoped requests and one image-generation request received only the task type, sanitized brief, and generated prompt; account, identity, and wallet fields were excluded." : "five role-scoped requests received only the task type, target language, instructions, and sanitized brief; account, identity, and wallet fields were excluded") : browserResult?.ok === true ? "no external model processing; a separate per-job approval authorized read-only browser processing" : "no external model processing" },
+    limitations: creativeProducerOnly ? [
+      "در این مسیر فقط Creative Producer اجرا شد؛ Quality Reviewer، Delivery Assistant و Earnings Auditor عمداً اجرا نشدند.",
+      "پیش‌نویس خصوصی ذخیره شده و تا بازبینی مرحلهٔ کیفیت و تأیید انسانی قابل ارسال نیست.",
+      "برای تصویر، طراحی، ویدئو و صوت فقط پرامپت یا طرح متنی تولید می‌شود؛ فایل رسانه‌ای واقعی ساخته نشده است.",
+      "هیچ ثبت‌نام، ارسال، آپلود بیرونی، پرداخت یا اقدام مالی انجام نشده است."
+    ] : [
       "این مسیر از ارزیابی فرصت درآمدی جداست و نوع تسک را به قابلیت متناظر هدایت می‌کند.",
       "برای تسک‌های متنی و طرح پیش‌تولید ویدئو/صدا، پنج نقش مدل به‌ترتیب ورودی را بررسی، پیش‌نویس را تولید، کیفیت را بازبینی، بسته تحویل را آماده و وضعیت درآمد را حسابرسی می‌کنند؛ فایل رسانه‌ای واقعی فقط با executor متصل و تأیید جداگانه ساخته می‌شود.",
       "شناسه فایل‌های پیوست‌شده با مالکیت کاربر در API و worker دوباره بررسی می‌شوند؛ اما استخراج PDF/Word، خواندن تصویر/صوت/ویدئو و ارسال محتوای باینری به مدل هنوز پیاده‌سازی نشده است.",
