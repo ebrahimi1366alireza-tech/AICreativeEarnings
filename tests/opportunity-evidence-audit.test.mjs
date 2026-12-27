@@ -53,3 +53,18 @@ test("subdomains are allowed but lookalike domains are rejected", () => {
   assert.equal(result.fields.find(item => item.field === "phoneVerification").status, "excerpt_found_needs_human_review");
   assert.equal(result.fields.find(item => item.field === "entryCost").status, "source_not_official");
 });
+
+
+test("unmapped search results can reveal official field excerpts without becoming verified", () => {
+  const result = auditOpportunityEvidence({
+    sourceUrl: "https://example.org/jobs/123",
+    sources: [
+      { url: "https://example.org/help/payments", fetchStatus: "fetched", content: "Withdrawals are processed in USDT over the TRON network." },
+      { url: "https://example.org/help/fees", fetchStatus: "fetched", content: "A 2 percent withdrawal fee applies to each payout." }
+    ]
+  });
+  assert.equal(result.fields.find(item => item.field === "payout").status, "excerpt_found_needs_human_review");
+  assert.equal(result.fields.find(item => item.field === "network").status, "excerpt_found_needs_human_review");
+  assert.equal(result.fields.find(item => item.field === "fee").status, "excerpt_found_needs_human_review");
+  assert.equal(result.independentlyVerified, false);
+});
