@@ -240,3 +240,24 @@ test("TinyFish gives the primary official policy document enough of the bounded 
   assert.equal(result.sources[0].content.length, 8_000);
   assert.equal(result.sources[1].content.length, 4_000);
 });
+
+
+test("TinyFish only fetches search results on the requested official platform domain", async () => {
+  let fetchedUrls = [];
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async (url, init = {}) => {
+    if (String(url).startsWith("https://api.search.tinyfish.ai")) {
+      return new Response(JSON.stringify({ results: [
+        { title: "Official terms", url: "https://www.example.org/terms", snippet: "Terms" },
+        { title: "Third-party KYC", url: "https://thirdparty.example/kyc", snippet: "KYC" },
+        { title: "Official help", url: "https://help.example.org/payout", snippet: "Payout" }
+      ] }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    fetchedUrls = JSON.parse(init.body).urls;
+    return new Response(JSON.stringify({ results: fetchedUrls.map(url => ({ url, title: url, text: "Official policy text" })) }), { status: 200, headers: { "content-type": "application/json" } });
+  } });
+  const result = await client.searchAndFetch("official platform policy", { language: "en", allowedHost: "example.org" });
+  assert.equal(result.ok, true);
+  assert.deepEqual(fetchedUrls, ["https://www.example.org/terms", "https://help.example.org/payout"]);
+});
