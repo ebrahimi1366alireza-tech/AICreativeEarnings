@@ -8,7 +8,7 @@ const FIELD_PATTERNS = {
   fee: /\b(?:fees?|commission|processing charge|withdrawal charge|transaction fee|service fee|deposit fee|payment processing fee)\b/i,
   entryCost: /\b(?:deposit required|no deposit|registration fee|no registration fee|subscription fee|no subscription fee|upfront|purchase required|mandatory purchase|paid membership)\b/i,
   asset: /\b(?:supported assets?|supported tokens?|usdt|usdc|bitcoin|btc|ethereum|eth|stablecoins?)\b/i,
-  network: /\b(?:blockchain|supported networks?|erc[- ]?20|trc[- ]?20|polygon network|base network|solana network|tron network)\b/i,
+  network: /\b(?:supported networks?|erc[- ]?20|trc[- ]?20|polygon network|base network|solana network|tron network)\b/i,
   provider: /\b(?:paypal|payoneer|wise|bank transfer|payment provider|payment processor|payout provider)\b/i,
   withdrawalRoute: /\b(?:withdrawal method|withdraw to|withdrawal route|cash out|bank account|external wallet|wallet address)\b/i
 };
