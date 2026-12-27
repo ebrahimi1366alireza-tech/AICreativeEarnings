@@ -2538,3 +2538,43 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] The two earlier production-target deployment errors (dpl_4Y2zAJAiufe86aC3Lrp3gkwnbjTL on 0a94ebf and dpl_7pwnSsnEdboCmRGcjCeeN2LWSpEk on 9853d93) did not fail during Next.js compilation. Their release-gate script stopped because the required GitHub check 'Test mapping, TypeScript, unit, API and browser E2E' had conclusion cancelled while still in progress.
 - [VERIFIED] The subsequent current-main deployment dpl_CQbjX5DeWd1EydYSV9G2hdnS6sHp on f2e35b150ca7c6f7c5457a9e81206faae8731ef9 completed Next.js build and deployment successfully; Vercel reports READY and the build logs show 'Deployment completed'. Thus the current production deployment is healthy; the two prior ERROR entries are failed intermediate releases caused by cancelled required CI, not evidence that the current app build is broken.
 - [CAUTION] The release gate treats a cancelled required check as a hard failure. Avoid overlapping/cancelled CI runs for a commit intended for production; no build-gate or workflow change was made.
+
+
+## Daily infrastructure audit — 2026-12-27
+
+> Read-only production audit. This update is appended only to `automation/project-status`; no main-branch file, application code, workflow, secret, database, queue, worker, Vercel setting, or sandbox state was changed.
+
+### GitHub main, PRs, and CI
+
+- [VERIFIED] Main HEAD is `9bb4c07277e949b4c83755777b652dce6fbf69c7` (2026-12-27 07:50:38Z), merge commit for PR #459, “Expose standalone Creative Producer in the task studio.” The preceding main commits include #458 “Run Creative Producer as the second standalone assistant” and #457 “Isolate and complete Opportunity Triage as the first assistant.” Latest main deployment points to this exact SHA.
+- [VERIFIED] Open PRs returned by GitHub include #441 (KYC checkpoint validation, 27 commits, currently non-mergeable), #440 (Maestro notification smoke, 21 commits, non-mergeable), #438 (free-tier TinyFish quota safeguards, draft/non-mergeable), and #437 (historical-job claim guard, mergeable). These PRs remain unmerged. PR #440 and #438 are not authorization to run notification, TinyFish, or provider workflows.
+- [VERIFIED — CI ONLY] Exact-main push workflows all passed: App quality checks run `52077450194`; Opportunity triage tests `52077450206`; Opportunity-filter validation `52077450169`; Android debug APK build `52077450198`; Motor Test Engine `52077450253`. Motor Test Engine job `161026017591` completed successfully, including Playwright Chromium setup, test engine execution, and report upload.
+- [VERIFIED — ANDROID EMULATOR, PARTIAL] Downstream Android emulator run `52077627025` failed at Maestro app-launch assertion: expected text `متوجه شدم` was not found. APK download, emulator startup, production WebView page target, no-ANR check, WebView render diagnostics, and four native tab smoke checks passed; `android_webview_smoke_exit=0`, but `maestro_smoke_exit=1`. Evidence artifact `17963367345` was uploaded. This is not a complete Maestro pass and is not a physical-phone test.
+- [NOT_VERIFIED] No schedule-triggered run for the keep-browser-alive workflow was returned for the current main commit in the commit-scoped workflow lookup. Treat latest keepalive result as NOT_VERIFIED, not successful.
+- [CAUTION] The status branch is stale/diverged: compare main...automation/project-status reports 70 commits ahead and 331 behind, with the only differing file `PROJECT_STATUS.md` (855 additions, 0 deletions before this append). It is preserved as a separate status-only branch; do not merge it or open a PR from it without explicit reconciliation.
+
+### Supabase production — read-only
+
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` migration history ends at `20261224015107` (`restore_didit_sandbox_schema_after_cleanup`). Protected migrations `20261217000100` and `20261217000200` are absent from applied history. No migration was run or repaired. Migration-source statement-level reconciliation remains NOT VERIFIED in this pass; do not activate recovered migration files or infer that a migration is safe from its version/name alone.
+- [VERIFIED] `assistant-task-artifacts` exists as a private Storage bucket (`public=false`), maximum object size 409,600 bytes, MIME allowlist `text/markdown`.
+- [VERIFIED] Authenticated owner read policy for the bucket is present: path segment 1 must equal `auth.uid()`, and the referenced `assistant_jobs` row must have matching `owner_id`. No matching authenticated INSERT policy for this bucket was returned. The deployed worker uses its service-role client for private artifact persistence, so the missing client INSERT policy is not evidence that its service-role upload path is broken; however, owner-scoped authenticated upload policy coverage is incomplete/not verified.
+- [VERIFIED] Four private objects currently exist in the bucket (sizes 3,210; 1,948; 2,023; and 3,381 bytes). The two newest observed objects were created 2026-12-25; object presence alone does not establish a current task's successful end-to-end lifecycle or human approval.
+- [VERIFIED] `assistant-jobs-worker` is ACTIVE at version 112. Read-only function-edge logs show scheduled POST requests returning HTTP 200 through 2026-12-27 08:00:03Z; latest observed request ID `01a2b683-7d5c-73f5-aba1-f6c85a25b2bd`. HTTP 200 confirms invocation response only, not task execution.
+- [VERIFIED] Queue snapshot: 425 `review_required` rows (299 opportunity, 92 platform_review, 5 client_opportunity, 1 project_ops, 28 without taskType) and 4 failed opportunity rows. There are no queued/running task executions in this snapshot; no `task_execution` rows were returned. No queue row was changed.
+- [VERIFIED] Current `assistant_jobs` policies include owner-scoped SELECT; two authenticated INSERT policies restricted to the owner and expected job states/payload shape; and an owner-scoped UPDATE consent transition. No authenticated DELETE policy was returned.
+- [NOT_VERIFIED] No current production task execution, authenticated artifact download/hash round-trip, human approval, manual delivery, earnings-ledger entry, or payment was performed or observed. The end-to-end task-to-income lifecycle remains unproven.
+- [SAFETY] No live model/provider test, TinyFish request, opportunity discovery, task enqueue/claim, migration, SQL write, worker deployment, or secret change was performed. The two protected December 17 migrations remain unapplied.
+
+### Vercel and cloud browser
+
+- [VERIFIED] Latest production deployment `dpl_A4b48ZXtNBDNxCKpDSDS39TTsGLi` is READY and serves main SHA `9bb4c07277e949b4c83755777b652dce6fbf69c7`.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` is STOPPED. Its current snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` exists with status `created`, size 1,771,203,356 bytes, and expires 2027-01-20 13:09:23Z. No resume, extend, snapshot creation, or paid resource action was taken.
+- [NOT_VERIFIED] No evidence from this check confirms OpenCode or OpenHands is currently connected or executing. A stopped sandbox and saved snapshot do not establish an active agent session.
+
+### Lifecycle gate and scope
+
+- [IN_PROGRESS] Source/UI work for isolated assistant roles and task studio continues on main; recent PRs #457–#459 were merged by repository activity. This does not prove that a task can be created, executed, stored privately, reviewed by a human, prepared for delivery, and recorded as income in production.
+- [BLOCKED] The live queue contains no task_execution rows, so there is no currently available production task execution to inspect without creating a new task. Current audit scope explicitly prohibits creating or running one.
+- [BLOCKED] Maestro's current-main emulator workflow failed its app-launch text assertion despite WebView and tab checks passing. No physical Android phone test was performed.
+- [NOT_VERIFIED] Keep-browser-alive workflow's latest result was not independently retrievable from the current-commit run list.
+- [SCOPE] No opportunity research, platform/KYC/payment/social/OAuth/game review, client acquisition, registration, job application, task acceptance, real income-task execution, external delivery, payment, or transaction was performed. No paid model/API, subscription, sandbox, or infrastructure was enabled.
