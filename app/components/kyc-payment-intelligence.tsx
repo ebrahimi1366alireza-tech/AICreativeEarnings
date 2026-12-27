@@ -282,7 +282,8 @@ export default function KycPaymentIntelligence() {
   async function createKycHandoffs(item:KycRecord) {
     const methods = item.kycMethods ?? (item.kyc === "id" || item.kyc === "address" || item.kyc === "selfie" ? [item.kyc] : []);
     if (!methods.length) { setNotice("برای این پلتفرم مرحله KYC هویتی ثبت نشده است."); return; }
-    const eligibilityEvidenceUrl = item.evidenceByDimension?.citizenship || item.evidenceUrl;\n    if (!eligibilityReviewedIds.has(item.id) || !eligibilityEvidenceUrl?.startsWith("https://")) { setNotice("ابتدا شرایط رسمی تابعیت و اقامت را بررسی کن، چک‌باکس تأیید را بزن و لینک رسمی مدرک پذیرش را ثبت کن."); return; }
+    const eligibilityEvidenceUrl = item.evidenceByDimension?.citizenship || item.evidenceUrl;
+    if (!eligibilityReviewedIds.has(item.id) || !eligibilityEvidenceUrl?.startsWith("https://")) { setNotice("ابتدا شرایط رسمی تابعیت و اقامت را بررسی کن، چک‌باکس تأیید را بزن و لینک رسمی مدرک پذیرش را ثبت کن."); return; }
     setHandoffBusy(item.id);
     const tasks = methods.map(method => ({
       method,
