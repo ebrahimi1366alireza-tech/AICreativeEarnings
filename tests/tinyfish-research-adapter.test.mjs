@@ -218,3 +218,25 @@ test("TinyFish never fetches private hosts or credential-bearing search result U
   assert.equal(result.status, "no_results");
   assert.equal(calls.length, 1);
 });
+
+
+test("TinyFish gives the primary official policy document enough of the bounded evidence window", async () => {
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async (url) => {
+    if (String(url).startsWith("https://api.search.tinyfish.ai")) {
+      return new Response(JSON.stringify({ results: [
+        { title: "Primary policy", url: "https://official.example/terms", snippet: "Official terms" },
+        { title: "Secondary policy", url: "https://official.example/fees", snippet: "Official fee schedule" }
+      ] }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    return new Response(JSON.stringify({ results: [
+      { url: "https://official.example/terms", title: "Primary policy", text: "T".repeat(9_000) },
+      { url: "https://official.example/fees", title: "Secondary policy", text: "F".repeat(9_000) }
+    ] }), { status: 200, headers: { "content-type": "application/json" } });
+  } });
+  const result = await client.searchAndFetch("official platform terms", { language: "en" });
+  assert.equal(result.ok, true);
+  assert.equal(result.sources[0].content.length, 8_000);
+  assert.equal(result.sources[1].content.length, 4_000);
+});
