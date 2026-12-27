@@ -1,5 +1,5 @@
 export type OpportunityEvidenceField =
-  | "country" | "citizenship" | "kyc" | "phoneVerification" | "payout" | "asset"
+  | "country" | "citizenship" | "sanctions" | "kyc" | "phoneVerification" | "payout" | "asset"
   | "network" | "minimum" | "fee" | "entryCost" | "provider" | "withdrawalRoute";
 export type OpportunityEvidenceMap = Partial<Record<OpportunityEvidenceField, string>>;
 export type OpportunityAssessment = {
@@ -8,6 +8,8 @@ export type OpportunityAssessment = {
   status: "ineligible" | "review_required" | "ready_for_user_approval";
   reason: string;
   missingEvidence: string[];
+  unverifiedEvidenceFields: OpportunityEvidenceField[];
+  scoreBasis: "intake_completeness_only";
   evidenceVerification: "not_verified";
   payoutType: "crypto" | "fiat" | "other" | "unknown";
 };
