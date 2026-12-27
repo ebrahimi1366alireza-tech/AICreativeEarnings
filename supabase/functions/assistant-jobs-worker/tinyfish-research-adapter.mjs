@@ -138,7 +138,7 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
         let remaining = MAX_CONTEXT_CHARS;
         const sources = candidates.map(item => {
           const page = fetchedByUrl.get(item.url);
-          const text = typeof page?.text === "string" ? page.text.slice(0, Math.min(4_000, remaining)) : "";
+          const text = typeof page?.text === "string" ? page.text.slice(0, Math.min(8_000, remaining)) : "";
           remaining -= text.length;
           return {
             title: page?.title || item.title,
