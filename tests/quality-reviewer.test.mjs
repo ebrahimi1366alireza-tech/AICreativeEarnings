@@ -54,6 +54,22 @@ test("non-evidenced rights labels fall back to unknown", () => {
   assert.equal(result.status, "revision_required");
 });
 
+test("explicitly requested short product copy is not rejected for being under 80 words", () => {
+  const result = reviewCreativeDeliverable({
+    ...complete,
+    brief: "Write one concise English product description for a plain paper notebook. State only that it is a notebook made of paper. Output exactly one sentence.",
+    format: "English; exactly one sentence",
+    artifactContent: "This is a notebook made of paper."
+  });
+  assert.equal(result.artifactInspection.wordCount, 7);
+  assert.equal(result.artifactInspection.unsupportedProductClaimCount, 0);
+  assert.equal(result.artifactInspection.repeatedLineCount, 0);
+  assert.equal(result.artifactInspection.repeatedParagraphCount, 0);
+  assert.equal(result.artifactInspection.issues.some(item => item.includes("کوتاه")), false);
+  assert.equal(result.artifactInspection.status, "screening_passed_human_review_required");
+  assert.equal(result.status, "ready_for_human_review");
+});
+
 test("text screening flags placeholders and short draft content", () => {
   const result = reviewCreativeDeliverable({ ...complete, artifactContent: "این متن کوتاه است [منبع 1] TODO" });
   assert.equal(result.artifactInspection.performed, true);
