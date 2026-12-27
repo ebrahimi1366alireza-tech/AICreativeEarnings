@@ -144,10 +144,11 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
         });
         const context = sources.map((item, index) => [
           "[" + (index + 1) + "] " + item.title,
+          item.evidenceField ? "Evidence field: " + item.evidenceField : "",
           "Region: " + (item.location || "language-inferred"),
           "URL: " + item.url,
           item.content || item.snippet
-        ].join("\n")).join("\n\n").slice(0, MAX_CONTEXT_CHARS);
+        ].filter(Boolean).join("\n")).join("\n\n").slice(0, MAX_CONTEXT_CHARS);
         return { ok: true, status: searchErrorCount ? "partial_results" : "completed", query: safeQuery, searchErrorCount, sources: sources.map(({ title, url, fetchStatus, location, evidenceField }) => ({
           title, url, fetchStatus, location, ...(evidenceField ? { evidenceField } : {})
         })), context };
