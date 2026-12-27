@@ -149,7 +149,7 @@ export default function RegistrationActionCenter() {
         return next;
       });
       setActiveId(action.id);
-      const actionType = action.kind === "face" ? "face_liveness"
+      const actionType = action.kind === "face" ? "other_human_action"
          : action.kind === "document" ? "other_human_action"
          : action.kind === "email" ? "gmail_login_or_google_consent"
          : action.kind === "phone" ? "phone_verification"
