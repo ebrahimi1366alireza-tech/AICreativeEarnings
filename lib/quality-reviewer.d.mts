@@ -26,7 +26,7 @@ export interface CreativeReviewResult {
   checksAreUserAttested: boolean;
   mediaInspectionPerformed: false;
   reason: string;
-  artifactInspection: { performed: boolean; method: string; wordCount: number; characterCount: number; placeholderCount: number; repeatedLineCount: number; citationOrLinkCount: number; citationVerification: string; issues: string[]; status: string };
+  artifactInspection: { performed: boolean; method: string; wordCount: number; characterCount: number; placeholderCount: number; repeatedLineCount: number; repeatedParagraphCount: number; unsupportedProductClaimCount: number; unsupportedProductClaims: string[]; citationOrLinkCount: number; citationVerification: string; issues: string[]; status: string };
   limitations: string[];
 }
 export function reviewCreativeDeliverable(input: CreativeReviewInput): CreativeReviewResult;
