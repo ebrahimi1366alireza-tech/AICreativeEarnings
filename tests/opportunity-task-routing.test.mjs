@@ -151,7 +151,7 @@ test("manual opportunity triage attaches free TinyFish public research without c
   });
   assert.equal(searches.length, 1);
   assert.equal(searches[0].options.language, "en");
-  assert.match(searches[0].query, /official eligibility terms supported countries/);
+  assert.match(searches[0].query, /official terms of service terms of use help center FAQ eligibility policy supported countries/);
   assert.doesNotMatch(searches[0].query, /Iranian nationality|Iranian passport|Armenia residence|visitor status/i);
   assert.match(searches[0].query, /USDT USDC withdrawal minimum fees/);
   assert.match(searches[0].query, /mandatory deposit registration fee subscription/);
