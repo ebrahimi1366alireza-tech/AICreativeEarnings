@@ -52,7 +52,9 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
     context: "",
     independentVerificationPerformed: false
   };
-  if (tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function") {
+  if (input.syntheticTest === true) {
+    webResearch.status = "synthetic_test_skipped";
+  } else if (tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function") {
     try {
       let sourceHost = "";
       try {
@@ -62,13 +64,17 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient, chec
       const publicQuery = [
         title,
         String(input.platform || ""),
-        sourceHost,
-        "official eligibility terms Iranian nationality Iranian passport Armenia residence visitor status supported countries KYC verification",
-        "direct cryptocurrency wallet withdrawal USDT USDC supported payout methods withdrawal minimum fees",
-        "mandatory deposit registration fee subscription upfront purchase required"
-      ].filter(Boolean).join(" ").slice(0, 720);
+        sourceHost ? "official website " + sourceHost : "",
+        "official eligibility terms supported countries country of residence identity documents KYC phone verification",
+        "payout methods cryptocurrency wallet USDT USDC withdrawal minimum fees",
+        "mandatory deposit registration fee subscription upfront purchase"
+      ].filter(Boolean).join(" ").slice(0, 500);
+      const evidencePriority = ["citizenship", "kyc", "phoneVerification", "payout", "minimum", "fee", "entryCost", "asset", "network", "provider", "withdrawalRoute"];
+      const evidenceUrls = evidencePriority
+        .filter(field => typeof input.evidenceByField?.[field] === "string")
+        .map(field => ({ field, url: input.evidenceByField[field] }));
       const language = /^[a-z]{2}$/i.test(String(input.researchLanguage || "")) ? String(input.researchLanguage).toLowerCase() : "en";
-      const research = await tinyFishClient.searchAndFetch(publicQuery, { language });
+      const research = await tinyFishClient.searchAndFetch(publicQuery, { language, evidenceUrls });
       if (research?.ok === true) {
         webResearch = {
           status: research.status || "completed",
