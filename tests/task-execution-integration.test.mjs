@@ -391,11 +391,11 @@ test("TinyFish Browser is disabled end-to-end by the free-only project policy", 
   const registry = readFileSync("lib/task-capability-registry.mjs", "utf8");
   const preview = readFileSync("lib/tinyfish-preview-url.mjs", "utf8");
   assert.match(api, /reason: "browser_disabled_by_policy"/);
-  assert.match(ui, /<option value="browser_task" disabled>مرورگر TinyFish · غیرفعال طبق سیاست بدون هزینه<\\/option>/);
+  assert.match(ui, /<option value="browser_task" disabled>مرورگر TinyFish · غیرفعال طبق سیاست بدون هزینه<\/option>/);
   assert.match(ui, /مرورگر TinyFish طبق سیاست رایگان پروژه غیرفعال است/);
   assert.match(adapter, /status: "disabled_by_policy"/);
   assert.match(adapter, /tinyfish_browser_disabled_by_user_policy/);
-  assert.doesNotMatch(adapter, /v1\\/automation\\/run-sse/);
+  assert.doesNotMatch(adapter, /v1\/automation\\/run-sse/);
   assert.match(diagnostics, /tinyFishBrowserPolicyDisabled: true/);
   assert.match(diagnostics, /tinyFishBrowserEnabled: false/);
   assert.match(registry, /executionStatus: "disabled_by_policy"/);
