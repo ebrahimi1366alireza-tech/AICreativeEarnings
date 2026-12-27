@@ -419,3 +419,25 @@ test("a null model client guarantees zero external calls even when job consent i
   assert.equal(result.providerConfigured, false);
   assert.ok(result.reviews.every(review => review.status === "model_disabled"));
 });
+
+test("assistantIds runs only Creative Producer when the second assistant is selected", async () => {
+  const requests = [];
+  const result = await runFiveAssistantReviews({
+    input: { ...input, taskType: "task_execution", contentType: "text", allowExternalProcessing: true },
+    production: { stages: ["write the requested draft"] },
+    modelClient: {
+      enabled: true, status: "ready", connectionVerified: true,
+      async complete(request) {
+        requests.push(request);
+        return { ok: true, content: "This is a sufficiently complete draft for the requested task. ".repeat(20), model: "test-model" };
+      }
+    },
+    assistantIds: ["creative_production"]
+  });
+  assert.equal(requests.length, 1);
+  assert.equal(result.externalCalls, 1);
+  assert.equal(result.status, "creative_producer_completed");
+  assert.equal(result.reviews.length, 1);
+  assert.equal(result.reviews[0].id, "creative_production");
+  assert.equal(result.reviews[0].status, "task_output_generated");
+});
