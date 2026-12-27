@@ -26,7 +26,7 @@ test("platform KYC checkpoint saves only a user-reported requirement and officia
 
   await expect(panel.getByRole("status")).toContainText("ثبت شد");
   expect(submitted).toMatchObject({
-    actionType: "kyc_identity_details",
+    actionType: "passport_upload_or_scan",
     title: "بررسی KYC · Example Work Platform",
     providerUrl: "https://example.com/verify",
     platform: "Example Work Platform"
@@ -50,6 +50,11 @@ test("platform KYC checkpoint rejects missing or non-HTTPS official links before
   await panel.getByLabel("نام پلتفرم").fill("Example");
   await panel.getByLabel("پیوند رسمی صفحه احراز هویت").fill("http://example.com/verify");
   await panel.getByLabel("پیوند رسمی شرایط تابعیت و اقامت").fill("https://example.com/terms");
+  await panel.getByRole("button", { name: "ثبت مرحله KYC" }).click();
+  await expect(panel.getByRole("status")).toContainText("بررسی و تأیید");
+  expect(postCount).toBe(0);
+
+  await panel.getByLabel("من منبع رسمی پذیرش تابعیت، مدرک و کشور محل اقامت را بررسی کرده‌ام.").check();
   await panel.getByRole("button", { name: "ثبت مرحله KYC" }).click();
   await expect(panel.getByRole("status")).toContainText("HTTPS معتبر");
   expect(postCount).toBe(0);
