@@ -188,7 +188,7 @@ test("local and cloud Opportunity Triage require official scoped sanctions evide
     sanctionsScope: "iranian_nationality",
     sanctionsEvidenceOfficial: true,
     sanctionsEvidenceQuote: "Iranian nationals are prohibited under this program",
-    evidenceByField: { sanctions: "https://official.example/sanctions" }
+    evidenceByField: { sanctions: "https://ofac.treasury.gov/sanctions-programs-and-country-information" }
   };
   const local = runLocal(input);
   const worker = await runWorker(input, { opportunityWorkflowEnabled: true });

@@ -56,7 +56,7 @@ test("batch review passes official scoped sanctions evidence into triage", () =>
     sanctionsScope:"iranian_nationality",
     sanctionsEvidenceOfficial:true,
     sanctionsEvidenceQuote:"Iranian nationals are prohibited under this program",
-    evidenceByField:{sanctions:"https://official.example/sanctions"}
+    evidenceByField:{sanctions:"https://ofac.treasury.gov/sanctions-programs-and-country-information"}
   });
   assert.equal(result.triageStatus,"ineligible");
   assert.match(result.triageReason,/محدودیت تحریمی/);

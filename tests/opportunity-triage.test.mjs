@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { assessOpportunity, parseOpportunityEvidence } from "../lib/opportunity-triage.mjs";
 import { assessOpportunity as assessWorkerOpportunity } from "../supabase/functions/assistant-jobs-worker/opportunity-triage.mjs";
-const evidence = Object.fromEntries(["citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,`https://official.example/${field}`]));
+const evidence = Object.fromEntries(["citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,field === "sanctions" ? "https://ofac.treasury.gov/sanctions-programs-and-country-information" : `https://official.example/${field}`]));
 const eligibleForReview = {sourceUrl:"https://market.example/listing/123",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"No applicable sanctions restriction for Iranian nationals",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
 
 test("complete crypto evidence remains subject to human verification", () => {
@@ -33,6 +33,16 @@ test("only an official, scoped sanctions prohibition can auto-reject", () => {
  assert.equal(r.status,"ineligible");
  assert.match(r.reason,/محدودیت تحریمی/);
 });
+
+test("untrusted lookalike domains cannot trigger an automatic sanctions rejection", async () => {
+ const input = {...eligibleForReview,sanctionsStatus:"applicable sanctions prohibition confirmed",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"Iranian nationals are prohibited by sanctions",evidenceByField:{...evidence,sanctions:"https://ofac.treasury.gov.attacker.example/fake"}};
+ for (const assess of [assessOpportunity, assessWorkerOpportunity]) {
+  const result = assess(input);
+  assert.equal(result.status,"review_required");
+  assert.ok(result.missingEvidence.includes("sanctions"));
+ }
+});
+
 test("a deposit is an automatic rejection", () => { const r=assessOpportunity({...eligibleForReview,deposit:"سپرده یا خرید اجباری دارد"}); assert.equal(r.status,"ineligible"); assert.equal(r.score,0); });
 test("passport KYC remains reviewable, not auto-approved", () => {
  const r=assessOpportunity({...eligibleForReview,kyc:"مدرک هویتی/پاسپورت"}); assert.equal(r.status,"review_required"); assert.ok(r.missingEvidence.includes("content_verification")); assert.equal(r.evidenceVerification,"not_verified");
