@@ -88,9 +88,8 @@ test("opportunity intake surfaces missing audit fields and delivery rights evide
   assert.deepEqual(result.intakeValidation.missingBeforeAudit, ["currency", "expectedAmount"]);
   assert.deepEqual(result.intakeValidation.deliveryPrerequisites, ["rightsEvidenceReference", "rights_evidence_human_review"]);
   assert.equal(result.intakeValidation.rightsEvidenceVerification, "not_provided");
-  assert.equal(result.stages[4].output.paymentClaimAcceptedAsVerified, false);
-  assert.equal(result.stages[3].output.sendPerformed, false);
-  assert.equal(result.stages[3].output.uploadPerformed, false);
+  assert.equal(result.stages.length, 1);
+  assert.equal(result.stages[0].output.triageOnly, true);
 });
 
 test("opportunity intake accepts structured amount and currency without claiming rights verification", async () => {
@@ -110,9 +109,6 @@ test("opportunity intake accepts structured amount and currency without claiming
   assert.equal(result.intakeValidation.status, "intake_complete_for_audit");
   assert.deepEqual(result.intakeValidation.missingBeforeAudit, []);
   assert.equal(result.intakeValidation.rightsEvidenceVerification, "reference_recorded_not_verified");
-  assert.equal(result.stages[4].output.currency, "USDC");
-  assert.equal(result.stages[4].output.expectedAmount, "25");
-  assert.equal(result.stages[4].output.paymentClaimAcceptedAsVerified, false);
-  assert.equal(result.stages[3].output.sendPerformed, false);
-  assert.equal(result.stages[3].output.uploadPerformed, false);
+  assert.equal(result.stages.length, 1);
+  assert.equal(result.stages[0].output.triageOnly, true);
 });
