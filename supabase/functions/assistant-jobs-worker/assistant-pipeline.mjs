@@ -278,7 +278,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
     minimum: input.minimum, fee: input.fee, kyc: input.kyc, evidenceByField
   });
 
-  // Opportunity jobs run only Opportunity Triage; one consented free-tier call may interpret fetched official excerpts.
+  // Discovered opportunity jobs are triage-only and must never call external models.
   if (input.taskType === "opportunity" || input.taskType === "client_opportunity" || input.taskType === "opportunity_scan") {
     return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, modelClient, tinyFishClient);
   }
