@@ -1,11 +1,11 @@
 export type OpportunityEvidenceField =
-  | "country" | "citizenship" | "kyc" | "phoneVerification" | "payout" | "asset"
+  | "citizenship" | "kyc" | "phoneVerification" | "payout" | "asset"
   | "network" | "minimum" | "fee" | "entryCost" | "provider" | "withdrawalRoute";
 export type OpportunityEvidenceMap = Partial<Record<OpportunityEvidenceField, string>>;
 export type OpportunityAssessment = {
   score: number;
   decision: string;
-  status: "ineligible" | "review_required" | "ready_for_user_approval";
+  status: "ineligible" | "review_required";
   reason: string;
   missingEvidence: string[];
   evidenceVerification: "not_verified";
