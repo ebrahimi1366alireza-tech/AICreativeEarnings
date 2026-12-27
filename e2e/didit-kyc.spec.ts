@@ -17,22 +17,24 @@ test("platform KYC checkpoint saves only a user-reported requirement and officia
   const panel = page.locator("#platform-kyc-checkpoint");
   await expect(panel).toBeVisible();
   await panel.getByLabel("نام پلتفرم").fill("Example Work Platform");
-  await panel.getByLabel("نوع مرحله").selectOption("kyc_identity_details");
+  await panel.getByLabel("نوع مرحله").selectOption("passport identity document");
   await panel.getByLabel("پیوند رسمی صفحه احراز هویت").fill("https://example.com/verify");
   await panel.getByLabel("پیوند رسمی شرایط تابعیت و اقامت").fill("https://example.com/eligibility");
   await panel.getByLabel("یادداشت بررسی (بدون اطلاعات حساس)").fill("پذیرش تابعیت باید از منبع رسمی بررسی شود.");
+  await panel.getByLabel("من منبع رسمی پذیرش تابعیت، مدرک و کشور محل اقامت را بررسی کرده‌ام.").check();
   await panel.getByRole("button", { name: "ثبت مرحله KYC" }).click();
 
   await expect(panel.getByRole("status")).toContainText("ثبت شد");
   expect(submitted).toMatchObject({
-    actionType: "kyc_identity_details",
+    actionType: "passport_upload_or_scan",
     title: "بررسی KYC · Example Work Platform",
     providerUrl: "https://example.com/verify",
     platform: "Example Work Platform"
   });
   expect(JSON.stringify(submitted)).toContain("منبع رسمی شرایط پذیرش");
+  expect(submitted).toMatchObject({ eligibilityReviewed: true, eligibilityEvidenceUrl: "https://example.com/eligibility" });
   expect(JSON.stringify(submitted)).not.toMatch(/base64|passportImage|faceImage|biometricData/i);
-  expect(JSON.stringify(submitted)).toContain("checkpoint مدیریتی است، نه تأیید هویت");
+  expect(JSON.stringify(submitted)).toContain("زدن «انجام شد» فقط اعلام کاربر است و تأیید رسمی پلتفرم محسوب نمی‌شود.");
 });
 
 test("platform KYC checkpoint rejects missing or non-HTTPS official links before sending", async ({ page }) => {
@@ -49,13 +51,25 @@ test("platform KYC checkpoint rejects missing or non-HTTPS official links before
   await panel.getByLabel("پیوند رسمی صفحه احراز هویت").fill("http://example.com/verify");
   await panel.getByLabel("پیوند رسمی شرایط تابعیت و اقامت").fill("https://example.com/terms");
   await panel.getByRole("button", { name: "ثبت مرحله KYC" }).click();
+  await expect(panel.getByRole("status")).toContainText("منبع رسمی پذیرش");
+  expect(postCount).toBe(0);
+
+  await panel.getByLabel("من منبع رسمی پذیرش تابعیت، مدرک و کشور محل اقامت را بررسی کرده‌ام.").check();
+  await panel.getByRole("button", { name: "ثبت مرحله KYC" }).click();
   await expect(panel.getByRole("status")).toContainText("HTTPS معتبر");
   expect(postCount).toBe(0);
 
   await panel.getByLabel("پیوند رسمی صفحه احراز هویت").fill("https://example.com/verify");
   await panel.getByLabel("پیوند رسمی شرایط تابعیت و اقامت").fill("");
   await panel.getByRole("button", { name: "ثبت مرحله KYC" }).click();
-  await expect(panel.getByRole("status")).toContainText("HTTPS معتبر");
+  await expect(panel.getByRole("status")).toContainText("HTTPS");
+  expect(postCount).toBe(0);
+
+  await panel.getByLabel("پیوند رسمی صفحه احراز هویت").fill("https://example.com/verify");
+  await panel.getByLabel("پیوند رسمی شرایط تابعیت و اقامت").fill("https://example.com/terms");
+  await panel.getByLabel("من منبع رسمی پذیرش تابعیت، مدرک و کشور محل اقامت را بررسی کرده‌ام.").uncheck();
+  await panel.getByRole("button", { name: "ثبت مرحله KYC" }).click();
+  await expect(panel.getByRole("status")).toContainText("منبع رسمی پذیرش");
   expect(postCount).toBe(0);
 });
 

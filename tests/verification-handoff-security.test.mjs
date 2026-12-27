@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const createRoute = read("../app/api/verification-handoffs/route.ts");
+const actionCenter = read("../app/components/registration-action-center.tsx");
 const updateRoute = read("../app/api/verification-handoffs/[id]/route.ts");
 const migration = read("../supabase/migrations/202612140002_harden_human_handoff_owner_and_status.sql");
 const checkpointMigration = read("../supabase/migrations/202612140003_assistant_job_lease_checkpoint_cas.sql");
@@ -54,4 +55,19 @@ test("a prior active handoff is expired when the job moves to a different checkp
 test("authenticated users cannot call the legacy resume RPC", () => {
   assert.match(revokeResumeMigration, /revoke all on function public\.complete_assistant_human_handoff\(uuid\)/i);
   assert.doesNotMatch(updateRoute, /complete_assistant_human_handoff/);
+});
+
+ 
+test("KYC handoffs require explicit eligibility review and an official HTTPS evidence URL", () => {
+  assert.match(createRoute, /const KYC_TYPES = new Set\(\["passport_upload_or_scan","face_liveness","kyc_identity_details","kyc_address_proof"\]\)/);
+  assert.match(createRoute, /KYC_TYPES\.has\(body\.actionType\)[\s\S]*body\.eligibilityReviewed !== true[\s\S]*!validProviderUrl\(body\.eligibilityEvidenceUrl\)/);
+  assert.match(createRoute, /منبع رسمی بررسی شرایط:/);
+  assert.match(createRoute, /body\.residenceEvidenceUrl !== undefined && !validProviderUrl\(body\.residenceEvidenceUrl\)/);
+});
+
+test("non-KYC registration checkpoints are not forced through KYC eligibility review", () => {
+  assert.match(createRoute, /if \(KYC_TYPES\.has\(body\.actionType\) &&/);
+  assert.match(createRoute, /KYC_TYPES\.has\(body\.actionType\) \? \(body\.description/);
+  assert.match(actionCenter, /action\.kind === "face" \? "other_human_action"/);
+  assert.match(actionCenter, /action\.kind === "document" \? "other_human_action"/);
 });

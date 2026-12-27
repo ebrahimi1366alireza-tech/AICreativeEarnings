@@ -1060,7 +1060,7 @@
       ]
     },
     {
-      "pattern": "^tests/platform-kyc-checkpoint\\.test\\.mjs$",
+      "pattern": "^app/components/platform-kyc-checkpoint\\.tsx$",
       "tests": [
         "tests/platform-kyc-checkpoint.test.mjs"
       ]
@@ -1107,6 +1107,20 @@
       "pattern": "^tests/motor-test-engine\\.test\\.mjs$",
       "tests": [
         "tests/motor-test-engine.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/components/platform-kyc-checkpoint\\\\.tsx$",
+      "tests": [
+        "e2e/didit-kyc.spec.ts",
+        "tests/platform-kyc-checkpoint.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/opportunity-triage\\.d\\.mts$",
+      "tests": [
+        "tests/opportunity-triage.test.mjs",
+        "tests/opportunity-batch-review.test.mjs"
       ]
     }
   ],

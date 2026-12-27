@@ -36,3 +36,34 @@ test("summary counts every opportunity and does not remove duplicates", () => {
     total:3, eligible:0, ineligible:1, reviewRequired:2, possibleDuplicates:1
   });
 });
+
+test("batch review forwards an explicit Iranian passport rejection to the hard-stop gate", () => {
+  const result = reviewSingleOpportunity({
+    id:"passport-ban", title:"Remote task", platform:"Example",
+    proofUrl:"https://example.com/task",
+    passportAcceptance:{ status:"rejected", country:"Iran" }
+  });
+  assert.equal(result.triageStatus, "ineligible");
+  assert.match(result.triageReason, /پاسپورت یا مدرک هویتی ایرانی/);
+});
+
+test("batch review forwards official, scoped sanctions evidence without treating generic country lists as proof", () => {
+  const base = {
+    id:"sanctions", title:"Remote task", platform:"Example",
+    proofUrl:"https://example.com/task",
+    sanctionsStatus:"applicable sanctions prohibition confirmed",
+    sanctionsScope:"iranian_nationality",
+    sanctionsEvidenceOfficial:true,
+    sanctionsEvidenceQuote:"Iranian nationals are prohibited by sanctions",
+    evidenceByField:{sanctions:"https://official.example/sanctions"}
+  };
+  const confirmed = reviewSingleOpportunity(base);
+  assert.equal(confirmed.triageStatus, "ineligible");
+  const generic = reviewSingleOpportunity({
+    ...base,
+    sanctionsStatus:"unknown",
+    sanctionsEvidenceOfficial:false,
+    sanctionsEvidenceQuote:"Some countries may be restricted"
+  });
+  assert.equal(generic.triageStatus, "review_required");
+});
