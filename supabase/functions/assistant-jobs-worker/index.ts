@@ -441,15 +441,11 @@ Deno.serve(async (req: Request) => {
       // The Vercel API already enforces the owner email + production feature flag.
       // Also bind the worker-side test path to the database owner UUID so it can
       // run without duplicating a Supabase Edge Function secret.
-      const MANUAL_OPPORTUNITY_TRIAGE_OWNER_ID = "39ff2a4a-5852-4a95-8313-984014098dd6";
-      const manualOpportunityTriageTest =
-        payload?.taskType === "opportunity" &&
-        payload?.opportunityTriageTestMode === true &&
-        (Deno.env.get("ASSISTANT_OPPORTUNITY_TRIAGE_TEST_MODE") === "true" ||
-          job.owner_id === MANUAL_OPPORTUNITY_TRIAGE_OWNER_ID);
+      const opportunityTriageJob =
+        ["opportunity", "client_opportunity", "opportunity_scan"].includes(payload?.taskType);
       const result = await runAssistantPipeline(payload, {
-        opportunityWorkflowEnabled: manualOpportunityTriageTest,
-        modelClient: manualOpportunityTriageTest ? null : modelClient,
+        opportunityWorkflowEnabled: opportunityTriageJob,
+        modelClient: opportunityTriageJob ? null : modelClient,
         tinyFishClient: tinyFishResearchClient,
         tinyFishBrowserClient,
         imageExecutor,
