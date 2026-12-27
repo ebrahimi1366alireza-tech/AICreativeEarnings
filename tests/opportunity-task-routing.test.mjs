@@ -126,7 +126,7 @@ test("Opportunity Triage interprets fetched official excerpts in one model call 
       return {
         ok: true,
         status: "completed",
-        sources: [{ title: "Official terms", url: "https://official.example/terms", fetchStatus: "fetched", content: "Iranian passport holders are not accepted for this program. A mandatory monthly subscription is required before tasks can be accepted. USDC payouts are processed to an external wallet." }],
+        sources: [{ title: "Official terms", url: "https://official.example/terms", fetchStatus: "fetched", content: "Iranian passport holders are not accepted for this program. A mandatory subscription fee is required before tasks can be accepted. USDC payouts are processed to an external wallet." }],
         context: "Public terms excerpt"
       };
     }
