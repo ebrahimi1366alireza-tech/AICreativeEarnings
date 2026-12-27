@@ -282,8 +282,9 @@ export default function KycPaymentIntelligence() {
   async function createKycHandoffs(item:KycRecord) {
     const methods = item.kycMethods ?? (item.kyc === "id" || item.kyc === "address" || item.kyc === "selfie" ? [item.kyc] : []);
     if (!methods.length) { setNotice("برای این پلتفرم مرحله KYC هویتی ثبت نشده است."); return; }
-    const eligibilityEvidenceUrl = item.evidenceByDimension?.citizenship || item.evidenceUrl;
-    if (!eligibilityReviewedIds.has(item.id) || !eligibilityEvidenceUrl?.startsWith("https://")) { setNotice("ابتدا شرایط رسمی تابعیت و اقامت را بررسی کن، چک‌باکس تأیید را بزن و لینک رسمی مدرک پذیرش را ثبت کن."); return; }
+    const eligibilityEvidenceUrl = item.evidenceByDimension?.citizenship;
+    const residenceEvidenceUrl = item.evidenceByDimension?.residence;
+    if (!eligibilityReviewedIds.has(item.id) || !eligibilityEvidenceUrl?.startsWith("https://") || !residenceEvidenceUrl?.startsWith("https://")) { setNotice("ابتدا شرایط رسمی تابعیت و اقامت را بررسی کن، چک‌باکس تأیید را بزن و لینک رسمی مدرک پذیرش را ثبت کن."); return; }
     setHandoffBusy(item.id);
     const tasks = methods.map(method => ({
       method,
@@ -297,6 +298,8 @@ export default function KycPaymentIntelligence() {
           "این مرحله برای اقدام دستی در سایت رسمی پلتفرم ساخته شده است؛ اپ هویت شما را تأیید نمی‌کند.",
           "نوع مرحله: " + task.label,
           item.evidenceByDimension?.kyc ? "راهنمای رسمی KYC: " + item.evidenceByDimension.kyc : "",
+          "منبع رسمی پذیرش تابعیت: " + eligibilityEvidenceUrl,
+          "منبع رسمی کشور اقامت: " + residenceEvidenceUrl,
           item.evidenceUrl ? "مرجع شرایط: " + item.evidenceUrl : "",
           "پاسپورت، تصویر چهره، رمز و کد یک‌بارمصرف را در این اپ بارگذاری نکنید."
         ].filter(Boolean).join("\n").slice(0, 950);
@@ -311,7 +314,8 @@ export default function KycPaymentIntelligence() {
             providerUrl: item.url,
             platform: item.platform,
             eligibilityReviewed: true,
-            eligibilityEvidenceUrl
+            eligibilityEvidenceUrl,
+            residenceEvidenceUrl
           })
         });
         if (!response.ok) {
