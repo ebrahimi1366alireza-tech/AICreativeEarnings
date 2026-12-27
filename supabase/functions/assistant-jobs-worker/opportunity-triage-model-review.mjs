@@ -5,10 +5,10 @@ const FIELDS = [
 const STATUSES = new Set(["confirmed_positive", "confirmed_negative", "ambiguous", "not_found"]);
 
 function cleanText(value, max = 280) {
-  return String(value ?? "").replace(/[\\u0000-\\u001F\\u007F]/g, " ").replace(/\\s+/g, " ").trim()
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[email omitted]")
-    .replace(/\\+?\\d[\\d\\s().-]{7,}\\d/g, "[phone/number omitted]")
-    .replace(/\\b0x[a-f0-9]{40}\\b|\\bbc1[a-z0-9]{25,}\\b|\\bT[a-zA-Z0-9]{33}\\b/gi, "[wallet omitted]")
+  return String(value ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email omitted]")
+    .replace(/\+?\d[\d\s().-]{7,}\d/g, "[phone/number omitted]")
+    .replace(/\b0x[a-f0-9]{40}\b|\bbc1[a-z0-9]{25,}\b|\bT[a-zA-Z0-9]{33}\b/gi, "[wallet omitted]")
     .slice(0, max);
 }
 
@@ -25,7 +25,7 @@ function safeUrl(value) {
 }
 
 function parseJson(content) {
-  const text = String(content || "").trim().replace(/^\x60{3}(?:json)?\\s*/i, "").replace(/\\s*\x60{3}$/i, "");
+  const text = String(content || "").trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "");
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
@@ -34,10 +34,10 @@ function parseJson(content) {
 
 function requiresExplicitNationalityScope(field, quote) {
   if (field !== "citizenship" && field !== "sanctions") return true;
-  const explicit = /\\b(?:iranian nationals?|iranian citizens?|iranian passport|citizenship|nationality|passport holders?)\\b/i.test(quote);
-  const residenceOnly = /\\b(?:residents? of iran|iranian residents?|country of residence|residence country|ip address|geolocation)\\b/i.test(quote) &&
-    !/\\b(?:iranian nationals?|iranian citizens?|iranian passport|citizenship|nationality|passport holders?)\\b/i.test(quote);
-  if (field === "sanctions") return /\\b(?:sanctions?|ofac)\\b/i.test(quote) && explicit && !residenceOnly;
+  const explicit = /\b(?:iranian nationals?|iranian citizens?|iranian passport|citizenship|nationality|passport holders?)\b/i.test(quote);
+  const residenceOnly = /\b(?:residents? of iran|iranian residents?|country of residence|residence country|ip address|geolocation)\b/i.test(quote) &&
+    !/\b(?:iranian nationals?|iranian citizens?|iranian passport|citizenship|nationality|passport holders?)\b/i.test(quote);
+  if (field === "sanctions") return /\b(?:sanctions?|ofac)\b/i.test(quote) && explicit && !residenceOnly;
   return explicit && !residenceOnly;
 }
 
@@ -56,7 +56,7 @@ function interpretField(item, evidence) {
   let status = STATUSES.has(item.status) ? item.status : "ambiguous";
   if (!requiresExplicitNationalityScope(field, quote)) status = "ambiguous";
   if (field === "entryCost" && status === "confirmed_negative" &&
-      !/\\b(?:required|mandatory|must|need|paid|fee|deposit|subscription|purchase)\\b/i.test(quote)) {
+      !/\b(?:required|mandatory|must|need|paid|fee|deposit|subscription|purchase)\b/i.test(quote)) {
     status = "ambiguous";
   }
   return {
