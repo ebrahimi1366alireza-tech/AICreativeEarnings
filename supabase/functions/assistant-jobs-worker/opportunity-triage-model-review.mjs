@@ -76,7 +76,7 @@ export async function reviewOpportunityEvidence({ evidenceAudit, platform = "", 
   const evidence = (Array.isArray(evidenceAudit?.fields) ? evidenceAudit.fields : [])
     .filter(item => item?.status === "excerpt_found_needs_human_review" && safeUrl(item.sourceUrl) && cleanText(item.quote))
     .slice(0, 12)
-    .map(item => ({ field: item.field, sourceUrl: safeUrl(item.sourceUrl), quote: cleanText(item.quote) }));
+    .map(item => ({ field: item.field, status: item.status, sourceUrl: safeUrl(item.sourceUrl), quote: cleanText(item.quote) }));
   if (!evidence.length) {
     return { status: "no_evidence_to_interpret", externalCalls: 0, independentlyVerified: false, decisionHint: "review_required", fields: [], riskFlags: [] };
   }
