@@ -12,17 +12,18 @@ const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.me
 const testMap = JSON.parse(readFileSync(new URL("../test-map.json", import.meta.url), "utf8"));
 const androidSmoke = readFileSync(new URL("../scripts/android-emulator-smoke.sh", import.meta.url), "utf8");
 
-function createGitFixture({ unmapped = false } = {}) {
+function createGitFixture({ unmapped = false, duplicateRuleMissingTest = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "motor-test-map-"));
   const git = (args) => execFileSync("git", args, { cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   mkdirSync(join(directory, "src"), { recursive: true });
   mkdirSync(join(directory, "tests"), { recursive: true });
   writeFileSync(join(directory, "src", "app.mjs"), "export const version = 1;\n");
   writeFileSync(join(directory, "tests", "app.test.mjs"), "import test from 'node:test';\n");
-  writeFileSync(join(directory, "test-map.json"), JSON.stringify({
-    rules: [{ pattern: "^src/.*\\.mjs$", tests: ["tests/app.test.mjs"] }],
-    ignored: []
-  }));
+  const rules = [{ pattern: "^src/.*\\.mjs$", tests: ["tests/app.test.mjs"] }];
+  if (duplicateRuleMissingTest) {
+    rules.push({ pattern: "^src/.*\\.mjs$", tests: ["tests/missing-extra.test.mjs"] });
+  }
+  writeFileSync(join(directory, "test-map.json"), JSON.stringify({ rules, ignored: [] }));
   git(["init", "-b", "main"]);
   git(["config", "user.email", "motor-test@example.test"]);
   git(["config", "user.name", "Motor Test"]);
@@ -118,6 +119,20 @@ test("changed-file mapping fails when an implementation file has no test rule", 
   }
 });
 
+test("changed-file mapping validates tests from every matching rule", () => {
+  const fixture = createGitFixture({ duplicateRuleMissingTest: true });
+  try {
+    const result = spawnSync(process.execPath, [mappingScript], {
+      cwd: fixture.directory,
+      encoding: "utf8",
+      env: { ...process.env, TEST_MAP_BASE_SHA: fixture.base, TEST_MAP_HEAD_SHA: fixture.head, GITHUB_SHA: "" }
+    });
+    assert.equal(result.status, 1);
+    assert.ok(result.stderr.includes("mapped test file is missing: tests/missing-extra.test.mjs"));
+  } finally {
+    rmSync(fixture.directory, { recursive: true, force: true });
+  }
+});
 test("Android native smoke remains a separate advisory check", () => {
   for (const tab of ["opportunities", "tasks", "income", "home"]) {
     assert.match(androidSmoke, new RegExp("capture_tab " + tab));
