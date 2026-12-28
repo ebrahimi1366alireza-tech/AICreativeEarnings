@@ -223,7 +223,8 @@ test("OFAC source matching is not misreported as independent verification of gen
    taskType: "opportunity",
    title: "Synthetic opportunity provenance test",
    sourceUrl: "https://market.example/listing/1",
-   allowExternalProcessing: true,
+   allowExternalProcessing: false,
+   allowFreeWebResearch: true,
    evidenceByField: { sanctions: "https://ofac.treasury.gov/sanctions-programs-and-country-information" },
    sanctionsEvidenceQuote: quote,
    platform: "Synthetic",
@@ -232,6 +233,7 @@ test("OFAC source matching is not misreported as independent verification of gen
   }, {
    modelClient: null,
    tinyFishClient: {
+    configured: true,
     status: "ready",
     searchAndFetch: async () => ({
      ok: true,
@@ -290,13 +292,15 @@ test("consented Opportunity Triage uses TinyFish evidence audit but still runs n
   id: "triage-only-consented",
   title: "Synthetic public creative listing",
   sourceUrl: "https://market.example/listing/triage-only",
-  allowExternalProcessing: true,
+  allowExternalProcessing: false,
+  allowFreeWebResearch: true,
   syntheticTest: false,
   payout: "USDC",
   deposit: "نامشخص"
  }, {
   modelClient: null,
   tinyFishClient: {
+   configured: true,
    status: "ready",
    searchAndFetch: async () => {
     tinyFishCalls++;

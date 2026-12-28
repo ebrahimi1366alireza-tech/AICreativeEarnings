@@ -219,6 +219,7 @@ export default function AssistantPipeline() {
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
   const [aiConsent, setAiConsent] = useState(false);
+  const [freeWebResearchConsent, setFreeWebResearchConsent] = useState(false);
   const [kycEligibilityReviewed, setKycEligibilityReviewed] = useState(false);
   const [kycCheckpointNotice, setKycCheckpointNotice] = useState("");
   const [mediaGenerationApproved, setMediaGenerationApproved] = useState(false);
@@ -333,7 +334,7 @@ export default function AssistantPipeline() {
     };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); if (["kyc","checkpointProviderUrl","checkpointEvidenceUrl","platform","checkpointPlatform"].includes(String(key))) setKycEligibilityReviewed(false); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setBrowserAutomationApproved(false); setMeteredBrowserUsageApproved(false); setBrowserBudgetApproved(false); };
+  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); if (["kyc","checkpointProviderUrl","checkpointEvidenceUrl","platform","checkpointPlatform"].includes(String(key))) setKycEligibilityReviewed(false); setAiConsent(false); setFreeWebResearchConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setBrowserAutomationApproved(false); setMeteredBrowserUsageApproved(false); setBrowserBudgetApproved(false); };
   async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -562,7 +563,7 @@ export default function AssistantPipeline() {
       const response = await fetch("/api/assistants/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: form.contentType === "browser_task" ? false : aiConsent, mediaGenerationApproved, browserAutomationApproved, meteredBrowserUsageApproved, browserProfileUseApproved, budgetApproved: form.contentType === "browser_task" ? browserBudgetApproved : mediaBudgetApproved, opportunityTriageTestMode: form.taskType === "opportunity" && opportunityTriageTestEnabled, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform, eligibilityReviewed: kycEligibilityReviewed, eligibilityEvidenceUrl: form.checkpointEvidenceUrl } : undefined })
+        body: JSON.stringify({ ...form, orderId: form.orderId, assetIds: form.taskType === "task_execution" ? form.assetIdsText.split(/[\s,;]+/).filter(Boolean).slice(0, 10) : [], id, brief: form.message, sourceText: form.taskType === "task_execution" ? sourceAttachmentText : "", allowExternalProcessing: form.contentType === "browser_task" ? false : aiConsent, allowFreeWebResearch: form.taskType === "opportunity" && opportunityTriageTestEnabled && freeWebResearchConsent, mediaGenerationApproved, browserAutomationApproved, meteredBrowserUsageApproved, browserProfileUseApproved, budgetApproved: form.contentType === "browser_task" ? browserBudgetApproved : mediaBudgetApproved, opportunityTriageTestMode: form.taskType === "opportunity" && opportunityTriageTestEnabled, humanCheckpoint: form.taskType === "task_execution" && form.checkpointActionType ? { actionType: form.checkpointActionType, title: form.checkpointTitle, description: form.checkpointDescription, providerUrl: form.checkpointProviderUrl, platform: form.checkpointPlatform || form.platform, eligibilityReviewed: kycEligibilityReviewed, eligibilityEvidenceUrl: form.checkpointEvidenceUrl } : undefined })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || data?.ok !== true || !data?.runId) throw new Error(data?.error || "ثبت درخواست در صف انجام نشد.");
@@ -588,6 +589,7 @@ export default function AssistantPipeline() {
       submitLock.current = false;
       setSubmitting(false);
       setAiConsent(false);
+      setFreeWebResearchConsent(false);
       setMediaGenerationApproved(false);
       setMediaBudgetApproved(false);
       setBrowserAutomationApproved(false);
@@ -612,8 +614,8 @@ export default function AssistantPipeline() {
     <p className="hub-intro">اطلاعات فرم هنگام تایپ به‌صورت خودکار در همین مرورگر ذخیره می‌شود؛ با رفتن به چت یا برگشتن به صفحه، پیش‌نویس باقی می‌ماند. پس از ثبت موفق درخواست، پیش‌نویس پاک می‌شود. یک‌بار اطلاعات پروژه را وارد کن. درخواست در صف پایدار ابری ذخیره می‌شود و پردازشگر زمان‌بندی‌شده پنج مرحله دستیار را اجرا می‌کند. پنج مرحله قواعدمحور همیشه فعال‌اند. پس از پیکربندی امن کلید مدل در Secrets سرور، هر دستیار یک تحلیل کمکی جداگانه دریافت می‌کند؛ این تحلیل‌ها جای بررسی مستند و تأیید انسانی را نمی‌گیرند. بستن صفحه کار را از صف حذف نمی‌کند؛ نتیجه در حساب و دستگاه‌های دیگر هم قابل مشاهده است.</p>
     <form className="opportunity-form" onSubmit={run}>
       <strong>۱. نوع گردش‌کار</strong>
-      {opportunityTriageTestEnabled && <p role="status">حالت آزمایشی غربالگری دستی فعال است؛ این گزینه فقط داده واردشده را بررسی می‌کند و فرصت‌یابی عمومی یا اقدام خارجی را فعال نمی‌کند.</p> }
-      <select value={form.taskType} onChange={e=>{update("taskType" as keyof typeof initial,e.target.value);if(e.target.value==="opportunity")setAiConsent(false);}} aria-label="نوع گردش‌کار"><option value="opportunity" disabled={!opportunityTriageTestEnabled}>بررسی آزمایشی دستی فرصت · فقط مالک، بدون اقدام خارجی</option><option value="project_ops">کار اجرایی توسعه و مدیریت پروژه</option><option value="task_execution">اجرای عمومی تسک‌ها</option></select>
+      {opportunityTriageTestEnabled && <p role="status">حالت آزمایشی غربالگری دستی فعال است؛ فرصت‌یابی خودکار، ثبت‌نام، ارسال، تحویل و پرداخت غیرفعال‌اند. تحقیق وب عمومی فقط با رضایت جداگانه همین کار و سهمیه رایگان انجام می‌شود.</p> }
+      <select value={form.taskType} onChange={e=>{update("taskType" as keyof typeof initial,e.target.value);if(e.target.value==="opportunity"){setAiConsent(false);setFreeWebResearchConsent(false);}}} aria-label="نوع گردش‌کار"><option value="opportunity" disabled={!opportunityTriageTestEnabled}>بررسی آزمایشی دستی فرصت · بدون اقدام عملیاتی</option><option value="project_ops">کار اجرایی توسعه و مدیریت پروژه</option><option value="task_execution">اجرای عمومی تسک‌ها</option></select>
       {form.taskType === "task_execution" && <><strong>حالت اجرای دستیار</strong><select value={form.assistantMode} onChange={e=>update("assistantMode",e.target.value)} aria-label="حالت اجرای دستیار"><option value="full_pipeline">گردش‌کار کامل پنج دستیار</option><option value="creative_producer">فقط دستیار دوم · Creative Producer</option><option value="quality_reviewer">فقط دستیار سوم · Quality Reviewer</option><option value="delivery_preparation">فقط دستیار چهارم · Delivery Assistant</option><option value="earnings_audit">فقط دستیار پنجم · Earnings Auditor</option></select><p className="opportunity-meta">{form.assistantMode === "creative_producer" ? "فقط پیش‌نویس تولید می‌شود؛ کنترل کیفیت، تحویل و پرداخت در مراحل جداگانه انجام می‌شوند." : form.assistantMode === "quality_reviewer" ? "فقط پیش‌نویس ارائه‌شده بررسی و اصلاح می‌شود؛ هیچ تحویل یا انتشار خودکاری انجام نمی‌شود." : form.assistantMode === "delivery_preparation" ? "مانیفست و پیام تحویل آماده می‌شود؛ هیچ فایل یا پیامی ارسال نمی‌شود." : form.assistantMode === "earnings_audit" ? "مدارک و وضعیت پرداخت ممیزی می‌شود؛ پرداخت تأیید یا درآمد ثبت نمی‌شود." : "گردش‌کار کامل پنج‌دستیار اجرا می‌شود."}</p></>}
       <strong>{form.taskType === "project_ops" ? "۲. مشخصات کار اجرایی" : form.taskType === "task_execution" ? "۲. مشخصات تسک" : "۲. مشخصات پروژه و فرصت"}</strong>
       <input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="عنوان پروژه" aria-label="عنوان پروژه"/>
@@ -739,7 +741,10 @@ export default function AssistantPipeline() {
       <input value={form.currency} onChange={e=>update("currency",e.target.value)} placeholder="ارز مورد انتظار، اختیاری" aria-label="ارز"/>
       <input value={form.expectedAmount} onChange={e=>update("expectedAmount",e.target.value)} placeholder="مبلغ مورد انتظار، اختیاری" aria-label="مبلغ مورد انتظار"/>
       {form.taskType === "opportunity" && opportunityTriageTestEnabled
-        ? <p role="status">در حالت آزمایشی غربالگری دستی، پردازش مدل خارجی خاموش است و رضایت مدل قابل فعال‌سازی نیست.</p>
+        ? <><p role="status">پردازش مدل خارجی خاموش می‌ماند. تحقیق وب فقط با رضایت جداگانه همین کار و سهمیه رایگان مجاز است.</p><label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
+            <input type="checkbox" checked={freeWebResearchConsent} onChange={event=>setFreeWebResearchConsent(event.target.checked)} />
+            <span>برای همین فرصت رضایت می‌دهم فقط اطلاعات عمومی و غیرحساس آن (عنوان، نام پلتفرم، پیوند عمومی آگهی و پیوندهای عمومی شرایط/شواهد واردشده) از طریق TinyFish Search/Fetch و فقط در سهمیه رایگان بررسی شود. هیچ مدل هوش مصنوعی، TinyBrowser یا TinyAgent اجرا نمی‌شود؛ هیچ شارژ، پرداخت یا استفاده پولی مجاز نیست. اگر سهمیه رایگان در دسترس نباشد، تحقیق متوقف می‌شود. اطلاعات گذرنامه، تابعیت، اقامت، KYC، حساب و کیف پول ارسال نمی‌شوند.</span>
+          </label></>
         : <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
             <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
             <span>رضایت می‌دهم اطلاعات عمومی فرصت و بریف غیرحساس تولید محتوا برای پنج تحلیل کمکی به ارائه‌دهنده مدل خارجی ارسال شود. این درخواست ممکن است از اعتبار یا بودجه API مصرف کند؛ فقط در صورت پذیرش هزینه احتمالی همین اجرا تیک بزن. تابعیت، محل اقامت، گذرنامه، جزئیات KYC، مبالغ دقیق، اطلاعات حساب و کیف پول ارسال نمی‌شوند.</span>

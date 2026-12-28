@@ -651,18 +651,21 @@ test("owner-only manual opportunity triage appears and submits without model con
   const taskConsent = panel.locator("label").filter({ hasText: "رضایت می‌دهم نوع تسک" });
   await taskConsent.locator('input[type="checkbox"]').check();
   await panel.getByLabel("نوع گردش‌کار").selectOption("opportunity");
-  await expect(panel.getByText("پردازش مدل خارجی خاموش است و رضایت مدل قابل فعال‌سازی نیست")).toBeVisible();
+  await expect(panel.getByText("پردازش مدل خارجی خاموش می‌ماند. تحقیق وب فقط با رضایت جداگانه همین کار و سهمیه رایگان مجاز است.")).toBeVisible();
   await expect(panel.getByText("مشاوره اختیاری مدل هوش مصنوعی")).toHaveCount(0);
-  await expect(panel.getByText(/رضایت می‌دهم اطلاعات عمومی فرصت/)).toHaveCount(0);
+  const freeResearchConsent = panel.locator("label").filter({ hasText: "فقط در سهمیه رایگان بررسی شود" });
+  await expect(freeResearchConsent).toBeVisible();
   await panel.getByLabel("عنوان پروژه").fill("[INTERNAL TEST] Manual opportunity triage UI");
   await panel.getByLabel("پلتفرم مقصد").fill("Internal QA only");
   await panel.getByLabel("محصول").fill("Synthetic test record");
   await panel.getByLabel("مخاطب").fill("Internal QA");
   await panel.getByLabel("شرح سفارش یا هدف اجرایی").fill("Synthetic test only. No external model, registration, delivery, or payment.");
+  await freeResearchConsent.locator('input[type="checkbox"]').check();
   await panel.getByRole("button", { name: "ثبت در صف و اجرای خودکار پنج دستیار" }).click();
 
   await expect.poll(() => submissions[0]?.opportunityTriageTestMode).toBe(true);
   expect(submissions[0]?.taskType).toBe("opportunity");
   expect(submissions[0]?.allowExternalProcessing).toBe(false);
+  expect(submissions[0]?.allowFreeWebResearch).toBe(true);
   await expect(panel.getByText("درخواست در صف پایدار ثبت شد. پردازشگر ابری آن را اجرا می‌کند؛ حتی با بستن این صفحه، کار در صف باقی می‌ماند.")).toBeVisible();
 });
