@@ -38,12 +38,14 @@ for (const file of changed) {
     continue;
   }
   if (ignored.some((pattern) => pattern.test(file))) continue;
-  const rule = rules.find((candidate) => candidate.regex.test(file));
-  if (!rule) {
+  const matchingRules = rules.filter((candidate) => candidate.regex.test(file));
+  if (!matchingRules.length) {
     failures.push(`${file}: no test-map rule. Add an explicit mapping or a documented ignore.`);
     continue;
   }
-  for (const testFile of rule.tests) {
+  // Merge all matching entries so duplicate rules cannot hide required tests.
+  const requiredTests = new Set(matchingRules.flatMap((rule) => rule.tests));
+  for (const testFile of requiredTests) {
     if (!existsSync(testFile)) failures.push(`${file}: mapped test file is missing: ${testFile}`);
   }
 }
