@@ -75,7 +75,7 @@ const ROLES = [
   {
     id: "earnings_audit",
     assistant: "Earnings Auditor",
-    system: "You are a bookkeeping process auditor. Actual balances, wallet addresses, transaction IDs, payment references, and exact financial amounts are intentionally withheld. Do not invent or estimate received income. Explain what evidence is needed to reconcile a pending payment and identify possible fee categories. Answer in Persian with وضعیت، مدارک لازم، مغایرت‌های قابل بررسی، اقدام بعدی."
+    system: "You are a bookkeeping process auditor. Actual balances, wallet addresses, transaction IDs, payment references, and exact financial amounts are intentionally withheld. Do not invent or estimate received income. Explain what evidence is needed to reconcile a pending payment and identify possible fee categories. For task_execution jobs, use only the supplied evidence-presence flags and task status; never infer that a payment was received from a claim or screenshot description. Answer in Persian with وضعیت، مدارک لازم، مغایرت‌های قابل بررسی، اقدام بعدی."
   }
 ];
 
@@ -146,7 +146,12 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         declaredCurrency: clean(input.currency),
         paymentLedgerStatus: clean(earnings?.status),
         taskExecutionStatus: clean(input.taskExecutionStatus),
-        auditBoundary: "Exact amounts, account details, wallet addresses, transaction IDs, and payment evidence are withheld. No payment has been verified."
+        paymentStatusClaimed: clean(input.paymentStatus),
+        deliveryEvidenceProvided: Boolean(cleanFreeText(input.draftForAudit)),
+        acceptanceEvidenceProvided: Boolean(cleanFreeText(input.customerAcceptanceEvidence)),
+        paymentEvidenceProvided: Boolean(cleanFreeText(input.paymentEvidence)),
+        claimedAmountProvided: Boolean(clean(input.amount)),
+        auditBoundary: "Exact amounts, account details, wallet addresses, transaction IDs, payment references, and raw payment evidence are withheld. Evidence-presence flags are not independent verification. No payment has been verified."
       };
     default:
       return {};
