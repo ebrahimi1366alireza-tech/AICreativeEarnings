@@ -50,14 +50,17 @@ test("discovered opportunity jobs run only the first assistant without external 
 
 test("opportunity consent never launches downstream model advisers before triage is complete", async () => {
   const requests = [];
+  let researchCalls = 0;
   const result = await runWorker({ ...opportunity, allowExternalProcessing: true }, { opportunityWorkflowEnabled: true,
     modelClient: {
       enabled: true,
       status: "ready",
       complete: async (request) => { requests.push(request); return { ok: true, content: "تحلیل کمکی" }; }
-    }
+    },
+    tinyFishClient: { configured: true, status: "ready", searchAndFetch: async () => { researchCalls++; return { ok: true, status: "completed", sources: [] }; } }
   });
   assert.equal(requests.length, 0);
+  assert.equal(researchCalls, 0);
   assert.equal(result.modelExecution.status, "not_run");
   assert.equal(result.modelExecution.externalCalls, 0);
   assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
@@ -197,6 +200,30 @@ test("synthetic opportunity fixtures never make outbound research or sanctions r
   }
 });
 
+
+test("free-tier web consent runs public research without enabling any external model call", async () => {
+  let researchCalls = 0;
+  let modelCalls = 0;
+  const result = await runWorker({ ...opportunity, allowExternalProcessing: false, allowFreeWebResearch: true }, {
+    opportunityWorkflowEnabled: true,
+    modelClient: { enabled: true, status: "ready", complete: async () => { modelCalls++; return { ok: true, content: "{}" }; } },
+    tinyFishClient: {
+      configured: true,
+      status: "ready",
+      searchAndFetch: async () => {
+        researchCalls++;
+        return { ok: true, status: "completed", sources: [{ title: "Official terms", url: "https://example.org/terms", fetchStatus: "fetched", content: "Public terms excerpt." }], context: "Public terms excerpt." };
+      }
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(researchCalls, 1);
+  assert.equal(modelCalls, 0);
+  assert.equal(result.webResearch.status, "completed");
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.equal(result.project.externalActionsPerformed, false);
+});
+
 test("manual opportunity triage remains safe when free TinyFish research is unavailable", async () => {
   const result = await runWorker({ ...opportunity, allowExternalProcessing: false, allowFreeWebResearch: true }, {
     opportunityWorkflowEnabled: true,
@@ -275,7 +302,7 @@ test("does not run broad public research when an opportunity has no supplied off
   const result = await runWorker({ ...opportunity, sourceUrl: "", allowExternalProcessing: false, allowFreeWebResearch: true }, {
     opportunityWorkflowEnabled: true,
     modelClient: { enabled: true, status: "ready", complete: async () => { throw new Error("no evidence means no model call"); } },
-    tinyFishClient: { status: "ready", searchAndFetch: async () => { researchCalls++; return { ok: true, status: "completed", sources: [] }; } }
+    tinyFishClient: { configured: true, status: "ready", searchAndFetch: async () => { researchCalls++; return { ok: true, status: "completed", sources: [] }; } }
   });
   assert.equal(researchCalls, 0);
   assert.equal(result.webResearch.status, "source_host_required");
