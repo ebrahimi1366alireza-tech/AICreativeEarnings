@@ -64,10 +64,10 @@ test("Motor Test Engine has bounded execution and machine-readable reports", () 
   assert.match(runner, /MOTOR_TEST_TIMEOUT_MS/);
   assert.match(runner, /SIGTERM/);
   assert.match(runner, /SIGKILL/);
-  assert.match(runner, /report\\.json/);
-  assert.match(runner, /report\\.md/);
+  assert.ok(runner.includes("report.json"));
+  assert.ok(runner.includes("report.md"));
   assert.match(runner, /GITHUB_STEP_SUMMARY/);
-  assert.match(runner, /process\\.exitCode = report\\.failed === 0 \\? 0 : 1/);
+  assert.ok(runner.includes("process.exitCode = report.failed === 0 ? 0 : 1"));
 });
 
 test("Motor Test Engine CI runs independently of legacy Android UI automation and fetches git history", () => {
@@ -77,7 +77,7 @@ test("Motor Test Engine CI runs independently of legacy Android UI automation an
   assert.match(workflow, /fetch-depth: 0/);
   assert.match(workflow, /TEST_MAP_BASE_SHA:/);
   assert.match(workflow, /TEST_MAP_HEAD_SHA:/);
-  assert.doesNotMatch(workflow, /maestro|adb\\s/);
+  assert.ok(!workflow.includes("maestro") && !workflow.includes("adb "));
   assert.doesNotMatch(packageJson.scripts["test:android:ui"] || "", /.+/);
   assert.ok(!workflow.includes("maestro/"));
   assert.ok(!testMap.rules.some((rule) => rule.pattern.includes("maestro") || rule.tests.some((item) => item.startsWith("maestro/"))));
