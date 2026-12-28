@@ -651,7 +651,7 @@ test("owner-only manual opportunity triage appears and submits without model con
   const taskConsent = panel.locator("label").filter({ hasText: "رضایت می‌دهم نوع تسک" });
   await taskConsent.locator('input[type="checkbox"]').check();
   await panel.getByLabel("نوع گردش‌کار").selectOption("opportunity");
-  await expect(panel.getByText("پردازش مدل خارجی خاموش است و رضایت مدل قابل فعال‌سازی نیست")).toBeVisible();
+  await expect(panel.getByText("پردازش مدل خارجی خاموش می‌ماند. تحقیق وب فقط با رضایت جداگانه همین کار و سهمیه رایگان مجاز است.")).toBeVisible();
   await expect(panel.getByText("مشاوره اختیاری مدل هوش مصنوعی")).toHaveCount(0);
   const freeResearchConsent = panel.locator("label").filter({ hasText: "فقط در سهمیه رایگان بررسی شود" });
   await expect(freeResearchConsent).toBeVisible();
