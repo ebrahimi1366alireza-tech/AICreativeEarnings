@@ -30,8 +30,10 @@
 ## شواهد آخرین اجرای بازبینی
 - مخزن: `ebrahimi1366alireza-tech/AICreativeEarnings`
 - commit: `b90a63ec193a17a814ec56635ade32ddc36bad41`
-- اجرای قبلی Motor Test Engine موفق بود، اما artifact نشان داد مرحلهٔ Changed-file test map به علت تنظیم نبودن base SHA، به‌جای بررسی واقعی، skip شده است.
-- نقص در PR اصلاحی با تست رگرسیون مستقل برطرف می‌شود؛ تا زمان موفقیت CI همان PR، تست‌مپ را نباید تأییدشده تلقی کرد.
+- بازآزمایی PR اصلاحی در اجرای [Motor Test Engine #222](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/actions/runs/52351762712) روی commit `61242baa09af896551fed664980cf3cd6ae99d8b` با نتیجهٔ success تمام شد.
+- هر پنج مرحله pass شدند؛ تست‌مپ واقعاً ۴ فایل تغییرکرده را بررسی کرد و skip نشد؛ ۸۳۶ تست واحد/دستیار و ۳۳ تست Playwright نیز pass شدند.
+- Workflowهای App quality checks، Opportunity triage tests، Validate opportunity filters و Build Android APK نیز روی همان PR موفق شدند.
+- این شواهد صحت اجرای خودکار و تست‌های موجود را نشان می‌دهند؛ به‌تنهایی اتصال زندهٔ ارائه‌دهندگان خارجی، اعلان راه‌دور FCM، KYC واقعی، تحویل به مشتری یا دریافت پول را اثبات نمی‌کنند.
 
 ## معیار پذیرش تکمیل Motor Test Engine
 - اجرای تکرارپذیر CI روی commit جاری با نتیجه success.
