@@ -213,8 +213,8 @@ async function runStandaloneDeliveryPreparation(input, { modelClient, persistTex
     "\n- تعداد اقلام ارائه‌شده: " + includedAssetCount +
     "\n- " + assetManifestStatus +
     "\n- نام فایل‌ها برای حفظ حریم خصوصی به مدل ارسال نشده‌اند؛ وجود فایل، محتوا و checksum نیازمند بررسی انسانی است.";
-  const deliveryOutput = /####\s*مانیفست فایل‌ها[\s\S]*?(?=\n\n####\s*وضعیت QC|$)/.test(withExactDraft)
-    ? withExactDraft.replace(/####\s*مانیفست فایل‌ها[\s\S]*?(?=\n\n####\s*وضعیت QC|$)/, safeAssetManifest)
+  const deliveryOutput = /#{2,4}\s*مانیفست فایل‌ها[\s\S]*?(?=\n\n#{2,4}\s*وضعیت QC|$)/.test(withExactDraft)
+    ? withExactDraft.replace(/#{2,4}\s*مانیفست فایل‌ها[\s\S]*?(?=\n\n#{2,4}\s*وضعیت QC|$)/, safeAssetManifest)
     : withExactDraft.trimEnd() + "\n\n" + safeAssetManifest;
   delivery.output = deliveryOutput;
   const artifact = await buildTaskDeliverableArtifact({
