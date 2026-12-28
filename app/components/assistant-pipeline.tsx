@@ -334,7 +334,7 @@ export default function AssistantPipeline() {
     };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); if (["kyc","checkpointProviderUrl","checkpointEvidenceUrl","platform","checkpointPlatform"].includes(String(key))) setKycEligibilityReviewed(false); setAiConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setBrowserAutomationApproved(false); setMeteredBrowserUsageApproved(false); setBrowserBudgetApproved(false); };
+  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); if (["kyc","checkpointProviderUrl","checkpointEvidenceUrl","platform","checkpointPlatform"].includes(String(key))) setKycEligibilityReviewed(false); setAiConsent(false); setFreeWebResearchConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setBrowserAutomationApproved(false); setMeteredBrowserUsageApproved(false); setBrowserBudgetApproved(false); };
   async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -589,6 +589,7 @@ export default function AssistantPipeline() {
       submitLock.current = false;
       setSubmitting(false);
       setAiConsent(false);
+      setFreeWebResearchConsent(false);
       setMediaGenerationApproved(false);
       setMediaBudgetApproved(false);
       setBrowserAutomationApproved(false);
