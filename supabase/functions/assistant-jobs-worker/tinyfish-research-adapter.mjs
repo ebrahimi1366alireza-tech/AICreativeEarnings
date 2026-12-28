@@ -104,27 +104,33 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
       }
       try {
         const searchLocations = locationCodes.length ? locationCodes : [""];
-        const searchAttempts = await Promise.allSettled(searchLocations.map(async code => {
-          const searchUrl = new URL(SEARCH_URL);
-          searchUrl.searchParams.set("query", safeQuery);
-          if (code) searchUrl.searchParams.set("location", code);
-          if (normalizedLanguage) searchUrl.searchParams.set("language", normalizedLanguage);
-          searchUrl.searchParams.set("page", "0");
-          const search = await requestJson(searchUrl, {
-            method: "GET",
-            headers: { "X-API-Key": apiKey, Accept: "application/json" }
-          }, fetchImpl, 20_000);
-          const candidates = (Array.isArray(search.results) ? search.results : [])
-            .map(item => ({
-              title: String(item.title || "").slice(0, 240),
-              snippet: String(item.snippet || "").slice(0, 900),
-              url: safeResultUrl(item.url),
-              location: code || null,
-              evidenceField: null
-            }))
-            .filter(item => item.url && matchesAllowedHost(item.url, allowedHost));
-          return candidates;
-        }));
+        const searchAttempts = [];
+        for (const code of searchLocations) {
+          try {
+            const searchUrl = new URL(SEARCH_URL);
+            searchUrl.searchParams.set("query", safeQuery);
+            if (code) searchUrl.searchParams.set("location", code);
+            if (normalizedLanguage) searchUrl.searchParams.set("language", normalizedLanguage);
+            searchUrl.searchParams.set("page", "0");
+            const search = await requestJson(searchUrl, {
+              method: "GET",
+              headers: { "X-API-Key": apiKey, Accept: "application/json" }
+            }, fetchImpl, 20_000);
+            const candidates = (Array.isArray(search.results) ? search.results : [])
+              .map(item => ({
+                title: String(item.title || "").slice(0, 240),
+                snippet: String(item.snippet || "").slice(0, 900),
+                url: safeResultUrl(item.url),
+                location: code || null,
+                evidenceField: null
+              }))
+              .filter(item => item.url && matchesAllowedHost(item.url, allowedHost));
+            searchAttempts.push({ status: "fulfilled", value: candidates });
+          } catch (reason) {
+            searchAttempts.push({ status: "rejected", reason });
+            if (reason?.code === "free_quota_exhausted") break;
+          }
+        }
         const exhaustedSearchQuota = searchAttempts.find(item =>
           item.status === "rejected" && item.reason?.code === "free_quota_exhausted"
         );
