@@ -15,8 +15,8 @@ if (!sha || branch !== "main") {
 }
 
 // Keep production deployment independent from the long-running Android emulator.
-// The APK build remains a required check; Maestro continues running in GitHub Actions
-// and reports its own result, but must not hold the Vercel production build open.
+// The APK build remains a required check; the Android emulator smoke is advisory
+// and reports its result separately in GitHub Actions.
 const requiredChecks = [
   "Test mapping, TypeScript, unit, API and browser E2E",
   "Build installable debug APK",

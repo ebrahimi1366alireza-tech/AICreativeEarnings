@@ -97,30 +97,24 @@ test("handoff push changes resolve to focused delivery regression coverage", () 
 });
 
 
-test("Android emulator smoke triggers and verifies a real local notification", () => {
-  const flow = read("../maestro/flows/app-launch.yaml");
-  const runner = read("../maestro/run-smoke.sh");
-  assert.match(flow, /فعال‌سازی و آزمایش اعلان/);
-  assert.match(flow, /scrollUntilVisible:[\s\S]*text: "متوجه شدم"[\s\S]*direction: DOWN/);
-  assert.doesNotMatch(flow, /text: "Wait"/);
-  assert.match(flow, /اعلان‌های AI Creative فعال شد/);
-  assert.match(flow, /swipe:/);
-  assert.doesNotMatch(flow, /point:|فرصت‌های درآمدی|میز تولید و پیگیری تحویل|ثبت درآمد و پرداخت‌ها/);
+test("Android emulator smoke uses the standalone install, launch and WebView runner", () => {
+  const runner = read("../scripts/android-emulator-ci.sh");
   const androidSmoke = read("../scripts/android-emulator-smoke.sh");
+  const androidWorkflow = read("../.github/workflows/android-emulator-smoke.yml");
   assert.equal((androidSmoke.match(/if ! adb shell pm grant/g) || []).length, 1, "Android smoke script must not contain duplicated execution blocks");
   assert.equal((androidSmoke.match(/Android install, launch/g) || []).length, 1);
   for (const tab of ["opportunities", "tasks", "income", "home"]) assert.match(androidSmoke, new RegExp("capture_tab " + tab));
-  assert.match(runner, /maestro" test --debug-output maestro-results\/debug maestro\/flows/);
-  assert.match(runner, /ERROR: notification evidence was not found/);
-  assert.match(runner, /timeout --signal=TERM --kill-after=10s 90s adb install/);
-  const webviewSmoke = read("../scripts/android-emulator-smoke.sh");
-  assert.match(webviewSmoke, /ADB_READY=0[\s\S]*adb wait-for-device[\s\S]*12 bounded recovery attempts/);
-  const androidWorkflow = read("../.github/workflows/android-emulator-smoke.yml");
-  assert.match(androidWorkflow, /cores: 4[\s\S]*ram-size: 4096M[\s\S]*heap-size: 512M/);
-  assert.match(androidWorkflow, /-verbose -show-kernel/);
+  assert.match(runner, /timeout --signal=TERM --kill-after=30s 20m bash scripts\/android-emulator-smoke\.sh/);
+  assert.match(runner, /capture_runner_diagnostics after-android-smoke/);
+  assert.match(runner, /android_webview_smoke_exit=/);
+  assert.doesNotMatch(runner, /maestro/i);
+  assert.doesNotMatch(androidWorkflow, /maestro/i);
+  assert.match(androidWorkflow, /workflows: \["Build Android APK"\]/);
+  assert.match(androidWorkflow, /ref:\s*\$\{\{\s*github\.event_name\s*==\s*'workflow_run'\s*&&\s*github\.event\.workflow_run\.head_sha\s*\|\|\s*github\.event\.pull_request\.head\.sha\s*\}\}/);
+  assert.match(androidWorkflow, /script: bash scripts\/android-emulator-ci\.sh/);
   assert.match(androidWorkflow, /system-images;android-35;default;x86_64/);
   assert.match(androidWorkflow, /target: default/);
-  assert.match(read("../scripts/android-emulator-ci.sh"), /capture_runner_diagnostics after-maestro/);
-  assert.match(webviewSmoke, /timeout --signal=TERM --kill-after=5s 45s node scripts\/android-webview-inspect\.mjs/);
+  assert.match(androidSmoke, /ADB_READY=0[\s\S]*adb wait-for-device[\s\S]*12 bounded recovery attempts/);
+  assert.match(androidSmoke, /timeout --signal=TERM --kill-after=5s 45s node scripts\/android-webview-inspect\.mjs/);
   assert.match(read("../scripts/android-webview-inspect.mjs"), /timed out after 15 seconds/);
 });
