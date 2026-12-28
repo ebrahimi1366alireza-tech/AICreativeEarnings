@@ -94,7 +94,7 @@ function PublicResearchEvidence({ research }: { research?: PipelineResult["webRe
   </section>;
 }
 
-const initial = { title: "", taskType: "task_execution", assistantMode: "full_pipeline", draftForReview: "", draftForDelivery: "", qualityReview: "", draftForAudit: "", paymentEvidence: "", customerAcceptanceEvidence: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "text", repoContext: "", targetLanguage: "", researchLocation: "", researchLanguage: "", surveyQuestions: "", respondentFacts: "", surveyAiAllowed: false, platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", orderId: "", assetIdsText: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "", checkpointActionType: "", checkpointTitle: "", checkpointDescription: "", checkpointProviderUrl: "", checkpointEvidenceUrl: "", checkpointPlatform: "" };
+const initial = { title: "", taskType: "task_execution", assistantMode: "full_pipeline", draftForReview: "", draftForDelivery: "", qualityReview: "", draftForAudit: "", paymentEvidence: "", customerAcceptanceEvidence: "", sourceUrl: "", countryCheck: "", citizenshipAcceptance: "", payout: "", payoutProvider: "", withdrawalRoute: "", deposit: "", paymentAsset: "", network: "", minimum: "", fee: "", kyc: "", evidenceText: "", contentType: "text", repoContext: "", targetLanguage: "", researchLocation: "", researchLanguage: "", surveyQuestions: "", respondentFacts: "", surveyAiAllowed: false, platform: "", product: "", audience: "", message: "", specifications: "", existingAssets: "", orderId: "", assetIdsText: "", rights: "unknown", rightsEvidenceReference: "", budget: "0", currency: "", expectedAmount: "", humanVerifiedEligibility: false, userAcceptedOrder: false, checkpointActionType: "", checkpointTitle: "", checkpointDescription: "", checkpointProviderUrl: "", checkpointEvidenceUrl: "", checkpointPlatform: "" };
 const labels: Record<string, string> = { opportunity_triage: "بررسی فرصت", creative_production: "برنامه تولید", quality_review: "کنترل کیفیت", delivery_preparation: "آماده‌سازی تحویل", earnings_audit: "حسابرسی درآمد" };
 const assistantTasks = [
   { id: "opportunity_triage", title: "۱. دریافت و دسته‌بندی تسک / بررسی فرصت", description: "دریافت بریف و کنترل ورودی‌ها؛ در مسیر فرصت، ارزیابی شرایط پلتفرم و ریسک‌ها." },
@@ -334,7 +334,16 @@ export default function AssistantPipeline() {
     };
   }, []);
 
-  const update = (key: keyof typeof initial, value: string) => { setForm((current) => ({ ...current, [key]: value })); if (["kyc","checkpointProviderUrl","checkpointEvidenceUrl","platform","checkpointPlatform"].includes(String(key))) setKycEligibilityReviewed(false); setAiConsent(false); setFreeWebResearchConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setBrowserAutomationApproved(false); setMeteredBrowserUsageApproved(false); setBrowserBudgetApproved(false); };
+  const eligibilityFields = new Set<keyof typeof initial>(["taskType","title","sourceUrl","countryCheck","citizenshipAcceptance","payout","payoutProvider","withdrawalRoute","deposit","paymentAsset","network","minimum","fee","kyc","evidenceText","platform"]);
+  const orderFields = new Set<keyof typeof initial>(["product","audience","message","specifications","existingAssets","rights","rightsEvidenceReference","budget","currency","expectedAmount"]);
+  const update = (key: keyof typeof initial, value: string | boolean) => {
+    setForm((current) => ({ ...current, [key]: value,
+      ...(eligibilityFields.has(key) ? { humanVerifiedEligibility: false, userAcceptedOrder: false } : {}),
+      ...(!eligibilityFields.has(key) && orderFields.has(key) ? { userAcceptedOrder: false } : {})
+    }));
+    if (["kyc","checkpointProviderUrl","checkpointEvidenceUrl","platform","checkpointPlatform"].includes(String(key))) setKycEligibilityReviewed(false);
+    setAiConsent(false); setFreeWebResearchConsent(false); setMediaGenerationApproved(false); setMediaBudgetApproved(false); setBrowserAutomationApproved(false); setMeteredBrowserUsageApproved(false); setBrowserBudgetApproved(false);
+  };
   async function importTaskTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -632,7 +641,19 @@ export default function AssistantPipeline() {
       <input value={form.minimum} onChange={e=>update("minimum",e.target.value)} placeholder="حداقل برداشت" aria-label="حداقل برداشت"/>
       <input value={form.fee} onChange={e=>update("fee",e.target.value)} placeholder="کارمزد" aria-label="کارمزد"/>
       <input value={form.kyc} onChange={e=>update("kyc",e.target.value)} placeholder="شرایط KYC" aria-label="KYC"/>
-      <textarea rows={3} value={form.evidenceText} onChange={e=>update("evidenceText",e.target.value)} placeholder={"مدارک رسمی، هر خط به شکل field=https://...\nمثال: country=https://example.com/country"} aria-label="مدارک رسمی"/>
+      <textarea rows={3} value={form.evidenceText} onChange={e=>update("evidenceText",e.target.value)} placeholder={"مدارک رسمی، هر خط به شکل field=https://...\nفیلدها: country, citizenship, sanctions, kyc, phoneVerification, payout, asset/network یا provider/withdrawalRoute, minimum, fee, entryCost"} aria-label="مدارک رسمی"/>
+      <div style={{display:"grid",gap:10,padding:12,border:"1px solid var(--line, #777)",borderRadius:12}}>
+        <strong>دو تأیید جداگانه پیش از ورود به مراحل بعدی</strong>
+        <p className="opportunity-meta">این چک‌باکس‌ها فقط اعلام انسانی تو هستند، نه راستی‌آزمایی مستقل سیستم. اگر حتی یک شرط یا منبع رسمی نامشخص است، اولی را فعال نکن.</p>
+        <label style={{display:"flex",gap:10,alignItems:"flex-start"}}>
+          <input type="checkbox" checked={form.humanVerifiedEligibility} onChange={e=>update("humanVerifiedEligibility",e.target.checked)} />
+          <span>محتوای منابع رسمی مربوط به کشور محل اقامت، پذیرش پاسپورت ایرانی، تحریم‌ها، KYC، تلفن، پرداخت، کارمزد و نبود هزینه اجباری را شخصاً بررسی کرده‌ام.</span>
+        </label>
+        <label style={{display:"flex",gap:10,alignItems:"flex-start"}}>
+          <input type="checkbox" checked={form.userAcceptedOrder} disabled={!form.humanVerifiedEligibility} onChange={e=>update("userAcceptedOrder",e.target.checked)} />
+          <span>این سفارش مشخص را می‌پذیرم و اجازه می‌دهم برنامه‌ریزی تولید و مراحل بعدی آغاز شوند.</span>
+        </label>
+      </div>
       </>}
       {/* Worker v66 supports text-only video/audio preproduction; actual media files still require a separate provider. */}
       <strong>{form.taskType === "project_ops" ? "۳. محدودیت‌ها و اطلاعات تکمیلی (اختیاری)" : form.taskType === "task_execution" ? "۳. نوع و شرح تسک" : "۲. بریف تولید محتوا"}</strong>
