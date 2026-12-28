@@ -68,7 +68,7 @@ test("preserves fiat payout details as a valid route requiring human verificatio
   assert.equal(triage.status, "review_required");
   assert.ok(!triage.missingEvidence.includes("asset"));
   assert.ok(!triage.missingEvidence.includes("network"));
-  assert.match(triage.reason, /محتوای صفحات|مستقل/);
+  assert.match(triage.reason, /فهرست باقی می‌ماند|مستقل/);
 });
 
 test("opportunity intake surfaces missing audit fields and delivery rights evidence before handoff", async () => {
@@ -127,7 +127,7 @@ const verifiedOpportunityInput = {
   fee: "بدون کارمزد",
   kyc: "پاسپورت پذیرفته می‌شود",
   phoneVerification: "شماره تلفن لازم نیست",
-  evidenceText: ["country","citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost"].map(field => field + "=https://official.example/" + field).join("\\n"),
+  evidenceText: ["country","citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost"].map(field => field + "=https://official.example/" + field).join("\n"),
   humanVerifiedEligibility: true,
   userAcceptedOrder: false
 };
