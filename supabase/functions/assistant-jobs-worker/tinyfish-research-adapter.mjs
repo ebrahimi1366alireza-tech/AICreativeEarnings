@@ -58,10 +58,12 @@ async function requestJson(url, init, fetchImpl, timeoutMs) {
       : response.status === 401 ? "invalid_api_key"
       : "provider_error";
     if (freeAllowanceExhausted) {
-      const now = new Date();
-      error.quotaResetAt = new Date(Date.UTC(
-        now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1
-      )).toISOString();
+      const rawResetAt = payload?.details?.reset_at ?? payload?.details?.resetAt ??
+        payload?.error?.details?.reset_at ?? payload?.error?.details?.resetAt;
+      const resetTimestamp = typeof rawResetAt === "string" ? Date.parse(rawResetAt) : NaN;
+      if (Number.isFinite(resetTimestamp) && resetTimestamp > Date.now()) {
+        error.quotaResetAt = new Date(resetTimestamp).toISOString();
+      }
     }
     if (response.status === 429) {
       const retryAfter = Number(response.headers.get("Retry-After"));
