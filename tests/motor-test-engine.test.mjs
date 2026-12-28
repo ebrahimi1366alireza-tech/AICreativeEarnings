@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -87,6 +87,16 @@ test("Motor Test Engine CI runs independently of legacy Android UI automation an
   assert.ok(!testMap.ignored.some((pattern) => pattern.includes("maestro")));
 });
 
+test("test-map manifest has valid patterns and every referenced test file exists", () => {
+  for (const rule of testMap.rules) {
+    assert.doesNotThrow(() => new RegExp(rule.pattern), "invalid test-map pattern: " + rule.pattern);
+    assert.ok(Array.isArray(rule.tests) && rule.tests.length > 0, "test-map rule has no tests: " + rule.pattern);
+    for (const testFile of rule.tests) {
+      assert.ok(existsSync(resolve(testFile)), "test-map references a missing test file: " + testFile);
+    }
+  }
+  for (const pattern of testMap.ignored) assert.doesNotThrow(() => new RegExp(pattern), "invalid ignore pattern: " + pattern);
+});
 test("changed-file mapping falls back to HEAD parent instead of silently skipping", () => {
   const fixture = createGitFixture();
   try {
