@@ -1343,8 +1343,10 @@ test("standalone Delivery Assistant prepares a private manifest without sending 
         calls += 1;
         assert.match(request.system, /never attach, upload, transmit, publish/);
         assert.match(request.user, /A notebook made of paper/);
-        assert.match(request.user, /preview\.png/);
-        return { ok: true, content: "وضعیت بسته: revision_required\nمانیفست: final-description.md موجود؛ preview.png مفقود است.\nQC: نیازمند تأیید انسانی.\nحقوق: نامشخص.\nپیش‌نویس پیام: [نیازمند گیرنده و کانال تأییدشده]. هیچ فایلی ارسال نشده است.", model: "free-test-model" };
+        assert.doesNotMatch(request.user, /preview\.png|final-description\.md/);
+        assert.match(request.user, /"requiredAssetCount":2/);
+        assert.match(request.user, /"includedAssetCount":1/);
+        return { ok: true, content: "وضعیت بسته: revision_required\nدو قلم لازم و یک قلم موجود ثبت شده‌اند؛ نام فایل‌ها برای حفظ حریم خصوصی پنهان است.\nQC: نیازمند تأیید انسانی.\nحقوق: نامشخص.\nپیش‌نویس پیام: [نیازمند گیرنده و کانال تأییدشده]. هیچ فایلی ارسال نشده است.", model: "free-test-model" };
       }
     },
     persistTextArtifact: async ({ content, metadata }) => {
