@@ -743,7 +743,7 @@ export default function AssistantPipeline() {
       {form.taskType === "opportunity" && opportunityTriageTestEnabled
         ? <><p role="status">پردازش مدل خارجی خاموش می‌ماند. تحقیق وب فقط با رضایت جداگانه همین کار و سهمیه رایگان مجاز است.</p><label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
             <input type="checkbox" checked={freeWebResearchConsent} onChange={event=>setFreeWebResearchConsent(event.target.checked)} />
-            <span>برای همین فرصت رضایت می‌دهم فقط اطلاعات عمومی و غیرحساس آن (عنوان، نام پلتفرم و پیوند عمومی آگهی) از طریق TinyFish Search/Fetch و فقط در سهمیه رایگان بررسی شود. هیچ مدل هوش مصنوعی، TinyBrowser یا TinyAgent اجرا نمی‌شود؛ هیچ شارژ، پرداخت یا استفاده پولی مجاز نیست. اگر سهمیه رایگان در دسترس نباشد، تحقیق متوقف می‌شود. اطلاعات گذرنامه، تابعیت، اقامت، KYC، حساب و کیف پول ارسال نمی‌شوند.</span>
+            <span>برای همین فرصت رضایت می‌دهم فقط اطلاعات عمومی و غیرحساس آن (عنوان، نام پلتفرم، پیوند عمومی آگهی و پیوندهای عمومی شرایط/شواهد واردشده) از طریق TinyFish Search/Fetch و فقط در سهمیه رایگان بررسی شود. هیچ مدل هوش مصنوعی، TinyBrowser یا TinyAgent اجرا نمی‌شود؛ هیچ شارژ، پرداخت یا استفاده پولی مجاز نیست. اگر سهمیه رایگان در دسترس نباشد، تحقیق متوقف می‌شود. اطلاعات گذرنامه، تابعیت، اقامت، KYC، حساب و کیف پول ارسال نمی‌شوند.</span>
           </label></>
         : <label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
             <input type="checkbox" checked={aiConsent} onChange={event=>setAiConsent(event.target.checked)} />
