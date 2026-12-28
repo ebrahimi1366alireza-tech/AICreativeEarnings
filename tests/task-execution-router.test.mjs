@@ -1419,6 +1419,7 @@ test("standalone Earnings Auditor prepares an audit report but never verifies or
   assert.equal(result.execution.externallyDelivered, false);
   assert.match(persisted.content, /پرداخت به‌صورت مستقل تأیید نشده است/);
   assert.match(persisted.content, /مجاز به ثبت درآمد به‌عنوان دریافتی: خیر/);
+  assert.match(persisted.content, /شناسه تراکنش.*چت وارد نکنید/);
   assert.equal(result.humanApproval.required, true);
 });
 
