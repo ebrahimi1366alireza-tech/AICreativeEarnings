@@ -41,22 +41,25 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
   const title = String(input.title || "").trim();
   const intakeValidation = validateOpportunityIntake(input);
   const hasConsent = input.allowExternalProcessing === true;
+  // Public-web research is a separate, free-tier-only consent from external model processing.
+  // The adapter is configured only when TINYFISH_HOBBY_FREE_TIER_CONFIRMED=true.
+  const hasFreeWebResearchConsent = input.allowFreeWebResearch === true && tinyFishClient?.configured === true;
   const officialEvidenceVerification = input.syntheticTest === true
     ? { status: "synthetic_test_skipped", independentlyFetched: false, quoteMatched: false, reason: "synthetic_test_skipped" }
-    : !hasConsent
-      ? { status: "consent_required", independentlyFetched: false, quoteMatched: false, reason: "external_processing_consent_required" }
+    : !hasFreeWebResearchConsent
+      ? { status: "consent_required", independentlyFetched: false, quoteMatched: false, reason: "free_web_research_consent_required" }
       : await verifyOfficialSanctionsEvidence({
         url: input.evidenceByField?.sanctions,
         quote: input.sanctionsEvidenceQuote
       });
 
   let webResearch = {
-    status: input.syntheticTest === true ? "synthetic_test_skipped" : !hasConsent ? "consent_required" :
+    status: input.syntheticTest === true ? "synthetic_test_skipped" : !hasFreeWebResearchConsent ? "consent_required" :
       tinyFishClient?.status === "ready" ? "not_run" : "not_configured",
     sources: [],
     independentVerificationPerformed: false
   };
-  if (input.syntheticTest !== true && hasConsent &&
+  if (input.syntheticTest !== true && hasFreeWebResearchConsent &&
       tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function") {
     try {
       let sourceHost = "";
@@ -166,7 +169,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
     limitations: [
       "این اجرا فقط دستیار Opportunity Triage را اجرا می‌کند؛ چهار دستیار بعدی شروع نشده‌اند.",
       "شواهد وب فقط از صفحات عمومی دریافت و به‌عنوان سرنخ مستنداتی دسته‌بندی می‌شوند؛ تأیید نهایی واجدشرایط‌بودن نیازمند بررسی انسانی است.",
-      "بدون رضایت صریح پردازش خارجی، هیچ درخواست TinyFish یا بررسی بیرونی OFAC اجرا نمی‌شود.",
+      "تحقیق عمومی TinyFish فقط با رضایت جداگانه همین کار و تأیید سهمیه رایگان فعال می‌شود؛ مدل خارجی همچنان به رضایت مستقل نیاز دارد.",
       "هیچ ثبت‌نام، هزینه، اتصال کیف پول، آپلود، ارسال پیام، پذیرش سفارش یا اقدام مالی انجام نمی‌شود."
     ]
   };
