@@ -281,7 +281,7 @@ test("TinyFish stops before Fetch when the free Search allowance is exhausted", 
   assert.equal(result.retryAfterSeconds, 3600);
   assert.equal(result.quotaResetAt, undefined);
   assert.equal(calls.length, 1);
-  assert.match(calls[0], /^https:\\/\\/api\\.search\\.tinyfish\\.ai/);
+  assert.ok(calls[0].startsWith("https://api.search.tinyfish.ai"));
 });
 
 test("TinyFish reports exhausted free Fetch allowance without retrying or changing providers", async () => {
