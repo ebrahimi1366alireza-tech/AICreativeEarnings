@@ -19,6 +19,7 @@ on:
       - ".github/workflows/motor-test-engine.yml"
   pull_request:
     paths:
+      - ".github/workflows/motor-test-engine.yml"
       - "app/**"
       - "lib/**"
       - "supabase/**"
@@ -45,6 +46,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -62,6 +65,8 @@ jobs:
         env:
           CI: "true"
           MOTOR_TEST_TIMEOUT_MS: "1200000"
+          TEST_MAP_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before || '' }}
+          TEST_MAP_HEAD_SHA: ${{ github.sha }}
 
       - name: Upload test reports and diagnostics
         if: always()
