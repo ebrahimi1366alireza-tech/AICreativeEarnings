@@ -196,10 +196,16 @@ async function runStandaloneDeliveryPreparation(input, { modelClient, persistTex
       assistantTeam: modelReviews, execution: { performed: false, status: "delivery_preparation_unavailable", providerInvocationCount: modelReviews.externalCalls }
     };
   }
+  const exactDraft = draft.trim();
+  const exactDraftSection = "**متن اصلی ارائه‌شده (بدون تغییر):**\\n«" + exactDraft + "»";
+  const deliveryOutput = /\\*\\*متن شرح:\\*\\*[\\s\\S]*?(?=\\n\\nبا احترام|$)/.test(delivery.output)
+    ? delivery.output.replace(/(\\*\\*متن شرح:\\*\\*\\s*)[\\s\\S]*?(?=\\n\\nبا احترام|$)/, exactDraftSection + "\\n\\n")
+    : delivery.output.trimEnd() + "\\n\\n" + exactDraftSection;
+  delivery.output = deliveryOutput;
   const artifact = await buildTaskDeliverableArtifact({
     title: input.title || "Delivery package manifest",
     capability: "document",
-    content: delivery.output,
+    content: deliveryOutput,
     model: delivery.model || "configured_model"
   });
   if (!artifact.ok) return { ok: false, status: artifact.reason || "delivery_package_artifact_invalid", assistantTeam: modelReviews };
