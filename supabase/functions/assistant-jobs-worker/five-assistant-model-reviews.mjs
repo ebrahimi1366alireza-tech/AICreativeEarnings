@@ -108,7 +108,7 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         availableAssetCount: countLines(input.existingAssets),
         rightsStatus: cleanFreeText(input.rights || "unknown"),
         budgetLimit: cleanFreeText(input.budget || "0"),
-        taskExecution: input.taskType === "task_execution" ? { capability: clean(input.contentType), instructions: cleanFreeText(input.taskInstructions || input.message, 7_000), sourceText: cleanFreeText(input.sourceText, 7_000), targetLanguage: clean(input.targetLanguage), question: cleanFreeText(input.question, 7_000), requirements: cleanFreeText(input.requirements, 7_000), datasetReference: cleanFreeText(input.datasetReference, 7_000), labelingRules: cleanFreeText(input.labelingRules, 7_000), testCases: cleanFreeText(input.testCases, 7_000) } : undefined
+        taskExecution: input.taskType === "task_execution" ? { capability: clean(input.contentType), instructions: cleanFreeText(input.taskInstructions || input.message, 7_000), sourceText: cleanFreeText(input.sourceText, 7_000), targetLanguage: cleanFreeText(input.targetLanguage, 100), question: cleanFreeText(input.question, 7_000), requirements: cleanFreeText(input.requirements, 7_000), datasetReference: cleanFreeText(input.datasetReference, 7_000), labelingRules: cleanFreeText(input.labelingRules, 7_000), testCases: cleanFreeText(input.testCases, 7_000) } : undefined
       };
     case "quality_review":
       return {
@@ -189,7 +189,7 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
       taskBrief: cleanFreeText(input.message, 7_000),
       taskInstructions: cleanFreeText(input.taskInstructions, 7_000),
       specifications: cleanFreeText(input.taskSpecifications || input.specifications, 7_000),
-      targetLanguage: clean(input.targetLanguage),
+      targetLanguage: cleanFreeText(input.targetLanguage, 100),
       requiredInputs: safeModelValue(input.requiredInputs || []),
       taskCategory: category
     } : undefined,
