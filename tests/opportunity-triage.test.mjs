@@ -331,8 +331,11 @@ test("consented Opportunity Triage uses TinyFish evidence audit but still runs n
 
 
 test("unknown KYC and residence evidence are retained for human review, not discarded", () => {
- const r=assessOpportunity({...eligibleForReview,kyc:"نامشخص",countryCheck:"هنوز بررسی نشده"});
+ const input={...eligibleForReview,kyc:"نامشخص",countryCheck:"هنوز بررسی نشده"};
+ const r=assessOpportunity(input); const worker=assessWorkerOpportunity(input);
  assert.equal(r.status,"review_required");
+ assert.equal(worker.status,"review_required");
+ assert.equal(worker.catalogDisposition,"retain_for_review");
  assert.equal(r.catalogDisposition,"retain_for_review");
  assert.equal(r.visibilityLabel,"احراز هویت یا صلاحیت نامشخص؛ نیازمند بررسی");
  assert.ok(r.missingEvidence.includes("country"));
