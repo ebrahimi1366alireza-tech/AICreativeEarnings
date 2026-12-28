@@ -53,6 +53,8 @@ function cleanInput(value: unknown) {
   if (typeof input.aspectRatio === "string" && ["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "4:5", "5:4"].includes(input.aspectRatio)) output.aspectRatio = input.aspectRatio;
   if (typeof input.allowExternalProcessing === "boolean") output.allowExternalProcessing = input.allowExternalProcessing;
   if (typeof input.allowFreeWebResearch === "boolean") output.allowFreeWebResearch = input.allowFreeWebResearch;
+  if (typeof input.humanVerifiedEligibility === "boolean") output.humanVerifiedEligibility = input.humanVerifiedEligibility;
+  if (typeof input.userAcceptedOrder === "boolean") output.userAcceptedOrder = input.userAcceptedOrder;
   if (typeof input.surveyAiAllowed === "boolean") output.surveyAiAllowed = input.surveyAiAllowed;
   if (typeof input.mediaGenerationApproved === "boolean") output.mediaGenerationApproved = input.mediaGenerationApproved;
   if (typeof input.budgetApproved === "boolean") output.budgetApproved = input.budgetApproved;

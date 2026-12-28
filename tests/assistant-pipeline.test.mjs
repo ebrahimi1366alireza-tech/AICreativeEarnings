@@ -68,7 +68,7 @@ test("preserves fiat payout details as a valid route requiring human verificatio
   assert.equal(triage.status, "review_required");
   assert.ok(!triage.missingEvidence.includes("asset"));
   assert.ok(!triage.missingEvidence.includes("network"));
-  assert.match(triage.reason, /محتوای صفحات|مستقل/);
+  assert.match(triage.reason, /فهرست باقی می‌ماند|مستقل/);
 });
 
 test("opportunity intake surfaces missing audit fields and delivery rights evidence before handoff", async () => {
@@ -111,4 +111,40 @@ test("opportunity intake accepts structured amount and currency without claiming
   assert.equal(result.intakeValidation.rightsEvidenceVerification, "reference_recorded_not_verified");
   assert.equal(result.stages.length, 1);
   assert.equal(result.stages[0].output.triageOnly, true);
+});
+
+
+const verifiedOpportunityInput = {
+  ...brief,
+  taskType: "opportunity",
+  countryCheck: "مجاز بودن کشور تأیید شده",
+  citizenshipAcceptance: "تابعیت ایرانی پذیرفته می‌شود",
+  payout: "USDC",
+  deposit: "بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",
+  paymentAsset: "USDC",
+  network: "Base",
+  minimum: "بدون حداقل برداشت",
+  fee: "بدون کارمزد",
+  kyc: "پاسپورت پذیرفته می‌شود",
+  phoneVerification: "شماره تلفن لازم نیست",
+  evidenceText: ["country","citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost"].map(field => field + "=https://official.example/" + field).join("\n"),
+  humanVerifiedEligibility: true,
+  userAcceptedOrder: false
+};
+
+test("local opportunity triage waits for separate order acceptance after human eligibility review", () => {
+  const result = runAssistantPipeline(verifiedOpportunityInput);
+  assert.equal(result.project.status, "ready_for_user_approval");
+  assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
+});
+
+test("local opportunity pipeline starts downstream stages only after separate order acceptance", () => {
+  const result = runAssistantPipeline({...verifiedOpportunityInput,userAcceptedOrder:true});
+  assert.equal(result.project.status, "production_plan_ready");
+  assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage","creative_production","quality_review","delivery_preparation","earnings_audit"]);
+});
+
+test("local discovery scan can never advance beyond Opportunity Triage", () => {
+  const result = runAssistantPipeline({...verifiedOpportunityInput,taskType:"opportunity_scan",userAcceptedOrder:true});
+  assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
 });

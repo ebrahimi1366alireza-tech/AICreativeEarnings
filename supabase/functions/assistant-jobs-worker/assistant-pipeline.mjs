@@ -282,12 +282,18 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
     sanctionsEvidenceQuote: input.sanctionsEvidenceQuote, phoneVerification: input.phoneVerification, payout: input.payout,
     payoutProvider: input.payoutProvider, withdrawalRoute: input.withdrawalRoute,
     deposit: input.deposit, paymentAsset: input.paymentAsset, network: input.network,
-    minimum: input.minimum, fee: input.fee, kyc: input.kyc, evidenceByField
+    minimum: input.minimum, fee: input.fee, kyc: input.kyc,
+    humanVerifiedEligibility: input.humanVerifiedEligibility === true,
+    evidenceByField
   });
 
-  // Discovered opportunity jobs are triage-only and must never call external models.
-  if (input.taskType === "opportunity" || input.taskType === "client_opportunity" || input.taskType === "opportunity_scan") {
-    return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, modelClient, tinyFishClient);
+  // Discovery scans and unconfirmed opportunities stop after Opportunity Triage.
+  if (
+    input.taskType === "opportunity" || input.taskType === "client_opportunity" || input.taskType === "opportunity_scan"
+  ) {
+    if (input.taskType === "opportunity_scan" || opportunity.status !== "ready_for_user_approval" || input.userAcceptedOrder !== true) {
+      return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, modelClient, tinyFishClient);
+    }
   }
 
   const production = buildCreativeProductionPlan({
@@ -350,7 +356,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
 
   return {
     ok: true,
-    project: { id: String(input.id || ""), title, createdAt: new Date().toISOString(), currentStage: "opportunity_triage", status: "review_required", externalActionsPerformed: false },
+    project: { id: String(input.id || ""), title, createdAt: new Date().toISOString(), currentStage: "opportunity_triage", status: "production_plan_ready", externalActionsPerformed: false },
     stages,
     modelExecution: {
       status: modelReviews.status,

@@ -2,7 +2,7 @@
  * Evidence-first opportunity triage for crypto and fiat payout routes.
  * This deterministic rules engine never verifies external claims or grants eligibility.
  */
-const COMMON_EVIDENCE_FIELDS = ["citizenship","sanctions","kyc","phoneVerification","payout","minimum","fee","entryCost"];
+const COMMON_EVIDENCE_FIELDS = ["country","citizenship","sanctions","kyc","phoneVerification","payout","minimum","fee","entryCost"];
 const CRYPTO_EVIDENCE_FIELDS = ["asset","network"];
 const FIAT_EVIDENCE_FIELDS = ["provider","withdrawalRoute"];
 const ALL_EVIDENCE_FIELDS = [...COMMON_EVIDENCE_FIELDS,...CRYPTO_EVIDENCE_FIELDS,...FIAT_EVIDENCE_FIELDS];
@@ -51,6 +51,7 @@ export function parseOpportunityEvidence(raw) {
  */
 export function assessOpportunity(input = {}) {
   const hardReject = [];
+  if (input.countryCheck === "کشور مسدود است") hardReject.push("کشور محل اقامت طبق مدرک ثبت‌شده مسدود است.");
   if (input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته نمی‌شود") hardReject.push("تابعیت ایرانی طبق مدرک ثبت‌شده پذیرفته نمی‌شود.");
   const kycText = String(input.kyc || "").toLowerCase();
   const identityText = [
@@ -69,13 +70,15 @@ export function assessOpportunity(input = {}) {
     hardReject.push("پلتفرم صراحتاً پاسپورت یا مدرک هویتی ایرانی را نمی‌پذیرد.");
   }
   if (["سپرده یا خرید اجباری دارد","هزینه ثبت‌نام یا اشتراک اجباری دارد"].includes(input.deposit || "")) hardReject.push("هزینه ورود، اشتراک اجباری، سپرده یا خرید اجباری با سیاست پروژه سازگار نیست.");
-  if (hardReject.length) return {score:0,decision:"رد خودکار",status:"ineligible",reason:hardReject.join(" "),missingEvidence:[],unverifiedEvidenceFields:[],scoreBasis:"intake_completeness_only",evidenceVerification:"not_verified",payoutType:classifyPayout(input.payout)};
+  if (hardReject.length) return {score:0,decision:"رد خودکار",status:"ineligible",catalogDisposition:"exclude_confirmed_ineligible",reason:hardReject.join(" "),missingEvidence:[],unverifiedEvidenceFields:[],scoreBasis:"intake_completeness_only",evidenceVerification:"not_verified",payoutType:classifyPayout(input.payout)};
   const payoutType = classifyPayout(input.payout);
   const routeEvidenceFields = payoutType === "crypto" ? CRYPTO_EVIDENCE_FIELDS : FIAT_EVIDENCE_FIELDS;
   const requiredEvidenceFields = [...COMMON_EVIDENCE_FIELDS,...routeEvidenceFields];
   const values = {
+    country: ["مجاز بودن کشور تأیید شده","country allowed","residence country accepted","eligible","allowed","supported"].includes(String(input.countryCheck || "").trim().toLowerCase()),
     citizenship: input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته می‌شود",
-    sanctions: false, // Caller-provided URLs, booleans, and quotes are not independent sanctions verification.
+    // A human attestation is not independent verification; it only unlocks the separate user-approval checkpoint.
+    sanctions: input.humanVerifiedEligibility === true && isHttpsUrl(input.evidenceByField?.sanctions || ""),
     kyc: !isUnknown(input.kyc),
     phoneVerification: ["شماره تلفن لازم نیست","شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود"].includes(input.phoneVerification),
     payout: payoutType !== "unknown",
@@ -97,8 +100,11 @@ export function assessOpportunity(input = {}) {
   if (missingEvidence.length || !sourceIsSecure) {
     const missing = [...missingEvidence];
     if (!sourceIsSecure) missing.push("source");
-    return {score:Math.min(score,79),decision:"نیازمند بررسی مستند",status:"review_required",reason:"اطلاعات یا سند رسمی برای شروط تابعیت، تحریم‌ها، KYC، تلفن، هزینه و مسیر پرداخت کامل نیست. این فرصت حذف یا واجد شرایط فرض نشده است. محتوای صفحات و ارتباط آن‌ها با هر شرط هنوز مستقل بررسی نشده است.",missingEvidence:missing,unverifiedEvidenceFields,scoreBasis:"intake_completeness_only",evidenceVerification:"not_verified",payoutType};
+    return {score:Math.min(score,79),decision:"نیازمند بررسی مستند",status:"review_required",catalogDisposition:"retain_for_review",visibilityLabel:"احراز هویت یا صلاحیت نامشخص؛ نیازمند بررسی",reason:"اطلاعات یا سند رسمی برای شروط کشور محل اقامت، تابعیت، تحریم‌ها، KYC، تلفن، هزینه و مسیر پرداخت کامل نیست. این فرصت در فهرست باقی می‌ماند؛ اطلاعات نامشخص به معنی رد یا تأیید صلاحیت نیست.",missingEvidence:missing,unverifiedEvidenceFields,scoreBasis:"intake_completeness_only",evidenceVerification:"not_verified",payoutType};
   }
-  return {score:79,decision:"نیازمند راستی‌آزمایی انسانی لینک‌ها",status:"review_required",reason:"لینک‌های HTTPS ثبت شده‌اند، اما محتوای صفحات، رسمی‌بودن منبع و ارتباط آن‌ها با هر شرط هنوز مستقل بررسی نشده است.",missingEvidence:["content_verification"],unverifiedEvidenceFields,scoreBasis:"intake_completeness_only",evidenceVerification:"not_verified",payoutType};
+  if (input.humanVerifiedEligibility === true) {
+    return {score:90,decision:"آماده تأیید صریح سفارش توسط کاربر",status:"ready_for_user_approval",catalogDisposition:"retain_for_review",visibilityLabel:"آماده تأیید سفارش توسط کاربر",reason:"کاربر اعلام کرده محتوای منابع رسمی مربوط به کشور محل اقامت، تابعیت، تحریم‌ها، KYC، تلفن، پرداخت، کارمزد و نبود هزینه اجباری را بررسی کرده است. این اعلام، راستی‌آزمایی مستقل سیستم نیست؛ پذیرش سفارش همچنان به تأیید جداگانه نیاز دارد.",missingEvidence:[],unverifiedEvidenceFields,scoreBasis:"intake_completeness_only",evidenceVerification:"user_confirmed_not_independently_verified",payoutType};
+  }
+  return {score:79,decision:"نیازمند راستی‌آزمایی انسانی لینک‌ها",status:"review_required",catalogDisposition:"retain_for_review",visibilityLabel:"احراز هویت یا صلاحیت نامشخص؛ نیازمند بررسی",reason:"لینک‌های HTTPS ثبت شده‌اند، اما محتوای صفحات و ارتباط آن‌ها با هر شرط هنوز مستقل بررسی نشده است. این فرصت در فهرست باقی می‌ماند و آماده اقدام نیست.",missingEvidence:["content_verification"],unverifiedEvidenceFields,scoreBasis:"intake_completeness_only",evidenceVerification:"not_verified",payoutType};
 }
 export const opportunityEvidenceFields = ALL_EVIDENCE_FIELDS;
