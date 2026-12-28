@@ -156,6 +156,78 @@ async function runStandaloneQualityReview(input, { modelClient, persistTextArtif
   };
 }
 
+async function runStandaloneDeliveryPreparation(input, { modelClient, persistTextArtifact, requireDurableArtifactPersistence, ownerId, resumeCheckpoint, onCheckpoint } = {}) {
+  const brief = sanitizeTaskBrief(input.message || input.brief || "");
+  const draft = sanitizeTaskBrief(input.draftForDelivery || "");
+  if (!brief || !draft) {
+    return { ok: false, status: "needs_input", error: "A customer brief and the exact deliverable draft are required.", missingInputs: [!brief ? "brief" : null, !draft ? "draftForDelivery" : null].filter(Boolean) };
+  }
+  if (input.allowExternalProcessing !== true) {
+    return { ok: false, status: "consent_required", error: "Explicit per-job consent is required before preparing the delivery package with the model." };
+  }
+  if (!modelClient || modelClient.status !== "ready") {
+    return { ok: false, status: "provider_unavailable", error: "The configured text model is unavailable." };
+  }
+  const providerVerification = modelClient.connectionVerified === true ? { ok: true } : await modelClient.verifyConnection?.();
+  if (!providerVerification?.ok && modelClient.connectionVerified !== true) {
+    return { ok: false, status: "provider_unavailable", error: "The text model connection could not be verified." };
+  }
+  const modelReviews = await runFiveAssistantReviews({
+    input: {
+      ...input, taskType: "task_execution", contentType: "document",
+      message: brief, targetLanguage: input.targetLanguage || input.specifications || "Persian",
+      allowExternalProcessing: true
+    },
+    production: { stages: [], draftForDelivery: draft },
+    quality: { status: input.qualityReview ? "review_required" : "not_provided", assistantReview: sanitizeTaskBrief(input.qualityReview || "") },
+    delivery: { status: "awaiting_delivery_pack" },
+    earnings: { status: "not_started" },
+    opportunity: null,
+    modelClient,
+    resumeReviews: resumeCheckpoint?.resumeData?.modelReviews || [],
+    pendingAssistantId: resumeCheckpoint?.resumeData?.pendingAssistantId || null,
+    onCheckpoint,
+    roleIds: ["delivery_preparation"]
+  });
+  const delivery = modelReviews.reviews.find(item => item.id === "delivery_preparation");
+  if (!delivery || delivery.status !== "delivery_pack_prepared" || typeof delivery.output !== "string" || !delivery.output.trim()) {
+    return {
+      ok: false, status: delivery?.error || "delivery_preparation_unavailable",
+      assistantTeam: modelReviews, execution: { performed: false, status: "delivery_preparation_unavailable", providerInvocationCount: modelReviews.externalCalls }
+    };
+  }
+  const artifact = await buildTaskDeliverableArtifact({
+    title: input.title || "Delivery package manifest",
+    capability: "document",
+    content: delivery.output,
+    model: delivery.model || "configured_model"
+  });
+  if (!artifact.ok) return { ok: false, status: artifact.reason || "delivery_package_artifact_invalid", assistantTeam: modelReviews };
+  let storedArtifact = artifact.metadata;
+  if (typeof persistTextArtifact === "function") {
+    const stored = await persistTextArtifact({
+      ownerId, jobId: input.id, title: input.title || "Delivery package manifest",
+      content: artifact.content, metadata: artifact.metadata
+    });
+    if (stored?.ok !== true || stored.sha256 !== artifact.metadata.sha256) {
+      return { ok: false, status: stored?.reason || "delivery_package_artifact_storage_failed", assistantTeam: modelReviews };
+    }
+    storedArtifact = { ...artifact.metadata, storageBucket: stored.bucket, storagePath: stored.path, storedInProjectAssets: true };
+  } else if (requireDurableArtifactPersistence) {
+    return { ok: false, status: "delivery_package_artifact_storage_unavailable", assistantTeam: modelReviews };
+  }
+  return {
+    ok: true, taskType: "task_execution",
+    project: { id: String(input.id || ""), title: String(input.title || "Delivery package"), currentStage: "delivery_preparation", status: "delivery_package_prepared_needs_human_approval", externalActionsPerformed: false },
+    stages: [{ id: "delivery_preparation", assistant: "Delivery Assistant", status: "delivery_package_prepared_needs_human_approval", output: { manifest: delivery.output, artifact: storedArtifact, humanApprovalRequired: true } }],
+    assistantTeam: modelReviews,
+    execution: { performed: true, status: "delivery_package_prepared_needs_human_approval", outputKind: "delivery_package_manifest", providerInvocationCount: modelReviews.externalCalls, externallyDelivered: false },
+    modelExecution: { status: "selected_assistants_completed", consentGranted: true, providerStatus: modelClient.status, externalCalls: modelReviews.externalCalls, privacy: "Only the supplied brief, deliverable draft, and non-sensitive asset checklist were sent for delivery preparation." },
+    humanApproval: { required: true, actions: ["confirm_final_quality_approval", "confirm_rights_and_asset_ownership", "confirm_recipient_and_delivery_channel", "manually_send_or_upload_the_package"] },
+    limitations: ["این دستیار فقط مانیفست و پیش‌نویس پیام تحویل را آماده می‌کند؛ هیچ فایل یا پیامی ارسال، بارگذاری یا منتشر نمی‌شود.", "وجود فایل‌ها، checksum، دسترسی مقصد، گیرنده و تأیید نهایی QC مستقلاً بررسی نشده‌اند."]
+  };
+}
+
 export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia, tinyFishBrowserClient });
   if (!capability.found) {
@@ -163,6 +235,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   }
 
   if (input.assistantMode === "quality_reviewer") return await runStandaloneQualityReview(input, { modelClient, persistTextArtifact, requireDurableArtifactPersistence, ownerId, resumeCheckpoint, onCheckpoint });
+  if (input.assistantMode === "delivery_preparation") return await runStandaloneDeliveryPreparation(input, { modelClient, persistTextArtifact, requireDurableArtifactPersistence, ownerId, resumeCheckpoint, onCheckpoint });
   const required = REQUIRED_INPUTS[capability.id] || ["brief"];
   const rawResearchLocation = String(input.researchLocation || "").trim();
   const rawResearchLanguage = String(input.researchLanguage || "").trim();

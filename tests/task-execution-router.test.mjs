@@ -1313,3 +1313,55 @@ test("standalone Quality Reviewer refuses to call the model without an exact dra
   assert.equal(result.status, "needs_input");
   assert.equal(calls, 0);
 });
+
+
+test("standalone Delivery Assistant prepares a private manifest without sending anything", async () => {
+  let calls = 0;
+  let persisted = null;
+  const result = await routeTaskExecution({
+    id: "delivery-assistant-only-1",
+    taskType: "task_execution",
+    assistantMode: "delivery_preparation",
+    title: "Standalone delivery package",
+    contentType: "document",
+    message: "Prepare a delivery package for a one-sentence paper notebook description. Do not send or upload anything.",
+    draftForDelivery: "A notebook made of paper.",
+    qualityReview: "QA verdict: revise. Final human approval has not been recorded.",
+    requiredAssets: "final-description.md\npreview.png",
+    includedAssets: "final-description.md",
+    deliveryChannel: "",
+    version: "v1",
+    targetLanguage: "Persian",
+    rights: "unknown",
+    budget: "0",
+    allowExternalProcessing: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: {
+      enabled: true, status: "ready", connectionVerified: true,
+      async complete(request) {
+        calls += 1;
+        assert.match(request.system, /never attach, upload, transmit, publish/);
+        assert.match(request.user, /A notebook made of paper/);
+        assert.doesNotMatch(request.user, /preview\.png|final-description\.md/);
+        assert.match(request.user, /"requiredAssetCount":2/);
+        assert.match(request.user, /"includedAssetCount":1/);
+        return { ok: true, content: "وضعیت بسته: revision_required\nدو قلم لازم و یک قلم موجود ثبت شده‌اند؛ نام فایل‌ها برای حفظ حریم خصوصی پنهان است.\nQC: نیازمند تأیید انسانی.\nحقوق: نامشخص.\nپیش‌نویس پیام: [نیازمند گیرنده و کانال تأییدشده]. هیچ فایلی ارسال نشده است.", model: "free-test-model" };
+      }
+    },
+    persistTextArtifact: async ({ content, metadata }) => {
+      persisted = { content, metadata };
+      return { ok: true, bucket: "assistant-task-artifacts", path: "owner/job/delivery-package.md", sha256: metadata.sha256 };
+    }
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.ok, true);
+  assert.equal(result.project.currentStage, "delivery_preparation");
+  assert.equal(result.execution.status, "delivery_package_prepared_needs_human_approval");
+  assert.equal(result.execution.outputKind, "delivery_package_manifest");
+  assert.equal(result.assistantTeam.reviews.length, 1);
+  assert.equal(result.assistantTeam.reviews[0].id, "delivery_preparation");
+  assert.equal(persisted.content.includes("نام فایل‌ها"), true);
+  assert.equal(result.execution.externallyDelivered, false);
+  assert.equal(result.humanApproval.required, true);
+});

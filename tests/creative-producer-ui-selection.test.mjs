@@ -13,7 +13,7 @@ test("Creative Producer can be selected as a standalone task mode in the studio"
 
 test("assistant run API preserves and validates only supported assistant modes", () => {
   assert.match(route, /assistantMode: 40/);
-  assert.match(route, /\["full_pipeline", "creative_producer", "quality_reviewer"\]\.includes\(String\(input\.assistantMode\)\)/);
+  assert.match(route, /\["full_pipeline", "creative_producer", "quality_reviewer", "delivery_preparation"\]\.includes\(String\(input\.assistantMode\)\)/);
   assert.match(route, /حالت اجرای دستیار معتبر نیست/);
 });
 
@@ -27,4 +27,18 @@ test("Quality Reviewer can be selected with an explicit draft in the studio", ()
 test("assistant run API accepts and preserves the standalone Quality Reviewer input", () => {
   assert.match(route, /draftForReview: 8000/);
   assert.match(route, /"quality_reviewer"/);
+});
+
+
+test("Delivery Assistant can be selected with a deliverable draft in the studio", () => {
+  assert.match(ui, /value="delivery_preparation">فقط دستیار چهارم · Delivery Assistant/);
+  assert.match(ui, /value=\{form\.draftForDelivery\}/);
+  assert.match(ui, /value=\{form\.qualityReview\}/);
+  assert.match(ui, /هیچ فایل یا پیامی ارسال نمی‌شود/);
+});
+
+test("assistant run API accepts standalone Delivery Assistant inputs", () => {
+  assert.match(route, /draftForDelivery: 8000/);
+  assert.match(route, /qualityReview: 8000/);
+  assert.match(route, /"delivery_preparation"/);
 });
