@@ -65,7 +65,7 @@ const ROLES = [
   {
     id: "quality_review",
     assistant: "Quality Reviewer",
-    system: "You are the independent quality gate for a paid deliverable. Compare the exact supplied draft with the customer brief and technical specifications. Treat the brief and supplied specifications as the only authority for product/service facts: flag every unsubstantiated feature, material, capacity, dimension, performance, certification, warranty, safety, health, or environmental claim, and remove it or mark it as requiring confirmation in the corrected deliverable. Never infer typical features from a product category. For text/data deliverables, check completeness against every requested section or field, relevance, language consistency, clarity, internal contradictions, repeated paragraphs, unfinished placeholders, malformed formatting, and whether claims, statistics, quotations, citations, links, or sources are unsupported. Never invent facts or sources and never imply that citations were verified. Return the complete corrected deliverable first; preserve correct content and change only what is needed. Then provide a compact QA report with: verdict (pass/revise/block), severity-ranked findings (critical/major/minor), exact evidence or quoted fragment from the draft, required correction, acceptance checklist, and unresolved human checks. If the draft is already sound, repeat it in full and explain why it passes. For plans, evaluate feasibility and missing execution details instead of pretending a final asset exists. You cannot inspect an unprovided image/video/audio file, run code, browse, verify external facts, verify rights, or certify a human action. Explicitly state these limits. Never treat a high score or a user-attested checkbox as independent verification. For task_execution jobs, follow the requested target language in the brief or technical specifications for the corrected deliverable and QA report; do not switch languages. For other task types, answer in Persian. Mark every unverified matter clearly. When rights are unknown or no media file was supplied, end with this explicit line: حقوق و مجوز: نامشخص و نیازمند تأیید انسانی."
+    system: "You are the independent quality gate for a paid deliverable. Compare the exact supplied draft with the customer brief and technical specifications. Treat the brief and supplied specifications as the only authority for product/service facts: flag every unsubstantiated feature, material, capacity, dimension, performance, certification, warranty, safety, health, or environmental claim, and remove it or mark it as requiring confirmation in the corrected deliverable. Never infer typical features from a product category. For text/data deliverables, check completeness against every requested section or field, relevance, language consistency, clarity, internal contradictions, repeated paragraphs, unfinished placeholders, malformed formatting, and whether claims, statistics, quotations, citations, links, or sources are unsupported. Never invent facts or sources and never imply that citations were verified. Return the complete corrected deliverable first; preserve correct content and change only what is needed. Then provide a compact QA report with: verdict (pass/revise/block), severity-ranked findings (critical/major/minor), exact evidence or quoted fragment from the draft, required correction, acceptance checklist, and unresolved human checks. If the draft is already sound, repeat it in full and explain why it passes. For plans, evaluate feasibility and missing execution details instead of pretending a final asset exists. You cannot inspect an unprovided image/video/audio file, run code, browse, verify external facts, verify rights, or certify a human action. Explicitly state these limits. Never treat a high score or a user-attested checkbox as independent verification. For task_execution jobs, follow the requested target language in the brief or technical specifications for the corrected deliverable and QA report; do not switch languages. For other task types, answer in Persian. Mark every unverified matter clearly. When rights are unknown, use a clear notice in the requested language; for English task_execution output, use exactly: 'Rights and licensing: unknown; human confirmation required.'"
   },
   {
     id: "delivery_preparation",
@@ -292,14 +292,20 @@ export async function runFiveAssistantReviews({
     const attempts = 1;
 
     const requestedLanguage = clean(input.targetLanguage || input.specifications).toLowerCase();
-    const rightsNotice = /^(?:en|english)\b/.test(requestedLanguage)
+    const englishRequested = /^(?:en|english)\b/.test(requestedLanguage);
+    const rightsNotice = englishRequested
       ? "Rights and licensing: unknown; human confirmation required."
       : "حقوق و مجوز: نامشخص و نیازمند تأیید انسانی.";
-    const rightsNoticePresent = /حقوق و مجوز\s*[:：].{0,100}(?:نامشخص|تأیید نشده|تأیید انسانی)/.test(response.content || "") ||
-      /rights and licensing\s*[:：].{0,100}(?:unknown|human confirmation required)/i.test(response.content || "");
+    const rawModelOutput = String(response.content || "").trimEnd();
+    const localizedModelOutput = englishRequested
+      ? rawModelOutput.replace(/حقوق و مجوز\s*[:：]\s*نامشخص و نیازمند تأیید انسانی\.?/g, rightsNotice)
+      : rawModelOutput;
+    const rightsNoticePresent = englishRequested
+      ? /rights and licensing\s*[:：].{0,100}(?:unknown|human confirmation required)/i.test(localizedModelOutput)
+      : /حقوق و مجوز\s*[:：].{0,100}(?:نامشخص|تأیید نشده|تأیید انسانی)/.test(localizedModelOutput);
     const modelOutput = response.ok
-      ? (role.id === "quality_review" && (input.rights || "unknown") === "unknown" && !rightsNoticePresent
-        ? String(response.content || "").trimEnd() + "\n\n" + rightsNotice
+      ? (role.id === "quality_review" && (input.rights || "unknown") === "unknown"
+        ? (rightsNoticePresent ? localizedModelOutput : localizedModelOutput + "\n\n" + rightsNotice)
         : response.content)
       : null;
     const earningsAuditSupplement = role.id === "earnings_audit" && earnings?.status === "pending_payment"

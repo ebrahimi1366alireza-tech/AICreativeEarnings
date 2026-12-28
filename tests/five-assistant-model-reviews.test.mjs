@@ -113,7 +113,7 @@ test("redacts common personal contact, identity, and wallet patterns from free-t
   for (const payload of calls) {
     assert.doesNotMatch(payload, /owner@example\.test|\+374 91 123 456|0x0123456789abcdef0123456789abcdef01234567|AB1234567|PRIVATE_CLIENT_NAME_SENTINEL/);
   }
-  const combined = calls.join("\\n");
+  const combined = calls.join("\n");
   assert.match(combined, /\[email omitted\]/);
   assert.match(combined, /\[phone omitted\]/);
   assert.match(combined, /\[wallet address omitted\]/);
@@ -242,7 +242,7 @@ test("redacts credentials, query parameters, and fragments from URLs sent to ass
   const triagePayload = JSON.parse(calls[0].slice(calls[0].indexOf("\n\n") + 2));
   assert.equal(triagePayload.publicOpportunityUrl, "https://market.example/opportunity");
   assert.equal(triagePayload.sanctionsEvidenceUrl, "https://official.example/policy");
-  assert.doesNotMatch(calls.join("\\n"), /private-user|private-pass|private-token|owner%40example|private-fragment|secret-evidence|internal-note/);
+  assert.doesNotMatch(calls.join("\n"), /private-user|private-pass|private-token|owner%40example|private-fragment|secret-evidence|internal-note/);
 });
 
 test("omits non-web and malformed source URLs from assistant payloads", async () => {
@@ -537,7 +537,7 @@ test("Quality Reviewer keeps the rights notice in the requested English output l
     roleIds: ["quality_review"],
     modelClient: {
       enabled: true,
-      async complete() { return { ok: true, content: "Corrected draft: A notebook made of paper.", model: "free-test-model" }; }
+      async complete() { return { ok: true, content: "Corrected draft: A notebook made of paper.\n\nحقوق و مجوز: نامشخص و نیازمند تأیید انسانی.", model: "free-test-model" }; }
     }
   });
   assert.match(result.reviews[0].output, /Rights and licensing: unknown; human confirmation required\./);
