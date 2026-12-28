@@ -543,3 +543,42 @@ test("Quality Reviewer keeps the rights notice in the requested English output l
   assert.match(result.reviews[0].output, /Rights and licensing: unknown; human confirmation required\./);
   assert.doesNotMatch(result.reviews[0].output, /حقوق و مجوز/);
 });
+
+
+test("standalone Delivery Assistant receives the draft, QC status, and asset checklist", async () => {
+  const calls = [];
+  const result = await runFiveAssistantReviews({
+    input: {
+      ...input,
+      taskType: "task_execution",
+      contentType: "document",
+      message: "Prepare the delivery package for this brief.",
+      requiredAssets: "final-description.md\\npreview.png",
+      includedAssets: "final-description.md",
+      deliveryChannel: "",
+      version: "v1",
+      allowExternalProcessing: true
+    },
+    production: { stages: [], draftForDelivery: "A notebook made of paper." },
+    quality: { status: "review_required", assistantReview: "QA verdict: revise. Human approval is missing." },
+    delivery: { status: "awaiting_delivery_pack" },
+    earnings: { status: "not_started" },
+    opportunity: null,
+    roleIds: ["delivery_preparation"],
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        calls.push(request);
+        return { ok: true, content: "وضعیت بسته: revision_required. فایل preview.png مفقود است. هیچ فایلی ارسال نشده است.", model: "free-test-model" };
+      }
+    }
+  });
+  assert.equal(result.status, "selected_assistants_completed");
+  assert.equal(result.reviews.length, 1);
+  assert.equal(result.reviews[0].id, "delivery_preparation");
+  assert.equal(result.reviews[0].status, "delivery_pack_prepared");
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].user, /A notebook made of paper/);
+  assert.match(calls[0].user, /preview\.png/);
+  assert.match(calls[0].user, /QA verdict: revise/);
+});
