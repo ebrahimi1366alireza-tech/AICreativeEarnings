@@ -1111,28 +1111,40 @@
     },
     {
       "pattern": "^lib/opportunity-triage\\.d\\.mts$",
-      "tests": ["tests/opportunity-triage.test.mjs"]
+      "tests": [
+        "tests/opportunity-triage.test.mjs"
+      ]
     },
     {
       "pattern": "^lib/opportunity-batch-review\\.mjs$",
-      "tests": ["tests/opportunity-batch-review.test.mjs"]
+      "tests": [
+        "tests/opportunity-batch-review.test.mjs"
+      ]
     },
     {
       "pattern": "^app/components/opportunity-batch-review\\.tsx$",
-      "tests": ["tests/opportunity-batch-review.test.mjs", "e2e/app-smoke.spec.ts"]
+      "tests": [
+        "tests/opportunity-batch-review.test.mjs",
+        "e2e/app-smoke.spec.ts"
+      ]
     },
     {
       "pattern": "^tests/opportunity-batch-review\\.test\\.mjs$",
-      "tests": ["tests/opportunity-batch-review.test.mjs"]
-    }
-    ,
+      "tests": [
+        "tests/opportunity-batch-review.test.mjs"
+      ]
+    },
     {
       "pattern": "^supabase/functions/assistant-jobs-worker/opportunity-evidence-audit\\.mjs$",
-      "tests": ["tests/opportunity-evidence-audit.test.mjs"]
+      "tests": [
+        "tests/opportunity-evidence-audit.test.mjs"
+      ]
     },
     {
       "pattern": "^tests/opportunity-evidence-audit\\.test\\.mjs$",
-      "tests": ["tests/opportunity-evidence-audit.test.mjs"]
+      "tests": [
+        "tests/opportunity-evidence-audit.test.mjs"
+      ]
     }
   ],
   "ignored": [
