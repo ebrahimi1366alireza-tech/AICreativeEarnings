@@ -118,7 +118,7 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         productionPrompt: cleanFreeText(production?.productionPrompt?.prompt),
         rightsStatus: cleanFreeText(input.rights || "unknown"),
         draftForReview: safeModelValue(production?.draftForReview || "", 0, 7_000),
-        targetLanguage: clean(input.targetLanguage || input.specifications),
+        targetLanguage: cleanFreeText(input.targetLanguage || input.specifications, 100),
         reviewBoundary: "Review only the supplied plan or generated text draft. No external fact-check or media-file inspection has been performed."
       };
     case "delivery_preparation":
@@ -271,7 +271,7 @@ export async function runFiveAssistantReviews({
       });
     }
     const prior = Object.fromEntries(reviews.map(review => [review.id, review.output]));
-    const roleProduction = role.id === "quality_review" ? { ...production, draftForReview: prior.creative_production || "" } : role.id === "delivery_preparation" ? { ...production, draftForDelivery: prior.quality_review || prior.creative_production || "" } : production;
+    const roleProduction = role.id === "quality_review" ? { ...production, draftForReview: prior.creative_production || production?.draftForReview || "" } : role.id === "delivery_preparation" ? { ...production, draftForDelivery: prior.quality_review || prior.creative_production || "" } : production;
     const roleQuality = role.id === "delivery_preparation" ? { ...quality, assistantReview: prior.quality_review || "" } : quality;
     const user = JSON.stringify(roleInput(role.id, input, roleProduction, roleQuality, delivery, earnings, opportunity));
     const request = {
