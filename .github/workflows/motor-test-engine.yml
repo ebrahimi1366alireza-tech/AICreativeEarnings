@@ -19,6 +19,7 @@ on:
       - ".github/workflows/motor-test-engine.yml"
   pull_request:
     paths:
+      - ".github/workflows/motor-test-engine.yml"
       - "app/**"
       - "lib/**"
       - "supabase/**"
