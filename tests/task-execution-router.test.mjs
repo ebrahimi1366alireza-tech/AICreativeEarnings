@@ -1359,7 +1359,7 @@ test("standalone Delivery Assistant prepares a private manifest without sending 
   assert.equal(result.execution.outputKind, "delivery_package_manifest");
   assert.equal(result.assistantTeam.reviews.length, 1);
   assert.equal(result.assistantTeam.reviews[0].id, "delivery_preparation");
-  assert.equal(persisted.content.includes("preview.png"), true);
+  assert.equal(persisted.content.includes("نام فایل‌ها"), true);
   assert.equal(result.execution.externallyDelivered, false);
   assert.equal(result.humanApproval.required, true);
 });
