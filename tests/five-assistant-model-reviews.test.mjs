@@ -579,6 +579,8 @@ test("standalone Delivery Assistant receives the draft, QC status, and asset che
   assert.equal(result.reviews[0].status, "delivery_pack_prepared");
   assert.equal(calls.length, 1);
   assert.match(calls[0].user, /A notebook made of paper/);
-  assert.match(calls[0].user, /preview\.png/);
+  assert.doesNotMatch(calls[0].user, /preview\.png|final-description\.md/);
+  assert.match(calls[0].user, /"requiredAssetCount":2/);
+  assert.match(calls[0].user, /"includedAssetCount":1/);
   assert.match(calls[0].user, /QA verdict: revise/);
 });
