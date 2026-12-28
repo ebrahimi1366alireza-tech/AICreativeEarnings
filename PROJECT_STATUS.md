@@ -2578,3 +2578,37 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED] Maestro's current-main emulator workflow failed its app-launch text assertion despite WebView and tab checks passing. No physical Android phone test was performed.
 - [NOT_VERIFIED] Keep-browser-alive workflow's latest result was not independently retrievable from the current-commit run list.
 - [SCOPE] No opportunity research, platform/KYC/payment/social/OAuth/game review, client acquisition, registration, job application, task acceptance, real income-task execution, external delivery, payment, or transaction was performed. No paid model/API, subscription, sandbox, or infrastructure was enabled.
+
+## Daily infrastructure audit — 2026-12-28 (read-only)
+
+### GitHub and CI
+
+- [VERIFIED] Main HEAD: `877466f2903ec75094b2896b340f9a6f93f1105d` (2026-12-27 14:10:45Z), `Respect explicitly requested short-form copy in deterministic QC`. The main-branch status file was read (blob `71693076466f66add515887529d49514b78f60ac`); its newest previous audit entry was dated 2026-12-21.
+- [VERIFIED — EXACT MAIN HEAD CI] App quality run `52120686515` succeeded, including changed-file test mapping, unit/assistant-pipeline tests, TypeScript, production build, and Playwright browser E2E. Opportunity triage run `52120686486`, opportunity-filter validation run `52120686554`, and Motor Test Engine run `52120686529` all succeeded.
+- [VERIFIED — APK BUILD ONLY] Android debug APK workflow `52120686499` succeeded, including merged APK package and INTERNET permission checks and artifact upload. This is a CI build result only; no APK installation, emulator smoke, or physical-phone test is claimed for this run.
+- [VERIFIED] Recent open PRs include #441 (KYC checkpoint), #440 (Maestro notification smoke coverage), #438 (TinyFish free-tier quota safeguards), and #437 (historical incomplete-job claim guard). They remain open; no PR was merged in this audit.
+- [VERIFIED] The non-production status branch `automation/project-status` exists. No main-branch status write was made.
+
+### Supabase production — read-only
+
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` is `ACTIVE_HEALTHY`. Migration history contains 58 applied records through `20261224015107`. Protected migrations `20261217000100` and `20261217000200` are absent from the applied history; neither was applied or repaired.
+- [VERIFIED] Storage bucket `assistant-task-artifacts` exists and is private (`public=false`), with a 409,600-byte size limit and `text/markdown` MIME restriction. Seven objects currently exist in the bucket.
+- [BLOCKED] The only matching `storage.objects` policy is `Owners read own assistant task artifacts` (SELECT, authenticated, owner UUID path plus matching `assistant_jobs.owner_id`). No INSERT/upload policy was returned. Private owner-scoped write/upload and a complete upload/download/hash round-trip are therefore not verified; do not infer readiness from bucket existence or object count.
+- [VERIFIED] Edge Function `assistant-jobs-worker` is ACTIVE at version 117. The existing cron schedule is active at `*/15 * * * *` UTC.
+- [VERIFIED] Queue snapshot: 3 `task_execution` jobs remain `review_required`; other `review_required` rows comprise 299 opportunity, 92 platform_review, 5 client_opportunity, 28 blank task type, and 1 project_ops. Four opportunity rows are failed. No queued or running rows were returned by the grouped status query.
+- [VERIFIED] Current lifecycle record counts: 0 assistant deliverable reviews, 0 manual deliveries, and 0 earnings-ledger rows. This confirms the production task-to-income lifecycle is not yet demonstrated.
+- [SAFETY] All Supabase checks were read-only. No SQL write, migration, storage policy, bucket, queue row, secret, or Edge Function was changed.
+
+### Vercel and cloud browser
+
+- [VERIFIED] Latest production deployment `dpl_GWzUqB25vpAvzoi4SQRm93au6JNa` is READY and serves main commit `877466f2903ec75094b2896b340f9a6f93f1105d` (created 2026-12-27 14:10:47Z).
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` is STOPPED. Snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` still exists and is marked created; expiry is `2027-01-20T13:09:23.313Z`. No resume, extend, or create action was taken.
+- [VERIFIED — WORKFLOW RUN, NOT THIS SANDBOX] Keep-browser-alive workflow run `52212164657` (run #78) succeeded, including its “Resume sandbox and restore Chrome if needed” step. However, the checked workflow source configures Vercel project `prj_yj0lq1Mdv1DhUAYwIkIJpXge8aSV` and sandbox `mcp-desktop-414127e62fcd3614-s10`, not the currently audited project `prj_oSARzWMIqftbusB6tEJkTP71lJEu` and sandbox `aicreative-opencode-memory`. The successful workflow therefore does not prove that this named sandbox was resumed or kept alive.
+- [NOT_VERIFIED] A live Chrome session in the audited named sandbox, or active OpenCode/OpenHands execution, is not established. The sandbox remains stopped; its retained snapshot is not evidence of an active coding agent.
+
+### Lifecycle gate and scope
+
+- [BLOCKED] Production private artifact upload is not proven because the owner-scoped INSERT policy is absent from the observed policy set. Three task-execution jobs remain in human-review-required state; no review, delivery, or earnings-ledger record exists.
+- [NOT_VERIFIED] No controlled end-to-end operational test has demonstrated task intake, execution, private artifact persistence and hash recheck, deterministic QC, human approval, delivery preparation, and income/payment logging in sequence.
+- [SCOPE] No opportunity discovery, platform research, browser-game review, registration, application, client acquisition, real income task, external delivery, payment, provider-backed model call, paid service, new sandbox, production deployment, migration, or PR merge was performed. CI, production deployment, APK build, emulator test, physical-phone test, and live model execution remain distinct evidence categories.
+
