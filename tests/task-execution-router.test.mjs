@@ -1400,7 +1400,8 @@ test("standalone Earnings Auditor prepares an audit report but never verifies or
         calls += 1;
         assert.match(request.system, /bookkeeping process auditor/);
         assert.match(request.user, /paymentEvidenceProvided/);
-        assert.doesNotMatch(request.user, /250|claimed_paid|receipt description|transaction/i);
+        assert.match(request.user, /paymentStatusClaimed/);
+        assert.doesNotMatch(request.user, /250|receipt description|0xabc/);
         return { ok: true, content: "وضعیت: پرداخت ادعاشده است اما تأیید مستقل نشده؛ ثبت درآمد متوقف بماند.", model: "free-test-model" };
       }
     },
