@@ -279,7 +279,7 @@ test("TinyFish stops before Fetch when the free Search allowance is exhausted", 
   assert.equal(result.status, "free_quota_exhausted");
   assert.equal(result.reason, "free_quota_exhausted");
   assert.equal(result.retryAfterSeconds, 3600);
-  assert.match(result.quotaResetAt, /^\\d{4}-\\d{2}-\\d{2}T00:00:00\\.000Z$/);
+  assert.equal(result.quotaResetAt, undefined);
   assert.equal(calls.length, 1);
   assert.match(calls[0], /^https:\\/\\/api\\.search\\.tinyfish\\.ai/);
 });
@@ -295,7 +295,7 @@ test("TinyFish reports exhausted free Fetch allowance without retrying or changi
         { title: "Official terms", snippet: "Terms", url: "https://official.example/terms" }
       ] }), { status: 200, headers: { "content-type": "application/json" } });
     }
-    return new Response(JSON.stringify({ error: { details: { reason: "free_allowance_exhausted" } } }), {
+    return new Response(JSON.stringify({ error: { details: { reason: "free_allowance_exhausted", reset_at: "2026-12-30T00:00:00.000Z" } } }), {
       status: 429,
       headers: { "content-type": "application/json" }
     });
@@ -304,7 +304,7 @@ test("TinyFish reports exhausted free Fetch allowance without retrying or changi
   assert.equal(result.ok, false);
   assert.equal(result.status, "free_quota_exhausted");
   assert.equal(result.reason, "free_quota_exhausted");
-  assert.match(result.quotaResetAt, /^\\d{4}-\\d{2}-\\d{2}T00:00:00\\.000Z$/);
+  assert.equal(result.quotaResetAt, "2026-12-30T00:00:00.000Z");
   assert.equal(calls.length, 2);
   assert.equal(calls.filter(url => /browser|agent/i.test(url)).length, 0);
 });
