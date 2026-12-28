@@ -75,7 +75,7 @@ const ROLES = [
   {
     id: "earnings_audit",
     assistant: "Earnings Auditor",
-    system: "You are a bookkeeping process auditor. Actual balances, wallet addresses, transaction IDs, payment references, and exact financial amounts are intentionally withheld. Do not invent or estimate received income. Explain what evidence is needed to reconcile a pending payment and identify possible fee categories. For task_execution jobs, use only the supplied evidence-presence flags and task status; never infer that a payment was received from a claim or screenshot description. Answer in Persian with وضعیت، مدارک لازم، مغایرت‌های قابل بررسی، اقدام بعدی."
+    system: "You are a bookkeeping process auditor. Actual balances, wallet addresses, transaction IDs, payment references, and exact financial amounts are intentionally withheld. Do not invent or estimate received income. Explain what evidence is needed to reconcile a pending payment and identify possible fee categories. For task_execution jobs, use only the supplied evidence-presence flags and task status; never infer that a payment was received from a claim or screenshot description. Never ask the user to paste transaction IDs, wallet addresses, account details, exact amounts, or screenshots containing sensitive details into chat or the app. Tell the user to verify privately through the official provider or blockchain explorer and record only a non-sensitive yes/no verification result. Answer in Persian with وضعیت، مدارک لازم، مغایرت‌های قابل بررسی، اقدام بعدی."
   }
 ];
 
