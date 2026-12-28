@@ -655,12 +655,12 @@ test("owner-only manual opportunity triage appears and submits without model con
   await expect(panel.getByText("مشاوره اختیاری مدل هوش مصنوعی")).toHaveCount(0);
   const freeResearchConsent = panel.locator("label").filter({ hasText: "فقط در سهمیه رایگان بررسی شود" });
   await expect(freeResearchConsent).toBeVisible();
-  await freeResearchConsent.locator('input[type="checkbox"]').check();
   await panel.getByLabel("عنوان پروژه").fill("[INTERNAL TEST] Manual opportunity triage UI");
   await panel.getByLabel("پلتفرم مقصد").fill("Internal QA only");
   await panel.getByLabel("محصول").fill("Synthetic test record");
   await panel.getByLabel("مخاطب").fill("Internal QA");
   await panel.getByLabel("شرح سفارش یا هدف اجرایی").fill("Synthetic test only. No external model, registration, delivery, or payment.");
+  await freeResearchConsent.locator('input[type="checkbox"]').check();
   await panel.getByRole("button", { name: "ثبت در صف و اجرای خودکار پنج دستیار" }).click();
 
   await expect.poll(() => submissions[0]?.opportunityTriageTestMode).toBe(true);
