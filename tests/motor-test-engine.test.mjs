@@ -74,6 +74,8 @@ test("Motor Test Engine CI runs independently of legacy Android UI automation an
   assert.ok(workflow.includes("npm run motor:test:ci"));
   assert.ok(workflow.includes("actions/upload-artifact@v4"));
   assert.ok(workflow.includes("workflow_dispatch:"));
+  const pullRequestPaths = workflow.split("  pull_request:\n")[1]?.split("\n\nconcurrency:")[0] || "";
+  assert.ok(pullRequestPaths.includes("\".github/workflows/motor-test-engine.yml\""));
   assert.match(workflow, /fetch-depth: 0/);
   assert.match(workflow, /TEST_MAP_BASE_SHA:/);
   assert.match(workflow, /TEST_MAP_HEAD_SHA:/);
