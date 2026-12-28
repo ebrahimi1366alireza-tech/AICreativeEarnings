@@ -197,10 +197,25 @@ async function runStandaloneDeliveryPreparation(input, { modelClient, persistTex
     };
   }
   const exactDraft = draft.trim();
+  const countAssetItems = value => String(value || "").split(/\r?\n/).map(item => item.trim()).filter(Boolean).length;
+  const requiredAssetCount = countAssetItems(input.requiredAssets || input.existingAssets);
+  const includedAssetCount = countAssetItems(input.includedAssets);
   const exactDraftSection = "**متن اصلی ارائه‌شده (بدون تغییر):**\n«" + exactDraft + "»";
-  const deliveryOutput = /\*\*متن شرح:\*\*[\s\S]*?(?=\n\nبا احترام|$)/.test(delivery.output)
+  const withExactDraft = /\*\*متن شرح:\*\*[\s\S]*?(?=\n\nبا احترام|$)/.test(delivery.output)
     ? delivery.output.replace(/(\*\*متن شرح:\*\*\s*)[\s\S]*?(?=\n\nبا احترام|$)/, exactDraftSection + "\n\n")
     : delivery.output.trimEnd() + "\n\n" + exactDraftSection;
+  const assetManifestStatus = requiredAssetCount > includedAssetCount
+    ? "حداقل " + (requiredAssetCount - includedAssetCount) + " قلم از اقلام لازم هنوز ارائه نشده است."
+    : requiredAssetCount > 0
+      ? "تعداد اقلام ارائه‌شده با تعداد اقلام لازم برابر است؛ تطبیق دقیق و وجود فایل‌ها تأیید نشده است."
+      : "فهرست اقلام لازم ارائه نشده است؛ تطبیق فایل‌ها قابل تأیید نیست.";
+  const safeAssetManifest = "#### مانیفست فایل‌ها\n- تعداد اقلام لازم: " + requiredAssetCount +
+    "\n- تعداد اقلام ارائه‌شده: " + includedAssetCount +
+    "\n- " + assetManifestStatus +
+    "\n- نام فایل‌ها برای حفظ حریم خصوصی به مدل ارسال نشده‌اند؛ وجود فایل، محتوا و checksum نیازمند بررسی انسانی است.";
+  const deliveryOutput = /####\s*مانیفست فایل‌ها[\s\S]*?(?=\n\n####\s*وضعیت QC|$)/.test(withExactDraft)
+    ? withExactDraft.replace(/####\s*مانیفست فایل‌ها[\s\S]*?(?=\n\n####\s*وضعیت QC|$)/, safeAssetManifest)
+    : withExactDraft.trimEnd() + "\n\n" + safeAssetManifest;
   delivery.output = deliveryOutput;
   const artifact = await buildTaskDeliverableArtifact({
     title: input.title || "Delivery package manifest",
