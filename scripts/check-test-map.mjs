@@ -1,11 +1,19 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
-const base = process.env.TEST_MAP_BASE_SHA;
+let base = process.env.TEST_MAP_BASE_SHA;
 const head = process.env.TEST_MAP_HEAD_SHA || process.env.GITHUB_SHA || "HEAD";
+
 if (!base || /^0+$/.test(base)) {
-  console.log("Test map: no comparable base commit; mapping check skipped for this initial push.");
-  process.exit(0);
+  // Push events normally provide github.event.before. For manual runs and
+  // initial-push payloads, compare the checked-out commit with its parent.
+  try {
+    base = execFileSync("git", ["rev-parse", "HEAD^"], { encoding: "utf8" }).trim();
+    console.log("Test map: using the checked-out commit's parent as the comparison base.");
+  } catch (error) {
+    console.error("Unable to determine a comparison base for test mapping:", error.message);
+    process.exit(1);
+  }
 }
 
 let changed;
