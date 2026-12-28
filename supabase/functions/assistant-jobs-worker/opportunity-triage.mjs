@@ -75,7 +75,7 @@ export function assessOpportunity(input = {}) {
   const routeEvidenceFields = payoutType === "crypto" ? CRYPTO_EVIDENCE_FIELDS : FIAT_EVIDENCE_FIELDS;
   const requiredEvidenceFields = [...COMMON_EVIDENCE_FIELDS,...routeEvidenceFields];
   const values = {
-    country: !isUnknown(input.countryCheck),
+    country: ["مجاز بودن کشور تأیید شده","country allowed","residence country accepted","eligible","allowed","supported"].includes(String(input.countryCheck || "").trim().toLowerCase()),
     citizenship: input.citizenshipAcceptance === "تابعیت ایرانی پذیرفته می‌شود",
     // A human attestation is not independent verification; it only unlocks the separate user-approval checkpoint.
     sanctions: input.humanVerifiedEligibility === true && isHttpsUrl(input.evidenceByField?.sanctions || ""),
