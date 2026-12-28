@@ -584,3 +584,47 @@ test("standalone Delivery Assistant receives the draft, QC status, and asset che
   assert.match(calls[0].user, /"includedAssetCount":1/);
   assert.match(calls[0].user, /QA verdict: revise/);
 });
+
+
+test("standalone Earnings Auditor receives evidence-presence flags without raw payment details", async () => {
+  const calls = [];
+  const result = await runFiveAssistantReviews({
+    input: {
+      ...input,
+      taskType: "task_execution",
+      contentType: "document",
+      message: "Audit this task and claimed payment.",
+      draftForAudit: "Work completed; acceptance pending.",
+      customerAcceptanceEvidence: "",
+      paymentEvidence: "Receipt says paid; private transaction reference 0xabc123.",
+      paymentStatus: "claimed_paid",
+      amount: "250",
+      currency: "USD",
+      payout: "crypto",
+      taskExecutionStatus: "delivery_review_required",
+      allowExternalProcessing: true
+    },
+    production: { stages: [] },
+    quality: { status: "not_provided" },
+    delivery: { status: "delivery_evidence_provided_unverified" },
+    earnings: { status: "pending_payment" },
+    opportunity: null,
+    roleIds: ["earnings_audit"],
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        calls.push(request);
+        return { ok: true, content: "وضعیت: پرداخت ادعاشده است اما تأیید مستقل نشده است.", model: "free-test-model" };
+      }
+    }
+  });
+  assert.equal(result.status, "selected_assistants_completed");
+  assert.equal(result.reviews.length, 1);
+  assert.equal(result.reviews[0].id, "earnings_audit");
+  assert.equal(result.reviews[0].status, "advisory_generated");
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].user, /paymentEvidenceProvided/);
+  assert.match(calls[0].user, /acceptanceEvidenceProvided/);
+  assert.match(calls[0].user, /paymentStatusClaimed/);
+  assert.doesNotMatch(calls[0].user, /250|0xabc123|Receipt says paid/);
+});

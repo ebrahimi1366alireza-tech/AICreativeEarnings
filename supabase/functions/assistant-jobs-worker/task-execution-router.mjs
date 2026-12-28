@@ -250,6 +250,89 @@ async function runStandaloneDeliveryPreparation(input, { modelClient, persistTex
   };
 }
 
+async function runStandaloneEarningsAudit(input, { modelClient, persistTextArtifact, requireDurableArtifactPersistence, ownerId, resumeCheckpoint, onCheckpoint } = {}) {
+  const brief = sanitizeTaskBrief(input.message || input.brief || "");
+  if (!brief) return { ok: false, status: "needs_input", error: "A task or income context is required for the audit.", missingInputs: ["brief"] };
+  if (input.allowExternalProcessing !== true) {
+    return { ok: false, status: "consent_required", error: "Explicit per-job consent is required before preparing the earnings audit report." };
+  }
+  if (!modelClient || modelClient.status !== "ready") {
+    return { ok: false, status: "provider_unavailable", error: "The configured text model is unavailable." };
+  }
+  const providerVerification = modelClient.connectionVerified === true ? { ok: true } : await modelClient.verifyConnection?.();
+  if (!providerVerification?.ok && modelClient.connectionVerified !== true) {
+    return { ok: false, status: "provider_unavailable", error: "The text model connection could not be verified." };
+  }
+  const modelReviews = await runFiveAssistantReviews({
+    input: {
+      ...input, taskType: "task_execution", contentType: "document",
+      message: brief, allowExternalProcessing: true
+    },
+    production: { stages: [] },
+    quality: { status: input.customerAcceptanceEvidence ? "acceptance_evidence_provided_unverified" : "not_provided" },
+    delivery: { status: input.draftForAudit ? "delivery_evidence_provided_unverified" : "not_provided" },
+    earnings: {
+      status: "pending_payment",
+      paymentEvidenceProvided: Boolean(input.paymentEvidence),
+      acceptanceEvidenceProvided: Boolean(input.customerAcceptanceEvidence)
+    },
+    opportunity: null,
+    modelClient,
+    resumeReviews: resumeCheckpoint?.resumeData?.modelReviews || [],
+    pendingAssistantId: resumeCheckpoint?.resumeData?.pendingAssistantId || null,
+    onCheckpoint,
+    roleIds: ["earnings_audit"]
+  });
+  const audit = modelReviews.reviews.find(item => item.id === "earnings_audit");
+  if (!audit || audit.status !== "advisory_generated" || typeof audit.output !== "string" || !audit.output.trim()) {
+    return {
+      ok: false, status: audit?.error || "earnings_audit_unavailable",
+      assistantTeam: modelReviews, execution: { performed: false, status: "earnings_audit_unavailable", providerInvocationCount: modelReviews.externalCalls }
+    };
+  }
+  const deterministicGate = [
+    "",
+    "### کنترل قطعی دفتر درآمد",
+    "- پرداخت به‌صورت مستقل تأیید نشده است؛ وضعیت قطعی پرداخت: unverified.",
+    "- مجاز به ثبت درآمد به‌عنوان دریافتی: خیر.",
+    "- هیچ مبلغی به دفتر درآمد ثبت یا تسویه‌شده علامت‌گذاری نشده است.",
+    "- شناسه تراکنش، کیف پول، حساب، درگاه و مانده واقعی بررسی نشده‌اند.",
+    "- وجود رسید یا توضیح ارائه‌شده، به‌تنهایی اثبات دریافت وجه نیست."
+  ].join("\n");
+  const auditOutput = audit.output.trimEnd() + deterministicGate;
+  audit.output = auditOutput;
+  const artifact = await buildTaskDeliverableArtifact({
+    title: input.title || "Earnings audit report",
+    capability: "document",
+    content: auditOutput,
+    model: audit.model || "configured_model"
+  });
+  if (!artifact.ok) return { ok: false, status: artifact.reason || "earnings_audit_artifact_invalid", assistantTeam: modelReviews };
+  let storedArtifact = artifact.metadata;
+  if (typeof persistTextArtifact === "function") {
+    const stored = await persistTextArtifact({
+      ownerId, jobId: input.id, title: input.title || "Earnings audit report",
+      content: artifact.content, metadata: artifact.metadata
+    });
+    if (stored?.ok !== true || stored.sha256 !== artifact.metadata.sha256) {
+      return { ok: false, status: stored?.reason || "earnings_audit_artifact_storage_failed", assistantTeam: modelReviews };
+    }
+    storedArtifact = { ...artifact.metadata, storageBucket: stored.bucket, storagePath: stored.path, storedInProjectAssets: true };
+  } else if (requireDurableArtifactPersistence) {
+    return { ok: false, status: "earnings_audit_artifact_storage_unavailable", assistantTeam: modelReviews };
+  }
+  return {
+    ok: true, taskType: "task_execution",
+    project: { id: String(input.id || ""), title: String(input.title || "Earnings audit"), currentStage: "earnings_audit", status: "earnings_audit_completed_needs_human_approval", externalActionsPerformed: false },
+    stages: [{ id: "earnings_audit", assistant: "Earnings Auditor", status: "earnings_audit_completed_needs_human_approval", output: { report: auditOutput, artifact: storedArtifact, paymentVerified: false, ledgerPosted: false, humanApprovalRequired: true } }],
+    assistantTeam: modelReviews,
+    execution: { performed: true, status: "earnings_audit_completed_needs_human_approval", outputKind: "earnings_audit_report", providerInvocationCount: modelReviews.externalCalls, paymentVerified: false, ledgerPosted: false, externallyDelivered: false },
+    modelExecution: { status: "selected_assistants_completed", consentGranted: true, providerStatus: modelClient.status, externalCalls: modelReviews.externalCalls, privacy: "Only evidence-presence flags, task status, claimed payment status, currency, and payment method were sent; exact amounts, account details, wallet addresses, transaction IDs, and raw evidence were withheld." },
+    humanApproval: { required: true, actions: ["verify_payment_with_official_provider_or_chain_explorer", "confirm_customer_acceptance", "reconcile_gross_net_amount_and_fees", "manually_post_verified_income_to_ledger"] },
+    limitations: ["این گزارش رسید، تراکنش، کیف پول یا مانده واقعی را مستقلاً بررسی نمی‌کند.", "تا زمانی که انسان پرداخت را از منبع رسمی تأیید نکند، هیچ درآمدی دریافت‌شده محسوب یا در دفتر ثبت نمی‌شود."]
+  };
+}
+
 export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia, tinyFishBrowserClient });
   if (!capability.found) {
@@ -258,6 +341,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
 
   if (input.assistantMode === "quality_reviewer") return await runStandaloneQualityReview(input, { modelClient, persistTextArtifact, requireDurableArtifactPersistence, ownerId, resumeCheckpoint, onCheckpoint });
   if (input.assistantMode === "delivery_preparation") return await runStandaloneDeliveryPreparation(input, { modelClient, persistTextArtifact, requireDurableArtifactPersistence, ownerId, resumeCheckpoint, onCheckpoint });
+  if (input.assistantMode === "earnings_audit") return await runStandaloneEarningsAudit(input, { modelClient, persistTextArtifact, requireDurableArtifactPersistence, ownerId, resumeCheckpoint, onCheckpoint });
   const required = REQUIRED_INPUTS[capability.id] || ["brief"];
   const rawResearchLocation = String(input.researchLocation || "").trim();
   const rawResearchLanguage = String(input.researchLanguage || "").trim();

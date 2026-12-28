@@ -36,7 +36,7 @@ function isLimited(userId: string) {
 function cleanInput(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const allowed: Record<string, number> = {
-    id: 100, title: 180, taskType: 40, assistantMode: 40, draftForReview: 8000, draftForDelivery: 8000, qualityReview: 8000, projectGoal: 2400, projectConstraints: 2000, repoContext: 4000, sourceUrl: 1000, countryCheck: 500, citizenshipAcceptance: 500,
+    id: 100, title: 180, taskType: 40, assistantMode: 40, draftForReview: 8000, draftForDelivery: 8000, qualityReview: 8000, draftForAudit: 8000, paymentEvidence: 8000, customerAcceptanceEvidence: 8000, projectGoal: 2400, projectConstraints: 2000, repoContext: 4000, sourceUrl: 1000, countryCheck: 500, citizenshipAcceptance: 500,
     payout: 500, payoutProvider: 180, withdrawalRoute: 500, deposit: 300, paymentAsset: 80, network: 100, minimum: 120, fee: 120,
     kyc: 300, phoneVerification: 180, evidenceText: 5000, contentType: 40, targetLanguage: 100, researchLocation: 20, researchLanguage: 2, sourceText: 8000, brief: 4000, platform: 120, product: 180,
     audience: 300, message: 2000, specifications: 2000, existingAssets: 1000,
@@ -236,7 +236,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "مرورگر TinyFish طبق سیاست اجرای رایگان غیرفعال است.", reason: "browser_disabled_by_policy" }, { status: 503 });
   }
   if (typeof input?.title !== "string" || !input.title) return NextResponse.json({ error: "عنوان پروژه الزامی است." }, { status: 400 });
-  if (input.assistantMode !== undefined && !["full_pipeline", "creative_producer", "quality_reviewer", "delivery_preparation"].includes(String(input.assistantMode))) {
+  if (input.assistantMode !== undefined && !["full_pipeline", "creative_producer", "quality_reviewer", "delivery_preparation", "earnings_audit"].includes(String(input.assistantMode))) {
     return NextResponse.json({ error: "حالت اجرای دستیار معتبر نیست." }, { status: 400 });
   }
   const opportunityTriageTestAllowed = input.taskType === "opportunity" &&

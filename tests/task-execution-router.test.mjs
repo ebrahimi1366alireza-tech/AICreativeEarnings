@@ -1371,3 +1371,68 @@ test("standalone Delivery Assistant prepares a private manifest without sending 
   assert.equal(result.execution.externallyDelivered, false);
   assert.equal(result.humanApproval.required, true);
 });
+
+
+test("standalone Earnings Auditor prepares an audit report but never verifies or posts income", async () => {
+  let calls = 0;
+  let persisted = null;
+  const result = await routeTaskExecution({
+    id: "earnings-auditor-only-1",
+    taskType: "task_execution",
+    assistantMode: "earnings_audit",
+    title: "Standalone earnings audit",
+    contentType: "document",
+    message: "Audit the task delivery and claimed payment state. Do not assume payment was received.",
+    draftForAudit: "Work marked complete; customer acceptance has not been confirmed.",
+    customerAcceptanceEvidence: "",
+    paymentEvidence: "A receipt description was supplied, but no independent provider verification is available.",
+    paymentStatus: "claimed_paid",
+    amount: "250",
+    currency: "USD",
+    payout: "crypto",
+    taskExecutionStatus: "delivery_review_required",
+    allowExternalProcessing: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: {
+      enabled: true, status: "ready", connectionVerified: true,
+      async complete(request) {
+        calls += 1;
+        assert.match(request.system, /bookkeeping process auditor/);
+        assert.match(request.user, /paymentEvidenceProvided/);
+        assert.match(request.user, /paymentStatusClaimed/);
+        assert.doesNotMatch(request.user, /250|receipt description|0xabc/);
+        return { ok: true, content: "وضعیت: پرداخت ادعاشده است اما تأیید مستقل نشده؛ ثبت درآمد متوقف بماند.", model: "free-test-model" };
+      }
+    },
+    persistTextArtifact: async ({ content, metadata }) => {
+      persisted = { content, metadata };
+      return { ok: true, bucket: "assistant-task-artifacts", path: "owner/job/earnings-audit.md", sha256: metadata.sha256 };
+    }
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.ok, true);
+  assert.equal(result.project.currentStage, "earnings_audit");
+  assert.equal(result.execution.status, "earnings_audit_completed_needs_human_approval");
+  assert.equal(result.execution.paymentVerified, false);
+  assert.equal(result.execution.ledgerPosted, false);
+  assert.equal(result.execution.externallyDelivered, false);
+  assert.match(persisted.content, /پرداخت به‌صورت مستقل تأیید نشده است/);
+  assert.match(persisted.content, /مجاز به ثبت درآمد به‌عنوان دریافتی: خیر/);
+  assert.equal(result.humanApproval.required, true);
+});
+
+test("standalone Earnings Auditor refuses to call the model without a task context", async () => {
+  let calls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    assistantMode: "earnings_audit",
+    contentType: "document",
+    allowExternalProcessing: true
+  }, {
+    modelClient: { enabled: true, status: "ready", connectionVerified: true, async complete() { calls += 1; return { ok: true, content: "should not run" }; } }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "needs_input");
+  assert.equal(calls, 0);
+});

@@ -13,7 +13,7 @@ test("Creative Producer can be selected as a standalone task mode in the studio"
 
 test("assistant run API preserves and validates only supported assistant modes", () => {
   assert.match(route, /assistantMode: 40/);
-  assert.match(route, /\["full_pipeline", "creative_producer", "quality_reviewer", "delivery_preparation"\]\.includes\(String\(input\.assistantMode\)\)/);
+  assert.match(route, /\["full_pipeline", "creative_producer", "quality_reviewer", "delivery_preparation", "earnings_audit"\]\.includes\(String\(input\.assistantMode\)\)/);
   assert.match(route, /حالت اجرای دستیار معتبر نیست/);
 });
 
@@ -41,4 +41,20 @@ test("assistant run API accepts standalone Delivery Assistant inputs", () => {
   assert.match(route, /draftForDelivery: 8000/);
   assert.match(route, /qualityReview: 8000/);
   assert.match(route, /"delivery_preparation"/);
+});
+
+
+test("Earnings Auditor can be selected with evidence summaries in the studio", () => {
+  assert.match(ui, /value="earnings_audit">فقط دستیار پنجم · Earnings Auditor/);
+  assert.match(ui, /value=\{form\.draftForAudit\}/);
+  assert.match(ui, /value=\{form\.customerAcceptanceEvidence\}/);
+  assert.match(ui, /value=\{form\.paymentEvidence\}/);
+  assert.match(ui, /پرداخت تأیید یا درآمد ثبت نمی‌شود/);
+});
+
+test("assistant run API accepts standalone Earnings Auditor evidence summaries", () => {
+  assert.match(route, /draftForAudit: 8000/);
+  assert.match(route, /paymentEvidence: 8000/);
+  assert.match(route, /customerAcceptanceEvidence: 8000/);
+  assert.match(route, /"earnings_audit"/);
 });
