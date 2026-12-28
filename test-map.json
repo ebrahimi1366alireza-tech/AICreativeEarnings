@@ -1133,7 +1133,6 @@
     {
       "pattern": "^tests/opportunity-evidence-audit\\.test\\.mjs$",
       "tests": ["tests/opportunity-evidence-audit.test.mjs"]
-    }
     },
     {
       "pattern": "^maestro/flows/app-launch\\.yaml$",
