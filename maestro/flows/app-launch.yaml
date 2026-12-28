@@ -14,6 +14,11 @@ appId: com.aicreativeearnings.app
 - tapOn: "بازکردن پیام‌ها"
 - assertVisible: "پیام‌های سیستمی"
 - assertVisible: "امنیت پرداخت و کیف پول"
+- scrollUntilVisible:
+    element:
+      text: "متوجه شدم"
+    direction: DOWN
+    timeout: 30000
 - tapOn: "متوجه شدم"
 # Exercise the real Android local-notification permission and delivery path.
 - scrollUntilVisible:
