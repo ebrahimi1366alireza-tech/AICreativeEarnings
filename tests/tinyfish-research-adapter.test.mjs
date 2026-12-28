@@ -321,3 +321,33 @@ test("TinyFish keeps ordinary rate limits distinct from exhausted free allowance
   assert.equal(result.retryAfterSeconds, 30);
   assert.equal(result.quotaResetAt, undefined);
 });
+
+
+test("TinyFish stops regional Search fan-out immediately after free quota exhaustion", async () => {
+  const searchedLocations = [];
+  let fetchCalls = 0;
+  const client = createTinyFishResearchClient(env({
+    TINYFISH_API_KEY: "test-key", TINYFISH_ENABLED: "true", TINYFISH_HOBBY_FREE_TIER_CONFIRMED: "true"
+  }), { fetchImpl: async (url) => {
+    const parsed = new URL(String(url));
+    if (parsed.host === "api.search.tinyfish.ai") {
+      const location = parsed.searchParams.get("location");
+      searchedLocations.push(location);
+      if (location === "GB") {
+        return new Response(JSON.stringify({ details: { reason: "free_allowance_exhausted" } }), {
+          status: 429, headers: { "content-type": "application/json" }
+        });
+      }
+      return new Response(JSON.stringify({ results: [
+        { title: "US terms", url: "https://official.example/terms", snippet: "Terms" }
+      ] }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    fetchCalls += 1;
+    return new Response(JSON.stringify({ results: [] }), { status: 200 });
+  } });
+  const result = await client.searchAndFetch("global official terms", { location: "US,GB,DE", language: "en" });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "free_quota_exhausted");
+  assert.deepEqual(searchedLocations, ["US", "GB"]);
+  assert.equal(fetchCalls, 0);
+});
