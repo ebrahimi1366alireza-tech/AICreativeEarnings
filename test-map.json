@@ -5,7 +5,8 @@
     {
       "pattern": "^scripts/android-emulator-ci\\.sh$",
       "tests": [
-        "e2e/app-smoke.spec.ts"
+        "e2e/app-smoke.spec.ts",
+        "tests/verification-push.test.mjs"
       ]
     },
     {
@@ -932,7 +933,8 @@
     {
       "pattern": "^scripts/android-emulator-smoke\\.sh$",
       "tests": [
-        "e2e/app-smoke.spec.ts"
+        "e2e/app-smoke.spec.ts",
+        "tests/verification-push.test.mjs"
       ]
     },
     {
