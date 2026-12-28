@@ -197,10 +197,10 @@ async function runStandaloneDeliveryPreparation(input, { modelClient, persistTex
     };
   }
   const exactDraft = draft.trim();
-  const exactDraftSection = "**متن اصلی ارائه‌شده (بدون تغییر):**\\n«" + exactDraft + "»";
-  const deliveryOutput = /\\*\\*متن شرح:\\*\\*[\\s\\S]*?(?=\\n\\nبا احترام|$)/.test(delivery.output)
-    ? delivery.output.replace(/(\\*\\*متن شرح:\\*\\*\\s*)[\\s\\S]*?(?=\\n\\nبا احترام|$)/, exactDraftSection + "\\n\\n")
-    : delivery.output.trimEnd() + "\\n\\n" + exactDraftSection;
+  const exactDraftSection = "**متن اصلی ارائه‌شده (بدون تغییر):**\n«" + exactDraft + "»";
+  const deliveryOutput = /\*\*متن شرح:\*\*[\s\S]*?(?=\n\nبا احترام|$)/.test(delivery.output)
+    ? delivery.output.replace(/(\*\*متن شرح:\*\*\s*)[\s\S]*?(?=\n\nبا احترام|$)/, exactDraftSection + "\n\n")
+    : delivery.output.trimEnd() + "\n\n" + exactDraftSection;
   delivery.output = deliveryOutput;
   const artifact = await buildTaskDeliverableArtifact({
     title: input.title || "Delivery package manifest",
