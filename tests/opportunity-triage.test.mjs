@@ -369,3 +369,11 @@ test("opportunity discovery scans remain triage-only even if both confirmations 
  const result=await runAssistantPipeline(input,{opportunityWorkflowEnabled:true});
  assert.deepEqual(result.stages.map(stage=>stage.id),["opportunity_triage"]);
 });
+
+
+test("free-form residence text cannot satisfy the explicit country eligibility requirement", () => {
+ const r=assessOpportunity({...eligibleForReview,countryCheck:"not sure whether Armenia is accepted",humanVerifiedEligibility:true});
+ assert.equal(r.status,"review_required");
+ assert.ok(r.missingEvidence.includes("country"));
+ assert.notEqual(r.status,"ready_for_user_approval");
+});
