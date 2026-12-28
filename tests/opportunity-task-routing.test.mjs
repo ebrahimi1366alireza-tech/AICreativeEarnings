@@ -134,6 +134,7 @@ test("Opportunity Triage interprets fetched official excerpts in one model call 
     ...opportunity,
     sourceUrl: "https://official.example/listing",
     allowExternalProcessing: true,
+    allowFreeWebResearch: true,
     evidenceByField: {
       kyc: "https://official.example/kyc",
       payout: "https://official.example/payout",
@@ -143,7 +144,7 @@ test("Opportunity Triage interprets fetched official excerpts in one model call 
   const result = await runWorker(input, {
     opportunityWorkflowEnabled: true,
     modelClient: { enabled: true, status: "ready", complete: async ({ user }) => { modelCalls++; const { evidence } = JSON.parse(user); return { ok: true, model: "test-model", content: JSON.stringify({ fields: evidence.map(item => ({ ...item, status: item.field === "payout" || item.field === "entryCost" ? "confirmed_positive" : "confirmed_negative", value: item.field === "payout" ? "USDC to external wallet" : "explicit restriction or mandatory cost" })) }) }; } },
-    tinyFishClient
+    tinyFishClient: { ...tinyFishClient, configured: true }
   });
   assert.equal(searches.length, 1);
   assert.equal(searches[0].options.language, "en");
@@ -183,7 +184,7 @@ test("synthetic opportunity fixtures never make outbound research or sanctions r
       evidenceByField: { sanctions: "https://ofac.treasury.gov/sanctions-programs-and-country-information" }
     }, {
       opportunityWorkflowEnabled: true,
-      tinyFishClient: { status: "ready", searchAndFetch: async () => { researchCalls++; return { ok: true, status: "completed", sources: [] }; } }
+      tinyFishClient: { configured: true, status: "ready", searchAndFetch: async () => { researchCalls++; return { ok: true, status: "completed", sources: [] }; } }
     });
     assert.equal(researchCalls, 0);
     assert.equal(fetchCalls, 0);
@@ -197,9 +198,9 @@ test("synthetic opportunity fixtures never make outbound research or sanctions r
 });
 
 test("manual opportunity triage remains safe when free TinyFish research is unavailable", async () => {
-  const result = await runWorker({ ...opportunity, allowExternalProcessing: true }, {
+  const result = await runWorker({ ...opportunity, allowExternalProcessing: false, allowFreeWebResearch: true }, {
     opportunityWorkflowEnabled: true,
-    tinyFishClient: { status: "ready", searchAndFetch: async () => ({ ok: false, status: "wallet_payment_required" }) }
+    tinyFishClient: { configured: true, status: "ready", searchAndFetch: async () => ({ ok: false, status: "wallet_payment_required" }) }
   });
   assert.equal(result.ok, true);
   assert.equal(result.webResearch.status, "wallet_payment_required");
@@ -256,9 +257,10 @@ test("unscoped or unverified sanctions evidence remains review-required in both 
 
 test("manual triage scopes the public research query and fetches to the supplied platform host", async () => {
   const calls = [];
-  const result = await runWorker({ ...opportunity, sourceUrl: "https://www.example.org/jobs/123", allowExternalProcessing: true }, {
+  const result = await runWorker({ ...opportunity, sourceUrl: "https://www.example.org/jobs/123", allowExternalProcessing: false, allowFreeWebResearch: true }, {
     opportunityWorkflowEnabled: true,
     tinyFishClient: {
+      configured: true,
       status: "ready",
       searchAndFetch: async (query, options) => { calls.push({ query, options }); return { ok: true, status: "completed", sources: [], context: "" }; }
     }
@@ -270,7 +272,7 @@ test("manual triage scopes the public research query and fetches to the supplied
 
 test("does not run broad public research when an opportunity has no supplied official host", async () => {
   let researchCalls = 0;
-  const result = await runWorker({ ...opportunity, sourceUrl: "", allowExternalProcessing: true }, {
+  const result = await runWorker({ ...opportunity, sourceUrl: "", allowExternalProcessing: false, allowFreeWebResearch: true }, {
     opportunityWorkflowEnabled: true,
     modelClient: { enabled: true, status: "ready", complete: async () => { throw new Error("no evidence means no model call"); } },
     tinyFishClient: { status: "ready", searchAndFetch: async () => { researchCalls++; return { ok: true, status: "completed", sources: [] }; } }
