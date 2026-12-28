@@ -292,14 +292,14 @@ export async function runFiveAssistantReviews({
     const attempts = 1;
 
     const requestedLanguage = clean(input.targetLanguage || input.specifications).toLowerCase();
-    const rightsNotice = /^(?:en|english)\\b/.test(requestedLanguage)
+    const rightsNotice = /^(?:en|english)\b/.test(requestedLanguage)
       ? "Rights and licensing: unknown; human confirmation required."
       : "حقوق و مجوز: نامشخص و نیازمند تأیید انسانی.";
-    const rightsNoticePresent = /حقوق و مجوز\\s*[:：].{0,100}(?:نامشخص|تأیید نشده|تأیید انسانی)/.test(response.content || "") ||
-      /rights and licensing\\s*[:：].{0,100}(?:unknown|human confirmation required)/i.test(response.content || "");
+    const rightsNoticePresent = /حقوق و مجوز\s*[:：].{0,100}(?:نامشخص|تأیید نشده|تأیید انسانی)/.test(response.content || "") ||
+      /rights and licensing\s*[:：].{0,100}(?:unknown|human confirmation required)/i.test(response.content || "");
     const modelOutput = response.ok
       ? (role.id === "quality_review" && (input.rights || "unknown") === "unknown" && !rightsNoticePresent
-        ? String(response.content || "").trimEnd() + "\\n\\n" + rightsNotice
+        ? String(response.content || "").trimEnd() + "\n\n" + rightsNotice
         : response.content)
       : null;
     const earningsAuditSupplement = role.id === "earnings_audit" && earnings?.status === "pending_payment"
