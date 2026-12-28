@@ -1,12 +1,41 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
 const runner = readFileSync(new URL("../scripts/motor-test-engine.mjs", import.meta.url), "utf8");
+const mappingScript = resolve("scripts/check-test-map.mjs");
 const workflow = readFileSync(new URL("../.github/workflows/motor-test-engine.yml", import.meta.url), "utf8");
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const testMap = JSON.parse(readFileSync(new URL("../test-map.json", import.meta.url), "utf8"));
 const androidSmoke = readFileSync(new URL("../scripts/android-emulator-smoke.sh", import.meta.url), "utf8");
+
+function createGitFixture({ unmapped = false } = {}) {
+  const directory = mkdtempSync(join(tmpdir(), "motor-test-map-"));
+  const git = (args) => execFileSync("git", args, { cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  mkdirSync(join(directory, "src"), { recursive: true });
+  mkdirSync(join(directory, "tests"), { recursive: true });
+  writeFileSync(join(directory, "src", "app.mjs"), "export const version = 1;\n");
+  writeFileSync(join(directory, "tests", "app.test.mjs"), "import test from 'node:test';\n");
+  writeFileSync(join(directory, "test-map.json"), JSON.stringify({
+    rules: [{ pattern: "^src/.*\\.mjs$", tests: ["tests/app.test.mjs"] }],
+    ignored: []
+  }));
+  git(["init", "-b", "main"]);
+  git(["config", "user.email", "motor-test@example.test"]);
+  git(["config", "user.name", "Motor Test"]);
+  git(["add", "."]);
+  git(["commit", "-m", "base"]);
+  const base = git(["rev-parse", "HEAD"]).trim();
+  writeFileSync(join(directory, "src", "app.mjs"), "export const version = 2;\n");
+  if (unmapped) writeFileSync(join(directory, "src", "unmapped.ts"), "export {}\n");
+  git(["add", "."]);
+  git(["commit", "-m", "change"]);
+  const head = git(["rev-parse", "HEAD"]).trim();
+  return { directory, base, head };
+}
 
 test("Motor Test Engine runs mapping, type, unit, production and browser suites in order", () => {
   const suites = [
@@ -35,21 +64,56 @@ test("Motor Test Engine has bounded execution and machine-readable reports", () 
   assert.match(runner, /MOTOR_TEST_TIMEOUT_MS/);
   assert.match(runner, /SIGTERM/);
   assert.match(runner, /SIGKILL/);
-  assert.match(runner, /report\.json/);
-  assert.match(runner, /report\.md/);
+  assert.match(runner, /report\\.json/);
+  assert.match(runner, /report\\.md/);
   assert.match(runner, /GITHUB_STEP_SUMMARY/);
-  assert.match(runner, /process\.exitCode = report\.failed === 0 \? 0 : 1/);
+  assert.match(runner, /process\\.exitCode = report\\.failed === 0 \\? 0 : 1/);
 });
 
-test("Motor Test Engine CI runs independently of legacy Android UI automation", () => {
+test("Motor Test Engine CI runs independently of legacy Android UI automation and fetches git history", () => {
   assert.ok(workflow.includes("npm run motor:test:ci"));
   assert.ok(workflow.includes("actions/upload-artifact@v4"));
   assert.ok(workflow.includes("workflow_dispatch:"));
-  assert.doesNotMatch(workflow, /maestro|adb\s/);
+  assert.match(workflow, /fetch-depth: 0/);
+  assert.match(workflow, /TEST_MAP_BASE_SHA:/);
+  assert.match(workflow, /TEST_MAP_HEAD_SHA:/);
+  assert.doesNotMatch(workflow, /maestro|adb\\s/);
   assert.doesNotMatch(packageJson.scripts["test:android:ui"] || "", /.+/);
   assert.ok(!workflow.includes("maestro/"));
   assert.ok(!testMap.rules.some((rule) => rule.pattern.includes("maestro") || rule.tests.some((item) => item.startsWith("maestro/"))));
   assert.ok(!testMap.ignored.some((pattern) => pattern.includes("maestro")));
+});
+
+test("changed-file mapping falls back to HEAD parent instead of silently skipping", () => {
+  const fixture = createGitFixture();
+  try {
+    const result = spawnSync(process.execPath, [mappingScript], {
+      cwd: fixture.directory,
+      encoding: "utf8",
+      env: { ...process.env, TEST_MAP_BASE_SHA: "", TEST_MAP_HEAD_SHA: fixture.head, GITHUB_SHA: "" }
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /using the checked-out commit's parent/);
+    assert.match(result.stdout, /passed for 1 changed file/);
+    assert.doesNotMatch(result.stdout, /skipped/);
+  } finally {
+    rmSync(fixture.directory, { recursive: true, force: true });
+  }
+});
+
+test("changed-file mapping fails when an implementation file has no test rule", () => {
+  const fixture = createGitFixture({ unmapped: true });
+  try {
+    const result = spawnSync(process.execPath, [mappingScript], {
+      cwd: fixture.directory,
+      encoding: "utf8",
+      env: { ...process.env, TEST_MAP_BASE_SHA: fixture.base, TEST_MAP_HEAD_SHA: fixture.head, GITHUB_SHA: "" }
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /src\\/unmapped\\.ts: no test-map rule/);
+  } finally {
+    rmSync(fixture.directory, { recursive: true, force: true });
+  }
 });
 
 test("Android native smoke remains a separate advisory check", () => {
