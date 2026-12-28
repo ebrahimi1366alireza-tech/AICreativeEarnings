@@ -110,7 +110,7 @@ test("Android emulator smoke uses the standalone install, launch and WebView run
   assert.doesNotMatch(runner, /maestro/i);
   assert.doesNotMatch(androidWorkflow, /maestro/i);
   assert.match(androidWorkflow, /workflows: \["Build Android APK"\]/);
-  assert.match(androidWorkflow, /ref: \$\{\{ github\.event\.workflow_run\.head_sha \}\}/);
+  assert.match(androidWorkflow, /ref:\s*\$\{\{\s*github\.event_name\s*==\s*'workflow_run'\s*&&\s*github\.event\.workflow_run\.head_sha\s*\|\|\s*github\.event\.pull_request\.head\.sha\s*\}\}/);
   assert.match(androidWorkflow, /script: bash scripts\/android-emulator-ci\.sh/);
   assert.match(androidWorkflow, /system-images;android-35;default;x86_64/);
   assert.match(androidWorkflow, /target: default/);
