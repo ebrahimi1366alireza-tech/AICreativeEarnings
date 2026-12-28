@@ -13,7 +13,7 @@ test("Creative Producer can be selected as a standalone task mode in the studio"
 
 test("assistant run API preserves and validates only supported assistant modes", () => {
   assert.match(route, /assistantMode: 40/);
-  assert.match(route, /\["full_pipeline", "creative_producer"\]\.includes\(String\(input\.assistantMode\)\)/);
+  assert.match(route, /\["full_pipeline", "creative_producer", "quality_reviewer"\]\.includes\(String\(input\.assistantMode\)\)/);
   assert.match(route, /حالت اجرای دستیار معتبر نیست/);
 });
 
