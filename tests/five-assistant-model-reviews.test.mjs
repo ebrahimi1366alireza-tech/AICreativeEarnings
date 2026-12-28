@@ -517,3 +517,29 @@ test("standalone Quality Reviewer receives the exact draft and requested languag
   assert.match(calls[0].user, /A paper notebook/);
   assert.match(calls[0].user, /English/);
 });
+
+
+test("Quality Reviewer keeps the rights notice in the requested English output language", async () => {
+  const result = await runFiveAssistantReviews({
+    input: {
+      ...input,
+      taskType: "task_execution",
+      contentType: "text",
+      targetLanguage: "English",
+      rights: "unknown",
+      allowExternalProcessing: true
+    },
+    production: { stages: [], draftForReview: "A paper notebook." },
+    quality: { status: "awaiting_standalone_review" },
+    delivery: { status: "not_started" },
+    earnings: { status: "not_started" },
+    opportunity: null,
+    roleIds: ["quality_review"],
+    modelClient: {
+      enabled: true,
+      async complete() { return { ok: true, content: "Corrected draft: A notebook made of paper.", model: "free-test-model" }; }
+    }
+  });
+  assert.match(result.reviews[0].output, /Rights and licensing: unknown; human confirmation required\./);
+  assert.doesNotMatch(result.reviews[0].output, /حقوق و مجوز/);
+});
