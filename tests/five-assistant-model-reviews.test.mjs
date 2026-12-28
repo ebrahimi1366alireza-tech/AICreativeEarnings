@@ -537,7 +537,7 @@ test("Quality Reviewer keeps the rights notice in the requested English output l
     roleIds: ["quality_review"],
     modelClient: {
       enabled: true,
-      async complete() { return { ok: true, content: "Corrected draft: A notebook made of paper.", model: "free-test-model" }; }
+      async complete() { return { ok: true, content: "Corrected draft: A notebook made of paper.\\n\\nحقوق و مجوز: نامشخص و نیازمند تأیید انسانی.", model: "free-test-model" }; }
     }
   });
   assert.match(result.reviews[0].output, /Rights and licensing: unknown; human confirmation required\./);
