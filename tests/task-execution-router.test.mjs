@@ -1346,7 +1346,7 @@ test("standalone Delivery Assistant prepares a private manifest without sending 
         assert.doesNotMatch(request.user, /preview\.png|final-description\.md/);
         assert.match(request.user, /"requiredAssetCount":2/);
         assert.match(request.user, /"includedAssetCount":1/);
-        return { ok: true, content: "وضعیت بسته: revision_required\nدو قلم لازم و یک قلم موجود ثبت شده‌اند؛ نام فایل‌ها برای حفظ حریم خصوصی پنهان است.\nQC: نیازمند تأیید انسانی.\nحقوق: نامشخص.\n**متن شرح:**\n«This high-quality notebook has a leather cover.»\n\nبا احترام، هیچ فایلی ارسال نشده است.", model: "free-test-model" };
+        return { ok: true, content: "وضعیت بسته: revision_required\n#### مانیفست فایل‌ها (Asset Manifest)\n| نام فایل | وضعیت |\n| Notebook_Description | موجود |\n| Product_Specs_Sheet | مفقود |\n\n#### وضعیت QC و حقوق\nQC: نیازمند تأیید انسانی.\nحقوق: نامشخص.\n**متن شرح:**\n«This high-quality notebook has a leather cover.»\n\nبا احترام، هیچ فایلی ارسال نشده است.", model: "free-test-model" };
       }
     },
     persistTextArtifact: async ({ content, metadata }) => {
@@ -1363,7 +1363,7 @@ test("standalone Delivery Assistant prepares a private manifest without sending 
   assert.equal(result.assistantTeam.reviews[0].id, "delivery_preparation");
   assert.equal(persisted.content.includes("نام فایل‌ها"), true);
   assert.equal(persisted.content.includes("A notebook made of paper."), true);
-  assert.doesNotMatch(persisted.content, /high-quality|leather cover/);
+  assert.doesNotMatch(persisted.content, /high-quality|leather cover|Notebook_Description|Product_Specs_Sheet/);\n  assert.match(persisted.content, /تعداد اقلام لازم: 2/);\n  assert.match(persisted.content, /تعداد اقلام ارائه‌شده: 1/);
   assert.equal(result.execution.externallyDelivered, false);
   assert.equal(result.humanApproval.required, true);
 });
