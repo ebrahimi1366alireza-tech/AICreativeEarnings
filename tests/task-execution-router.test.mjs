@@ -1253,3 +1253,63 @@ test("standalone Creative Producer flags unsupported product claims and repeated
   assert.ok(saved.content.length > 0);
   assert.equal(result.project.externalActionsPerformed, false);
 });
+
+
+test("standalone Quality Reviewer reviews only the supplied draft and persists a private QA report", async () => {
+  let calls = 0;
+  let persisted = null;
+  const result = await routeTaskExecution({
+    id: "quality-review-only-1",
+    taskType: "task_execution",
+    assistantMode: "quality_reviewer",
+    title: "Standalone quality review",
+    contentType: "text",
+    message: "Check the draft against this brief: describe a paper notebook in one sentence, without unsupported features.",
+    draftForReview: "This waterproof leather notebook has a 500-page capacity.",
+    targetLanguage: "English",
+    rights: "unknown",
+    budget: "0",
+    allowExternalProcessing: true
+  }, {
+    requireDurableArtifactPersistence: true,
+    modelClient: {
+      enabled: true, status: "ready", connectionVerified: true,
+      async complete(request) {
+        calls += 1;
+        assert.match(request.system, /independent quality gate/);
+        assert.match(request.user, /waterproof leather notebook/);
+        return { ok: true, content: "Corrected draft: A notebook made of paper.\n\nQA verdict: revise. Unsupported waterproof and leather claims were removed." , model: "free-test-model" };
+      }
+    },
+    persistTextArtifact: async ({ content, metadata }) => {
+      persisted = { content, metadata };
+      return { ok: true, bucket: "assistant-task-artifacts", path: "owner/job/quality-review.md", sha256: metadata.sha256 };
+    }
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.ok, true);
+  assert.equal(result.project.currentStage, "quality_review");
+  assert.equal(result.execution.status, "quality_review_completed_needs_human_approval");
+  assert.equal(result.execution.outputKind, "quality_review_report");
+  assert.equal(result.assistantTeam.reviews.length, 1);
+  assert.equal(result.assistantTeam.reviews[0].id, "quality_review");
+  assert.equal(persisted.content.includes("Unsupported waterproof"), true);
+  assert.equal(result.execution.externallyDelivered, false);
+});
+
+test("standalone Quality Reviewer refuses to call the model without an exact draft", async () => {
+  let calls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution",
+    assistantMode: "quality_reviewer",
+    title: "Missing draft",
+    contentType: "text",
+    message: "Review this draft against the brief.",
+    allowExternalProcessing: true
+  }, {
+    modelClient: { enabled: true, status: "ready", connectionVerified: true, async complete() { calls += 1; return { ok: true, content: "should not run" }; } }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "needs_input");
+  assert.equal(calls, 0);
+});
