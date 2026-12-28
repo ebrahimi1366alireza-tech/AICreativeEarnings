@@ -84,12 +84,85 @@ function sanitizeTaskBrief(value) {
  * Routes a general task without passing it through opportunity eligibility.
  * This is a safe orchestration boundary, not a provider or browser executor.
  */
+async function runStandaloneQualityReview(input, { modelClient, persistTextArtifact, requireDurableArtifactPersistence, ownerId, resumeCheckpoint, onCheckpoint } = {}) {
+  const brief = sanitizeTaskBrief(input.message || input.brief || "");
+  const draft = sanitizeTaskBrief(input.draftForReview || "");
+  if (!brief || !draft) {
+    return { ok: false, status: "needs_input", error: "A customer brief and the exact draft to review are required.", missingInputs: [!brief ? "brief" : null, !draft ? "draftForReview" : null].filter(Boolean) };
+  }
+  if (input.allowExternalProcessing !== true) {
+    return { ok: false, status: "consent_required", error: "Explicit per-job consent is required before sending the brief and draft to the model." };
+  }
+  if (!modelClient || modelClient.status !== "ready") {
+    return { ok: false, status: "provider_unavailable", error: "The configured text model is unavailable." };
+  }
+  const providerVerification = modelClient.connectionVerified === true ? { ok: true } : await modelClient.verifyConnection?.();
+  if (!providerVerification?.ok && modelClient.connectionVerified !== true) {
+    return { ok: false, status: "provider_unavailable", error: "The text model connection could not be verified." };
+  }
+  const modelReviews = await runFiveAssistantReviews({
+    input: {
+      ...input, taskType: "task_execution", contentType: "text",
+      message: brief, targetLanguage: input.targetLanguage || "language requested in the brief",
+      allowExternalProcessing: true
+    },
+    production: { stages: [], draftForReview: draft },
+    quality: { status: "awaiting_standalone_review" },
+    delivery: { status: "not_started" },
+    earnings: { status: "not_started" },
+    opportunity: null,
+    modelClient,
+    resumeReviews: resumeCheckpoint?.resumeData?.modelReviews || [],
+    pendingAssistantId: resumeCheckpoint?.resumeData?.pendingAssistantId || null,
+    onCheckpoint,
+    roleIds: ["quality_review"]
+  });
+  const review = modelReviews.reviews.find(item => item.id === "quality_review");
+  if (!review || review.status !== "task_quality_reviewed" || typeof review.output !== "string" || !review.output.trim()) {
+    return {
+      ok: false, status: review?.error || "quality_review_unavailable",
+      assistantTeam: modelReviews, execution: { performed: false, status: "quality_review_unavailable", providerInvocationCount: modelReviews.externalCalls }
+    };
+  }
+  const artifact = await buildTaskDeliverableArtifact({
+    title: input.title || "Quality review report",
+    capability: "text",
+    content: review.output,
+    model: review.model || "configured_model"
+  });
+  if (!artifact.ok) return { ok: false, status: artifact.reason || "quality_review_artifact_invalid", assistantTeam: modelReviews };
+  let storedArtifact = artifact.metadata;
+  if (typeof persistTextArtifact === "function") {
+    const stored = await persistTextArtifact({
+      ownerId, jobId: input.id, title: input.title || "Quality review report",
+      content: artifact.content, metadata: artifact.metadata
+    });
+    if (stored?.ok !== true || stored.sha256 !== artifact.metadata.sha256) {
+      return { ok: false, status: stored?.reason || "quality_review_artifact_storage_failed", assistantTeam: modelReviews };
+    }
+    storedArtifact = { ...artifact.metadata, storageBucket: stored.bucket, storagePath: stored.path, storedInProjectAssets: true };
+  } else if (requireDurableArtifactPersistence) {
+    return { ok: false, status: "quality_review_artifact_storage_unavailable", assistantTeam: modelReviews };
+  }
+  return {
+    ok: true, taskType: "task_execution",
+    project: { id: String(input.id || ""), title: String(input.title || "Quality review"), currentStage: "quality_review", status: "quality_review_completed_needs_human_approval", externalActionsPerformed: false },
+    stages: [{ id: "quality_review", assistant: "Quality Reviewer", status: "quality_review_completed_needs_human_approval", output: { report: review.output, artifact: storedArtifact, humanApprovalRequired: true } }],
+    assistantTeam: modelReviews,
+    execution: { performed: true, status: "quality_review_completed_needs_human_approval", outputKind: "quality_review_report", providerInvocationCount: modelReviews.externalCalls, externallyDelivered: false },
+    modelExecution: { status: "selected_assistants_completed", consentGranted: true, providerStatus: modelClient.status, externalCalls: modelReviews.externalCalls, privacy: "Only the supplied brief and draft, after best-effort sensitive-pattern redaction, were sent for quality review." },
+    humanApproval: { required: true, actions: ["human_acceptance_of_corrected_draft", "human_rights_and_source_check"] },
+    limitations: ["بازبین فقط پیش‌نویس و بریف ارائه‌شده را بررسی می‌کند؛ منبع بیرونی، فایل رسانه‌ای یا حقوق مالکیت را مستقلاً تأیید نمی‌کند.", "نتیجه بازبینی، تأیید نهایی انسانی یا مجوز تحویل به مشتری نیست."]
+  };
+}
+
 export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia, tinyFishBrowserClient });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
   }
 
+  if (input.assistantMode === "quality_reviewer") return await runStandaloneQualityReview(input, { modelClient, persistTextArtifact, requireDurableArtifactPersistence, ownerId, resumeCheckpoint, onCheckpoint });
   const required = REQUIRED_INPUTS[capability.id] || ["brief"];
   const rawResearchLocation = String(input.researchLocation || "").trim();
   const rawResearchLanguage = String(input.researchLanguage || "").trim();
