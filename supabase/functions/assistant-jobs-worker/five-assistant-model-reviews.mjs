@@ -292,14 +292,20 @@ export async function runFiveAssistantReviews({
     const attempts = 1;
 
     const requestedLanguage = clean(input.targetLanguage || input.specifications).toLowerCase();
-    const rightsNotice = /^(?:en|english)\b/.test(requestedLanguage)
+    const englishRequested = /^(?:en|english)\b/.test(requestedLanguage);
+    const rightsNotice = englishRequested
       ? "Rights and licensing: unknown; human confirmation required."
       : "حقوق و مجوز: نامشخص و نیازمند تأیید انسانی.";
-    const rightsNoticePresent = /حقوق و مجوز\s*[:：].{0,100}(?:نامشخص|تأیید نشده|تأیید انسانی)/.test(response.content || "") ||
-      /rights and licensing\s*[:：].{0,100}(?:unknown|human confirmation required)/i.test(response.content || "");
+    const rawModelOutput = String(response.content || "").trimEnd();
+    const localizedModelOutput = englishRequested
+      ? rawModelOutput.replace(/حقوق و مجوز\s*[:：]\s*نامشخص و نیازمند تأیید انسانی\.?/g, rightsNotice)
+      : rawModelOutput;
+    const rightsNoticePresent = englishRequested
+      ? /rights and licensing\s*[:：].{0,100}(?:unknown|human confirmation required)/i.test(localizedModelOutput)
+      : /حقوق و مجوز\s*[:：].{0,100}(?:نامشخص|تأیید نشده|تأیید انسانی)/.test(localizedModelOutput);
     const modelOutput = response.ok
-      ? (role.id === "quality_review" && (input.rights || "unknown") === "unknown" && !rightsNoticePresent
-        ? String(response.content || "").trimEnd() + "\n\n" + rightsNotice
+      ? (role.id === "quality_review" && (input.rights || "unknown") === "unknown"
+        ? (rightsNoticePresent ? localizedModelOutput : localizedModelOutput + "\n\n" + rightsNotice)
         : response.content)
       : null;
     const earningsAuditSupplement = role.id === "earnings_audit" && earnings?.status === "pending_payment"
