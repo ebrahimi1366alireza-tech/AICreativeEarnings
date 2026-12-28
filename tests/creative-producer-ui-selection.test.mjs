@@ -16,3 +16,15 @@ test("assistant run API preserves and validates only supported assistant modes",
   assert.match(route, /\["full_pipeline", "creative_producer"\]\.includes\(String\(input\.assistantMode\)\)/);
   assert.match(route, /حالت اجرای دستیار معتبر نیست/);
 });
+
+
+test("Quality Reviewer can be selected with an explicit draft in the studio", () => {
+  assert.match(ui, /value="quality_reviewer">فقط دستیار سوم · Quality Reviewer/);
+  assert.match(ui, /value=\{form\.draftForReview\}/);
+  assert.match(ui, /پیش‌نویس ارائه‌شده بررسی و اصلاح می‌شود/);
+});
+
+test("assistant run API accepts and preserves the standalone Quality Reviewer input", () => {
+  assert.match(route, /draftForReview: 8000/);
+  assert.match(route, /"quality_reviewer"/);
+});
