@@ -481,3 +481,39 @@ test("roleIds executes only the selected assistant and preserves the one-role ch
   assert.equal(checkpoints[1].resumeData.pendingAssistantId, null);
   assert.equal(checkpoints[1].resumeData.modelReviews.length, 1);
 });
+
+
+test("standalone Quality Reviewer receives the exact draft and requested language", async () => {
+  const calls = [];
+  const result = await runFiveAssistantReviews({
+    input: {
+      ...input,
+      taskType: "task_execution",
+      assistantMode: "quality_reviewer",
+      contentType: "text",
+      message: "Review this short product description against the brief.",
+      targetLanguage: "English",
+      allowExternalProcessing: true
+    },
+    production: { stages: [], draftForReview: "A paper notebook." },
+    quality: { status: "awaiting_standalone_review" },
+    delivery: { status: "not_started" },
+    earnings: { status: "not_started" },
+    opportunity: null,
+    roleIds: ["quality_review"],
+    modelClient: {
+      enabled: true,
+      async complete(request) {
+        calls.push(request);
+        return { ok: true, content: "Corrected draft: A notebook made of paper.\n\nQA verdict: pass.", model: "free-test-model" };
+      }
+    }
+  });
+  assert.equal(result.status, "selected_assistants_completed");
+  assert.equal(result.reviews.length, 1);
+  assert.equal(result.reviews[0].id, "quality_review");
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].system, /follow the requested target language/);
+  assert.match(calls[0].user, /A paper notebook/);
+  assert.match(calls[0].user, /English/);
+});

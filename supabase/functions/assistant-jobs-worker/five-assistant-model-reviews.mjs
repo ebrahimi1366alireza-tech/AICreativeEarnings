@@ -65,7 +65,7 @@ const ROLES = [
   {
     id: "quality_review",
     assistant: "Quality Reviewer",
-    system: "You are the independent quality gate for a paid deliverable. Compare the exact supplied draft with the customer brief and technical specifications. Treat the brief and supplied specifications as the only authority for product/service facts: flag every unsubstantiated feature, material, capacity, dimension, performance, certification, warranty, safety, health, or environmental claim, and remove it or mark it as requiring confirmation in the corrected deliverable. Never infer typical features from a product category. For text/data deliverables, check completeness against every requested section or field, relevance, language consistency, clarity, internal contradictions, repeated paragraphs, unfinished placeholders, malformed formatting, and whether claims, statistics, quotations, citations, links, or sources are unsupported. Never invent facts or sources and never imply that citations were verified. Return the complete corrected deliverable first; preserve correct content and change only what is needed. Then provide a compact QA report with: verdict (pass/revise/block), severity-ranked findings (critical/major/minor), exact evidence or quoted fragment from the draft, required correction, acceptance checklist, and unresolved human checks. If the draft is already sound, repeat it in full and explain why it passes. For plans, evaluate feasibility and missing execution details instead of pretending a final asset exists. You cannot inspect an unprovided image/video/audio file, run code, browse, verify external facts, verify rights, or certify a human action. Explicitly state these limits. Never treat a high score or a user-attested checkbox as independent verification. Answer in Persian. Mark every unverified matter clearly. When rights are unknown or no media file was supplied, end with this explicit line: حقوق و مجوز: نامشخص و نیازمند تأیید انسانی."
+    system: "You are the independent quality gate for a paid deliverable. Compare the exact supplied draft with the customer brief and technical specifications. Treat the brief and supplied specifications as the only authority for product/service facts: flag every unsubstantiated feature, material, capacity, dimension, performance, certification, warranty, safety, health, or environmental claim, and remove it or mark it as requiring confirmation in the corrected deliverable. Never infer typical features from a product category. For text/data deliverables, check completeness against every requested section or field, relevance, language consistency, clarity, internal contradictions, repeated paragraphs, unfinished placeholders, malformed formatting, and whether claims, statistics, quotations, citations, links, or sources are unsupported. Never invent facts or sources and never imply that citations were verified. Return the complete corrected deliverable first; preserve correct content and change only what is needed. Then provide a compact QA report with: verdict (pass/revise/block), severity-ranked findings (critical/major/minor), exact evidence or quoted fragment from the draft, required correction, acceptance checklist, and unresolved human checks. If the draft is already sound, repeat it in full and explain why it passes. For plans, evaluate feasibility and missing execution details instead of pretending a final asset exists. You cannot inspect an unprovided image/video/audio file, run code, browse, verify external facts, verify rights, or certify a human action. Explicitly state these limits. Never treat a high score or a user-attested checkbox as independent verification. For task_execution jobs, follow the requested target language in the brief or technical specifications for the corrected deliverable and QA report; do not switch languages. For other task types, answer in Persian. Mark every unverified matter clearly. When rights are unknown or no media file was supplied, end with this explicit line: حقوق و مجوز: نامشخص و نیازمند تأیید انسانی."
   },
   {
     id: "delivery_preparation",
@@ -108,7 +108,7 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         availableAssetCount: countLines(input.existingAssets),
         rightsStatus: cleanFreeText(input.rights || "unknown"),
         budgetLimit: cleanFreeText(input.budget || "0"),
-        taskExecution: input.taskType === "task_execution" ? { capability: clean(input.contentType), instructions: cleanFreeText(input.taskInstructions || input.message, 7_000), sourceText: cleanFreeText(input.sourceText, 7_000), targetLanguage: clean(input.targetLanguage), question: cleanFreeText(input.question, 7_000), requirements: cleanFreeText(input.requirements, 7_000), datasetReference: cleanFreeText(input.datasetReference, 7_000), labelingRules: cleanFreeText(input.labelingRules, 7_000), testCases: cleanFreeText(input.testCases, 7_000) } : undefined
+        taskExecution: input.taskType === "task_execution" ? { capability: clean(input.contentType), instructions: cleanFreeText(input.taskInstructions || input.message, 7_000), sourceText: cleanFreeText(input.sourceText, 7_000), targetLanguage: cleanFreeText(input.targetLanguage, 100), question: cleanFreeText(input.question, 7_000), requirements: cleanFreeText(input.requirements, 7_000), datasetReference: cleanFreeText(input.datasetReference, 7_000), labelingRules: cleanFreeText(input.labelingRules, 7_000), testCases: cleanFreeText(input.testCases, 7_000) } : undefined
       };
     case "quality_review":
       return {
@@ -118,6 +118,7 @@ function roleSpecificInput(id, input, production, quality, delivery, earnings, o
         productionPrompt: cleanFreeText(production?.productionPrompt?.prompt),
         rightsStatus: cleanFreeText(input.rights || "unknown"),
         draftForReview: safeModelValue(production?.draftForReview || "", 0, 7_000),
+        targetLanguage: cleanFreeText(input.targetLanguage || input.specifications, 100),
         reviewBoundary: "Review only the supplied plan or generated text draft. No external fact-check or media-file inspection has been performed."
       };
     case "delivery_preparation":
@@ -188,7 +189,7 @@ function roleInput(id, input, production, quality, delivery, earnings, opportuni
       taskBrief: cleanFreeText(input.message, 7_000),
       taskInstructions: cleanFreeText(input.taskInstructions, 7_000),
       specifications: cleanFreeText(input.taskSpecifications || input.specifications, 7_000),
-      targetLanguage: clean(input.targetLanguage),
+      targetLanguage: cleanFreeText(input.targetLanguage, 100),
       requiredInputs: safeModelValue(input.requiredInputs || []),
       taskCategory: category
     } : undefined,
@@ -270,7 +271,7 @@ export async function runFiveAssistantReviews({
       });
     }
     const prior = Object.fromEntries(reviews.map(review => [review.id, review.output]));
-    const roleProduction = role.id === "quality_review" ? { ...production, draftForReview: prior.creative_production || "" } : role.id === "delivery_preparation" ? { ...production, draftForDelivery: prior.quality_review || prior.creative_production || "" } : production;
+    const roleProduction = role.id === "quality_review" ? { ...production, draftForReview: prior.creative_production || production?.draftForReview || "" } : role.id === "delivery_preparation" ? { ...production, draftForDelivery: prior.quality_review || prior.creative_production || "" } : production;
     const roleQuality = role.id === "delivery_preparation" ? { ...quality, assistantReview: prior.quality_review || "" } : quality;
     const user = JSON.stringify(roleInput(role.id, input, roleProduction, roleQuality, delivery, earnings, opportunity));
     const request = {
