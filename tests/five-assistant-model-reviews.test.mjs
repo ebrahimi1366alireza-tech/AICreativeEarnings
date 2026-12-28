@@ -553,7 +553,7 @@ test("standalone Delivery Assistant receives the draft, QC status, and asset che
       taskType: "task_execution",
       contentType: "document",
       message: "Prepare the delivery package for this brief.",
-      requiredAssets: "final-description.md\\npreview.png",
+      requiredAssets: "final-description.md\npreview.png",
       includedAssets: "final-description.md",
       deliveryChannel: "",
       version: "v1",
@@ -569,7 +569,7 @@ test("standalone Delivery Assistant receives the draft, QC status, and asset che
       enabled: true,
       async complete(request) {
         calls.push(request);
-        return { ok: true, content: "وضعیت بسته: revision_required. فایل preview.png مفقود است. هیچ فایلی ارسال نشده است.", model: "free-test-model" };
+        return { ok: true, content: "وضعیت بسته: revision_required. یک قلم لازم هنوز موجود نیست. هیچ فایلی ارسال نشده است.", model: "free-test-model" };
       }
     }
   });
