@@ -630,8 +630,8 @@ export default function AssistantPipeline() {
       <input required value={form.title} onChange={e=>update("title",e.target.value)} placeholder="عنوان پروژه" aria-label="عنوان پروژه"/>
       {form.taskType === "opportunity" && <>
       <input value={form.sourceUrl} onChange={e=>update("sourceUrl",e.target.value)} placeholder="لینک فرصت با HTTPS" aria-label="لینک فرصت"/>
-      <input value={form.countryCheck} onChange={e=>update("countryCheck",e.target.value)} placeholder="پذیرش کشور محل اقامت" aria-label="پذیرش کشور"/>
-      <input value={form.citizenshipAcceptance} onChange={e=>update("citizenshipAcceptance",e.target.value)} placeholder="پذیرش تابعیت" aria-label="پذیرش تابعیت"/>
+      <select value={form.countryCheck} onChange={e=>update("countryCheck",e.target.value)} aria-label="پذیرش کشور محل اقامت"><option value="">هنوز بررسی نشده</option><option value="مجاز بودن کشور تأیید شده">کشور محل اقامت طبق منبع رسمی مجاز است</option><option value="کشور مسدود است">کشور محل اقامت صراحتاً مسدود است</option></select>
+      <select value={form.citizenshipAcceptance} onChange={e=>update("citizenshipAcceptance",e.target.value)} aria-label="پذیرش تابعیت ایرانی"><option value="">هنوز بررسی نشده</option><option value="تابعیت ایرانی پذیرفته می‌شود">تابعیت ایرانی طبق منبع رسمی پذیرفته می‌شود</option><option value="تابعیت ایرانی پذیرفته نمی‌شود">تابعیت ایرانی صراحتاً پذیرفته نمی‌شود</option></select>
       <input value={form.payout} onChange={e=>update("payout",e.target.value)} placeholder="روش پرداخت: رمزارز، PayPal، انتقال بانکی و غیره" aria-label="روش پرداخت"/>
       <input value={form.payoutProvider} onChange={e=>update("payoutProvider",e.target.value)} placeholder="ارائه‌دهنده پرداخت، در صورت وجود" aria-label="ارائه‌دهنده پرداخت"/>
       <input value={form.withdrawalRoute} onChange={e=>update("withdrawalRoute",e.target.value)} placeholder="مسیر برداشت و دریافت در کشور محل اقامت" aria-label="مسیر برداشت"/>
