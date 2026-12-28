@@ -1363,7 +1363,9 @@ test("standalone Delivery Assistant prepares a private manifest without sending 
   assert.equal(result.assistantTeam.reviews[0].id, "delivery_preparation");
   assert.equal(persisted.content.includes("نام فایل‌ها"), true);
   assert.equal(persisted.content.includes("A notebook made of paper."), true);
-  assert.doesNotMatch(persisted.content, /high-quality|leather cover|Notebook_Description|Product_Specs_Sheet/);\n  assert.match(persisted.content, /تعداد اقلام لازم: 2/);\n  assert.match(persisted.content, /تعداد اقلام ارائه‌شده: 1/);
+  assert.doesNotMatch(persisted.content, /high-quality|leather cover|Notebook_Description|Product_Specs_Sheet/);
+  assert.match(persisted.content, /تعداد اقلام لازم: 2/);
+  assert.match(persisted.content, /تعداد اقلام ارائه‌شده: 1/);
   assert.equal(result.execution.externallyDelivered, false);
   assert.equal(result.humanApproval.required, true);
 });
