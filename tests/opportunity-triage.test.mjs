@@ -4,11 +4,11 @@ import { assessOpportunity, parseOpportunityEvidence } from "../lib/opportunity-
 import { assessOpportunity as assessWorkerOpportunity } from "../supabase/functions/assistant-jobs-worker/opportunity-triage.mjs";
 import { verifyOfficialSanctionsEvidence } from "../supabase/functions/assistant-jobs-worker/official-evidence-verifier.mjs";
 import { runAssistantPipeline } from "../supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs";
-const evidence = Object.fromEntries(["citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,field === "sanctions" ? "https://ofac.treasury.gov/sanctions-programs-and-country-information" : `https://official.example/${field}`]));
-const eligibleForReview = {sourceUrl:"https://market.example/listing/123",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"No applicable sanctions restriction for Iranian nationals",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
+const evidence = Object.fromEntries(["country","citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,field === "sanctions" ? "https://ofac.treasury.gov/sanctions-programs-and-country-information" : `https://official.example/${field}`]));
+const eligibleForReview = {sourceUrl:"https://market.example/listing/123",countryCheck:"مجاز بودن کشور تأیید شده",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"No applicable sanctions restriction for Iranian nationals",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
 
 test("complete crypto evidence remains subject to human verification", () => {
- const r=assessOpportunity(eligibleForReview); const worker=assessWorkerOpportunity(eligibleForReview); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"crypto"); assert.equal(r.decision,"نیازمند بررسی مستند"); assert.equal(r.score,79); assert.ok(r.missingEvidence.includes("sanctions")); assert.equal(r.evidenceVerification,"not_verified"); assert.equal(r.scoreBasis,"intake_completeness_only"); assert.deepEqual(r.unverifiedEvidenceFields,worker.unverifiedEvidenceFields); assert.deepEqual(r.unverifiedEvidenceFields.sort(),["asset","citizenship","entryCost","fee","kyc","minimum","network","payout","phoneVerification"]); assert.equal(worker.scoreBasis,"intake_completeness_only");
+ const r=assessOpportunity(eligibleForReview); const worker=assessWorkerOpportunity(eligibleForReview); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"crypto"); assert.equal(r.decision,"نیازمند بررسی مستند"); assert.equal(r.score,79); assert.ok(r.missingEvidence.includes("sanctions")); assert.equal(r.evidenceVerification,"not_verified"); assert.equal(r.scoreBasis,"intake_completeness_only"); assert.deepEqual(r.unverifiedEvidenceFields,worker.unverifiedEvidenceFields); assert.deepEqual(r.unverifiedEvidenceFields.sort(),["asset","citizenship","country","entryCost","fee","kyc","minimum","network","payout","phoneVerification"]); assert.equal(worker.scoreBasis,"intake_completeness_only");
 });
 test("fiat payout is accepted as a reviewable route, not rejected by policy", () => {
  const r=assessOpportunity({...eligibleForReview,payout:"PayPal / bank transfer",paymentAsset:"نامشخص",network:"نامشخص",payoutProvider:"PayPal",withdrawalRoute:"برداشت به حساب یا کارت پشتیبانی‌شده",evidenceByField:evidence});
@@ -327,4 +327,42 @@ test("consented Opportunity Triage uses TinyFish evidence audit but still runs n
  assert.equal(result.webResearch.evidenceAudit.fields.find(field => field.field === "payout").status, "excerpt_found_needs_human_review");
  assert.equal(result.modelExecution.externalCalls, 0);
  assert.equal(result.project.externalActionsPerformed, false);
+});
+
+
+test("unknown KYC and residence evidence are retained for human review, not discarded", () => {
+ const r=assessOpportunity({...eligibleForReview,kyc:"نامشخص",countryCheck:"هنوز بررسی نشده"});
+ assert.equal(r.status,"review_required");
+ assert.equal(r.catalogDisposition,"retain_for_review");
+ assert.equal(r.visibilityLabel,"احراز هویت یا صلاحیت نامشخص؛ نیازمند بررسی");
+ assert.ok(r.missingEvidence.includes("country"));
+ assert.ok(r.missingEvidence.includes("kyc"));
+});
+
+test("human eligibility attestation unlocks only the separate order-approval state", () => {
+ const r=assessOpportunity({...eligibleForReview,humanVerifiedEligibility:true});
+ assert.equal(r.status,"ready_for_user_approval");
+ assert.equal(r.evidenceVerification,"user_confirmed_not_independently_verified");
+ assert.equal(r.catalogDisposition,"retain_for_review");
+ assert.deepEqual(r.missingEvidence,[]);
+});
+
+test("worker keeps unconfirmed opportunity at triage and waits for separate order acceptance", async () => {
+ const input={...eligibleForReview,taskType:"opportunity",title:"Verified sample opportunity",platform:"Sample",contentType:"text",product:"sample",audience:"sample",message:"sample brief",humanVerifiedEligibility:true,userAcceptedOrder:false};
+ const result=await runAssistantPipeline(input,{opportunityWorkflowEnabled:true});
+ assert.equal(result.project.status,"ready_for_user_approval");
+ assert.deepEqual(result.stages.map(stage=>stage.id),["opportunity_triage"]);
+});
+
+test("worker starts downstream stages only after both human confirmations", async () => {
+ const input={...eligibleForReview,taskType:"opportunity",title:"Verified sample opportunity",platform:"Sample",contentType:"text",product:"sample",audience:"sample",message:"sample brief",humanVerifiedEligibility:true,userAcceptedOrder:true};
+ const result=await runAssistantPipeline(input,{opportunityWorkflowEnabled:true});
+ assert.equal(result.project.status,"production_plan_ready");
+ assert.deepEqual(result.stages.map(stage=>stage.id),["opportunity_triage","creative_production","quality_review","delivery_preparation","earnings_audit"]);
+});
+
+test("opportunity discovery scans remain triage-only even if both confirmations are present", async () => {
+ const input={...eligibleForReview,taskType:"opportunity_scan",title:"Discovery scan",humanVerifiedEligibility:true,userAcceptedOrder:true};
+ const result=await runAssistantPipeline(input,{opportunityWorkflowEnabled:true});
+ assert.deepEqual(result.stages.map(stage=>stage.id),["opportunity_triage"]);
 });
