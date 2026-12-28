@@ -110,7 +110,7 @@ test("changed-file mapping fails when an implementation file has no test rule", 
       env: { ...process.env, TEST_MAP_BASE_SHA: fixture.base, TEST_MAP_HEAD_SHA: fixture.head, GITHUB_SHA: "" }
     });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /src\\/unmapped\\.ts: no test-map rule/);
+    assert.ok(result.stderr.includes("src/unmapped.ts: no test-map rule"));
   } finally {
     rmSync(fixture.directory, { recursive: true, force: true });
   }
