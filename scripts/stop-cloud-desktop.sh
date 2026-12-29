@@ -12,7 +12,7 @@ if [[ -s "$STATE_DIR/autosave.pid" ]]; then
   read -r autosave_pid < "$STATE_DIR/autosave.pid"
   if [[ "$autosave_pid" =~ ^[0-9]+$ ]]; then
     kill -TERM "$autosave_pid" 2>/dev/null || true
-    for attempt in 1 2 3 4 5; do
+    for attempt in {1..50}; do
       kill -0 "$autosave_pid" 2>/dev/null || break
       sleep 1
     done
