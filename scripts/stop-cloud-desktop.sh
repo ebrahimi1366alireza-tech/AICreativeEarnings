@@ -32,4 +32,10 @@ for pid in "${pids[@]}"; do
 done
 
 rm -f "$STATE_DIR/pids" "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
-if ! CLOUD_BROWSER_PROFILE_DIR="$STATE_DIR/chrome-profile" node scripts/cloud-browser-session.mjs save; then\n  rm -rf "$STATE_DIR/chrome-profile" "$STATE_DIR"/chrome-profile.*\n  echo "Session encryption failed; plaintext runtime profile was removed." >&2\n  exit 1\nfi\nrm -rf "$STATE_DIR/chrome-profile" "$STATE_DIR"/chrome-profile.*\necho "Cloud desktop processes stopped; encrypted session saved when configured and runtime profile removed."
+if ! CLOUD_BROWSER_PROFILE_DIR="$STATE_DIR/chrome-profile" node scripts/cloud-browser-session.mjs save; then
+  rm -rf "$STATE_DIR/chrome-profile" "$STATE_DIR"/chrome-profile.*
+  echo "Session encryption failed; plaintext runtime profile was removed." >&2
+  exit 1
+fi
+rm -rf "$STATE_DIR/chrome-profile" "$STATE_DIR"/chrome-profile.*
+echo "Cloud desktop processes stopped; encrypted session saved when configured and runtime profile removed."
