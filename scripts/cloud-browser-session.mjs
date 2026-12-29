@@ -1,4 +1,4 @@
-import { access, chmod, lstat, mkdir, rm } from "node:fs/promises";
+import { chmod, lstat, mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
 
@@ -46,38 +46,44 @@ async function ensurePrivateDirectory(directory) {
   await chmod(directory, 0o700);
 }
 
-if (!["restore", "checkpoint", "save"].includes(mode)) throw new Error("usage: cloud-browser-session.mjs restore|checkpoint|save");
+if (!["restore", "checkpoint", "save"].includes(mode)) {
+  throw new Error("usage: cloud-browser-session.mjs restore|checkpoint|save");
+}
 
 if (!configured) {
   if (mode === "restore") await mkdir(profileDir, { recursive: true, mode: 0o700 });
   if (mode === "save") await rm(profileDir, { recursive: true, force: true });
-  process.stdout.write("Browser session persistence is not configured; using an ephemeral profile.\n");
+  process.stdout.write("Browser session persistence is not configured; using an ephemeral profile.\\n");
 } else {
   const relativeRoot = path.relative("/workspaces", sessionRoot);
   if (!relativeRoot || relativeRoot.startsWith("..") || path.isAbsolute(relativeRoot)) {
     throw new Error("session_vault_must_be_inside_persistent_workspace");
   }
+
   const ownerDir = path.join(sessionRoot, safePart(ownerId));
   const scope = path.join(ownerDir, safePart(provider));
   await ensurePrivateDirectory(sessionRoot);
   await ensurePrivateDirectory(ownerDir);
   await ensurePrivateDirectory(scope);
   const vaultFile = path.join(scope, `${safePart(accountId)}.session.enc`);
+
   if (mode === "restore") {
     await mkdir(path.dirname(profileDir), { recursive: true, mode: 0o700 });
     await rm(profileDir, { recursive: true, force: true });
     if (await vaultExists(vaultFile)) {
       await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider, accountId });
-      process.stdout.write("Encrypted browser session restored.\n");
+      process.stdout.write("Encrypted browser session restored.\\n");
     } else {
       await mkdir(profileDir, { recursive: true, mode: 0o700 });
-      process.stdout.write("No saved browser session exists; starting a new isolated profile.\n");
+      process.stdout.write("No saved browser session exists; starting a new isolated profile.\\n");
     }
-  } else {
-    if (await exists(profileDir)) {
-      await encryptBrowserProfile({ profileDir, vaultFile, ownerId, provider, accountId });
+  } else if (await profileExists(profileDir)) {
+    await encryptBrowserProfile({ profileDir, vaultFile, ownerId, provider, accountId });
+    if (mode === "save") {
       await rm(profileDir, { recursive: true, force: true });
-      process.stdout.write("Browser session encrypted and saved.\n");
+      process.stdout.write("Browser session encrypted and saved; runtime profile removed.\\n");
+    } else {
+      process.stdout.write("Encrypted browser checkpoint saved; runtime profile retained.\\n");
     }
   }
 }
