@@ -48,6 +48,7 @@ test("synthetic authenticated browser session survives encrypted save, browser r
   try {
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
+    if (!address || typeof address === "string") throw new Error("synthetic_test_server_failed_to_bind");
     const origin = `http://127.0.0.1:${address.port}`;
 
     context = await chromium.launchPersistentContext(profile, {
