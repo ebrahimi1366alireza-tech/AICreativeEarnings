@@ -204,6 +204,19 @@ test("keeps required request query parameters private from returned evidence met
 });
 
 
+test("redacts query credentials from evidence metadata when the network fetch throws", async () => {
+ const result = await fetchOfficialEvidence({
+  sourceUrl: "https://work.example/jobs/123",
+  evidenceByField: { payout: "https://work.example/payout?access_token=synthetic-failure-secret&locale=en" }
+ }, {
+  allowedRootHosts: new Set(["work.example"]),
+  fetchImpl: async () => { throw new Error("synthetic network failure"); }
+ });
+ assert.equal(result.sources[0].fetchStatus, "fetch_failed");
+ assert.equal(result.sources[0].url, "https://work.example/payout");
+ assert.doesNotMatch(JSON.stringify(result), /synthetic-failure-secret|access_token/);
+});
+
 test("cancels the response reader when a streamed body fails mid-read", async () => {
   let cancelled = false;
   let released = false;
