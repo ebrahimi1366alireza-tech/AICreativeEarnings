@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import os from "node:os";
+import path from "node:path";
+
+const helper = new URL("../scripts/cloud-browser-process-identity.sh", import.meta.url).pathname;
+
+test("process identity matches only the recorded PID start time", () => {
+  const result = spawnSync("bash", ["-c", String.raw`
+    set -euo pipefail
+    source "$1"
+    identity="$(cloud_browser_process_starttime "$$")"
+    [[ "$identity" =~ ^[0-9]+$ ]]
+    cloud_browser_process_matches "$$" "$identity"
+    ! cloud_browser_process_matches "$$" "0"
+    ! cloud_browser_process_matches "0" "$identity"
+  `, "process-identity-test", helper], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || "PID start-time identity check failed");
+});
+
+test("process record reader rejects legacy PID-only and malformed records", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-process-record-"));
+  try {
+    const record = path.join(root, "pid");
+    await writeFile(record, "1234\n");
+    const legacy = spawnSync("bash", ["-c", 'source "$1"; cloud_browser_read_process_record "$2"', "record-test", helper, record], { encoding: "utf8" });
+    assert.notEqual(legacy.status, 0);
+    await writeFile(record, "1234 5678\n");
+    const valid = spawnSync("bash", ["-c", 'source "$1"; cloud_browser_read_process_record "$2"', "record-test", helper, record], { encoding: "utf8" });
+    assert.equal(valid.status, 0, valid.stderr);
+    assert.equal(valid.stdout, "1234 5678");
+    await writeFile(record, "1234 5678 unexpected\n");
+    const malformed = spawnSync("bash", ["-c", 'source "$1"; cloud_browser_read_process_record "$2"', "record-test", helper, record], { encoding: "utf8" });
+    assert.notEqual(malformed.status, 0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("identity helper parses Linux proc stat with parenthesized process names", async () => {
+  const result = spawnSync("bash", ["-c", String.raw`
+    set -euo pipefail
+    source "$1"
+    identity="$(cloud_browser_process_starttime "$$")"
+    [[ -n "$identity" ]]
+    cloud_browser_process_matches "$$" "$identity"
+  `, "proc-stat-parser-test", helper], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+});
