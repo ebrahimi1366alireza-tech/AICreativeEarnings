@@ -24,11 +24,11 @@ if [[ -s "$STATE_DIR/autosave.pid" ]]; then
       sleep 1
     done
     kill -KILL "$autosave_pid" 2>/dev/null || true
-    wait "$autosave_pid" 2>/dev/null || true
     for attempt in {1..10}; do
       kill -0 "$autosave_pid" 2>/dev/null || break
       sleep 1
     done
+    if ! kill -0 "$autosave_pid" 2>/dev/null; then wait "$autosave_pid" 2>/dev/null || true; fi
     if kill -0 "$autosave_pid" 2>/dev/null; then
       echo "Autosave helper did not stop; refusing to race a final profile save." >&2
       exit 1
@@ -55,11 +55,11 @@ if [[ -s "$STATE_DIR/chrome.pid" ]]; then
       sleep 1
     done
     kill -KILL -- "-$chrome_pid" 2>/dev/null || true
-    wait "$chrome_pid" 2>/dev/null || true
     for attempt in {1..10}; do
       kill -0 -- "-$chrome_pid" 2>/dev/null || break
       sleep 1
     done
+    if ! kill -0 -- "-$chrome_pid" 2>/dev/null; then wait "$chrome_pid" 2>/dev/null || true; fi
     if kill -0 -- "-$chrome_pid" 2>/dev/null; then
       echo "Chrome process group did not stop; refusing to snapshot a live profile." >&2
       exit 1
