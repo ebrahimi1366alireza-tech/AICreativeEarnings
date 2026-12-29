@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 
 const start = readFileSync(new URL("../scripts/start-cloud-desktop.sh", import.meta.url), "utf8");
 const stop = readFileSync(new URL("../scripts/stop-cloud-desktop.sh", import.meta.url), "utf8");
+const processIdentity = readFileSync(new URL("../scripts/cloud-browser-process-identity.sh", import.meta.url), "utf8");
 const defaultDevcontainer = JSON.parse(readFileSync(new URL("../.devcontainer/devcontainer.json", import.meta.url), "utf8"));
 const desktopDevcontainer = JSON.parse(readFileSync(new URL("../.devcontainer/cloud-desktop/devcontainer.json", import.meta.url), "utf8"));
 
@@ -46,7 +47,9 @@ test("desktop browser profile and VNC credentials are temporary and removed on s
 });
 
 test("stop script validates PIDs, requests graceful shutdown, then force-stops stragglers", () => {
-  assert.match(stop, /pid.*=~.*\^\[0-9\]\+\$/);
+  assert.ok(stop.includes("cloud-browser-process-identity.sh"));
+  assert.ok(stop.includes("cloud_browser_process_matches"));
+  assert.ok(processIdentity.includes("/proc/$pid/stat"));
   assert.match(stop, /kill -TERM/);
   assert.match(stop, /kill -KILL/);
   assert.ok(stop.indexOf('kill -TERM') < stop.indexOf('rm -rf'));
@@ -67,6 +70,9 @@ test("desktop launcher and shutdown scripts pass Bash syntax validation", () => 
 test("partial desktop startup failure saves an encrypted profile before plaintext cleanup", () => {
   const cleanup = start.slice(start.indexOf("cleanup_partial_start()"), start.indexOf("\ntrap cleanup_partial_start EXIT"));
   assert.ok(cleanup.includes("autosave.pid"));
+  assert.ok(cleanup.includes("cloud_browser_process_matches"));
+  assert.ok(cleanup.includes("autosave_starttime"));
+  assert.ok(cleanup.includes("chrome_starttime"));
   assert.ok(cleanup.includes('kill -TERM "$autosave_pid"'));
   assert.ok(cleanup.includes('kill -TERM -- "-$chrome_pid"'));
   assert.ok(cleanup.includes('kill -KILL -- "-$chrome_pid"'));
@@ -79,7 +85,7 @@ test("partial desktop startup failure saves an encrypted profile before plaintex
 
 test("shutdown refuses to snapshot until autosave and the complete Chrome process group have exited", () => {
   const autosaveStop = stop.indexOf('echo "Autosave helper did not stop; refusing to race a final profile save."');
-  const chromeStop = stop.indexOf('echo "Chrome process group did not stop; refusing to snapshot a live profile."');
+  const chromeStop = stop.indexOf('echo "Chrome process group remains or its recorded PID identity changed; refusing to signal a potentially reused PGID or snapshot a live profile."');
   const finalSave = stop.indexOf("cloud-browser-session.mjs save");
   assert.ok(stop.includes("for attempt in {1..10}"));
   assert.ok(stop.includes("for attempt in {1..15}"));
@@ -106,4 +112,16 @@ test("startup failure waits for autosave and Chrome to exit before attempting en
   assert.ok(cleanup.includes("local can_snapshot=true"));
   assert.ok(cleanup.includes('if [[ "$can_snapshot" == "true"'));
   assert.ok(cleanup.indexOf("can_snapshot=false") < snapshot);
+  assert.ok(cleanup.includes("leaving it private and refusing snapshot or deletion"));
+});
+
+test("desktop startup and shutdown never signal a PID without its recorded start time", () => {
+  assert.ok(start.includes('source scripts/cloud-browser-process-identity.sh'));
+  assert.ok(stop.includes('source scripts/cloud-browser-process-identity.sh'));
+  assert.ok(start.includes('printf \'%s %s\\n\' "$pid" "$starttime"'));
+  assert.ok(start.includes('printf "%s %s\\n" "$CHROME_PID" "$CHROME_STARTTIME"'));
+  assert.ok(start.includes('printf "%s %s\\n" "$AUTOSAVE_PID" "$AUTOSAVE_STARTTIME"'));
+  assert.ok(stop.includes('while read -r pid starttime extra'));
+  assert.ok(stop.includes('cloud_browser_process_matches "$pid" "$starttime"'));
+  assert.ok(stop.includes("Autosave PID identity is missing or stale while that PID is alive; refusing to snapshot."));
 });
