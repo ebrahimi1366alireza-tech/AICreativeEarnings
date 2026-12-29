@@ -30,7 +30,7 @@ test("encrypted profile checkpointing requires a Codespaces secret and uses a st
 
 test("checkpoint interval is bounded and autosave always resumes Chrome on exit", () => {
   assert.ok(autosave.includes("INTERVAL < 15 || INTERVAL > 900"));
-  assert.ok(autosave.includes("trap resume_chrome EXIT"));
+  assert.ok(autosave.includes("trap cleanup EXIT"));
   assert.ok(autosave.includes("trap 'exit 0' TERM INT"));
   assert.ok(autosave.includes("resume_chrome"));
 });
