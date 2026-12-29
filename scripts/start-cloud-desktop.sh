@@ -18,7 +18,15 @@ if [[ "${CODESPACES:-}" != "true" ]]; then
   exit 1
 fi
 
+if [[ -L "$STATE_DIR" ]]; then
+  echo "Refusing a symlinked cloud desktop state directory." >&2
+  exit 1
+fi
 mkdir -p "$STATE_DIR"
+if [[ ! -d "$STATE_DIR" || -L "$STATE_DIR" ]]; then
+  echo "Cloud desktop state directory is not a safe directory." >&2
+  exit 1
+fi
 chmod 700 "$STATE_DIR"
 touch "$STATE_DIR/pids"
 chmod 600 "$STATE_DIR/pids"
