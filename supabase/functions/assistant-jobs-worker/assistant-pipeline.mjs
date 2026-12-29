@@ -70,6 +70,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
     webResearch = {
       status: native.status,
       provider: "native_https",
+      externalCalls: native.externalCalls,
       ...(fallbackReason ? { providerFallbackReason: String(fallbackReason).slice(0, 80) } : {}),
       sources: researchSources.map(({ title, url, fetchStatus, evidenceField }) => ({
         title, url, fetchStatus, ...(evidenceField ? { evidenceField } : {})
