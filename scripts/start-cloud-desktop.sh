@@ -220,7 +220,7 @@ if [[ "$CLOUD_BROWSER_ACTIVE_KEY_CONFIGURED" == "true" && -n "${CLOUD_BROWSER_OW
   (
     cloud_browser_export_session_env
     export CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE"
-    exec bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID"
+    exec bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID" "$CHROME_STARTTIME"
   ) &
   AUTOSAVE_PID=$!
   AUTOSAVE_STARTTIME="$(cloud_browser_process_starttime "$AUTOSAVE_PID")" || {
