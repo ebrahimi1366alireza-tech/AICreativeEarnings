@@ -45,6 +45,10 @@ cleanup_partial_start() {
           sleep 1
         done
         kill -KILL "$autosave_pid" 2>/dev/null || true
+        for attempt in {1..10}; do
+          kill -0 "$autosave_pid" 2>/dev/null || break
+          sleep 1
+        done
       fi
     fi
     if [[ -s "$STATE_DIR/chrome.pid" ]]; then
@@ -56,6 +60,10 @@ cleanup_partial_start() {
           sleep 1
         done
         kill -KILL -- "-$chrome_pid" 2>/dev/null || true
+        for attempt in {1..10}; do
+          kill -0 -- "-$chrome_pid" 2>/dev/null || break
+          sleep 1
+        done
       fi
     fi
     while read -r pid; do
@@ -67,7 +75,20 @@ cleanup_partial_start() {
     # Preserve a restored or partially initialized session on startup failure.
     # Save encrypts and removes the plaintext profile; if encryption fails,
     # the fallback below removes plaintext rather than leaving it on disk.
-    if [[ -d "$STATE_DIR/chrome-profile" ]]; then
+    local can_snapshot=true
+    if [[ -s "$STATE_DIR/autosave.pid" ]]; then
+      read -r autosave_pid < "$STATE_DIR/autosave.pid"
+      if [[ "$autosave_pid" =~ ^[0-9]+$ ]] && kill -0 "$autosave_pid" 2>/dev/null; then
+        can_snapshot=false
+      fi
+    fi
+    if [[ -s "$STATE_DIR/chrome.pid" ]]; then
+      read -r chrome_pid < "$STATE_DIR/chrome.pid"
+      if [[ "$chrome_pid" =~ ^[0-9]+$ ]] && kill -0 -- "-$chrome_pid" 2>/dev/null; then
+        can_snapshot=false
+      fi
+    fi
+    if [[ "$can_snapshot" == "true" && -d "$STATE_DIR/chrome-profile" ]]; then
       (
         cloud_browser_export_session_env
         export CLOUD_BROWSER_PROFILE_DIR="$STATE_DIR/chrome-profile"
