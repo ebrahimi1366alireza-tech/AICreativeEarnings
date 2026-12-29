@@ -124,4 +124,4 @@ echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel, t
 echo "Desktop: 1440x900; browser: Google Chrome"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
 echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PORT PRIVATE."
-echo "The browser profile is temporary. Do not enter sensitive identity, payment, or wallet data."
+echo "Session persistence is encrypted when the Codespaces vault key and account scope are configured; otherwise the profile is ephemeral."\necho "Do not enter sensitive identity, payment, or wallet data."
