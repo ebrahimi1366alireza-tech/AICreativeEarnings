@@ -101,9 +101,11 @@ cleanup_partial_start() {
         export CLOUD_BROWSER_PROFILE_DIR="$STATE_DIR/chrome-profile"
         exec node scripts/cloud-browser-session.mjs save
       ) || true
+      rm -rf "$STATE_DIR/chrome-profile" "$STATE_DIR"/chrome-profile.*
+    elif [[ -d "$STATE_DIR/chrome-profile" ]]; then
+      echo "A desktop process may still own the profile; leaving it private and refusing snapshot or deletion." >&2
     fi
     rm -f "$STATE_DIR/pids" "$STATE_DIR/autosave.pid" "$STATE_DIR/chrome.pid" "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
-    rm -rf "$STATE_DIR/chrome-profile" "$STATE_DIR"/chrome-profile.*
   fi
 }
 trap cleanup_partial_start EXIT
