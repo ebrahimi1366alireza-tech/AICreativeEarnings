@@ -23,13 +23,16 @@
     {
       "pattern": "^lib/cloud-browser-session-vault\\.mjs$",
       "tests": [
-        "tests/cloud-browser-session-vault.test.mjs"
+        "tests/cloud-browser-session-vault.test.mjs",
+        "e2e/cloud-browser-session-recovery.spec.ts"
       ]
     },
     {
       "pattern": "^scripts/cloud-browser-session\\.mjs$",
       "tests": [
-        "tests/cloud-browser-session-vault.test.mjs"
+        "tests/cloud-browser-session-vault.test.mjs",
+        "tests/cloud-browser-session-autosave.test.mjs",
+        "e2e/cloud-browser-session-recovery.spec.ts"
       ]
     },
     {
