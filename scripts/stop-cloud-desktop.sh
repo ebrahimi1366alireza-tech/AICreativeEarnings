@@ -2,6 +2,10 @@
 set -Eeuo pipefail
 
 STATE_DIR="${TMPDIR:-/tmp}/ai-creative-cloud-desktop"
+if [[ -L "$STATE_DIR" ]]; then
+  echo "Refusing a symlinked cloud desktop state directory." >&2
+  exit 1
+fi
 if [[ ! -f "$STATE_DIR/pids" ]]; then
   echo "No cloud desktop process list found."
   exit 0
