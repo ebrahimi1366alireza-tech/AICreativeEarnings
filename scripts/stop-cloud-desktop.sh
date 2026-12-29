@@ -45,7 +45,14 @@ fi
 
 pids=()
 while read -r pid starttime extra; do
-  [[ -z "$extra" ]] || continue
+  [[ -n "$pid" ]] || continue
+  if [[ -n "$extra" || ! "$pid" =~ ^[1-9][0-9]*$ || ! "$starttime" =~ ^[0-9]+$ ]]; then
+    if [[ "$pid" =~ ^[1-9][0-9]*$ ]] && kill -0 "$pid" 2>/dev/null; then
+      echo "Legacy or malformed desktop PID record still references a live process; refusing shutdown snapshot." >&2
+      exit 1
+    fi
+    continue
+  fi
   if [[ -s "$STATE_DIR/chrome.pid" ]]; then
     read -r chrome_record_pid _ < "$STATE_DIR/chrome.pid"
     [[ "$pid" == "$chrome_record_pid" ]] && continue
