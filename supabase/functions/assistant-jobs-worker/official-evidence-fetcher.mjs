@@ -28,6 +28,11 @@ function normalizedHost(value) {
   }
 }
 
+function isSupportedContentType(value) {
+  const mime = String(value || "").split(";")[0].trim().toLowerCase();
+  return ["text/html", "text/plain", "application/xhtml+xml"].includes(mime);
+}
+
 function allowedHost(host, root) {
   return Boolean(host && root && (host === root || host.endsWith("." + root)));
 }
@@ -115,6 +120,7 @@ export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = 
   }
 
   const sources = [];
+  let externalCalls = 0;
   for (const [field, value] of entries) {
     let url = safeUrl(value, rootHost);
     if (!url) {
@@ -125,6 +131,7 @@ export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = 
     let failure = "fetch_failed";
     try {
       for (let redirects = 0; redirects <= 3; redirects += 1) {
+        externalCalls += 1;
         response = await fetchImpl(url.toString(), {
           method: "GET",
           redirect: "manual",
@@ -146,7 +153,7 @@ export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = 
         continue;
       }
       const contentType = String(response.headers.get("content-type") || "").toLowerCase();
-      if (!/(?:text\/html|text\/plain|application\/xhtml\+xml)/.test(contentType)) {
+      if (!isSupportedContentType(contentType)) {
         sources.push({ title: "Provided evidence: " + field, url: url.toString(), content: "", fetchStatus: "unsupported_content_type", evidenceField: field });
         continue;
       }
@@ -170,6 +177,6 @@ export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = 
   return {
     status: fetched ? fetched === sources.length ? "completed" : "partial_results" : "no_pages_fetched",
     sources,
-    externalCalls: sources.filter(item => item.fetchStatus !== "rejected_source").length
+    externalCalls
   };
 }
