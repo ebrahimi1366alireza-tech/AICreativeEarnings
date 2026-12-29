@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Optional browser-based Linux desktop for GitHub Codespaces or Google Cloud Shell on Android.
+# Browser-based Linux desktop for GitHub Codespaces on Android only.
 # The forwarded 6080 port must remain PRIVATE in Codespaces.
 # Never use this environment for passport/KYC, banking, wallet secrets, or other sensitive data.
 
@@ -9,6 +9,15 @@ STATE_DIR="${TMPDIR:-/tmp}/ai-creative-cloud-desktop"
 DISPLAY_NUM=":1"
 VNC_PORT="5901"
 WEB_PORT="6080"
+
+# Passwordless VNC is safe only behind GitHub Codespaces private-port authentication.
+# Fail closed everywhere else; do not assume another provider has an equivalent auth proxy.
+if [[ "${CODESPACES:-}" != "true" ]]; then
+  echo "This passwordless desktop is supported only inside GitHub Codespaces." >&2
+  echo "Refusing to expose noVNC without verified private-port authentication." >&2
+  exit 1
+fi
+
 mkdir -p "$STATE_DIR"
 chmod 700 "$STATE_DIR"
 touch "$STATE_DIR/pids"
@@ -110,11 +119,7 @@ fi
 
 echo
 echo "Cloud desktop started."
-if [[ -n "${WEB_HOST:-}" ]]; then
-  echo "Google Cloud Shell preview URL: https://${WEB_PORT}-${WEB_HOST}"
-else
-  echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel, then choose Open in Browser."
-fi
+echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel, then choose Open in Browser."
 echo "Desktop: 1440x900; browser: Google Chrome"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
 echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PORT PRIVATE."
