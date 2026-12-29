@@ -63,3 +63,13 @@ test("desktop launcher and shutdown scripts pass Bash syntax validation", () => 
     assert.equal(result.status, 0, result.stderr || `bash -n failed for ${script}`);
   }
 });
+
+test("partial desktop startup failure saves an encrypted profile before plaintext cleanup", () => {
+  const cleanup = start.slice(start.indexOf("cleanup_partial_start()"), start.indexOf("\\ntrap cleanup_partial_start EXIT"));
+  assert.ok(cleanup.includes("autosave.pid"));
+  assert.ok(cleanup.includes('kill -TERM -- "-$chrome_pid"'));
+  assert.ok(cleanup.includes('kill -KILL -- "-$chrome_pid"'));
+  assert.ok(cleanup.includes("cloud-browser-session.mjs save"));
+  assert.ok(cleanup.indexOf("cloud-browser-session.mjs save") < cleanup.indexOf('rm -rf "$STATE_DIR/chrome-profile"'));
+  assert.ok(cleanup.includes("cloud_browser_export_session_env"));
+});
