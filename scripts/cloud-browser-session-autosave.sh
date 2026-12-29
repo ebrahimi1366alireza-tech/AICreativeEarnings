@@ -4,6 +4,8 @@ set -Eeuo pipefail
 CHROME_PID="${1:-}"
 PROFILE_DIR="${CLOUD_BROWSER_PROFILE_DIR:-/tmp/ai-creative-cloud-desktop/chrome-profile}"
 INTERVAL="${CLOUD_BROWSER_SESSION_CHECKPOINT_SECONDS:-60}"
+SESSION_KEY="${CLOUD_BROWSER_SESSION_KEY:-}"
+export -n CLOUD_BROWSER_SESSION_KEY 2>/dev/null || true
 paused=0
 save_pid=""
 
@@ -44,7 +46,7 @@ while kill -0 "$CHROME_PID" 2>/dev/null; do
     continue
   fi
   paused=1
-  timeout 45s env CLOUD_BROWSER_PROFILE_DIR="$PROFILE_DIR" node scripts/cloud-browser-session.mjs checkpoint &
+  timeout 45s env CLOUD_BROWSER_SESSION_KEY="$SESSION_KEY" CLOUD_BROWSER_PROFILE_DIR="$PROFILE_DIR" node scripts/cloud-browser-session.mjs checkpoint &
   save_pid=$!
   if wait "$save_pid"; then
     echo "Encrypted browser checkpoint saved."
