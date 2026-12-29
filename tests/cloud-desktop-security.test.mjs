@@ -88,3 +88,18 @@ test("shutdown refuses to snapshot until autosave and the complete Chrome proces
   assert.ok(autosaveStop < finalSave);
   assert.ok(chromeStop < finalSave);
 });
+
+test("startup failure waits for autosave and Chrome to exit before attempting encrypted recovery", () => {
+  const cleanup = start.slice(start.indexOf("cleanup_partial_start()"), start.indexOf("\\ntrap cleanup_partial_start EXIT"));
+  const autosaveKill = cleanup.indexOf('kill -KILL "$autosave_pid"');
+  const chromeKill = cleanup.indexOf('kill -KILL -- "-$chrome_pid"');
+  const autosaveWait = cleanup.indexOf('for attempt in {1..10}', autosaveKill);
+  const chromeWait = cleanup.indexOf('for attempt in {1..10}', chromeKill);
+  const snapshot = cleanup.indexOf("cloud-browser-session.mjs save");
+  assert.ok(autosaveWait > autosaveKill);
+  assert.ok(chromeWait > chromeKill);
+  assert.ok(snapshot > chromeWait);
+  assert.ok(cleanup.includes("local can_snapshot=true"));
+  assert.ok(cleanup.includes('if [[ "$can_snapshot" == "true"'));
+  assert.ok(cleanup.indexOf("can_snapshot=false") < snapshot);
+});
