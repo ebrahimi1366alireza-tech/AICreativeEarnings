@@ -26,6 +26,10 @@ chmod 600 "$STATE_DIR/pids"
 cleanup_partial_start() {
   local status=$?
   if [[ $status -ne 0 && -f "$STATE_DIR/pids" ]]; then
+    if [[ -s "$STATE_DIR/chrome.pid" ]]; then
+      read -r chrome_pid < "$STATE_DIR/chrome.pid"
+      [[ "$chrome_pid" =~ ^[0-9]+$ ]] && kill -TERM -- "-$chrome_pid" 2>/dev/null || true
+    fi
     while read -r pid; do
       [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
     done < "$STATE_DIR/pids"
@@ -44,7 +48,7 @@ if ! command -v sudo >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! command -v Xvfb >/dev/null 2>&1 || ! command -v x11vnc >/dev/null 2>&1 || ! command -v websockify >/dev/null 2>&1 || ! command -v startxfce4 >/dev/null 2>&1 || ! command -v dbus-launch >/dev/null 2>&1 || ! command -v openssl >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || [[ ! -d /usr/share/novnc ]]; then
+if ! command -v Xvfb >/dev/null 2>&1 || ! command -v x11vnc >/dev/null 2>&1 || ! command -v websockify >/dev/null 2>&1 || ! command -v startxfce4 >/dev/null 2>&1 || ! command -v dbus-launch >/dev/null 2>&1 || ! command -v openssl >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || ! command -v setsid >/dev/null 2>&1 || [[ ! -d /usr/share/novnc ]]; then
   echo "Installing XFCE, Xvfb, VNC and noVNC packages..."
   timeout 300s sudo apt-get update -o Acquire::Retries=2
   timeout 600s sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -106,10 +110,12 @@ done
 echo "Launching Google Chrome..."
 CHROME_PROFILE="$STATE_DIR/chrome-profile"
 CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" node scripts/cloud-browser-session.mjs restore
-DISPLAY="$DISPLAY_NUM" google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
+setsid google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
   --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
+printf "%s\\n" "$CHROME_PID" > "$STATE_DIR/chrome.pid"
+chmod 600 "$STATE_DIR/chrome.pid"
 track_pid "$CHROME_PID"
 sleep 2
 if ! kill -0 "$CHROME_PID" 2>/dev/null; then
@@ -124,4 +130,14 @@ echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel, t
 echo "Desktop: 1440x900; browser: Google Chrome"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
 echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PORT PRIVATE."
-echo "Session persistence is encrypted when the Codespaces vault key and account scope are configured; otherwise the profile is ephemeral."\necho "Do not enter sensitive identity, payment, or wallet data."
+echo "Session persistence is encrypted when the Codespaces vault key and account scope are configured; otherwise the profile is ephemeral."\nif [[ -n "${CLOUD_BROWSER_SESSION_KEY:-}" && -n "${CLOUD_BROWSER_OWNER_ID:-}" && -n "${CLOUD_BROWSER_PROVIDER:-}" && -n "${CLOUD_BROWSER_ACCOUNT_ID:-}" ]]; then
+  CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID" &
+  AUTOSAVE_PID=$!
+  printf "%s\\n" "$AUTOSAVE_PID" > "$STATE_DIR/autosave.pid"
+  chmod 600 "$STATE_DIR/autosave.pid"
+  track_pid "$AUTOSAVE_PID"
+  echo "Encrypted session checkpointing is enabled (60-second interval)."
+else
+  echo "Encrypted session checkpointing is disabled until Codespaces secret and account scope are configured."
+fi
+echo "Do not enter sensitive identity, payment, or wallet data."
