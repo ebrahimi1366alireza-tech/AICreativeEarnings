@@ -36,14 +36,45 @@ chmod 600 "$STATE_DIR/pids"
 cleanup_partial_start() {
   local status=$?
   if [[ $status -ne 0 && -f "$STATE_DIR/pids" ]]; then
+    if [[ -s "$STATE_DIR/autosave.pid" ]]; then
+      read -r autosave_pid < "$STATE_DIR/autosave.pid"
+      if [[ "$autosave_pid" =~ ^[0-9]+$ ]]; then
+        kill -TERM "$autosave_pid" 2>/dev/null || true
+        for attempt in {1..10}; do
+          kill -0 "$autosave_pid" 2>/dev/null || break
+          sleep 1
+        done
+        kill -KILL "$autosave_pid" 2>/dev/null || true
+      fi
+    fi
     if [[ -s "$STATE_DIR/chrome.pid" ]]; then
       read -r chrome_pid < "$STATE_DIR/chrome.pid"
-      [[ "$chrome_pid" =~ ^[0-9]+$ ]] && kill -TERM -- "-$chrome_pid" 2>/dev/null || true
+      if [[ "$chrome_pid" =~ ^[0-9]+$ ]]; then
+        kill -TERM -- "-$chrome_pid" 2>/dev/null || true
+        for attempt in {1..10}; do
+          kill -0 -- "-$chrome_pid" 2>/dev/null || break
+          sleep 1
+        done
+        kill -KILL -- "-$chrome_pid" 2>/dev/null || true
+      fi
     fi
     while read -r pid; do
-      [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
+      [[ "$pid" =~ ^[0-9]+$ ]] || continue
+      [[ -s "$STATE_DIR/chrome.pid" && "$pid" == "$(cat "$STATE_DIR/chrome.pid")" ]] && continue
+      [[ -s "$STATE_DIR/autosave.pid" && "$pid" == "$(cat "$STATE_DIR/autosave.pid")" ]] && continue
+      kill "$pid" 2>/dev/null || true
     done < "$STATE_DIR/pids"
-    rm -f "$STATE_DIR/pids" "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
+    # Preserve a restored or partially initialized session on startup failure.
+    # Save encrypts and removes the plaintext profile; if encryption fails,
+    # the fallback below removes plaintext rather than leaving it on disk.
+    if [[ -d "$STATE_DIR/chrome-profile" ]]; then
+      (
+        cloud_browser_export_session_env
+        export CLOUD_BROWSER_PROFILE_DIR="$STATE_DIR/chrome-profile"
+        exec node scripts/cloud-browser-session.mjs save
+      ) || true
+    fi
+    rm -f "$STATE_DIR/pids" "$STATE_DIR/autosave.pid" "$STATE_DIR/chrome.pid" "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
     rm -rf "$STATE_DIR/chrome-profile" "$STATE_DIR"/chrome-profile.*
   fi
 }
