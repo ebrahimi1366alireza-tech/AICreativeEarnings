@@ -10,7 +10,7 @@ const desktopDevcontainer = JSON.parse(readFileSync(new URL("../.devcontainer/cl
 test("only the dedicated desktop Codespaces configuration auto-starts the browser desktop", () => {
   assert.equal(defaultDevcontainer.postStartCommand, undefined);
   assert.ok(desktopDevcontainer.postStartCommand.includes("bash scripts/start-cloud-desktop.sh"));
-  assert.ok(desktopDevcontainer.postStartCommand.includes("|| echo"));
+  assert.ok(desktopDevcontainer.postStartCommand.includes("|| echo"));\n  assert.ok(desktopDevcontainer.postStopCommand.includes("scripts/stop-cloud-desktop.sh"));
 });
 
 test("Codespaces exposes the desktop only through a private forwarded port", () => {
