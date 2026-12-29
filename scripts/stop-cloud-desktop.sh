@@ -32,5 +32,6 @@ for pid in "${pids[@]}"; do
 done
 
 rm -f "$STATE_DIR/pids" "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
+CLOUD_BROWSER_PROFILE_DIR="$STATE_DIR/chrome-profile" node scripts/cloud-browser-session.mjs save
 rm -rf "$STATE_DIR"/chrome-profile.*
-echo "Cloud desktop processes stopped; temporary browser profile and VNC credentials removed."
+echo "Cloud desktop processes stopped; encrypted session saved when configured and runtime profile removed."
