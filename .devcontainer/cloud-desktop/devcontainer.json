@@ -28,4 +28,4 @@
     }
   },
   "postStopCommand": "bash scripts/stop-cloud-desktop.sh || true"
-}\n
+}
