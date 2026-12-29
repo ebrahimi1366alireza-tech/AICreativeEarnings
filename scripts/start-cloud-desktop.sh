@@ -85,7 +85,7 @@ cleanup_partial_start() {
     local can_snapshot=true
     if [[ -s "$STATE_DIR/autosave.pid" ]]; then
       read -r autosave_pid autosave_starttime < "$STATE_DIR/autosave.pid"
-      if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then
+      if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime" || kill -0 "$autosave_pid" 2>/dev/null; then
         can_snapshot=false
       fi
     fi
