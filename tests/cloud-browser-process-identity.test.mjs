@@ -70,3 +70,9 @@ test("zombie child processes are treated as exited so the parent can reap them",
   `, "zombie-process-test", helper], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr || "zombie child was not treated as exited");
 });
+
+test("process-group identity requires the expected session leader, PGID, and SID", () => {
+  const script = 'source "$1"; identity="$(cloud_browser_process_identity "$$")"; read -r starttime state pgid sid <<< "$identity"; [[ "$pgid" == "$$" && "$sid" == "$$" ]]; cloud_browser_process_group_matches "$$" "$starttime" "$$"; ! cloud_browser_process_group_matches "$$" "$starttime" "$(( $$ + 1 ))"; ! cloud_browser_process_group_matches "$$" "0" "$$"';
+  const result = spawnSync("setsid", ["bash", "-c", script, "group-test", helper], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || "process-group identity check failed");
+});
