@@ -6,6 +6,8 @@ set -Eeuo pipefail
 # Never use this environment for passport/KYC, banking, wallet secrets, or other sensitive data.
 
 STATE_DIR="${TMPDIR:-/tmp}/ai-creative-cloud-desktop"
+source scripts/cloud-browser-session-env.sh
+cloud_browser_capture_session_env
 DISPLAY_NUM=":1"
 VNC_PORT="5901"
 WEB_PORT="6080"
@@ -117,7 +119,11 @@ done
 
 echo "Launching Google Chrome..."
 CHROME_PROFILE="$STATE_DIR/chrome-profile"
-CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" node scripts/cloud-browser-session.mjs restore
+(
+  cloud_browser_export_session_env
+  export CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE"
+  exec node scripts/cloud-browser-session.mjs restore
+)
 DISPLAY="$DISPLAY_NUM" setsid google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run --restore-last-session \
   --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
@@ -139,18 +145,12 @@ echo "Desktop: 1440x900; browser: Google Chrome"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
 echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PORT PRIVATE."
 echo "Session persistence is encrypted when the active versioned Codespaces vault key and account scope are configured; otherwise the profile is ephemeral."
-SESSION_KEY_VERSION="${CLOUD_BROWSER_SESSION_KEY_VERSION:-1}"
-SESSION_KEY_CONFIGURED=""
-if [[ "$SESSION_KEY_VERSION" =~ ^[1-9][0-9]{0,2}$ ]]; then
-  if [[ "$SESSION_KEY_VERSION" == "1" ]]; then
-    SESSION_KEY_CONFIGURED="${CLOUD_BROWSER_SESSION_KEY_V1:-${CLOUD_BROWSER_SESSION_KEY:-}}"
-  else
-    SESSION_KEY_NAME="CLOUD_BROWSER_SESSION_KEY_V${SESSION_KEY_VERSION}"
-    SESSION_KEY_CONFIGURED="${!SESSION_KEY_NAME:-}"
-  fi
-fi
-if [[ -n "$SESSION_KEY_CONFIGURED" && -n "${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" ]]; then
-  CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID" &
+if [[ "$CLOUD_BROWSER_ACTIVE_KEY_CONFIGURED" == "true" && -n "${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" ]]; then
+  (
+    cloud_browser_export_session_env
+    export CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE"
+    exec bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID"
+  ) &
   AUTOSAVE_PID=$!
   printf "%s\n" "$AUTOSAVE_PID" > "$STATE_DIR/autosave.pid"
   chmod 600 "$STATE_DIR/autosave.pid"
