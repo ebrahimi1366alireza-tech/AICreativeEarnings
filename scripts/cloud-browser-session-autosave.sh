@@ -15,6 +15,7 @@ if [[ "$CLOUD_BROWSER_ACTIVE_KEY_CONFIGURED" != "true" || -z "${CLOUD_BROWSER_OW
 fi
 paused=0
 save_pid=""
+save_starttime=""
 
 if [[ ! "$CHROME_PID" =~ ^[1-9][0-9]*$ ]] || [[ ! "$CHROME_STARTTIME" =~ ^[0-9]+$ ]] || ! cloud_browser_process_matches "$CHROME_PID" "$CHROME_STARTTIME" || [[ ! "$INTERVAL" =~ ^[0-9]+$ ]] || (( INTERVAL < 15 || INTERVAL > 900 )); then
   echo "Invalid browser checkpoint configuration." >&2
@@ -29,7 +30,9 @@ resume_chrome() {
 }
 cleanup() {
   if [[ -n "$save_pid" ]]; then
-    kill -TERM "$save_pid" 2>/dev/null || true
+    if cloud_browser_process_matches "$save_pid" "$save_starttime"; then
+      kill -TERM "$save_pid" 2>/dev/null || true
+    fi
     wait "$save_pid" 2>/dev/null || true
   fi
   resume_chrome
@@ -59,11 +62,16 @@ while cloud_browser_process_matches "$CHROME_PID" "$CHROME_STARTTIME"; do
     exec timeout 45s node scripts/cloud-browser-session.mjs checkpoint
   ) &
   save_pid=$!
+  save_starttime="$(cloud_browser_process_starttime "$save_pid")" || {
+    echo "Cannot establish checkpoint child identity; waiting for its bounded timeout." >&2
+    save_starttime=""
+  }
   if wait "$save_pid"; then
     echo "Encrypted browser checkpoint saved."
   else
     echo "Encrypted browser checkpoint failed; Chrome will resume without deleting its runtime profile." >&2
   fi
   save_pid=""
+  save_starttime=""
   resume_chrome
 done
