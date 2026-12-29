@@ -102,3 +102,18 @@ When an active Vercel snapshot exists, its browser profile is preserved, but thi
 - The 2026-12-18 retention-policy update successfully set **future** snapshots to no-expiration, but a fresh snapshot lookup showed that it did **not** change the current snapshot's existing `expiresAt`. The current browser profile is therefore at risk of expiring before the free quota resets; do not claim it has been preserved.
 - No free, supported operation was found that extends an already-created snapshot without restoring the sandbox. Restoring it is currently blocked by HTTP 402. No paid plan, new sandbox, or paid compute was used.
 - The recovery workflow checks the actual current snapshot metadata before attempting a resume. If the snapshot expires or disappears before the quota reset, it reports that state and does not create a replacement or imply that the old browser profile can be recovered.
+
+## Mobile-first access for the owner's phone
+
+The Codespaces desktop is configured to open port 6080 in the browser automatically and keep it **private**. This removes the separate VNC password prompt: the browser desktop is reachable only after GitHub/Codespaces authenticates the owner to the private forwarded port. The VNC server binds to loopback and accepts connections only from the local websockify bridge; do not change the forwarded port visibility to Public.
+
+Phone workflow after the Codespace has been created and the desktop has started:
+
+1. Open the Codespace's **Ports** panel and open the forwarded port **6080** in the browser. GitHub may ask for sign-in once; complete that sign-in in the normal mobile browser.
+2. noVNC opens the desktop. Use its side toolbar's scaling option to fit the screen and its virtual keyboard control when the Android keyboard is needed. Rotate the phone to landscape for forms with many fields.
+3. Chrome is already open. Navigate to the target website and sign in directly there. Do not enter passport, KYC, banking, wallet recovery, or payment secrets into this temporary browser.
+4. When finished, close the Codespace or stop the desktop. The profile is temporary and will not preserve logins across a fresh Codespace.
+
+Security rationale: the VNC protocol itself is passwordless only because the entire 6080 route is gated by GitHub's private Codespaces authentication and is not publicly exposed. If private-port enforcement cannot be confirmed, do not run this passwordless mode. The browser is a human-operated desktop at this stage; it is not yet a mobile-native remote-control API for the Opportunity Triage assistant.
+
+This improves the login experience on a phone, but it does not remove the one-time GitHub/Codespaces sign-in or create a running Codespace. No paid compute, billing upgrade, or paid browser service is enabled.
