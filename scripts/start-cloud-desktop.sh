@@ -60,7 +60,7 @@ cleanup_partial_start() {
       if cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then
         cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid" && kill -TERM -- "-$chrome_pid" 2>/dev/null || true
         for attempt in {1..10}; do
-          cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid" || break
+          kill -0 -- "-$chrome_pid" 2>/dev/null || break
           sleep 1
         done
         if cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then
@@ -91,7 +91,7 @@ cleanup_partial_start() {
     fi
     if [[ -s "$STATE_DIR/chrome.pid" ]]; then
       read -r chrome_pid chrome_starttime < "$STATE_DIR/chrome.pid"
-      if cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid" || cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then
+      if kill -0 -- "-$chrome_pid" 2>/dev/null; then
         can_snapshot=false
       fi
     fi
@@ -170,14 +170,14 @@ if [[ -f "$STATE_DIR/pids" ]]; then
   fi
   if [[ -s "$STATE_DIR/chrome.pid" ]]; then
     read -r stale_chrome_pid stale_chrome_starttime < "$STATE_DIR/chrome.pid"
-    if ! cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid" && cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid"; then
+    if ! cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid" && kill -0 "$stale_chrome_pid" 2>/dev/null; then
       echo "Prior Chrome process-group identity is missing or changed; refusing startup." >&2
       exit 1
     fi
     if cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid"; then
       cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid" && kill -TERM -- "-$stale_chrome_pid" 2>/dev/null || true
       for attempt in {1..15}; do
-        cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid" || break
+        kill -0 -- "-$stale_chrome_pid" 2>/dev/null || break
         sleep 1
       done
       if cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid"; then
@@ -189,7 +189,7 @@ if [[ -f "$STATE_DIR/pids" ]]; then
       done
       if ! cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid"; then wait "$stale_chrome_pid" 2>/dev/null || true; fi
     fi
-    if cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid"; then
+    if kill -0 -- "-$stale_chrome_pid" 2>/dev/null; then
       echo "Prior Chrome process group remains; refusing startup rather than risk a reused process-group ID." >&2
       exit 1
     fi
