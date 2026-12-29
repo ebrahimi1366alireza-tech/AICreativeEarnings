@@ -182,3 +182,23 @@ test("does not normalize www or any other subdomain into an approved apex hostna
   assert.equal(result.externalCalls, 0);
   assert.equal(result.sources[0].fetchStatus, "rejected_source");
 });
+
+
+test("keeps required request query parameters private from returned evidence metadata", async () => {
+  let requestedUrl = "";
+  const result = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: { payout: "https://work.example/payout?access_token=synthetic-secret&locale=en#section" }
+  }, {
+    allowedRootHosts: new Set(["work.example"]),
+    fetchImpl: async (url) => {
+      requestedUrl = url;
+      return new Response("<p>USDC payouts are supported.</p>", {
+        status: 200, headers: { "content-type": "text/html" }
+      });
+    }
+  });
+  assert.match(requestedUrl, /access_token=synthetic-secret/);
+  assert.equal(result.sources[0].url, "https://work.example/payout");
+  assert.doesNotMatch(JSON.stringify(result), /synthetic-secret|access_token/);
+});
