@@ -59,6 +59,9 @@ with tarfile.open(fileobj=output, mode="w:gz") as archive:
         info = tarfile.TarInfo(name)
         info.type = tarfile.FIFOTYPE
         archive.addfile(info)
+    elif sys.argv[2] == "file-child-conflict":
+        add_file("parent", b"not-a-directory")
+        add_file("parent/child", b"must-not-extract")
     else:
         add_file(name)`;
   return execFileSync("python3", ["-c", script, name, kind], { maxBuffer: 1024 * 1024 });
@@ -72,7 +75,8 @@ test("browser session restore rejects traversal, absolute, duplicate, and specia
     ["duplicate", "profile/Preferences"],
     ["symlink", "profile/link"],
     ["hardlink", "profile/hardlink"],
-    ["fifo", "profile/pipe"]
+    ["fifo", "profile/pipe"],
+    ["file-child-conflict", "unused"]
   ];
   try {
     for (let index = 0; index < cases.length; index += 1) {
@@ -91,8 +95,10 @@ test("browser session restore rejects traversal, absolute, duplicate, and specia
         }),
         kind === "duplicate" ? /duplicate_archive_path/ :
           kind === "file" ? /unsafe_archive_path/ :
-            /archive_link_or_special_file_denied/
+            kind === "file-child-conflict" ? /archive_path_type_conflict/ :
+              /archive_link_or_special_file_denied/
       );
+      await assert.rejects(stat(path.join(root, `restored-${index}`)), { code: "ENOENT" });
     }
     await assert.rejects(stat(path.join(root, "escaped")), { code: "ENOENT" });
   } finally {
