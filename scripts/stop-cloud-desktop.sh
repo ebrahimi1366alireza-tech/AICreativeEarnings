@@ -73,10 +73,10 @@ if [[ -s "$STATE_DIR/chrome.pid" ]]; then
       sleep 1
     done
     if ! cloud_browser_process_matches "$chrome_pid" "$chrome_starttime"; then wait "$chrome_pid" 2>/dev/null || true; fi
-    if kill -0 -- "-$chrome_pid" 2>/dev/null; then
-      echo "Chrome process group remains after its recorded leader exited; refusing to signal a potentially reused PGID or snapshot a live profile." >&2
-      exit 1
-    fi
+  fi
+  if kill -0 -- "-$chrome_pid" 2>/dev/null; then
+    echo "Chrome process group remains or its recorded PID identity changed; refusing to signal a potentially reused PGID or snapshot a live profile." >&2
+    exit 1
   fi
 fi
 
