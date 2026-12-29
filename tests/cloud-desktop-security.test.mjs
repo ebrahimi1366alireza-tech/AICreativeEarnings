@@ -21,7 +21,7 @@ test("Codespaces exposes the desktop only through a private forwarded port", () 
 });
 
 test("passwordless noVNC refuses to start outside authenticated GitHub Codespaces", () => {
-  assert.match(start, /CODESPACES:\\-\\}" != "true"/);
+  assert.ok(start.includes('if [[ "${CODESPACES:-}" != "true" ]]'));
   assert.ok(start.indexOf('if [[ "${CODESPACES:-}" != "true" ]]') < start.indexOf("x11vnc -display"));
   assert.match(start, /Refusing to expose noVNC without verified private-port authentication/);
   assert.doesNotMatch(start, /WEB_HOST|Google Cloud Shell/);
