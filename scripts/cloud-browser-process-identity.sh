@@ -13,7 +13,7 @@ cloud_browser_process_identity() {
   read -r -a fields <<< "$remainder"
   (( ${#fields[@]} >= 20 )) || return 1
   [[ "${fields[19]}" =~ ^[0-9]+$ && "${fields[0]:-}" =~ ^[A-Za-z]$ ]] || return 1
-  printf '%s %s' "${fields[19]}" "${fields[0]}"
+  printf '%s %s %s %s' "${fields[19]}" "${fields[0]}" "${fields[2]}" "${fields[3]}"
 }
 
 cloud_browser_process_starttime() {
@@ -46,4 +46,15 @@ cloud_browser_read_process_record() {
   IFS=' ' read -r pid starttime extra < "$record_file" || return 1
   [[ -z "$extra" && "$pid" =~ ^[1-9][0-9]*$ && "$starttime" =~ ^[0-9]+$ ]] || return 1
   printf '%s %s' "$pid" "$starttime"
+}
+
+
+# Validate the session leader before signaling its process group.
+cloud_browser_process_group_matches() {
+  local pid="${1:-}" expected="${2:-}" expected_pgid="${3:-}" identity actual state pgid sid
+  [[ "$pid" =~ ^[1-9][0-9]*$ && "$expected_pgid" == "$pid" && "$expected" =~ ^[0-9]+$ ]] || return 1
+  identity="$(cloud_browser_process_identity "$pid")" || return 1
+  read -r actual state pgid sid <<< "$identity"
+  [[ "$actual" == "$expected" && "$pgid" == "$expected_pgid" && "$sid" == "$expected_pgid" ]] || return 1
+  [[ "$state" != "Z" && "$state" != "X" && "$state" != "x" ]]
 }
