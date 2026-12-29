@@ -18,6 +18,10 @@ fi
 # Stop the checkpoint loop first so it cannot race with the final clean save.
 if [[ -s "$STATE_DIR/autosave.pid" ]]; then
   read -r autosave_pid autosave_starttime < "$STATE_DIR/autosave.pid"
+  if ! cloud_browser_process_matches "$autosave_pid" "$autosave_starttime" && kill -0 "$autosave_pid" 2>/dev/null; then
+    echo "Autosave PID identity is missing or stale while that PID is alive; refusing to snapshot." >&2
+    exit 1
+  fi
   if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then
     kill -TERM "$autosave_pid" 2>/dev/null || true
     for attempt in {1..50}; do
