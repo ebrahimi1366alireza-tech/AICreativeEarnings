@@ -17,10 +17,21 @@ function safePart(value) {
   return value;
 }
 
-async function exists(file) {
+async function vaultExists(file) {
   try {
     const info = await lstat(file);
     if (!info.isFile() || info.isSymbolicLink()) throw new Error("invalid_vault_file");
+    return true;
+  } catch (error) {
+    if (error?.code === "ENOENT") return false;
+    throw error;
+  }
+}
+
+async function profileExists(directory) {
+  try {
+    const info = await lstat(directory);
+    if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("invalid_profile_directory");
     return true;
   } catch (error) {
     if (error?.code === "ENOENT") return false;
@@ -35,7 +46,7 @@ async function ensurePrivateDirectory(directory) {
   await chmod(directory, 0o700);
 }
 
-if (!["restore", "save"].includes(mode)) throw new Error("usage: cloud-browser-session.mjs restore|save");
+if (!["restore", "checkpoint", "save"].includes(mode)) throw new Error("usage: cloud-browser-session.mjs restore|checkpoint|save");
 
 if (!configured) {
   if (mode === "restore") await mkdir(profileDir, { recursive: true, mode: 0o700 });
@@ -55,7 +66,7 @@ if (!configured) {
   if (mode === "restore") {
     await mkdir(path.dirname(profileDir), { recursive: true, mode: 0o700 });
     await rm(profileDir, { recursive: true, force: true });
-    if (await exists(vaultFile)) {
+    if (await vaultExists(vaultFile)) {
       await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider, accountId });
       process.stdout.write("Encrypted browser session restored.\n");
     } else {
