@@ -345,6 +345,38 @@ test("Opportunity Triage runs alone and does not start downstream assistants", a
  assert.equal(result.project.externalActionsPerformed, false);
 });
 
+test("native evidence fetch never runs without separate free-web consent even when URLs are supplied", async () => {
+ const previousFetch = globalThis.fetch;
+ let networkCalls = 0;
+ globalThis.fetch = async () => {
+  networkCalls++;
+  throw new Error("native fetch must not run without consent");
+ };
+ try {
+  const result = await runAssistantPipeline({
+   taskType: "opportunity",
+   id: "triage-native-no-consent",
+   title: "Synthetic public creative listing",
+   sourceUrl: "https://taskmarket.dev/listing/no-consent",
+   allowExternalProcessing: false,
+   allowFreeWebResearch: false,
+   syntheticTest: false,
+   evidenceByField: { payout: "https://taskmarket.dev/help/payout" }
+  }, {
+   modelClient: null,
+   tinyFishClient: { status: "unavailable" },
+   opportunityWorkflowEnabled: true
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.webResearch.status, "consent_required");
+  assert.equal(result.stages[0].output.officialEvidenceVerification.status, "consent_required");
+  assert.equal(networkCalls, 0);
+  assert.equal(result.modelExecution.externalCalls, 0);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
+});
+
 test("consented Opportunity Triage uses TinyFish evidence audit but still runs no other assistant", async () => {
  let tinyFishCalls = 0;
  const result = await runAssistantPipeline({
