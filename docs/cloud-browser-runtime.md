@@ -119,3 +119,21 @@ Phone workflow after the Codespace has been created and the desktop has started:
 Security rationale: the VNC protocol itself is passwordless only because the entire 6080 route is gated by GitHub's private Codespaces authentication and is not publicly exposed. If private-port enforcement cannot be confirmed, do not run this passwordless mode. The browser is a human-operated desktop at this stage; it is not yet a mobile-native remote-control API for the Opportunity Triage assistant.
 
 This improves the login experience on a phone, but it does not remove the one-time GitHub/Codespaces sign-in or create a running Codespace. No paid compute, billing upgrade, or paid browser service is enabled.
+
+
+## Encrypted Codespaces browser-session persistence
+
+The Android Codespaces desktop now has an opt-in encrypted profile vault:
+
+- Before Chrome starts, `scripts/cloud-browser-session.mjs restore` decrypts the owner/provider/account-scoped archive into the runtime-only profile directory.
+- During normal shutdown, the stop script archives the closed Chrome profile through a streaming AES-256-GCM pipeline, writes an authenticated encrypted file with mode `0600`, and removes the plaintext runtime profile.
+- Vault files live outside the repository by default at `/workspaces/.cloud-browser-sessions`; the provider/account scope is isolated in the path and authenticated as AES-GCM additional data.
+- The encryption key is supplied only through the Codespaces secret `CLOUD_BROWSER_SESSION_KEY` (base64-encoded 32-byte key). Never put it in devcontainer JSON, repository secrets, source control, terminal output, or chat.
+- Set `CLOUD_BROWSER_OWNER_ID`, `CLOUD_BROWSER_PROVIDER`, and `CLOUD_BROWSER_ACCOUNT_ID` as Codespaces environment variables. Each connected provider account must use a distinct provider/account pair. The vault rejects a restore under a different owner/provider/account scope.
+- Generate a key locally in a trusted terminal with `openssl rand -base64 32`, then store it directly as a Codespaces secret. Do not send the generated key to ChatGPT or commit it.
+- If the key or scope variables are absent, the desktop deliberately falls back to an ephemeral profile and prints a non-secret notice. It does not claim that sessions persist.
+- If encryption fails during stop, the script removes the plaintext runtime profile and exits with an error rather than leaving an unencrypted archive behind.
+
+The vault format is versioned and records key version 1. Rotation requires an explicit migration path that can decrypt with the old key and re-encrypt with the new key; do not overwrite the active secret until that migration is implemented and tested. The vault protects stored archives, not the live in-memory browser process. While Chrome is running, the runtime profile is plaintext and must remain in a private Codespaces environment.
+
+Automated tests cover synthetic profile save/restore, ciphertext opacity, owner/provider isolation, missing-key rejection, and tamper rejection. This does not provision a persistent host or configure Codespaces secrets. Codespaces workspace storage survives ordinary stop/start, but deletion/rebuild and provider retention policies must be separately verified before promising indefinite recovery.
