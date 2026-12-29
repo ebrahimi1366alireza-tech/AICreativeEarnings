@@ -16,7 +16,7 @@ const ALLOWED_FIELDS = new Set([
 function normalizedHost(value) {
   try {
     const url = new URL(String(value || ""));
-    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    const host = url.hostname.toLowerCase();
     const ip = host.includes(":") || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
     const local = host === "localhost" || host.endsWith(".localhost") ||
       host.endsWith(".local") || host.endsWith(".internal") ||
