@@ -14,7 +14,7 @@ const keyName = keyVersion === "1"
   : /^[1-9][0-9]{0,2}$/.test(keyVersion) ? `CLOUD_BROWSER_SESSION_KEY_V${keyVersion}` : "";
 const activeKey = keyName ? process.env[keyName] : undefined;
 const anyKeyConfigured = Boolean(process.env.CLOUD_BROWSER_SESSION_KEY || process.env.CLOUD_BROWSER_SESSION_KEY_V1) ||
-  Object.keys(process.env).some(name => /^CLOUD_BROWSER_SESSION_KEY_V[2-9][0-9]*$/.test(name));
+  Object.keys(process.env).some(name => /^CLOUD_BROWSER_SESSION_KEY_V[1-9][0-9]{0,2}$/.test(name));
 if (ownerId && anyKeyConfigured && !activeKey) {
   throw new Error("active_session_key_version_not_configured");
 }
