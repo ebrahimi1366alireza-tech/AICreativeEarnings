@@ -51,7 +51,10 @@ function safeUrl(value, rootHost) {
 
 async function readBounded(response) {
   const declared = Number(response.headers.get("content-length") || 0);
-  if (declared > MAX_BYTES_PER_PAGE || !response.body) return null;
+  if (declared > MAX_BYTES_PER_PAGE || !response.body) {
+    try { await response.body?.cancel(); } catch {}
+    return null;
+  }
   const reader = response.body.getReader();
   const chunks = [];
   let total = 0;
@@ -140,6 +143,7 @@ export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = 
         });
         if (![301, 302, 303, 307, 308].includes(response.status)) break;
         const location = response.headers.get("location");
+        try { await response.body?.cancel(); } catch {}
         const redirected = location ? safeUrl(new URL(location, url).toString(), rootHost) : null;
         if (!redirected || redirects === 3) {
           response = null;
@@ -149,11 +153,13 @@ export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = 
         url = redirected;
       }
       if (!response || !response.ok) {
+        try { await response?.body?.cancel(); } catch {}
         sources.push({ title: "Provided evidence: " + field, url: url.toString(), content: "", fetchStatus: failure, evidenceField: field });
         continue;
       }
       const contentType = String(response.headers.get("content-type") || "").toLowerCase();
       if (!isSupportedContentType(contentType)) {
+        try { await response.body?.cancel(); } catch {}
         sources.push({ title: "Provided evidence: " + field, url: url.toString(), content: "", fetchStatus: "unsupported_content_type", evidenceField: field });
         continue;
       }
