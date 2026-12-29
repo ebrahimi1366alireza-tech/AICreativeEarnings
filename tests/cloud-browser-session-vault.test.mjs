@@ -97,3 +97,66 @@ test("browser session restore rejects symlinks and does not write outside the re
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("browser session vault refuses a symlinked persistent directory", async () => {
+  const { symlink } = await import("node:fs/promises");
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-parent-link-"));
+  try {
+    const profile = path.join(root, "profile");
+    const outside = path.join(root, "outside");
+    const linked = path.join(root, "linked");
+    await mkdir(profile);
+    await mkdir(outside);
+    await writeFile(path.join(profile, "Cookies"), "synthetic");
+    await symlink(outside, linked);
+    await assert.rejects(
+      encryptBrowserProfile({
+        profileDir: profile,
+        vaultFile: path.join(linked, "account.enc"),
+        ownerId: "owner-1",
+        provider: "chrome",
+        accountId: "primary",
+        env: { CLOUD_BROWSER_SESSION_KEY: key }
+      }),
+      /unsafe_session_directory_ancestry/
+    );
+    await assert.rejects(stat(path.join(outside, "account.enc")), { code: "ENOENT" });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("browser session restore refuses a symlinked vault file", async () => {
+  const { symlink } = await import("node:fs/promises");
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-file-link-"));
+  try {
+    const profile = path.join(root, "profile");
+    await mkdir(profile);
+    await writeFile(path.join(profile, "Cookies"), "synthetic");
+    const realVault = path.join(root, "real.session.enc");
+    const linkedVault = path.join(root, "linked.session.enc");
+    await encryptBrowserProfile({
+      profileDir: profile,
+      vaultFile: realVault,
+      ownerId: "owner-1",
+      provider: "chrome",
+      accountId: "primary",
+      env: { CLOUD_BROWSER_SESSION_KEY: key }
+    });
+    await symlink(realVault, linkedVault);
+    await assert.rejects(
+      restoreBrowserProfile({
+        vaultFile: linkedVault,
+        profileDir: path.join(root, "restored"),
+        ownerId: "owner-1",
+        provider: "chrome",
+        accountId: "primary",
+        env: { CLOUD_BROWSER_SESSION_KEY: key }
+      }),
+      /invalid_vault_file/
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
