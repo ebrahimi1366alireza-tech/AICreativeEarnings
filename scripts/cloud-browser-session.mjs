@@ -69,13 +69,17 @@ if (!configured) {
 
   if (mode === "restore") {
     await mkdir(path.dirname(profileDir), { recursive: true, mode: 0o700 });
-    await rm(profileDir, { recursive: true, force: true });
+    // Never delete an existing runtime profile before a restore succeeds.
+    // A stale/occupied target is a hard error, avoiding loss of recoverable state.
+    if (await profileExists(profileDir)) {
+      throw new Error("restore_target_already_exists");
+    }
     if (await vaultExists(vaultFile)) {
       await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider, accountId });
-      process.stdout.write("Encrypted browser session restored.\n");
+      process.stdout.write("Encrypted browser session restored.\\n");
     } else {
       await mkdir(profileDir, { recursive: true, mode: 0o700 });
-      process.stdout.write("No saved browser session exists; starting a new isolated profile.\n");
+      process.stdout.write("No saved browser session exists; starting a new isolated profile.\\n");
     }
   } else if (await profileExists(profileDir)) {
     await encryptBrowserProfile({ profileDir, vaultFile, ownerId, provider, accountId });
