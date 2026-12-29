@@ -2612,3 +2612,39 @@ This section corrects the interpretation of the user's instruction. The items be
 - [NOT_VERIFIED] No controlled end-to-end operational test has demonstrated task intake, execution, private artifact persistence and hash recheck, deterministic QC, human approval, delivery preparation, and income/payment logging in sequence.
 - [SCOPE] No opportunity discovery, platform research, browser-game review, registration, application, client acquisition, real income task, external delivery, payment, provider-backed model call, paid service, new sandbox, production deployment, migration, or PR merge was performed. CI, production deployment, APK build, emulator test, physical-phone test, and live model execution remain distinct evidence categories.
 - [VERIFIED — STATUS BRANCH ISOLATION] Compare against main reports the status branch is historically diverged (72 commits ahead / 365 behind), but the only changed path in the comparison is `PROJECT_STATUS.md` (929 added lines, no code/config changes). The audit update remains confined to the permitted status file; main remains unchanged.
+
+
+## Daily infrastructure audit — 2026-12-29 (read-only)
+
+### GitHub source and CI
+
+- [VERIFIED] Re-read `PROJECT_STATUS.md` from `main` and the isolated `automation/project-status` branch. Main HEAD: `f0d04ef23c484c221345e650b7e4a704f157e3c6` (2026-12-29 02:25:43 UTC). The latest commit fails closed when TinyFish free search quota is exhausted and adds regression coverage; this does not change the assistant lifecycle gate.
+- [VERIFIED] Recent main commits include `13565b5d6d288445b5a9f33ac736e69ebb6db451` (remove cancelled Maestro suite and align Android smoke coverage, 2026-12-28) and `97b718a26d0ecfdc50338f2cdbec614a3ab5909c` (Motor Test Engine test mapping fail-closed, 2026-12-28).
+- [VERIFIED] Open PRs relevant to browser/assistant infrastructure: #487 encrypted persistent mobile-browser sessions and #484 Android-friendly private cloud browser. Both remain open; neither was merged or deployed. PR #487 explicitly leaves live Codespaces encrypted-session restore as an outstanding runtime acceptance test and requires an owner-provided Codespaces secret. PR #484 likewise leaves Codespaces runtime smoke outstanding and describes a temporary profile only.
+- [VERIFIED] Other open PRs were enumerated. No PR was merged, closed, or otherwise changed in this audit.
+- [VERIFIED — CI ONLY] Latest visible scheduled public browser audit run: `52469177829` (run #59), completed successfully at 2026-12-29 07:02:07 UTC. This is not a live assistant-task execution, not a model-provider test, not an APK build, and not an emulator or physical-device test.
+- [NOT_VERIFIED] The latest run of `.github/workflows/wake-cloud-browser.yml` could not be obtained from the available Actions run listing. The workflow is active and scheduled every 15 minutes, but its checked source points to Vercel project `prj_yj0lq1Mdv1DhUAYwIkIJpXge8aSV` and sandbox `mcp-desktop-414127e62fcd3614-s10`, not the audited `ai-creative-earnings` project and `aicreative-opencode-memory` sandbox. Do not treat its activity as proof of this sandbox being kept alive.
+- [VERIFIED — STATUS BRANCH ISOLATION] The status branch exists. Compare `main...` with `automation/project-status` reports 73 commits ahead / 438 behind; the only changed path is `PROJECT_STATUS.md` (929 additions, no code/config changes). This audit remains on the status-only branch; main is untouched.
+
+### Supabase production (read-only)
+
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` is `ACTIVE_HEALTHY`. `assistant-jobs-worker` is ACTIVE at version 131 (Edge Function inventory, checked 2026-12-29).
+- [VERIFIED] Migration history currently ends at `20261224015107` (`restore_didit_sandbox_schema_after_cleanup`). Production history does not list protected migrations `20261217000100` or `20261217000200`; neither was applied during this audit. No statement-level reconciliation was attempted and no migration was run.
+- [VERIFIED] Private bucket `assistant-task-artifacts` exists with `public=false`. Storage object RLS has an owner/job-scoped SELECT policy (`Owners read own assistant task artifacts`), but the observed policy set contains no INSERT, UPDATE, or DELETE policy for this bucket. Therefore private owner-scoped upload/write is not verified and remains a blocker; bucket existence alone is not upload readiness.
+- [VERIFIED] Owner-bound database policies exist for assistant jobs, deliverable reviews, manual deliveries, and earnings ledger. The production queue currently has 439 `review_required` jobs, including 14 with `payload.taskType=task_execution`, and 4 `failed` jobs. No queued or running jobs were returned. Eleven jobs were created in the last 24 hours; they remain in review-required state.
+- [VERIFIED] Lifecycle table counts remain 0 deliverable reviews, 0 manual-delivery records, and 0 earnings-ledger entries. No evidence of human approval, delivery confirmation, or payment logging exists in production.
+- [VERIFIED] The worker cron remains active at `*/15 * * * *` UTC. The five latest cron invocations checked (07:30–08:30 UTC) all report `succeeded`; this verifies scheduled invocation, not task execution.
+- [SAFETY] All Supabase operations in this audit were read-only SELECTs and metadata reads. No SQL writes, migration, storage policy, bucket, queue row, secret, or function deployment was performed.
+
+### Vercel and cloud browser (read-only)
+
+- [VERIFIED] Latest production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` is READY and serves main commit `f0d04ef23c484c221345e650b7e4a704f157e3c6` (2026-12-29). Production URL remains `https://ai-creative-earnings.vercel.app`.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` is STOPPED. Its current snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` exists and expires at `2027-01-20T13:09:23.313Z`. The last session stopped by timeout; no active session or live Chrome runtime was observed.
+- [NOT_VERIFIED] Latest keep-browser-alive workflow run and successful resume of the audited sandbox are not established. No sandbox was resumed, extended, created, or otherwise changed.
+- [NOT_VERIFIED] Active OpenCode or OpenHands execution is not established by the available runtime evidence; the sandbox name is not evidence of an active agent.
+
+### End-to-end lifecycle gate
+
+- [BLOCKED] The full operational cycle remains unverified: test-task intake → assistant execution → private artifact upload → authenticated read/hash round-trip → QC → human approval → delivery preparation → income/payment logging. The missing Storage INSERT ownership policy blocks proving private artifact write readiness; review/delivery/ledger production records remain empty.
+- [NOT_VERIFIED] No controlled live end-to-end test was run. CI results, production deployment readiness, worker cron success, historical live-provider tests, APK build, emulator smoke, and physical-phone testing remain separate evidence classes.
+- [SCOPE] No opportunity discovery, platform research, browser-game review, social/OAuth/KYC/payment checks, client acquisition, registration, job application, real earning task, external delivery, payment, provider-backed model call, paid service, new infrastructure, production deployment, migration, secret change, or PR merge was performed.
