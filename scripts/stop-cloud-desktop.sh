@@ -73,7 +73,7 @@ if [[ -s "$STATE_DIR/chrome.pid" ]]; then
   if cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then
     cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid" && kill -TERM -- "-$chrome_pid" 2>/dev/null || true
     for attempt in {1..15}; do
-      cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid" || break
+      kill -0 -- "-$chrome_pid" 2>/dev/null || break
       sleep 1
     done
     if cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then
@@ -85,7 +85,7 @@ if [[ -s "$STATE_DIR/chrome.pid" ]]; then
     done
     if ! cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then wait "$chrome_pid" 2>/dev/null || true; fi
   fi
-  if cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then
+  if kill -0 -- "-$chrome_pid" 2>/dev/null; then
     echo "Chrome process group remains or its recorded PID identity changed; refusing to signal a potentially reused PGID or snapshot a live profile." >&2
     exit 1
   fi
