@@ -167,3 +167,18 @@ test("rejects unreviewed subdomains even when their parent domain is approved", 
   assert.equal(result.sources[0].fetchStatus, "rejected_source");
   assert.equal(result.externalCalls, 0);
 });
+
+
+test("does not normalize www or any other subdomain into an approved apex hostname", async () => {
+  let calls = 0;
+  const result = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: { payout: "https://www.work.example/payout" }
+  }, {
+    allowedRootHosts: new Set(["work.example"]),
+    fetchImpl: async () => { calls += 1; throw new Error("unreviewed host must not be fetched"); }
+  });
+  assert.equal(calls, 0);
+  assert.equal(result.externalCalls, 0);
+  assert.equal(result.sources[0].fetchStatus, "rejected_source");
+});
