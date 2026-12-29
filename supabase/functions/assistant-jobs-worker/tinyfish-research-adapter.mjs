@@ -47,8 +47,28 @@ function safeResultUrl(value) {
 async function requestJson(url, init, fetchImpl, timeoutMs) {
   const response = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    const freeAllowanceExhausted = response.status === 429 &&
+      (payload?.details?.reason === "free_allowance_exhausted" ||
+       payload?.error?.details?.reason === "free_allowance_exhausted");
     const error = new Error("tinyfish_http_" + response.status);
-    error.code = response.status === 429 ? "rate_limited" : response.status === 402 ? "wallet_payment_required" : response.status === 401 ? "invalid_api_key" : "provider_error";
+    error.code = freeAllowanceExhausted ? "free_quota_exhausted"
+      : response.status === 429 ? "rate_limited"
+      : response.status === 402 ? "wallet_payment_required"
+      : response.status === 401 ? "invalid_api_key"
+      : "provider_error";
+    if (freeAllowanceExhausted) {
+      const rawResetAt = payload?.details?.reset_at ?? payload?.details?.resetAt ??
+        payload?.error?.details?.reset_at ?? payload?.error?.details?.resetAt;
+      const resetTimestamp = typeof rawResetAt === "string" ? Date.parse(rawResetAt) : NaN;
+      if (Number.isFinite(resetTimestamp) && resetTimestamp > Date.now()) {
+        error.quotaResetAt = new Date(resetTimestamp).toISOString();
+      }
+    }
+    if (response.status === 429) {
+      const retryAfter = Number(response.headers.get("Retry-After"));
+      if (Number.isFinite(retryAfter) && retryAfter > 0) error.retryAfterSeconds = retryAfter;
+    }
     throw error;
   }
   return await response.json();
@@ -84,27 +104,37 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
       }
       try {
         const searchLocations = locationCodes.length ? locationCodes : [""];
-        const searchAttempts = await Promise.allSettled(searchLocations.map(async code => {
-          const searchUrl = new URL(SEARCH_URL);
-          searchUrl.searchParams.set("query", safeQuery);
-          if (code) searchUrl.searchParams.set("location", code);
-          if (normalizedLanguage) searchUrl.searchParams.set("language", normalizedLanguage);
-          searchUrl.searchParams.set("page", "0");
-          const search = await requestJson(searchUrl, {
-            method: "GET",
-            headers: { "X-API-Key": apiKey, Accept: "application/json" }
-          }, fetchImpl, 20_000);
-          const candidates = (Array.isArray(search.results) ? search.results : [])
-            .map(item => ({
-              title: String(item.title || "").slice(0, 240),
-              snippet: String(item.snippet || "").slice(0, 900),
-              url: safeResultUrl(item.url),
-              location: code || null,
-              evidenceField: null
-            }))
-            .filter(item => item.url && matchesAllowedHost(item.url, allowedHost));
-          return candidates;
-        }));
+        const searchAttempts = [];
+        for (const code of searchLocations) {
+          try {
+            const searchUrl = new URL(SEARCH_URL);
+            searchUrl.searchParams.set("query", safeQuery);
+            if (code) searchUrl.searchParams.set("location", code);
+            if (normalizedLanguage) searchUrl.searchParams.set("language", normalizedLanguage);
+            searchUrl.searchParams.set("page", "0");
+            const search = await requestJson(searchUrl, {
+              method: "GET",
+              headers: { "X-API-Key": apiKey, Accept: "application/json" }
+            }, fetchImpl, 20_000);
+            const candidates = (Array.isArray(search.results) ? search.results : [])
+              .map(item => ({
+                title: String(item.title || "").slice(0, 240),
+                snippet: String(item.snippet || "").slice(0, 900),
+                url: safeResultUrl(item.url),
+                location: code || null,
+                evidenceField: null
+              }))
+              .filter(item => item.url && matchesAllowedHost(item.url, allowedHost));
+            searchAttempts.push({ status: "fulfilled", value: candidates });
+          } catch (reason) {
+            searchAttempts.push({ status: "rejected", reason });
+            if (reason?.code === "free_quota_exhausted") break;
+          }
+        }
+        const exhaustedSearchQuota = searchAttempts.find(item =>
+          item.status === "rejected" && item.reason?.code === "free_quota_exhausted"
+        );
+        if (exhaustedSearchQuota) throw exhaustedSearchQuota.reason;
         const successfulSearches = searchAttempts.filter(item => item.status === "fulfilled").map(item => item.value);
         const searchErrorCount = searchAttempts.length - successfulSearches.length;
         const suppliedEvidenceSeen = new Set();
@@ -173,7 +203,13 @@ export function createTinyFishResearchClient(env, { fetchImpl = fetch } = {}) {
         })), context };
       } catch (error) {
         const code = typeof error?.code === "string" ? error.code : "request_failed";
-        return { ok: false, status: code, reason: code };
+        return {
+          ok: false,
+          status: code,
+          reason: code,
+          ...(typeof error?.quotaResetAt === "string" ? { quotaResetAt: error.quotaResetAt } : {}),
+          ...(Number.isFinite(error?.retryAfterSeconds) ? { retryAfterSeconds: error.retryAfterSeconds } : {})
+        };
       }
     }
   };
