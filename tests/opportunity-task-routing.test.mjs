@@ -230,7 +230,9 @@ test("manual opportunity triage remains safe when free TinyFish research is unav
     tinyFishClient: { configured: true, status: "ready", searchAndFetch: async () => ({ ok: false, status: "wallet_payment_required" }) }
   });
   assert.equal(result.ok, true);
-  assert.equal(result.webResearch.status, "wallet_payment_required");
+  assert.equal(result.webResearch.provider, "native_https");
+  assert.equal(result.webResearch.status, "no_official_urls_provided");
+  assert.equal(result.webResearch.providerFallbackReason, "wallet_payment_required");
   assert.equal(result.stages[0].output.status, "review_required");
   assert.equal(result.project.externalActionsPerformed, false);
 });
