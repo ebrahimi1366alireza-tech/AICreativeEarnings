@@ -225,7 +225,7 @@ test("free-tier web consent runs public research without enabling any external m
 });
 
 test("manual opportunity triage remains safe when free TinyFish research is unavailable", async () => {
-  const result = await runWorker({ ...opportunity, allowExternalProcessing: false, allowFreeWebResearch: true }, {
+  const result = await runWorker({ ...opportunity, sourceUrl: "https://upwork.com/listing", allowExternalProcessing: false, allowFreeWebResearch: true }, {
     opportunityWorkflowEnabled: true,
     tinyFishClient: { configured: true, status: "ready", searchAndFetch: async () => ({ ok: false, status: "wallet_payment_required" }) }
   });
