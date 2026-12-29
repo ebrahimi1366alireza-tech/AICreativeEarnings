@@ -105,6 +105,8 @@ When an active Vercel snapshot exists, its browser profile is preserved, but thi
 
 ## Mobile-first access for the owner's phone
 
+The passwordless noVNC launcher is intentionally supported only inside GitHub Codespaces, where port 6080 is explicitly configured as **private** and access is gated by GitHub authentication. The launcher exits before starting services in any other environment; it does not assume Google Cloud Shell or another preview proxy provides equivalent protection.
+
 The Codespaces desktop is configured to open port 6080 in the browser automatically and keep it **private**. This removes the separate VNC password prompt: the browser desktop is reachable only after GitHub/Codespaces authenticates the owner to the private forwarded port. The VNC server binds to loopback and accepts connections only from the local websockify bridge; do not change the forwarded port visibility to Public.
 
 Phone workflow after the Codespace has been created and the desktop has started:
