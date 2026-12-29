@@ -330,6 +330,99 @@ test("consented Opportunity Triage uses TinyFish evidence audit but still runs n
 });
 
 
+test("consented Opportunity Triage falls back to native HTTPS when free search is unavailable", async () => {
+ const previousFetch = globalThis.fetch;
+ let fetchCalls = 0;
+ let modelCalls = 0;
+ globalThis.fetch = async (url, options) => {
+  fetchCalls++;
+  assert.equal(options.redirect, "manual");
+  return new Response("<html><p>USDC withdrawals are supported.</p></html>", {
+   status: 200, headers: { "content-type": "text/html; charset=utf-8" }
+  });
+ };
+ try {
+  const result = await runAssistantPipeline({
+   taskType: "opportunity",
+   id: "triage-native-fallback",
+   title: "Synthetic public creative listing",
+   sourceUrl: "https://taskmarket.dev/listing/native-fallback",
+   allowExternalProcessing: false,
+   allowFreeWebResearch: true,
+   syntheticTest: false,
+   payout: "USDC",
+   evidenceByField: { payout: "https://taskmarket.dev/help/payout" }
+  }, {
+   modelClient: { status: "ready", complete: async () => { modelCalls++; return { ok: true, text: "{}" }; } },
+   tinyFishClient: { status: "unavailable", reason: "free_provider_unavailable" },
+   opportunityWorkflowEnabled: true
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
+  assert.equal(result.stages[0].output.triageOnly, true);
+  assert.equal(result.webResearch.provider, "native_https");
+  assert.equal(result.webResearch.status, "completed");
+  assert.equal(result.webResearch.externalCalls, 1);
+  assert.equal(result.webResearch.independentVerificationPerformed, false);
+  assert.equal(result.webResearch.sources[0].fetchStatus, "fetched");
+  assert.equal(result.webResearch.sources[0].url, "https://taskmarket.dev/help/payout");
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.equal(modelCalls, 0);
+  assert.equal(fetchCalls, 1);
+  assert.equal(result.project.externalActionsPerformed, false);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
+});
+
+test("consented Opportunity Triage falls back to native HTTPS after a free-provider quota response", async () => {
+ const previousFetch = globalThis.fetch;
+ let fetchCalls = 0;
+ let tinyFishCalls = 0;
+ globalThis.fetch = async () => {
+  fetchCalls++;
+  return new Response("<p>USDC withdrawal policy.</p>", {
+   status: 200, headers: { "content-type": "text/plain" }
+  });
+ };
+ try {
+  const result = await runAssistantPipeline({
+   taskType: "opportunity",
+   id: "triage-quota-fallback",
+   title: "Synthetic public creative listing",
+   sourceUrl: "https://taskmarket.dev/listing/quota-fallback",
+   allowExternalProcessing: false,
+   allowFreeWebResearch: true,
+   syntheticTest: false,
+   payout: "USDC",
+   evidenceByField: { payout: "https://taskmarket.dev/help/payout" }
+  }, {
+   modelClient: null,
+   tinyFishClient: {
+    configured: true,
+    status: "ready",
+    searchAndFetch: async () => {
+     tinyFishCalls++;
+     return { ok: false, status: "http_402_free_provider_unavailable" };
+    }
+   },
+   opportunityWorkflowEnabled: true
+  });
+  assert.equal(result.ok, true);
+  assert.equal(tinyFishCalls, 1);
+  assert.equal(fetchCalls, 1);
+  assert.equal(result.webResearch.provider, "native_https");
+  assert.equal(result.webResearch.status, "completed");
+  assert.equal(result.webResearch.providerFallbackReason, "http_402_free_provider_unavailable");
+  assert.equal(result.webResearch.externalCalls, 1);
+  assert.equal(result.webResearch.independentVerificationPerformed, false);
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.equal(result.project.externalActionsPerformed, false);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
+});
+
 test("unknown KYC and residence evidence are retained for human review, not discarded", () => {
  const input={...eligibleForReview,kyc:"نامشخص",countryCheck:"هنوز بررسی نشده"};
  const r=assessOpportunity(input); const worker=assessWorkerOpportunity(input);
