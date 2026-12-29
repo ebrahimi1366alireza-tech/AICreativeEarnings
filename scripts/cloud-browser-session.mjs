@@ -5,10 +5,10 @@ import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-brows
 const mode = process.argv[2];
 const profileDir = path.resolve(process.env.CLOUD_BROWSER_PROFILE_DIR || "/tmp/ai-creative-cloud-desktop/chrome-profile");
 const sessionRoot = path.resolve(process.env.CLOUD_BROWSER_SESSION_DIR || "/workspaces/.cloud-browser-sessions");
-const ownerId = process.env.CLOUD_BROWSER_OWNER_ID;
-const provider = process.env.CLOUD_BROWSER_PROVIDER;
-const accountId = process.env.CLOUD_BROWSER_ACCOUNT_ID;
-const configured = Boolean(ownerId && provider && accountId && process.env.CLOUD_BROWSER_SESSION_KEY);
+const ownerId = process.env.CLOUD_BROWSER_OWNER_ID || process.env.CODESPACE_NAME;
+const provider = process.env.CLOUD_BROWSER_PROVIDER || "chrome";
+const accountId = process.env.CLOUD_BROWSER_ACCOUNT_ID || "primary";
+const configured = Boolean(ownerId && process.env.CLOUD_BROWSER_SESSION_KEY);
 
 function safePart(value) {
   if (typeof value !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(value)) {
