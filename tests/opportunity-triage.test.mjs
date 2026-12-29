@@ -416,6 +416,7 @@ test("free official evidence fetch is used when TinyFish is unavailable, only wi
   });
   assert.equal(result.webResearch.provider, "native_https");
   assert.equal(result.webResearch.status, "completed");
+  assert.equal(result.webResearch.externalCalls, 1);
   assert.equal(result.webResearch.evidenceAudit.independentlyVerified, false);
   assert.equal(result.webResearch.evidenceAudit.fields.find(field => field.field === "payout").status, "excerpt_found_needs_human_review");
   assert.equal(result.modelExecution.externalCalls, 0);
