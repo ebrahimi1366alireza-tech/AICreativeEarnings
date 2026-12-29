@@ -24,7 +24,7 @@ fi
 
 resume_chrome() {
   if (( paused == 1 )); then
-    if cloud_browser_process_matches "$CHROME_PID" "$CHROME_STARTTIME"; then kill -CONT -- "-$CHROME_PID" 2>/dev/null || true; fi
+    if cloud_browser_process_group_matches "$CHROME_PID" "$CHROME_STARTTIME" "$CHROME_PID"; then kill -CONT -- "-$CHROME_PID" 2>/dev/null || true; fi
     paused=0
   fi
 }
@@ -46,13 +46,13 @@ while cloud_browser_process_matches "$CHROME_PID" "$CHROME_STARTTIME"; do
   cloud_browser_process_matches "$CHROME_PID" "$CHROME_STARTTIME" || break
 
   pgid="$(ps -o pgid= -p "$CHROME_PID" | tr -d '[:space:]')"
-  if [[ "$pgid" != "$CHROME_PID" ]]; then
+  if [[ "$pgid" != "$CHROME_PID" ]] || ! cloud_browser_process_group_matches "$CHROME_PID" "$CHROME_STARTTIME" "$CHROME_PID"; then
     echo "Browser checkpoint skipped: Chrome is not isolated in its own process group." >&2
     exit 3
   fi
 
   # Freeze the complete Chrome process group for a consistent profile snapshot.
-  if ! cloud_browser_process_matches "$CHROME_PID" "$CHROME_STARTTIME" || ! kill -STOP -- "-$pgid" 2>/dev/null; then
+  if ! cloud_browser_process_group_matches "$CHROME_PID" "$CHROME_STARTTIME" "$pgid" || ! kill -STOP -- "-$pgid" 2>/dev/null; then
     continue
   fi
   paused=1
