@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+source scripts/cloud-browser-session-env.sh
+cloud_browser_capture_session_env
+
 STATE_DIR="${TMPDIR:-/tmp}/ai-creative-cloud-desktop"
 if [[ -L "$STATE_DIR" ]]; then
   echo "Refusing a symlinked cloud desktop state directory." >&2
@@ -62,7 +65,11 @@ for pid in "${pids[@]}"; do
 done
 
 rm -f "$STATE_DIR/pids" "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password" "$STATE_DIR/chrome.pid" "$STATE_DIR/autosave.pid"
-if ! CLOUD_BROWSER_PROFILE_DIR="$STATE_DIR/chrome-profile" node scripts/cloud-browser-session.mjs save; then
+if ! (
+  cloud_browser_export_session_env
+  export CLOUD_BROWSER_PROFILE_DIR="$STATE_DIR/chrome-profile"
+  exec node scripts/cloud-browser-session.mjs save
+); then
   rm -rf "$STATE_DIR/chrome-profile" "$STATE_DIR"/chrome-profile.*
   echo "Session encryption failed; plaintext runtime profile was removed." >&2
   exit 1
