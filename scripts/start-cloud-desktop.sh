@@ -77,11 +77,11 @@ DISPLAY="$DISPLAY_NUM" dbus-launch --exit-with-session startxfce4 >"$STATE_DIR/x
 XFCE_PID=$!
 track_pid "$XFCE_PID"
 echo "Starting private VNC server and authenticated Codespaces tunnel..."
-x11vnc -display "$DISPLAY_NUM" -rfbport "$VNC_PORT" -localhost \\
+x11vnc -display "$DISPLAY_NUM" -rfbport "$VNC_PORT" -localhost \
   -forever -shared -nopw >"$STATE_DIR/vnc.log" 2>&1 &
 VNC_PID=$!
 track_pid "$VNC_PID"
-websockify --web=/usr/share/novnc "0.0.0.0:$WEB_PORT" "localhost:$VNC_PORT" \\
+websockify --web=/usr/share/novnc "0.0.0.0:$WEB_PORT" "localhost:$VNC_PORT" \
   >"$STATE_DIR/websockify.log" 2>&1 &
 WEB_PID=$!
 track_pid "$WEB_PID"
@@ -96,8 +96,8 @@ done
 
 echo "Launching Google Chrome..."
 CHROME_PROFILE="$(mktemp -d "$STATE_DIR/chrome-profile.XXXXXX")"
-DISPLAY="$DISPLAY_NUM" google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \\
-  --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \\
+DISPLAY="$DISPLAY_NUM" google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
+  --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
 track_pid "$CHROME_PID"
@@ -115,7 +115,7 @@ if [[ -n "${WEB_HOST:-}" ]]; then
 else
   echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel, then choose Open in Browser."
 fi
-echo "noVNC password: $VNC_PASSWORD"
 echo "Desktop: 1440x900; browser: Google Chrome"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
-echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PORT PRIVATE."\necho "The browser profile is temporary. Do not enter sensitive identity, payment, or wallet data."
+echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PORT PRIVATE."
+echo "The browser profile is temporary. Do not enter sensitive identity, payment, or wallet data."
