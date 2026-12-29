@@ -24,6 +24,7 @@ if [[ -s "$STATE_DIR/autosave.pid" ]]; then
       sleep 1
     done
     kill -KILL "$autosave_pid" 2>/dev/null || true
+    wait "$autosave_pid" 2>/dev/null || true
     for attempt in {1..10}; do
       kill -0 "$autosave_pid" 2>/dev/null || break
       sleep 1
@@ -54,6 +55,7 @@ if [[ -s "$STATE_DIR/chrome.pid" ]]; then
       sleep 1
     done
     kill -KILL -- "-$chrome_pid" 2>/dev/null || true
+    wait "$chrome_pid" 2>/dev/null || true
     for attempt in {1..10}; do
       kill -0 -- "-$chrome_pid" 2>/dev/null || break
       sleep 1
