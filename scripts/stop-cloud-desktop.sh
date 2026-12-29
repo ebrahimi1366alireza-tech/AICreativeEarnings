@@ -42,6 +42,14 @@ fi
 pids=()
 while read -r pid starttime extra; do
   [[ -z "$extra" ]] || continue
+  if [[ -s "$STATE_DIR/chrome.pid" ]]; then
+    read -r chrome_record_pid _ < "$STATE_DIR/chrome.pid"
+    [[ "$pid" == "$chrome_record_pid" ]] && continue
+  fi
+  if [[ -s "$STATE_DIR/autosave.pid" ]]; then
+    read -r autosave_record_pid _ < "$STATE_DIR/autosave.pid"
+    [[ "$pid" == "$autosave_record_pid" ]] && continue
+  fi
   if cloud_browser_process_matches "$pid" "$starttime"; then
     pids+=("$pid:$starttime")
     kill -TERM "$pid" 2>/dev/null || true
