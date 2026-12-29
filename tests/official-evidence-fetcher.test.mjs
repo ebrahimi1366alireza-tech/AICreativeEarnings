@@ -1,0 +1,82 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fetchOfficialEvidence } from "../supabase/functions/assistant-jobs-worker/official-evidence-fetcher.mjs";
+
+test("fetches explicitly supplied official evidence on the listing host without an API key", async () => {
+  const calls = [];
+  const result = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: { citizenship: "https://work.example/legal/countries", payout: "https://help.work.example/payout" }
+  }, {
+    fetchImpl: async (url, options) => {
+      calls.push({ url, options });
+      return new Response("<html><script>secret()</script><p>Iranian citizens are accepted.</p></html>", {
+        status: 200, headers: { "content-type": "text/html", "content-length": "85" }
+      });
+    }
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(result.externalCalls, 2);
+  assert.equal(result.sources.length, 2);
+  assert.equal(result.sources[0].fetchStatus, "fetched");
+  assert.match(result.sources[0].content, /Iranian citizens are accepted/);
+  assert.doesNotMatch(result.sources[0].content, /secret/);
+  assert.equal(calls[0].options.redirect, "manual");
+  assert.equal(calls[0].options.method, "GET");
+});
+
+test("rejects off-domain, insecure, credentialed, local, and IP evidence URLs before fetch", async () => {
+  let calls = 0;
+  const result = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: {
+      citizenship: "https://attacker.example/policy",
+      kyc: "http://work.example/kyc",
+      payout: "https://user:pass@work.example/payout",
+      fee: "https://127.0.0.1/fees",
+      minimum: "https://localhost/minimum"
+    }
+  }, { fetchImpl: async () => { calls += 1; throw new Error("must not fetch"); } });
+  assert.equal(calls, 0);
+  assert.equal(result.status, "no_pages_fetched");
+  assert.ok(result.sources.every(item => item.fetchStatus === "rejected_source"));
+});
+
+test("allows only same-domain HTTPS redirects and rejects cross-domain redirects", async () => {
+  const calls = [];
+  const result = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: { kyc: "https://work.example/kyc" }
+  }, {
+    fetchImpl: async (url) => {
+      calls.push(url);
+      if (calls.length === 1) return new Response("", { status: 302, headers: { location: "https://attacker.example/steal" } });
+      throw new Error("unexpected second request");
+    }
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(result.sources[0].fetchStatus, "redirect_rejected");
+});
+
+test("rejects oversized responses and unsupported content types", async () => {
+  const result = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: { kyc: "https://work.example/kyc", payout: "https://work.example/payout" }
+  }, {
+    fetchImpl: async (url) => url.endsWith("/kyc")
+      ? new Response("x", { status: 200, headers: { "content-type": "text/html", "content-length": "1000001" } })
+      : new Response("{}", { status: 200, headers: { "content-type": "application/json" } })
+  });
+  assert.equal(result.sources[0].fetchStatus, "response_too_large_or_empty");
+  assert.equal(result.sources[1].fetchStatus, "unsupported_content_type");
+});
+
+test("rejects redirects that leave the listing host and never follows them", async () => {
+  const result = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: { kyc: "https://work.example/kyc" }
+  }, {
+    fetchImpl: async () => new Response("", { status: 302, headers: { location: "https://other.example/terms" } })
+  });
+  assert.equal(result.sources[0].fetchStatus, "redirect_rejected");
+});
