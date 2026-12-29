@@ -222,3 +222,40 @@ test("browser session restore rejects oversized vaults before reading their cont
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("browser session restore rejects archives whose expanded size exceeds the limit", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-expansion-"));
+  try {
+    const profile = path.join(root, "profile");
+    await mkdir(profile);
+    const oversized = await open(path.join(profile, "large-profile-file"), "w");
+    try {
+      await oversized.truncate(256 * 1024 * 1024 + 1);
+    } finally {
+      await oversized.close();
+    }
+    const vault = path.join(root, "account.enc");
+    await encryptBrowserProfile({
+      profileDir: profile,
+      vaultFile: vault,
+      ownerId: "owner-1",
+      provider: "chrome",
+      accountId: "primary",
+      env: { CLOUD_BROWSER_SESSION_KEY: key }
+    });
+    await assert.rejects(
+      restoreBrowserProfile({
+        vaultFile: vault,
+        profileDir: path.join(root, "restored"),
+        ownerId: "owner-1",
+        provider: "chrome",
+        accountId: "primary",
+        env: { CLOUD_BROWSER_SESSION_KEY: key }
+      }),
+      /archive_expansion_limit/
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
