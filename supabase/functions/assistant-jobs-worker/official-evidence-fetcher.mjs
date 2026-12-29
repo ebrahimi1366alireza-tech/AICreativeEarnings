@@ -1,0 +1,163 @@
+const MAX_URLS = 5;
+const MAX_BYTES_PER_PAGE = 1_000_000;
+const MAX_TEXT_PER_PAGE = 8_000;
+const ALLOWED_FIELDS = new Set([
+  "country", "citizenship", "sanctions", "kyc", "phoneVerification",
+  "payout", "minimum", "fee", "entryCost", "asset", "network",
+  "provider", "withdrawalRoute"
+]);
+
+function normalizedHost(value) {
+  try {
+    const url = new URL(String(value || ""));
+    const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+    const ip = host.includes(":") || /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(host);
+    const local = host === "localhost" || host.endsWith(".localhost") ||
+      host.endsWith(".local") || host.endsWith(".internal") ||
+      host === "metadata.google.internal" || host === "metadata";
+    return url.protocol === "https:" && host && !url.username && !url.password &&
+      !url.port && !ip && !local ? host : "";
+  } catch {
+    return "";
+  }
+}
+
+function allowedHost(host, root) {
+  return Boolean(host && root && (host === root || host.endsWith("." + root)));
+}
+
+function safeUrl(value, rootHost) {
+  try {
+    const url = new URL(String(value || ""));
+    const host = normalizedHost(url.toString());
+    if (!host || !allowedHost(host, rootHost)) return null;
+    url.hash = "";
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+async function readBounded(response) {
+  const declared = Number(response.headers.get("content-length") || 0);
+  if (declared > MAX_BYTES_PER_PAGE || !response.body) return null;
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BYTES_PER_PAGE) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try { reader.releaseLock(); } catch {}
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+function plainText(value) {
+  return String(value || "")
+    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ")
+    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<!--[\\s\\S]*?-->/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\\s+/g, " ")
+    .trim()
+    .slice(0, MAX_TEXT_PER_PAGE);
+}
+
+/**
+ * Fetches only explicitly supplied policy/evidence URLs on the listing's own
+ * HTTPS domain. No search provider, API key, paid service, or external model.
+ * This is source retrieval for human review, not eligibility verification.
+ */
+export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = {} } = {}, {
+  fetchImpl = fetch,
+  timeoutMs = 7_000
+} = {}) {
+  const rootHost = normalizedHost(sourceUrl);
+  if (!rootHost) {
+    return { status: "source_host_invalid", sources: [], externalCalls: 0 };
+  }
+  const entries = Object.entries(evidenceByField || {})
+    .filter(([field, value]) => ALLOWED_FIELDS.has(field) && typeof value === "string" && value.trim())
+    .slice(0, MAX_URLS);
+  if (!entries.length) {
+    return { status: "no_official_urls_provided", sources: [], externalCalls: 0 };
+  }
+
+  const sources = [];
+  for (const [field, value] of entries) {
+    let url = safeUrl(value, rootHost);
+    if (!url) {
+      sources.push({ title: "Provided evidence: " + field, url: null, content: "", fetchStatus: "rejected_source", evidenceField: field });
+      continue;
+    }
+    let response = null;
+    let failure = "fetch_failed";
+    try {
+      for (let redirects = 0; redirects <= 3; redirects += 1) {
+        response = await fetchImpl(url.toString(), {
+          method: "GET",
+          redirect: "manual",
+          headers: { Accept: "text/html,text/plain,application/xhtml+xml" },
+          signal: AbortSignal.timeout(timeoutMs)
+        });
+        if (![301, 302, 303, 307, 308].includes(response.status)) break;
+        const location = response.headers.get("location");
+        const redirected = location ? safeUrl(new URL(location, url).toString(), rootHost) : null;
+        if (!redirected || redirects === 3) {
+          response = null;
+          failure = "redirect_rejected";
+          break;
+        }
+        url = redirected;
+      }
+      if (!response || !response.ok) {
+        sources.push({ title: "Provided evidence: " + field, url: url.toString(), content: "", fetchStatus: failure, evidenceField: field });
+        continue;
+      }
+      const contentType = String(response.headers.get("content-type") || "").toLowerCase();
+      if (!/(?:text\\/html|text\\/plain|application\\/xhtml\\+xml)/.test(contentType)) {
+        sources.push({ title: "Provided evidence: " + field, url: url.toString(), content: "", fetchStatus: "unsupported_content_type", evidenceField: field });
+        continue;
+      }
+      const body = await readBounded(response);
+      if (body === null) {
+        sources.push({ title: "Provided evidence: " + field, url: url.toString(), content: "", fetchStatus: "response_too_large_or_empty", evidenceField: field });
+        continue;
+      }
+      sources.push({
+        title: "Official policy evidence: " + field,
+        url: url.toString(),
+        content: plainText(body),
+        fetchStatus: "fetched",
+        evidenceField: field
+      });
+    } catch {
+      sources.push({ title: "Provided evidence: " + field, url: url.toString(), content: "", fetchStatus: "fetch_failed", evidenceField: field });
+    }
+  }
+  const fetched = sources.filter(item => item.fetchStatus === "fetched").length;
+  return {
+    status: fetched ? fetched === sources.length ? "completed" : "partial_results" : "no_pages_fetched",
+    sources,
+    externalCalls: sources.filter(item => item.fetchStatus !== "rejected_source").length
+  };
+}
