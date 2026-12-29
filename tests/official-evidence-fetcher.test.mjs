@@ -117,3 +117,38 @@ test("counts every same-host redirect request in externalCalls", async () => {
   assert.equal(calls, 2);
   assert.equal(result.externalCalls, 2);
 });
+
+
+test("cancels response bodies for rejected redirects and unsupported MIME types", async () => {
+  let redirectCancelled = false;
+  const redirect = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: { kyc: "https://work.example/kyc" }
+  }, {
+    allowedRootHosts: new Set(["work.example"]),
+    fetchImpl: async () => ({
+      status: 302,
+      ok: false,
+      headers: new Headers({ location: "https://attacker.example/redirect" }),
+      body: { cancel: async () => { redirectCancelled = true; } }
+    })
+  });
+  assert.equal(redirect.sources[0].fetchStatus, "redirect_rejected");
+  assert.equal(redirectCancelled, true);
+
+  let unsupportedCancelled = false;
+  const unsupported = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: { payout: "https://work.example/payout" }
+  }, {
+    allowedRootHosts: new Set(["work.example"]),
+    fetchImpl: async () => ({
+      status: 200,
+      ok: true,
+      headers: new Headers({ "content-type": "application/json" }),
+      body: { cancel: async () => { unsupportedCancelled = true; } }
+    })
+  });
+  assert.equal(unsupported.sources[0].fetchStatus, "unsupported_content_type");
+  assert.equal(unsupportedCancelled, true);
+});
