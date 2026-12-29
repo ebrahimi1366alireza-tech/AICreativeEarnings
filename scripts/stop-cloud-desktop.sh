@@ -17,20 +17,22 @@ fi
 
 # Stop the checkpoint loop first so it cannot race with the final clean save.
 if [[ -s "$STATE_DIR/autosave.pid" ]]; then
-  read -r autosave_pid < "$STATE_DIR/autosave.pid"
-  if [[ "$autosave_pid" =~ ^[0-9]+$ ]]; then
+  read -r autosave_pid autosave_starttime < "$STATE_DIR/autosave.pid"
+  if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then
     kill -TERM "$autosave_pid" 2>/dev/null || true
     for attempt in {1..50}; do
-      kill -0 "$autosave_pid" 2>/dev/null || break
+      cloud_browser_process_matches "$autosave_pid" "$autosave_starttime" || break
       sleep 1
     done
-    kill -KILL "$autosave_pid" 2>/dev/null || true
+    if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then
+      kill -KILL "$autosave_pid" 2>/dev/null || true
+    fi
     for attempt in {1..10}; do
-      kill -0 "$autosave_pid" 2>/dev/null || break
+      cloud_browser_process_matches "$autosave_pid" "$autosave_starttime" || break
       sleep 1
     done
-    if ! kill -0 "$autosave_pid" 2>/dev/null; then wait "$autosave_pid" 2>/dev/null || true; fi
-    if kill -0 "$autosave_pid" 2>/dev/null; then
+    if ! cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then wait "$autosave_pid" 2>/dev/null || true; fi
+    if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then
       echo "Autosave helper did not stop; refusing to race a final profile save." >&2
       exit 1
     fi
@@ -48,21 +50,23 @@ done < "$STATE_DIR/pids"
 
 # Chrome is launched in its own process group, including renderer processes.
 if [[ -s "$STATE_DIR/chrome.pid" ]]; then
-  read -r chrome_pid < "$STATE_DIR/chrome.pid"
-  if [[ "$chrome_pid" =~ ^[0-9]+$ ]]; then
+  read -r chrome_pid chrome_starttime < "$STATE_DIR/chrome.pid"
+  if cloud_browser_process_matches "$chrome_pid" "$chrome_starttime"; then
     kill -TERM -- "-$chrome_pid" 2>/dev/null || true
     for attempt in {1..15}; do
       kill -0 -- "-$chrome_pid" 2>/dev/null || break
       sleep 1
     done
-    kill -KILL -- "-$chrome_pid" 2>/dev/null || true
+    if cloud_browser_process_matches "$chrome_pid" "$chrome_starttime"; then
+      kill -KILL -- "-$chrome_pid" 2>/dev/null || true
+    fi
     for attempt in {1..10}; do
-      kill -0 -- "-$chrome_pid" 2>/dev/null || break
+      cloud_browser_process_matches "$chrome_pid" "$chrome_starttime" || break
       sleep 1
     done
-    if ! kill -0 -- "-$chrome_pid" 2>/dev/null; then wait "$chrome_pid" 2>/dev/null || true; fi
+    if ! cloud_browser_process_matches "$chrome_pid" "$chrome_starttime"; then wait "$chrome_pid" 2>/dev/null || true; fi
     if kill -0 -- "-$chrome_pid" 2>/dev/null; then
-      echo "Chrome process group did not stop; refusing to snapshot a live profile." >&2
+      echo "Chrome process group remains after its recorded leader exited; refusing to signal a potentially reused PGID or snapshot a live profile." >&2
       exit 1
     fi
   fi
