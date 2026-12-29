@@ -32,8 +32,10 @@ function isAllowedOfficialUrl(value) {
 
 async function readBoundedText(response, maxBytes) {
   const declared = Number(response.headers.get("content-length") || 0);
-  if (declared > maxBytes) return null;
-  if (!response.body) return null;
+  if (declared > maxBytes || !response.body) {
+    try { await response.body?.cancel(); } catch {}
+    return null;
+  }
   const reader = response.body.getReader();
   const chunks = [];
   let total = 0;
@@ -43,11 +45,14 @@ async function readBoundedText(response, maxBytes) {
       if (done) break;
       total += value.byteLength;
       if (total > maxBytes) {
-        await reader.cancel();
+        try { await reader.cancel(); } catch {}
         return null;
       }
       chunks.push(value);
     }
+  } catch (error) {
+    try { await reader.cancel(); } catch {}
+    throw error;
   } finally {
     try { reader.releaseLock(); } catch {}
   }
