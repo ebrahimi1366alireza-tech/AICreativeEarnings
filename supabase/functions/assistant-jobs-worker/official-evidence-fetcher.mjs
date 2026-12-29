@@ -95,11 +95,17 @@ function plainText(value) {
  */
 export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = {} } = {}, {
   fetchImpl = fetch,
-  timeoutMs = 7_000
+  timeoutMs = 7_000,
+  allowedRootHosts = APPROVED_PUBLIC_ROOTS
 } = {}) {
-  const rootHost = normalizedHost(sourceUrl);
-  if (!rootHost) {
+  const sourceHost = normalizedHost(sourceUrl);
+  if (!sourceHost) {
     return { status: "source_host_invalid", sources: [], externalCalls: 0 };
+  }
+  const reviewedRoots = allowedRootHosts instanceof Set ? allowedRootHosts : new Set(allowedRootHosts || []);
+  const rootHost = [...reviewedRoots].find(root => allowedHost(sourceHost, String(root).toLowerCase()));
+  if (!rootHost) {
+    return { status: "source_host_not_allowlisted", sources: [], externalCalls: 0 };
   }
   const entries = Object.entries(evidenceByField || {})
     .filter(([field, value]) => ALLOWED_FIELDS.has(field) && typeof value === "string" && value.trim())
