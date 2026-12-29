@@ -110,9 +110,9 @@ test("session keys are removed from desktop environments and restored only for v
   assert.ok(sessionEnv.includes("unset \"$name\""));
 });
 
-test("autosave refuses to pause or resume a reused Chrome PID", () => {
-  assert.ok(autosave.includes('! cloud_browser_process_matches "$CHROME_PID" "$CHROME_STARTTIME"'));
-  assert.ok(autosave.includes('if cloud_browser_process_matches "$CHROME_PID" "$CHROME_STARTTIME"; then kill -CONT'));
+test("autosave refuses to pause or resume a reused Chrome process group", () => {
+  assert.ok(autosave.includes('! cloud_browser_process_group_matches "$CHROME_PID" "$CHROME_STARTTIME" "$pgid"'));
+  assert.ok(autosave.includes('if cloud_browser_process_group_matches "$CHROME_PID" "$CHROME_STARTTIME" "$CHROME_PID"; then kill -CONT'));
 });
 
 test("autosave terminates its checkpoint child only while the recorded PID identity matches", () => {
