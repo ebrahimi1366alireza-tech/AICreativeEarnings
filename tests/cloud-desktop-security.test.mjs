@@ -113,6 +113,9 @@ test("startup failure waits for autosave and Chrome to exit before attempting en
   assert.ok(cleanup.includes('if [[ "$can_snapshot" == "true"'));
   assert.ok(cleanup.indexOf("can_snapshot=false") < snapshot);
   assert.ok(cleanup.includes("leaving it private and refusing snapshot or deletion"));
+  assert.ok(cleanup.includes('if [[ "$can_snapshot" == "true" ]]; then'));
+  assert.ok(cleanup.includes('Retaining process identity records because a desktop process may still be active.'));
+  assert.ok(cleanup.indexOf('if [[ "$can_snapshot" == "true" ]]; then') < cleanup.indexOf('rm -f "$STATE_DIR/pids"'));
 });
 
 test("desktop startup and shutdown never signal a PID without its recorded start time", () => {
