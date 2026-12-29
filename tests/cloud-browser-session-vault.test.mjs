@@ -296,3 +296,38 @@ test("browser session restore refuses a symlinked vault parent directory", async
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("browser session restore refuses an existing empty target directory", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-empty-collision-"));
+  try {
+    const profile = path.join(root, "profile");
+    const vault = path.join(root, "account.enc");
+    const target = path.join(root, "restored");
+    await mkdir(profile);
+    await writeFile(path.join(profile, "Cookies"), "encrypted-session");
+    await encryptBrowserProfile({
+      profileDir: profile,
+      vaultFile: vault,
+      ownerId: "owner-1",
+      provider: "chrome",
+      accountId: "primary",
+      env: { CLOUD_BROWSER_SESSION_KEY: key }
+    });
+    await mkdir(target);
+    await assert.rejects(
+      restoreBrowserProfile({
+        vaultFile: vault,
+        profileDir: target,
+        ownerId: "owner-1",
+        provider: "chrome",
+        accountId: "primary",
+        env: { CLOUD_BROWSER_SESSION_KEY: key }
+      }),
+      /restore_target_already_exists/
+    );
+    assert.deepEqual(await (await import("node:fs/promises")).readdir(target), []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
