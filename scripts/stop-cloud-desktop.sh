@@ -2,6 +2,7 @@
 set -Eeuo pipefail
 
 source scripts/cloud-browser-session-env.sh
+source scripts/cloud-browser-process-identity.sh
 cloud_browser_capture_session_env
 
 STATE_DIR="${TMPDIR:-/tmp}/ai-creative-cloud-desktop"
@@ -37,12 +38,12 @@ if [[ -s "$STATE_DIR/autosave.pid" ]]; then
 fi
 
 pids=()
-while read -r pid; do
-  [[ "$pid" =~ ^[0-9]+$ ]] || continue
-  [[ -s "$STATE_DIR/chrome.pid" && "$pid" == "$(cat "$STATE_DIR/chrome.pid")" ]] && continue
-  [[ -s "$STATE_DIR/autosave.pid" && "$pid" == "$(cat "$STATE_DIR/autosave.pid")" ]] && continue
-  pids+=("$pid")
-  kill -TERM "$pid" 2>/dev/null || true
+while read -r pid starttime extra; do
+  [[ -z "$extra" ]] || continue
+  if cloud_browser_process_matches "$pid" "$starttime"; then
+    pids+=("$pid:$starttime")
+    kill -TERM "$pid" 2>/dev/null || true
+  fi
 done < "$STATE_DIR/pids"
 
 # Chrome is launched in its own process group, including renderer processes.
@@ -69,15 +70,19 @@ fi
 
 for attempt in 1 2 3 4 5; do
   alive=0
-  for pid in "${pids[@]}"; do
-    if kill -0 "$pid" 2>/dev/null; then alive=1; fi
+  for record in "${pids[@]}"; do
+    pid="${record%%:*}"
+    starttime="${record#*:}"
+    if cloud_browser_process_matches "$pid" "$starttime"; then alive=1; fi
   done
   [[ "$alive" -eq 0 ]] && break
   sleep 1
 done
 
-for pid in "${pids[@]}"; do
-  if kill -0 "$pid" 2>/dev/null; then
+for record in "${pids[@]}"; do
+  pid="${record%%:*}"
+  starttime="${record#*:}"
+  if cloud_browser_process_matches "$pid" "$starttime"; then
     kill -KILL "$pid" 2>/dev/null || true
   fi
 done
