@@ -125,3 +125,10 @@ test("desktop startup and shutdown never signal a PID without its recorded start
   assert.ok(stop.includes('cloud_browser_process_matches "$pid" "$starttime"'));
   assert.ok(stop.includes("Autosave PID identity is missing or stale while that PID is alive; refusing to snapshot."));
 });
+
+test("legacy PID-only state never authorizes a signal or final session snapshot", () => {
+  assert.ok(start.includes("Legacy PID-only desktop state still references a live process; refusing startup"));
+  assert.ok(stop.includes("Legacy or malformed desktop PID record still references a live process; refusing shutdown snapshot"));
+  assert.ok(stop.includes("Autosave PID identity is missing or stale while that PID is alive; refusing to snapshot."));
+  assert.ok(stop.includes("recorded PID identity changed"));
+});
