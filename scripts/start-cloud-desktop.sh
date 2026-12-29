@@ -7,6 +7,7 @@ set -Eeuo pipefail
 
 STATE_DIR="${TMPDIR:-/tmp}/ai-creative-cloud-desktop"
 source scripts/cloud-browser-session-env.sh
+source scripts/cloud-browser-process-identity.sh
 cloud_browser_capture_session_env
 DISPLAY_NUM=":1"
 VNC_PORT="5901"
@@ -37,56 +38,60 @@ cleanup_partial_start() {
   local status=$?
   if [[ $status -ne 0 && -f "$STATE_DIR/pids" ]]; then
     if [[ -s "$STATE_DIR/autosave.pid" ]]; then
-      read -r autosave_pid < "$STATE_DIR/autosave.pid"
-      if [[ "$autosave_pid" =~ ^[0-9]+$ ]]; then
+      read -r autosave_pid autosave_starttime < "$STATE_DIR/autosave.pid"
+      if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then
         kill -TERM "$autosave_pid" 2>/dev/null || true
         for attempt in {1..10}; do
-          kill -0 "$autosave_pid" 2>/dev/null || break
+          cloud_browser_process_matches "$autosave_pid" "$autosave_starttime" || break
           sleep 1
         done
-        kill -KILL "$autosave_pid" 2>/dev/null || true
+        if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then
+          kill -KILL "$autosave_pid" 2>/dev/null || true
+        fi
         for attempt in {1..10}; do
-          kill -0 "$autosave_pid" 2>/dev/null || break
+          cloud_browser_process_matches "$autosave_pid" "$autosave_starttime" || break
           sleep 1
         done
-        if ! kill -0 "$autosave_pid" 2>/dev/null; then wait "$autosave_pid" 2>/dev/null || true; fi
+        if ! cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then wait "$autosave_pid" 2>/dev/null || true; fi
       fi
     fi
     if [[ -s "$STATE_DIR/chrome.pid" ]]; then
-      read -r chrome_pid < "$STATE_DIR/chrome.pid"
-      if [[ "$chrome_pid" =~ ^[0-9]+$ ]]; then
+      read -r chrome_pid chrome_starttime < "$STATE_DIR/chrome.pid"
+      if cloud_browser_process_matches "$chrome_pid" "$chrome_starttime"; then
         kill -TERM -- "-$chrome_pid" 2>/dev/null || true
         for attempt in {1..10}; do
           kill -0 -- "-$chrome_pid" 2>/dev/null || break
           sleep 1
         done
-        kill -KILL -- "-$chrome_pid" 2>/dev/null || true
+        if cloud_browser_process_matches "$chrome_pid" "$chrome_starttime"; then
+          kill -KILL -- "-$chrome_pid" 2>/dev/null || true
+        fi
         for attempt in {1..10}; do
-          kill -0 -- "-$chrome_pid" 2>/dev/null || break
+          cloud_browser_process_matches "$chrome_pid" "$chrome_starttime" || break
           sleep 1
         done
-        if ! kill -0 -- "-$chrome_pid" 2>/dev/null; then wait "$chrome_pid" 2>/dev/null || true; fi
+        if ! cloud_browser_process_matches "$chrome_pid" "$chrome_starttime"; then wait "$chrome_pid" 2>/dev/null || true; fi
       fi
     fi
-    while read -r pid; do
-      [[ "$pid" =~ ^[0-9]+$ ]] || continue
-      [[ -s "$STATE_DIR/chrome.pid" && "$pid" == "$(cat "$STATE_DIR/chrome.pid")" ]] && continue
-      [[ -s "$STATE_DIR/autosave.pid" && "$pid" == "$(cat "$STATE_DIR/autosave.pid")" ]] && continue
-      kill "$pid" 2>/dev/null || true
+    while read -r pid starttime extra; do
+      [[ -z "$extra" ]] || continue
+      if cloud_browser_process_matches "$pid" "$starttime"; then
+        kill "$pid" 2>/dev/null || true
+      fi
     done < "$STATE_DIR/pids"
     # Preserve a restored or partially initialized session on startup failure.
     # Save encrypts and removes the plaintext profile; if encryption fails,
     # the fallback below removes plaintext rather than leaving it on disk.
     local can_snapshot=true
     if [[ -s "$STATE_DIR/autosave.pid" ]]; then
-      read -r autosave_pid < "$STATE_DIR/autosave.pid"
-      if [[ "$autosave_pid" =~ ^[0-9]+$ ]] && kill -0 "$autosave_pid" 2>/dev/null; then
+      read -r autosave_pid autosave_starttime < "$STATE_DIR/autosave.pid"
+      if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then
         can_snapshot=false
       fi
     fi
     if [[ -s "$STATE_DIR/chrome.pid" ]]; then
-      read -r chrome_pid < "$STATE_DIR/chrome.pid"
-      if [[ "$chrome_pid" =~ ^[0-9]+$ ]] && kill -0 -- "-$chrome_pid" 2>/dev/null; then
+      read -r chrome_pid chrome_starttime < "$STATE_DIR/chrome.pid"
+      if cloud_browser_process_matches "$chrome_pid" "$chrome_starttime" || kill -0 -- "-$chrome_pid" 2>/dev/null; then
         can_snapshot=false
       fi
     fi
@@ -104,7 +109,12 @@ cleanup_partial_start() {
 trap cleanup_partial_start EXIT
 
 track_pid() {
-  printf '%s\n' "$1" >> "$STATE_DIR/pids"
+  local pid="$1" starttime
+  starttime="$(cloud_browser_process_starttime "$pid")" || {
+    echo "Cannot establish process identity for PID $pid; refusing to track it." >&2
+    return 1
+  }
+  printf '%s %s\n' "$pid" "$starttime" >> "$STATE_DIR/pids"
 }
 
 if ! command -v sudo >/dev/null 2>&1; then
@@ -134,8 +144,11 @@ if ! command -v google-chrome >/dev/null 2>&1; then
 fi
 
 if [[ -f "$STATE_DIR/pids" ]]; then
-  while read -r pid; do
-    [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
+  while read -r pid starttime extra; do
+    [[ -z "$extra" ]] || continue
+    if cloud_browser_process_matches "$pid" "$starttime"; then
+      kill "$pid" 2>/dev/null || true
+    fi
   done < "$STATE_DIR/pids"
   rm -f "$STATE_DIR/pids"
 fi
@@ -182,7 +195,11 @@ DISPLAY="$DISPLAY_NUM" setsid google-chrome --user-data-dir="$CHROME_PROFILE" --
   --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
-printf "%s\n" "$CHROME_PID" > "$STATE_DIR/chrome.pid"
+CHROME_STARTTIME="$(cloud_browser_process_starttime "$CHROME_PID")" || {
+  echo "Cannot establish Chrome process identity; refusing to persist its PID." >&2
+  exit 1
+}
+printf "%s %s\n" "$CHROME_PID" "$CHROME_STARTTIME" > "$STATE_DIR/chrome.pid"
 chmod 600 "$STATE_DIR/chrome.pid"
 track_pid "$CHROME_PID"
 sleep 2
@@ -206,7 +223,11 @@ if [[ "$CLOUD_BROWSER_ACTIVE_KEY_CONFIGURED" == "true" && -n "${CLOUD_BROWSER_OW
     exec bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID"
   ) &
   AUTOSAVE_PID=$!
-  printf "%s\n" "$AUTOSAVE_PID" > "$STATE_DIR/autosave.pid"
+  AUTOSAVE_STARTTIME="$(cloud_browser_process_starttime "$AUTOSAVE_PID")" || {
+    echo "Cannot establish autosave process identity; refusing to persist its PID." >&2
+    exit 1
+  }
+  printf "%s %s\n" "$AUTOSAVE_PID" "$AUTOSAVE_STARTTIME" > "$STATE_DIR/autosave.pid"
   chmod 600 "$STATE_DIR/autosave.pid"
   track_pid "$AUTOSAVE_PID"
   echo "Encrypted session checkpointing is enabled (60-second interval)."
