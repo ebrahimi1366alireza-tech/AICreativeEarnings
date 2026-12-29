@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, lstat, rm, symlink } from "node:fs/promises";
+import { mkdtemp, mkdir, lstat, readdir, rm, symlink } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -28,9 +28,7 @@ test("session CLI refuses a symlinked profile parent before creating anything th
     assert.notEqual(result.status, 0, result.stdout);
     assert.match(result.stderr, /invalid_session_directory/);
     await assert.rejects(lstat(profile), { code: "ENOENT" });
-    assert.deepEqual((await import("node:fs/promises")).readdir
-      ? await (await import("node:fs/promises")).readdir(outside)
-      : [], []);
+    assert.deepEqual(await readdir(outside), []);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
