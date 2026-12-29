@@ -44,7 +44,7 @@ while kill -0 "$CHROME_PID" 2>/dev/null; do
     continue
   fi
   paused=1
-  timeout 45s env CLOUD_BROWSER_PROFILE_DIR="$PROFILE_DIR" node scripts/cloud-browser-session.mjs save &
+  timeout 45s env CLOUD_BROWSER_PROFILE_DIR="$PROFILE_DIR" node scripts/cloud-browser-session.mjs checkpoint &
   save_pid=$!
   if wait "$save_pid"; then
     echo "Encrypted browser checkpoint saved."
