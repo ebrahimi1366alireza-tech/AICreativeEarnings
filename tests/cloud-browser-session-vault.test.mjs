@@ -62,3 +62,38 @@ test("browser session vault rejects missing key and tampered ciphertext", async 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("browser session restore rejects symlinks and does not write outside the restore root", async () => {
+  const { symlink } = await import("node:fs/promises");
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-link-"));
+  try {
+    const profile = path.join(root, "profile");
+    await mkdir(profile);
+    await symlink("../../outside-target", path.join(profile, "escape-link"));
+    const vault = path.join(root, "account.enc");
+    await encryptBrowserProfile({
+      profileDir: profile,
+      vaultFile: vault,
+      ownerId: "owner-1",
+      provider: "chrome",
+      accountId: "primary",
+      env: { CLOUD_BROWSER_SESSION_KEY: key }
+    });
+    const outside = path.join(root, "outside-target");
+    await assert.rejects(
+      restoreBrowserProfile({
+        vaultFile: vault,
+        profileDir: path.join(root, "restored"),
+        ownerId: "owner-1",
+        provider: "chrome",
+        accountId: "primary",
+        env: { CLOUD_BROWSER_SESSION_KEY: key }
+      }),
+      /archive_link_or_special_file_denied/
+    );
+    await assert.rejects(stat(outside), { code: "ENOENT" });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
