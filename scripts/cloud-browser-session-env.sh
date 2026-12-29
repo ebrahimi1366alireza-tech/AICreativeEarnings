@@ -34,9 +34,8 @@ cloud_browser_capture_session_env() {
       unset "$name"
     fi
   done
-  for key_version in {2..999}; do
-    name="CLOUD_BROWSER_SESSION_KEY_V$key_version"
-    if [[ -n "${!name+x}" ]]; then
+  for name in ${!CLOUD_BROWSER_SESSION_KEY_V*}; do
+    if [[ "$name" =~ ^CLOUD_BROWSER_SESSION_KEY_V[0-9]+$ && -n "${!name+x}" ]]; then
       CLOUD_BROWSER_SESSION_ENV+=("$name=${!name}")
       unset "$name"
     fi
