@@ -19,7 +19,7 @@ test("synthetic authenticated browser session survives encrypted save, browser r
     if (request.url === "/login") {
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       response.end(`<!doctype html><html><body><script>
-        document.cookie = "session=synthetic-authenticated; path=/; SameSite=Lax";
+        document.cookie = "session=synthetic-authenticated; path=/; Max-Age=3600; SameSite=Lax";
         localStorage.setItem("synthetic-auth", "persisted");
         document.body.textContent = "SIGNED_IN";
       </script></body></html>`);
