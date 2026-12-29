@@ -1,6 +1,12 @@
 const MAX_URLS = 5;
 const MAX_BYTES_PER_PAGE = 1_000_000;
 const MAX_TEXT_PER_PAGE = 8_000;
+const APPROVED_PUBLIC_ROOTS = new Set([
+  "taskmarket.dev", "viral.app", "upwork.com", "fiverr.com", "freelancer.com",
+  "contra.com", "peopleperhour.com", "remotasks.com", "outlier.ai",
+  "clickworker.com", "appen.com", "telusinternational.com", "prolific.com",
+  "usertesting.com", "utest.com", "oneforma.com", "crowdgen.com", "dataannotation.tech"
+]);
 const ALLOWED_FIELDS = new Set([
   "country", "citizenship", "sanctions", "kyc", "phoneVerification",
   "payout", "minimum", "fee", "entryCost", "asset", "network",
