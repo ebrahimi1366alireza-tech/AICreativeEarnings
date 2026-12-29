@@ -77,6 +77,9 @@ async function readBounded(response) {
       }
       chunks.push(value);
     }
+  } catch (error) {
+    try { await reader.cancel(); } catch {}
+    throw error;
   } finally {
     try { reader.releaseLock(); } catch {}
   }
