@@ -213,6 +213,42 @@ test("server verifier never marks a fetched page as matched when the caller quot
 });
 
 
+test("official sanctions verifier cancels oversized and failed response streams", async () => {
+ const url = "https://ofac.treasury.gov/sanctions-programs-and-country-information";
+ const quote = "Iranian nationals are prohibited from participating in this program";
+ let oversizedCancelled = false;
+ const oversized = await verifyOfficialSanctionsEvidence({ url, quote }, {
+  fetchImpl: async () => ({
+   status: 200, redirected: false, url,
+   headers: new Headers({ "content-type": "text/html", "content-length": "1000001" }),
+   body: { cancel: async () => { oversizedCancelled = true; } }
+  })
+ });
+ assert.equal(oversized.status, "fetch_rejected");
+ assert.equal(oversized.externalCalls, 1);
+ assert.equal(oversizedCancelled, true);
+
+ let failedReadCancelled = false;
+ let released = false;
+ const failedRead = await verifyOfficialSanctionsEvidence({ url, quote }, {
+  fetchImpl: async () => ({
+   status: 200, redirected: false, url,
+   headers: new Headers({ "content-type": "text/html" }),
+   body: {
+    getReader: () => ({
+     read: async () => { throw new Error("synthetic stream failure"); },
+     cancel: async () => { failedReadCancelled = true; },
+     releaseLock: () => { released = true; }
+    })
+   }
+  })
+ });
+ assert.equal(failedRead.status, "fetch_unavailable");
+ assert.equal(failedRead.externalCalls, 1);
+ assert.equal(failedReadCancelled, true);
+ assert.equal(released, true);
+});
+
 test("OFAC source matching is not misreported as independent verification of general web research", async () => {
  const previousFetch = globalThis.fetch;
  const quote = "Iranian nationals are prohibited from participating in this program";
