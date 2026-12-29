@@ -110,7 +110,7 @@ done
 echo "Launching Google Chrome..."
 CHROME_PROFILE="$STATE_DIR/chrome-profile"
 CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" node scripts/cloud-browser-session.mjs restore
-setsid google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
+DISPLAY="$DISPLAY_NUM" setsid google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
   --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
@@ -130,7 +130,8 @@ echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel, t
 echo "Desktop: 1440x900; browser: Google Chrome"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
 echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PORT PRIVATE."
-echo "Session persistence is encrypted when the Codespaces vault key and account scope are configured; otherwise the profile is ephemeral."\nif [[ -n "${CLOUD_BROWSER_SESSION_KEY:-}" && -n "${CLOUD_BROWSER_OWNER_ID:-}" && -n "${CLOUD_BROWSER_PROVIDER:-}" && -n "${CLOUD_BROWSER_ACCOUNT_ID:-}" ]]; then
+echo "Session persistence is encrypted when the Codespaces vault key and account scope are configured; otherwise the profile is ephemeral."
+if [[ -n "${CLOUD_BROWSER_SESSION_KEY:-}" && -n "${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" ]]; then
   CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID" &
   AUTOSAVE_PID=$!
   printf "%s\n" "$AUTOSAVE_PID" > "$STATE_DIR/autosave.pid"
