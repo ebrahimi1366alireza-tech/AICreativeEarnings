@@ -147,9 +147,31 @@ fi
 
 if [[ -f "$STATE_DIR/pids" ]]; then
   while read -r pid starttime extra; do
-    [[ -z "$extra" ]] || continue
+    [[ -n "$pid" ]] || continue
+    if [[ -n "$extra" || ! "$pid" =~ ^[1-9][0-9]*$ || ! "$starttime" =~ ^[0-9]+$ ]]; then
+      if [[ "$pid" =~ ^[1-9][0-9]*$ ]] && kill -0 "$pid" 2>/dev/null; then
+        echo "Legacy PID-only desktop state still references a live process; refusing startup rather than guessing its identity." >&2
+        exit 1
+      fi
+      continue
+    fi
     if cloud_browser_process_matches "$pid" "$starttime"; then
-      kill "$pid" 2>/dev/null || true
+      kill -TERM "$pid" 2>/dev/null || true
+      for attempt in {1..10}; do
+        cloud_browser_process_matches "$pid" "$starttime" || break
+        sleep 1
+      done
+      if cloud_browser_process_matches "$pid" "$starttime"; then
+        kill -KILL "$pid" 2>/dev/null || true
+      fi
+      if ! cloud_browser_process_matches "$pid" "$starttime"; then wait "$pid" 2>/dev/null || true; fi
+      if cloud_browser_process_matches "$pid" "$starttime"; then
+        echo "A prior desktop process did not stop; refusing to start another desktop." >&2
+        exit 1
+      fi
+    elif kill -0 "$pid" 2>/dev/null; then
+      echo "A stored desktop PID now belongs to a different live process; refusing to signal it or start another desktop." >&2
+      exit 1
     fi
   done < "$STATE_DIR/pids"
   rm -f "$STATE_DIR/pids"
