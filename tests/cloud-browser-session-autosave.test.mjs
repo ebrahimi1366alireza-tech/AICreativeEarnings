@@ -7,6 +7,7 @@ const start = readFileSync(new URL("../scripts/start-cloud-desktop.sh", import.m
 const autosave = readFileSync(new URL("../scripts/cloud-browser-session-autosave.sh", import.meta.url), "utf8");
 const stop = readFileSync(new URL("../scripts/stop-cloud-desktop.sh", import.meta.url), "utf8");
 const cli = readFileSync(new URL("../scripts/cloud-browser-session.mjs", import.meta.url), "utf8");
+const sessionEnv = readFileSync(new URL("../scripts/cloud-browser-session-env.sh", import.meta.url), "utf8");
 
 test("Chrome runs in a dedicated process group for safe freeze-and-snapshot checkpoints", () => {
   assert.ok(start.includes("setsid google-chrome"));
@@ -65,4 +66,35 @@ test("cloud desktop start and stop refuse a symlinked state directory", () => {
   assert.ok(start.includes('if [[ -L "$STATE_DIR" ]]'));
   assert.ok(start.includes('[[ ! -d "$STATE_DIR" || -L "$STATE_DIR" ]]'));
   assert.ok(stop.includes('if [[ -L "$STATE_DIR" ]]'));
+});
+
+
+test("session keys are removed from desktop environments and restored only for vault subprocesses", () => {
+  const helperPath = new URL("../scripts/cloud-browser-session-env.sh", import.meta.url).pathname;
+  const result = spawnSync("bash", ["-c", String.raw`
+    set -euo pipefail
+    source "$1"
+    export CLOUD_BROWSER_SESSION_KEY=synthetic-v1
+    export CLOUD_BROWSER_SESSION_KEY_V2=synthetic-v2
+    export CLOUD_BROWSER_SESSION_KEY_VERSION=2
+    cloud_browser_capture_session_env
+    [[ "$CLOUD_BROWSER_ACTIVE_KEY_CONFIGURED" == "true" ]]
+    if env | grep -q '^CLOUD_BROWSER_SESSION_KEY'; then exit 11; fi
+    (
+      cloud_browser_export_session_env
+      [[ "$CLOUD_BROWSER_SESSION_KEY" == "synthetic-v1" ]]
+      [[ "$CLOUD_BROWSER_SESSION_KEY_V2" == "synthetic-v2" ]]
+      [[ "$CLOUD_BROWSER_SESSION_KEY_VERSION" == "2" ]]
+    )
+    if env | grep -q '^CLOUD_BROWSER_SESSION_KEY'; then exit 12; fi
+  `, "session-env-test", helperPath], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || "session key environment isolation failed");
+  assert.ok(start.indexOf("cloud_browser_capture_session_env") < start.indexOf("Xvfb"));
+  assert.ok(start.includes("exec node scripts/cloud-browser-session.mjs restore"));
+  assert.ok(start.includes("exec bash scripts/cloud-browser-session-autosave.sh"));
+  assert.ok(autosave.indexOf("cloud_browser_capture_session_env") < autosave.indexOf('sleep "$INTERVAL"'));
+  assert.ok(autosave.includes("exec timeout 45s node scripts/cloud-browser-session.mjs checkpoint"));
+  assert.ok(stop.indexOf("cloud_browser_capture_session_env") < stop.indexOf("kill -TERM"));
+  assert.ok(stop.includes("exec node scripts/cloud-browser-session.mjs save"));
+  assert.ok(sessionEnv.includes("unset \"$name\""));
 });
