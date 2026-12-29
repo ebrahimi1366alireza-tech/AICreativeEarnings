@@ -5,7 +5,7 @@ import { assessOpportunity as assessWorkerOpportunity } from "../supabase/functi
 import { verifyOfficialSanctionsEvidence } from "../supabase/functions/assistant-jobs-worker/official-evidence-verifier.mjs";
 import { runAssistantPipeline } from "../supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs";
 const evidence = Object.fromEntries(["country","citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,field === "sanctions" ? "https://ofac.treasury.gov/sanctions-programs-and-country-information" : `https://official.example/${field}`]));
-const eligibleForReview = {sourceUrl:"https://market.example/listing/123",countryCheck:"مجاز بودن کشور تأیید شده",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"No applicable sanctions restriction for Iranian nationals",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
+const eligibleForReview = {sourceUrl:"https://taskmarket.dev/listing/123",countryCheck:"مجاز بودن کشور تأیید شده",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"No applicable sanctions restriction for Iranian nationals",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
 
 test("complete crypto evidence remains subject to human verification", () => {
  const r=assessOpportunity(eligibleForReview); const worker=assessWorkerOpportunity(eligibleForReview); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"crypto"); assert.equal(r.decision,"نیازمند بررسی مستند"); assert.equal(r.score,79); assert.ok(r.missingEvidence.includes("sanctions")); assert.equal(r.evidenceVerification,"not_verified"); assert.equal(r.scoreBasis,"intake_completeness_only"); assert.deepEqual(r.unverifiedEvidenceFields,worker.unverifiedEvidenceFields); assert.deepEqual(r.unverifiedEvidenceFields.sort(),["asset","citizenship","country","entryCost","fee","kyc","minimum","network","payout","phoneVerification"]); assert.equal(worker.scoreBasis,"intake_completeness_only");
@@ -222,7 +222,7 @@ test("OFAC source matching is not misreported as independent verification of gen
   const result = await runAssistantPipeline({
    taskType: "opportunity",
    title: "Synthetic opportunity provenance test",
-   sourceUrl: "https://market.example/listing/1",
+   sourceUrl: "https://taskmarket.dev/listing/1",
    allowExternalProcessing: false,
    allowFreeWebResearch: true,
    evidenceByField: { sanctions: "https://ofac.treasury.gov/sanctions-programs-and-country-information" },
@@ -264,7 +264,7 @@ test("Opportunity Triage runs alone and does not start downstream assistants", a
   taskType: "opportunity",
   id: "triage-only-no-consent",
   title: "Synthetic public creative listing",
-  sourceUrl: "https://market.example/listing/triage-only",
+  sourceUrl: "https://taskmarket.dev/listing/triage-only",
   allowExternalProcessing: false,
   syntheticTest: false,
   payout: "USDC",
@@ -291,7 +291,7 @@ test("consented Opportunity Triage uses TinyFish evidence audit but still runs n
   taskType: "opportunity",
   id: "triage-only-consented",
   title: "Synthetic public creative listing",
-  sourceUrl: "https://market.example/listing/triage-only",
+  sourceUrl: "https://taskmarket.dev/listing/triage-only",
   allowExternalProcessing: false,
   allowFreeWebResearch: true,
   syntheticTest: false,
@@ -309,7 +309,7 @@ test("consented Opportunity Triage uses TinyFish evidence audit but still runs n
      status: "completed",
      sources: [{
       title: "Official payment policy",
-      url: "https://market.example/help/payments",
+      url: "https://taskmarket.dev/help/payments",
       fetchStatus: "fetched",
       content: "Withdrawals are processed in USDC to an external wallet."
      }],
@@ -387,7 +387,7 @@ test("free official evidence fetch is used when TinyFish is unavailable, only wi
   globalThis.fetch = async (url, options) => {
    requests++;
    assert.equal(options.redirect, "manual");
-   assert.equal(String(url), "https://market.example/help/payments");
+   assert.equal(String(url), "https://taskmarket.dev/help/payments");
    return new Response("<html><p>Withdrawals are processed in USDC to an external wallet.</p></html>", {
     status: 200,
     headers: { "content-type": "text/html", "content-length": "90" }
@@ -398,13 +398,13 @@ test("free official evidence fetch is used when TinyFish is unavailable, only wi
    id: "triage-native-free-fetch",
    title: "Public creative listing",
    platform: "Market",
-   sourceUrl: "https://market.example/listing/123",
+   sourceUrl: "https://taskmarket.dev/listing/123",
    allowFreeWebResearch: true,
    allowExternalProcessing: false,
    syntheticTest: false,
    payout: "USDC",
    deposit: "نامشخص",
-   evidenceByField: { payout: "https://market.example/help/payments" }
+   evidenceByField: { payout: "https://taskmarket.dev/help/payments" }
   }, {
    tinyFishClient: {
     configured: false,
