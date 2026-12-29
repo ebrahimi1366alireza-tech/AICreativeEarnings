@@ -38,7 +38,7 @@ test("VNC is passwordless only behind Codespaces private-port authentication", (
 test("desktop browser profile and VNC credentials are temporary and removed on stop", () => {
   assert.match(start, /cloud-browser-session\.mjs restore/);
   assert.match(start, /CHROME_PROFILE="\$STATE_DIR\/chrome-profile"/);
-  assert.match(start, /DISPLAY="\$DISPLAY_NUM" google-chrome/);
+  assert.match(start, /DISPLAY="\$DISPLAY_NUM" setsid google-chrome/);
   assert.match(stop, /rm -f "\$STATE_DIR\/pids" "\$STATE_DIR\/x11vnc\.pass" "\$STATE_DIR\/vnc-password"/);
   assert.match(stop, /cloud-browser-session\.mjs save/);
   assert.match(stop, /rm -rf "\$STATE_DIR\/chrome-profile"/);
