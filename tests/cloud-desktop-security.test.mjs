@@ -76,3 +76,15 @@ test("partial desktop startup failure saves an encrypted profile before plaintex
   assert.ok(cleanup.indexOf("cloud-browser-session.mjs save") < cleanup.indexOf('rm -rf "$STATE_DIR/chrome-profile"'));
   assert.ok(cleanup.includes("cloud_browser_export_session_env"));
 });
+
+test("shutdown refuses to snapshot until autosave and the complete Chrome process group have exited", () => {
+  const autosaveStop = stop.indexOf('echo "Autosave helper did not stop; refusing to race a final profile save."');
+  const chromeStop = stop.indexOf('echo "Chrome process group did not stop; refusing to snapshot a live profile."');
+  const finalSave = stop.indexOf("cloud-browser-session.mjs save");
+  assert.ok(stop.includes("for attempt in {1..10}"));
+  assert.ok(stop.includes("for attempt in {1..15}"));
+  assert.ok(autosaveStop > stop.indexOf('kill -KILL "$autosave_pid"'));
+  assert.ok(chromeStop > stop.indexOf('kill -KILL -- "-$chrome_pid"'));
+  assert.ok(autosaveStop < finalSave);
+  assert.ok(chromeStop < finalSave);
+});
