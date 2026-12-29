@@ -157,6 +157,7 @@ test("server verifier fetches the exact allowlisted OFAC page and matches its co
  assert.equal(result.status, "official_page_quote_matched");
  assert.equal(result.independentlyFetched, true);
  assert.equal(result.quoteMatched, true);
+ assert.equal(result.externalCalls, 1);
  assert.equal(result.sourceHost, "ofac.treasury.gov");
 });
 
@@ -175,6 +176,7 @@ test("server verifier rejects lookalike hosts, redirects, and caller-invented qu
   quote: "Iranian nationals are prohibited from participating in this program"
  }, { fetchImpl });
  assert.equal(lookalike.status, "rejected_source");
+ assert.equal(lookalike.externalCalls, 0);
  assert.equal(calls, 0);
  const redirect = await verifyOfficialSanctionsEvidence({
   url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
@@ -182,11 +184,13 @@ test("server verifier rejects lookalike hosts, redirects, and caller-invented qu
  }, { fetchImpl });
  assert.equal(redirect.status, "fetch_rejected");
  assert.equal(redirect.independentlyFetched, false);
+ assert.equal(redirect.externalCalls, 1);
  const shortQuote = await verifyOfficialSanctionsEvidence({
   url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
   quote: "Iran"
  }, { fetchImpl });
  assert.equal(shortQuote.status, "insufficient_quote");
+ assert.equal(shortQuote.externalCalls, 0);
  assert.equal(calls, 1);
 });
 
@@ -205,6 +209,7 @@ test("server verifier never marks a fetched page as matched when the caller quot
  assert.equal(result.status, "official_page_quote_not_found");
  assert.equal(result.independentlyFetched, true);
  assert.equal(result.quoteMatched, false);
+ assert.equal(result.externalCalls, 1);
 });
 
 
