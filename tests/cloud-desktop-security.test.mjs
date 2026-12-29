@@ -40,7 +40,7 @@ test("desktop browser profile and VNC credentials are temporary and removed on s
   assert.match(start, /DISPLAY="\$DISPLAY_NUM" google-chrome/);
   assert.match(stop, /rm -f "\$STATE_DIR\/pids" "\$STATE_DIR\/x11vnc\.pass" "\$STATE_DIR\/vnc-password"/);
   assert.match(stop, /cloud-browser-session\.mjs save/);
-  assert.match(stop, /rm -rf "\$STATE_DIR"\/chrome-profile/);
+  assert.match(stop, /rm -rf "\$STATE_DIR\/chrome-profile"/);
 });
 
 test("stop script validates PIDs, requests graceful shutdown, then force-stops stragglers", () => {
