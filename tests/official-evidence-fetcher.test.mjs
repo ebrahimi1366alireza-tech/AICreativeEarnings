@@ -63,15 +63,18 @@ test("allows only same-domain HTTPS redirects and rejects cross-domain redirects
 test("rejects oversized responses and unsupported content types", async () => {
   const result = await fetchOfficialEvidence({
     sourceUrl: "https://work.example/jobs/123",
-    evidenceByField: { kyc: "https://work.example/kyc", payout: "https://work.example/payout" }
+    evidenceByField: { kyc: "https://work.example/kyc", payout: "https://work.example/payout", fee: "https://work.example/fee" }
   }, {
     allowedRootHosts: new Set(["work.example"]),
     fetchImpl: async (url) => url.endsWith("/kyc")
       ? new Response("x", { status: 200, headers: { "content-type": "text/html", "content-length": "1000001" } })
-      : new Response("{}", { status: 200, headers: { "content-type": "application/json" } })
+      : url.endsWith("/payout")
+        ? new Response("{}", { status: 200, headers: { "content-type": "application/json" } })
+        : new Response("html-ish", { status: 200, headers: { "content-type": "text/htmlx" } })
   });
   assert.equal(result.sources[0].fetchStatus, "response_too_large_or_empty");
   assert.equal(result.sources[1].fetchStatus, "unsupported_content_type");
+  assert.equal(result.sources[2].fetchStatus, "unsupported_content_type");
 });
 
 test("rejects redirects that leave the listing host and never follows them", async () => {
@@ -94,4 +97,23 @@ test("fails closed for a public-looking but unreviewed source domain", async () 
   assert.equal(result.status, "source_host_not_allowlisted");
   assert.equal(result.externalCalls, 0);
   assert.equal(calls, 0);
+});
+
+
+test("counts every same-host redirect request in externalCalls", async () => {
+  let calls = 0;
+  const result = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: { payout: "https://work.example/payout" }
+  }, {
+    allowedRootHosts: new Set(["work.example"]),
+    fetchImpl: async () => {
+      calls += 1;
+      if (calls === 1) return new Response("", { status: 302, headers: { location: "/official-payout-policy" } });
+      return new Response("<p>USDC withdrawals supported.</p>", { status: 200, headers: { "content-type": "text/html" } });
+    }
+  });
+  assert.equal(result.status, "completed");
+  assert.equal(calls, 2);
+  assert.equal(result.externalCalls, 2);
 });
