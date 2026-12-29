@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile, stat } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile, stat, open } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
@@ -191,6 +191,33 @@ test("browser session restore leaves an existing profile untouched on collision"
       })
     );
     assert.equal(await readFile(path.join(target, "sentinel"), "utf8"), "keep-this-profile");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test("browser session restore rejects oversized vaults before reading their contents", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-oversized-"));
+  try {
+    const vault = path.join(root, "oversized.enc");
+    const handle = await open(vault, "w");
+    try {
+      await handle.truncate(256 * 1024 * 1024 + 8192);
+    } finally {
+      await handle.close();
+    }
+    await assert.rejects(
+      restoreBrowserProfile({
+        vaultFile: vault,
+        profileDir: path.join(root, "restored"),
+        ownerId: "owner-1",
+        provider: "chrome",
+        accountId: "primary",
+        env: { CLOUD_BROWSER_SESSION_KEY: key }
+      }),
+      /profile_archive_too_large/
+    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
