@@ -202,3 +202,30 @@ test("keeps required request query parameters private from returned evidence met
   assert.equal(result.sources[0].url, "https://work.example/payout");
   assert.doesNotMatch(JSON.stringify(result), /synthetic-secret|access_token/);
 });
+
+
+test("cancels the response reader when a streamed body fails mid-read", async () => {
+  let cancelled = false;
+  let released = false;
+  const result = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: { payout: "https://work.example/payout" }
+  }, {
+    allowedRootHosts: new Set(["work.example"]),
+    fetchImpl: async () => ({
+      status: 200,
+      ok: true,
+      headers: new Headers({ "content-type": "text/html" }),
+      body: {
+        getReader: () => ({
+          read: async () => { throw new Error("synthetic stream failure"); },
+          cancel: async () => { cancelled = true; },
+          releaseLock: () => { released = true; }
+        })
+      }
+    })
+  });
+  assert.equal(result.sources[0].fetchStatus, "fetch_failed");
+  assert.equal(cancelled, true);
+  assert.equal(released, true);
+});
