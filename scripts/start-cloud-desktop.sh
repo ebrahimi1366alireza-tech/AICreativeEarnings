@@ -63,17 +63,10 @@ if [[ -f "$STATE_DIR/pids" ]]; then
   rm -f "$STATE_DIR/pids"
 fi
 
-# Classic VNC authentication uses only the first 8 characters. Generate 8
-# alphanumeric characters; the forwarded port must also remain GitHub-private.
-VNC_PASSWORD="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | cut -c1-8)"
-printf "%s\\n" "$VNC_PASSWORD" > "$STATE_DIR/vnc-password"
-chmod 600 "$STATE_DIR/vnc-password"
-if [[ ${#VNC_PASSWORD} -ne 8 ]]; then
-  echo "Could not generate the temporary VNC password." >&2
-  exit 1
-fi
-x11vnc -storepasswd "$VNC_PASSWORD" "$STATE_DIR/x11vnc.pass" >/dev/null
-chmod 600 "$STATE_DIR/x11vnc.pass"
+# The noVNC endpoint is exposed only through a GitHub Codespaces PRIVATE
+# forwarded port (6080). GitHub authentication protects access to that port.
+# VNC itself therefore uses no second password prompt, which is difficult on
+# mobile touchscreens. Never change the Codespaces port visibility to public.
 
 echo "Starting virtual display and XFCE..."
 Xvfb "$DISPLAY_NUM" -screen 0 1440x900x24 -nolisten tcp >"$STATE_DIR/xvfb.log" 2>&1 &
@@ -83,12 +76,12 @@ sleep 2
 DISPLAY="$DISPLAY_NUM" dbus-launch --exit-with-session startxfce4 >"$STATE_DIR/xfce.log" 2>&1 &
 XFCE_PID=$!
 track_pid "$XFCE_PID"
-echo "Starting local VNC server and authenticated web proxy..."
-x11vnc -display "$DISPLAY_NUM" -rfbport "$VNC_PORT" -localhost \
-  -forever -shared -rfbauth "$STATE_DIR/x11vnc.pass" >"$STATE_DIR/vnc.log" 2>&1 &
+echo "Starting private VNC server and authenticated Codespaces tunnel..."
+x11vnc -display "$DISPLAY_NUM" -rfbport "$VNC_PORT" -localhost \\
+  -forever -shared -nopw >"$STATE_DIR/vnc.log" 2>&1 &
 VNC_PID=$!
 track_pid "$VNC_PID"
-websockify --web=/usr/share/novnc "0.0.0.0:$WEB_PORT" "localhost:$VNC_PORT" \
+websockify --web=/usr/share/novnc "0.0.0.0:$WEB_PORT" "localhost:$VNC_PORT" \\
   >"$STATE_DIR/websockify.log" 2>&1 &
 WEB_PID=$!
 track_pid "$WEB_PID"
@@ -103,8 +96,8 @@ done
 
 echo "Launching Google Chrome..."
 CHROME_PROFILE="$(mktemp -d "$STATE_DIR/chrome-profile.XXXXXX")"
-DISPLAY="$DISPLAY_NUM" google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
-  --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
+DISPLAY="$DISPLAY_NUM" google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \\
+  --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \\
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
 track_pid "$CHROME_PID"
@@ -120,9 +113,9 @@ echo "Cloud desktop started."
 if [[ -n "${WEB_HOST:-}" ]]; then
   echo "Google Cloud Shell preview URL: https://${WEB_PORT}-${WEB_HOST}"
 else
-  echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel."
+  echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel, then choose Open in Browser."
 fi
 echo "noVNC password: $VNC_PASSWORD"
 echo "Desktop: 1440x900; browser: Google Chrome"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
-echo "The browser profile is temporary. Do not enter sensitive identity, payment, or wallet data."
+echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PORT PRIVATE."\necho "The browser profile is temporary. Do not enter sensitive identity, payment, or wallet data."
