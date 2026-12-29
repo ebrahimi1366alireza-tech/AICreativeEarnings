@@ -63,3 +63,12 @@ test("desktop launcher and shutdown scripts pass Bash syntax validation", () => 
     assert.equal(result.status, 0, result.stderr || `bash -n failed for ${script}`);
   }
 });
+
+
+test("the session encryption key is removed from the launcher environment before Chrome starts", () => {
+  const unexport = start.indexOf("export -n CLOUD_BROWSER_SESSION_KEY");
+  const chrome = start.indexOf("setsid google-chrome");
+  assert.ok(unexport >= 0 && chrome > unexport);
+  assert.ok(start.includes('CLOUD_BROWSER_SESSION_KEY="$SESSION_KEY"'));
+  assert.ok(stop.indexOf("export -n CLOUD_BROWSER_SESSION_KEY") < stop.indexOf("kill -TERM"));
+});
