@@ -114,7 +114,7 @@ Phone workflow after the Codespace has been created and the desktop has started:
 1. Open the Codespace's **Ports** panel and open the forwarded port **6080** in the browser. GitHub may ask for sign-in once; complete that sign-in in the normal mobile browser.
 2. noVNC opens the desktop. Use its side toolbar's scaling option to fit the screen and its virtual keyboard control when the Android keyboard is needed. Rotate the phone to landscape for forms with many fields.
 3. Chrome is already open. Navigate to the target website and sign in directly there. Do not enter passport, KYC, banking, wallet recovery, or payment secrets into this temporary browser.
-4. When finished, close the Codespace or stop the desktop. The profile is temporary and will not preserve logins across a fresh Codespace.
+4. When finished, run `bash scripts/stop-cloud-desktop.sh` for a final encrypted checkpoint. Automatic encrypted checkpoints also run every 60 seconds when the Codespaces secret is configured. Without that secret, the profile is ephemeral and logins will not survive a Codespace stop.
 
 Security rationale: the VNC protocol itself is passwordless only because the entire 6080 route is gated by GitHub's private Codespaces authentication and is not publicly exposed. If private-port enforcement cannot be confirmed, do not run this passwordless mode. The browser is a human-operated desktop at this stage; it is not yet a mobile-native remote-control API for the Opportunity Triage assistant.
 
@@ -126,7 +126,7 @@ This improves the login experience on a phone, but it does not remove the one-ti
 The Android Codespaces desktop now has an opt-in encrypted profile vault:
 
 - Before Chrome starts, `scripts/cloud-browser-session.mjs restore` decrypts the owner/provider/account-scoped archive into the runtime-only profile directory.
-- During normal shutdown, the stop script archives the closed Chrome profile through a streaming AES-256-GCM pipeline, writes an authenticated encrypted file with mode `0600`, and removes the plaintext runtime profile.
+- Every 60 seconds, the autosave helper briefly pauses Chrome, writes an authenticated AES-256-GCM checkpoint with mode `0600`, then resumes Chrome without deleting the active profile. During normal shutdown, the stop script creates one final encrypted archive after Chrome closes and removes the plaintext runtime profile.
 - Vault files live outside the repository by default at `/workspaces/.cloud-browser-sessions`; the provider/account scope is isolated in the path and authenticated as AES-GCM additional data.
 - The encryption key is supplied only through the Codespaces secret `CLOUD_BROWSER_SESSION_KEY` (base64-encoded 32-byte key). Never put it in devcontainer JSON, repository secrets, source control, terminal output, or chat.
 - The default scope is derived from the stable `CODESPACE_NAME` and uses `chrome / primary`; optional `CLOUD_BROWSER_OWNER_ID`, `CLOUD_BROWSER_PROVIDER`, and `CLOUD_BROWSER_ACCOUNT_ID` values override it. The vault rejects a restore under a different owner/provider/account scope. The checkpoint interval defaults to 60 seconds and can be set between 15 and 900 seconds with `CLOUD_BROWSER_SESSION_CHECKPOINT_SECONDS`.
