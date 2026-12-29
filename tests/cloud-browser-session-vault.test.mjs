@@ -331,3 +331,72 @@ test("browser session restore refuses an existing empty target directory", async
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("browser session vault supports versioned key rotation while retaining legacy v1 restore", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-key-rotation-"));
+  const v1 = Buffer.alloc(32, 7).toString("base64");
+  const v2 = Buffer.alloc(32, 8).toString("base64");
+  try {
+    const profile = path.join(root, "profile");
+    const restoredV1 = path.join(root, "restored-v1");
+    const rotatedProfile = path.join(root, "rotated-profile");
+    const restoredV2 = path.join(root, "restored-v2");
+    const vaultV1 = path.join(root, "v1.session.enc");
+    const vaultV2 = path.join(root, "v2.session.enc");
+    await mkdir(profile);
+    await writeFile(path.join(profile, "Cookies"), "synthetic-rotating-session");
+
+    await encryptBrowserProfile({
+      profileDir: profile, vaultFile: vaultV1, ownerId: "owner-1", provider: "chrome", accountId: "primary",
+      env: { CLOUD_BROWSER_SESSION_KEY: v1 }
+    });
+    await restoreBrowserProfile({
+      vaultFile: vaultV1, profileDir: restoredV1, ownerId: "owner-1", provider: "chrome", accountId: "primary",
+      env: { CLOUD_BROWSER_SESSION_KEY: v1, CLOUD_BROWSER_SESSION_KEY_V2: v2 }
+    });
+    assert.equal(await readFile(path.join(restoredV1, "Cookies"), "utf8"), "synthetic-rotating-session");
+
+    await encryptBrowserProfile({
+      profileDir: restoredV1, vaultFile: vaultV2, ownerId: "owner-1", provider: "chrome", accountId: "primary",
+      env: { CLOUD_BROWSER_SESSION_KEY_V2: v2, CLOUD_BROWSER_SESSION_KEY_VERSION: "2" }
+    });
+    const encrypted = await readFile(vaultV2);
+    const headerLength = encrypted.readUInt32BE(8);
+    const header = JSON.parse(encrypted.subarray(12, 12 + headerLength).toString("utf8"));
+    assert.equal(header.keyVersion, 2);
+
+    await restoreBrowserProfile({
+      vaultFile: vaultV2, profileDir: restoredV2, ownerId: "owner-1", provider: "chrome", accountId: "primary",
+      env: { CLOUD_BROWSER_SESSION_KEY_V2: v2 }
+    });
+    assert.equal(await readFile(path.join(restoredV2, "Cookies"), "utf8"), "synthetic-rotating-session");
+    await assert.rejects(
+      restoreBrowserProfile({
+        vaultFile: vaultV2, profileDir: path.join(root, "wrong-key"), ownerId: "owner-1", provider: "chrome", accountId: "primary",
+        env: { CLOUD_BROWSER_SESSION_KEY_V2: v1 }
+      })
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("browser session encryption rejects malformed active key versions", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-key-version-"));
+  try {
+    const profile = path.join(root, "profile");
+    await mkdir(profile);
+    await writeFile(path.join(profile, "Cookies"), "synthetic");
+    await assert.rejects(
+      encryptBrowserProfile({
+        profileDir: profile, vaultFile: path.join(root, "bad-version.enc"),
+        ownerId: "owner-1", provider: "chrome", accountId: "primary",
+        env: { CLOUD_BROWSER_SESSION_KEY: key, CLOUD_BROWSER_SESSION_KEY_VERSION: "01" }
+      }),
+      /invalid_session_key_version/
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
