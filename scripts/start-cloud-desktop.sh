@@ -104,7 +104,8 @@ for pid in "$XVFB_PID" "$XFCE_PID" "$VNC_PID" "$WEB_PID"; do
 done
 
 echo "Launching Google Chrome..."
-CHROME_PROFILE="$(mktemp -d "$STATE_DIR/chrome-profile.XXXXXX")"
+CHROME_PROFILE="$STATE_DIR/chrome-profile"
+CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" node scripts/cloud-browser-session.mjs restore
 DISPLAY="$DISPLAY_NUM" google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
   --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
