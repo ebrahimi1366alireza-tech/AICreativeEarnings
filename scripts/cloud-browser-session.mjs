@@ -1,4 +1,4 @@
-import { access, mkdir, rm } from "node:fs/promises";
+import { access, chmod, lstat, mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
 
@@ -18,7 +18,21 @@ function safePart(value) {
 }
 
 async function exists(file) {
-  try { await access(file); return true; } catch { return false; }
+  try {
+    const info = await lstat(file);
+    if (!info.isFile() || info.isSymbolicLink()) throw new Error("invalid_vault_file");
+    return true;
+  } catch (error) {
+    if (error?.code === "ENOENT") return false;
+    throw error;
+  }
+}
+
+async function ensurePrivateDirectory(directory) {
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  const info = await lstat(directory);
+  if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("invalid_session_directory");
+  await chmod(directory, 0o700);
 }
 
 if (!["restore", "save"].includes(mode)) throw new Error("usage: cloud-browser-session.mjs restore|save");
@@ -28,7 +42,15 @@ if (!configured) {
   if (mode === "save") await rm(profileDir, { recursive: true, force: true });
   process.stdout.write("Browser session persistence is not configured; using an ephemeral profile.\n");
 } else {
-  const scope = path.join(sessionRoot, safePart(ownerId), safePart(provider));
+  const relativeRoot = path.relative("/workspaces", sessionRoot);
+  if (!relativeRoot || relativeRoot.startsWith("..") || path.isAbsolute(relativeRoot)) {
+    throw new Error("session_vault_must_be_inside_persistent_workspace");
+  }
+  const ownerDir = path.join(sessionRoot, safePart(ownerId));
+  const scope = path.join(ownerDir, safePart(provider));
+  await ensurePrivateDirectory(sessionRoot);
+  await ensurePrivateDirectory(ownerDir);
+  await ensurePrivateDirectory(scope);
   const vaultFile = path.join(scope, `${safePart(accountId)}.session.enc`);
   if (mode === "restore") {
     await mkdir(path.dirname(profileDir), { recursive: true, mode: 0o700 });
