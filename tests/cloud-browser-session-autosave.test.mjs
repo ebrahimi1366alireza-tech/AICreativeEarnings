@@ -78,6 +78,7 @@ test("session keys are removed from desktop environments and restored only for v
     source "$1"
     export CLOUD_BROWSER_SESSION_KEY=synthetic-v1
     export CLOUD_BROWSER_SESSION_KEY_V2=synthetic-v2
+    export CLOUD_BROWSER_SESSION_KEY_V1000=synthetic-unsupported-version
     export CLOUD_BROWSER_SESSION_KEY_VERSION=2
     cloud_browser_capture_session_env
     [[ "$CLOUD_BROWSER_ACTIVE_KEY_CONFIGURED" == "true" ]]
@@ -86,6 +87,7 @@ test("session keys are removed from desktop environments and restored only for v
       cloud_browser_export_session_env
       [[ "$CLOUD_BROWSER_SESSION_KEY" == "synthetic-v1" ]]
       [[ "$CLOUD_BROWSER_SESSION_KEY_V2" == "synthetic-v2" ]]
+      [[ "$CLOUD_BROWSER_SESSION_KEY_V1000" == "synthetic-unsupported-version" ]]
       [[ "$CLOUD_BROWSER_SESSION_KEY_VERSION" == "2" ]]
     )
     if env | grep -q '^CLOUD_BROWSER_SESSION_KEY'; then exit 12; fi
