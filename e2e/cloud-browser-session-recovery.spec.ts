@@ -46,7 +46,13 @@ test("synthetic authenticated browser session survives encrypted save, browser r
   let context;
   let restoredContext;
   try {
-    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", () => {
+        server.off("error", reject);
+        resolve();
+      });
+    });
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("synthetic_test_server_failed_to_bind");
     const origin = `http://127.0.0.1:${address.port}`;
@@ -69,7 +75,7 @@ test("synthetic authenticated browser session survives encrypted save, browser r
       ownerId: "synthetic-owner",
       provider: "chrome",
       accountId: "synthetic-account",
-      env: { CLOUD_BROWSER_SESSION_KEY: sessionKey }
+      env: { ...process.env, CLOUD_BROWSER_SESSION_KEY: sessionKey }
     });
     const encrypted = await readFile(vault);
     expect(encrypted.includes(Buffer.from("synthetic-authenticated"))).toBe(false);
@@ -81,7 +87,7 @@ test("synthetic authenticated browser session survives encrypted save, browser r
       ownerId: "synthetic-owner",
       provider: "chrome",
       accountId: "synthetic-account",
-      env: { CLOUD_BROWSER_SESSION_KEY: sessionKey }
+      env: { ...process.env, CLOUD_BROWSER_SESSION_KEY: sessionKey }
     });
 
     restoredContext = await chromium.launchPersistentContext(restored, {
