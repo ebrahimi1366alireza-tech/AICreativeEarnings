@@ -3,6 +3,19 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^supabase/functions/assistant-jobs-worker/official-evidence-fetcher\\.mjs$",
+      "tests": [
+        "tests/official-evidence-fetcher.test.mjs",
+        "tests/opportunity-triage.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/official-evidence-fetcher\\.test\\.mjs$",
+      "tests": [
+        "tests/official-evidence-fetcher.test.mjs"
+      ]
+    },
+    {
       "pattern": "^scripts/android-emulator-ci\\.sh$",
       "tests": [
         "e2e/app-smoke.spec.ts",
