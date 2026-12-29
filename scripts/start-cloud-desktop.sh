@@ -110,7 +110,7 @@ done
 echo "Launching Google Chrome..."
 CHROME_PROFILE="$STATE_DIR/chrome-profile"
 CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" node scripts/cloud-browser-session.mjs restore
-DISPLAY="$DISPLAY_NUM" setsid google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
+DISPLAY="$DISPLAY_NUM" setsid google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run --restore-last-session \
   --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
