@@ -70,22 +70,22 @@ done < "$STATE_DIR/pids"
 # Chrome is launched in its own process group, including renderer processes.
 if [[ -s "$STATE_DIR/chrome.pid" ]]; then
   read -r chrome_pid chrome_starttime < "$STATE_DIR/chrome.pid"
-  if cloud_browser_process_matches "$chrome_pid" "$chrome_starttime"; then
-    kill -TERM -- "-$chrome_pid" 2>/dev/null || true
+  if cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then
+    cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid" && kill -TERM -- "-$chrome_pid" 2>/dev/null || true
     for attempt in {1..15}; do
-      kill -0 -- "-$chrome_pid" 2>/dev/null || break
+      cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid" || break
       sleep 1
     done
-    if cloud_browser_process_matches "$chrome_pid" "$chrome_starttime"; then
-      kill -KILL -- "-$chrome_pid" 2>/dev/null || true
+    if cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then
+      cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid" && kill -KILL -- "-$chrome_pid" 2>/dev/null || true
     fi
     for attempt in {1..10}; do
-      cloud_browser_process_matches "$chrome_pid" "$chrome_starttime" || break
+      cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid" || break
       sleep 1
     done
-    if ! cloud_browser_process_matches "$chrome_pid" "$chrome_starttime"; then wait "$chrome_pid" 2>/dev/null || true; fi
+    if ! cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then wait "$chrome_pid" 2>/dev/null || true; fi
   fi
-  if kill -0 -- "-$chrome_pid" 2>/dev/null; then
+  if cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then
     echo "Chrome process group remains or its recorded PID identity changed; refusing to signal a potentially reused PGID or snapshot a live profile." >&2
     exit 1
   fi
