@@ -259,3 +259,40 @@ test("browser session restore rejects archives whose expanded size exceeds the l
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("browser session restore refuses a symlinked vault parent directory", async () => {
+  const { symlink } = await import("node:fs/promises");
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-parent-restore-link-"));
+  try {
+    const profile = path.join(root, "profile");
+    const realDirectory = path.join(root, "real-vault-directory");
+    const linkedDirectory = path.join(root, "linked-vault-directory");
+    await mkdir(profile);
+    await mkdir(realDirectory);
+    await writeFile(path.join(profile, "Cookies"), "synthetic");
+    const realVault = path.join(realDirectory, "account.enc");
+    await encryptBrowserProfile({
+      profileDir: profile,
+      vaultFile: realVault,
+      ownerId: "owner-1",
+      provider: "chrome",
+      accountId: "primary",
+      env: { CLOUD_BROWSER_SESSION_KEY: key }
+    });
+    await symlink(realDirectory, linkedDirectory);
+    await assert.rejects(
+      restoreBrowserProfile({
+        vaultFile: path.join(linkedDirectory, "account.enc"),
+        profileDir: path.join(root, "restored"),
+        ownerId: "owner-1",
+        provider: "chrome",
+        accountId: "primary",
+        env: { CLOUD_BROWSER_SESSION_KEY: key }
+      }),
+      /unsafe_session_directory_ancestry/
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
