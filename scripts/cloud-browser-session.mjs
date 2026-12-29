@@ -76,10 +76,10 @@ if (!configured) {
     }
     if (await vaultExists(vaultFile)) {
       await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider, accountId });
-      process.stdout.write("Encrypted browser session restored.\\n");
+      process.stdout.write("Encrypted browser session restored.\n");
     } else {
       await mkdir(profileDir, { recursive: true, mode: 0o700 });
-      process.stdout.write("No saved browser session exists; starting a new isolated profile.\\n");
+      process.stdout.write("No saved browser session exists; starting a new isolated profile.\n");
     }
   } else if (await profileExists(profileDir)) {
     await encryptBrowserProfile({ profileDir, vaultFile, ownerId, provider, accountId });
