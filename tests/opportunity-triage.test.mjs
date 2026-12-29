@@ -249,6 +249,25 @@ test("official sanctions verifier cancels oversized and failed response streams"
  assert.equal(released, true);
 });
 
+test("official sanctions verifier rejects MIME lookalikes instead of accepting prefix matches", async () => {
+ const url = "https://ofac.treasury.gov/sanctions-programs-and-country-information";
+ let cancelled = false;
+ const result = await verifyOfficialSanctionsEvidence({
+  url,
+  quote: "Iranian nationals are prohibited from participating in this program"
+ }, {
+  fetchImpl: async () => ({
+   status: 200, redirected: false, url,
+   headers: new Headers({ "content-type": "text/htmlx; charset=utf-8" }),
+   body: { cancel: async () => { cancelled = true; } }
+  })
+ });
+ assert.equal(result.status, "fetch_rejected");
+ assert.equal(result.externalCalls, 1);
+ assert.equal(result.reason, "unsupported_content_type");
+ assert.equal(cancelled, true);
+});
+
 test("OFAC source matching is not misreported as independent verification of general web research", async () => {
  const previousFetch = globalThis.fetch;
  const quote = "Iranian nationals are prohibited from participating in this program";
