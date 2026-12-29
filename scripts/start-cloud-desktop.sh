@@ -114,7 +114,7 @@ setsid google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
   --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
-printf "%s\\n" "$CHROME_PID" > "$STATE_DIR/chrome.pid"
+printf "%s\n" "$CHROME_PID" > "$STATE_DIR/chrome.pid"
 chmod 600 "$STATE_DIR/chrome.pid"
 track_pid "$CHROME_PID"
 sleep 2
@@ -133,7 +133,7 @@ echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PO
 echo "Session persistence is encrypted when the Codespaces vault key and account scope are configured; otherwise the profile is ephemeral."\nif [[ -n "${CLOUD_BROWSER_SESSION_KEY:-}" && -n "${CLOUD_BROWSER_OWNER_ID:-}" && -n "${CLOUD_BROWSER_PROVIDER:-}" && -n "${CLOUD_BROWSER_ACCOUNT_ID:-}" ]]; then
   CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID" &
   AUTOSAVE_PID=$!
-  printf "%s\\n" "$AUTOSAVE_PID" > "$STATE_DIR/autosave.pid"
+  printf "%s\n" "$AUTOSAVE_PID" > "$STATE_DIR/autosave.pid"
   chmod 600 "$STATE_DIR/autosave.pid"
   track_pid "$AUTOSAVE_PID"
   echo "Encrypted session checkpointing is enabled (60-second interval)."
