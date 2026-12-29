@@ -23,7 +23,8 @@ test("encrypted profile checkpointing requires a Codespaces secret and uses a st
   assert.ok(cli.includes('process.env.CLOUD_BROWSER_ACCOUNT_ID || "primary"'));
   assert.ok(start.includes("cloud-browser-session-autosave.sh"));
   assert.ok(autosave.includes("cloud-browser-session.mjs checkpoint"));
-  assert.ok(cli.includes('mode === "checkpoint" || mode === "save"'));
+  assert.ok(cli.includes('["restore", "checkpoint", "save"]'));
+  assert.ok(cli.includes("Encrypted browser checkpoint saved; runtime profile retained."));
   assert.ok(cli.includes('if (mode === "save")'));
 });
 
