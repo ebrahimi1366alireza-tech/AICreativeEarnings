@@ -34,7 +34,8 @@ function isSupportedContentType(value) {
 }
 
 function allowedHost(host, root) {
-  return Boolean(host && root && (host === root || host.endsWith("." + root)));
+  // Exact host matching avoids implicitly trusting arbitrary delegated subdomains.
+  return Boolean(host && root && host === root);
 }
 
 function safeUrl(value, rootHost) {
