@@ -69,10 +69,10 @@ export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl = 
   const url = String(input.url || "");
   const quote = String(input.quote || "").trim();
   if (!isAllowedOfficialUrl(url)) {
-    return { status: "rejected_source", independentlyFetched: false, quoteMatched: false, reason: "source_not_allowlisted" };
+    return { status: "rejected_source", independentlyFetched: false, quoteMatched: false, externalCalls: 0, reason: "source_not_allowlisted" };
   }
   if (quote.length < 24 || !/iran|iranian|ایران|ایرانی/i.test(quote)) {
-    return { status: "insufficient_quote", independentlyFetched: false, quoteMatched: false, reason: "quote_too_short_or_unscoped" };
+    return { status: "insufficient_quote", independentlyFetched: false, quoteMatched: false, externalCalls: 0, reason: "quote_too_short_or_unscoped" };
   }
 
   const controller = new AbortController();
@@ -86,15 +86,15 @@ export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl = 
     });
     if (response.status !== 200 || response.redirected || !response.url || !isAllowedOfficialUrl(response.url)) {
       try { await response.body?.cancel(); } catch {}
-      return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, reason: "non_200_or_redirect" };
+      return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, externalCalls: 1, reason: "non_200_or_redirect" };
     }
     const contentType = String(response.headers.get("content-type") || "").toLowerCase();
     if (!/(text\/html|application\/xhtml\+xml|text\/plain)/.test(contentType)) {
       try { await response.body?.cancel(); } catch {}
-      return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, reason: "unsupported_content_type" };
+      return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, externalCalls: 1, reason: "unsupported_content_type" };
     }
     const body = await readBoundedText(response, MAX_RESPONSE_BYTES);
-    if (!body) return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, reason: "empty_or_oversized_body" };
+    if (!body) return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, externalCalls: 1, reason: "empty_or_oversized_body" };
     const normalizedPage = normalizeText(body);
     const normalizedQuote = normalizeText(quote);
     const quoteMatched = normalizedQuote.length >= 24 && normalizedPage.includes(normalizedQuote);
@@ -102,6 +102,7 @@ export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl = 
       status: quoteMatched ? "official_page_quote_matched" : "official_page_quote_not_found",
       independentlyFetched: true,
       quoteMatched,
+      externalCalls: 1,
       sourceHost: "ofac.treasury.gov",
       reason: quoteMatched ? "exact_quote_found_in_server_fetched_page" : "caller_quote_not_present_in_fetched_page"
     };
@@ -110,6 +111,7 @@ export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl = 
       status: "fetch_unavailable",
       independentlyFetched: false,
       quoteMatched: false,
+      externalCalls: 1,
       reason: error?.name === "AbortError" ? "fetch_timeout" : "fetch_failed"
     };
   } finally {
