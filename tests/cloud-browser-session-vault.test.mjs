@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile, stat } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile, stat, chmod } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
@@ -59,6 +59,31 @@ test("browser session vault rejects missing key and tampered ciphertext", async 
     await writeFile(vault, data);
     await assert.rejects(restoreBrowserProfile({ vaultFile: vault, profileDir: path.join(root, "tampered"), ownerId: "owner-1", provider: "x", accountId: "account-1", env: { CLOUD_BROWSER_SESSION_KEY: key } }));
   } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test("vault tar subprocesses never inherit the session encryption key", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-env-"));
+  const previousPath = process.env.PATH;
+  try {
+    const bin = path.join(root, "bin");
+    const profile = path.join(root, "profile");
+    const restored = path.join(root, "restored");
+    const vault = path.join(root, "account.enc");
+    await mkdir(bin);
+    await mkdir(profile);
+    await writeFile(path.join(profile, "Preferences"), "synthetic");
+    const fakeTar = path.join(bin, "tar");
+    await writeFile(fakeTar, "#!/bin/sh\nif [ \"${CLOUD_BROWSER_SESSION_KEY+x}\" = x ]; then exit 91; fi\nif [ \"$1\" = \"-czf\" ]; then printf synthetic-archive; else cat >/dev/null; fi\n");
+    await chmod(fakeTar, 0o700);
+    process.env.PATH = bin + ":" + (previousPath || "/usr/bin:/bin");
+    await encryptBrowserProfile({ profileDir: profile, vaultFile: vault, ownerId: "owner-1", provider: "chrome", accountId: "primary", env: { CLOUD_BROWSER_SESSION_KEY: key } });
+    await restoreBrowserProfile({ vaultFile: vault, profileDir: restored, ownerId: "owner-1", provider: "chrome", accountId: "primary", env: { CLOUD_BROWSER_SESSION_KEY: key } });
+    assert.equal((await stat(restored)).isDirectory(), true);
+  } finally {
+    process.env.PATH = previousPath;
     await rm(root, { recursive: true, force: true });
   }
 });
