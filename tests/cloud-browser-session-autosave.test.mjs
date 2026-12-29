@@ -12,6 +12,10 @@ const sessionEnv = readFileSync(new URL("../scripts/cloud-browser-session-env.sh
 test("Chrome runs in a dedicated process group for safe freeze-and-snapshot checkpoints", () => {
   assert.ok(start.includes("setsid google-chrome"));
   assert.ok(start.includes("chrome.pid"));
+  assert.ok(autosave.includes("source scripts/cloud-browser-process-identity.sh"));
+  assert.ok(autosave.includes("CHROME_STARTTIME"));
+  assert.ok(start.includes('exec bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID" "$CHROME_STARTTIME"'));
+  assert.ok(autosave.includes("cloud_browser_process_matches"));
   assert.ok(autosave.includes("ps -o pgid="));
   assert.ok(autosave.includes('kill -STOP -- "-$pgid"'));
   assert.ok(autosave.includes('kill -CONT -- "-$CHROME_PID"'));
@@ -104,4 +108,9 @@ test("session keys are removed from desktop environments and restored only for v
   assert.ok(stop.indexOf("cloud_browser_capture_session_env") < stop.indexOf("kill -TERM"));
   assert.ok(stop.includes("exec node scripts/cloud-browser-session.mjs save"));
   assert.ok(sessionEnv.includes("unset \"$name\""));
+});
+
+test("autosave refuses to pause or resume a reused Chrome PID", () => {
+  assert.ok(autosave.includes('! cloud_browser_process_matches "$CHROME_PID" "$CHROME_STARTTIME"'));
+  assert.ok(autosave.includes('if cloud_browser_process_matches "$CHROME_PID" "$CHROME_STARTTIME"; then kill -CONT'));
 });
