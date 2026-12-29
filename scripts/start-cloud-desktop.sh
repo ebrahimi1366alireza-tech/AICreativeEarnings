@@ -138,8 +138,18 @@ echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel, t
 echo "Desktop: 1440x900; browser: Google Chrome"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
 echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PORT PRIVATE."
-echo "Session persistence is encrypted when the Codespaces vault key and account scope are configured; otherwise the profile is ephemeral."
-if [[ -n "${CLOUD_BROWSER_SESSION_KEY:-}" && -n "${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" ]]; then
+echo "Session persistence is encrypted when the active versioned Codespaces vault key and account scope are configured; otherwise the profile is ephemeral."
+SESSION_KEY_VERSION="${CLOUD_BROWSER_SESSION_KEY_VERSION:-1}"
+SESSION_KEY_CONFIGURED=""
+if [[ "$SESSION_KEY_VERSION" =~ ^[1-9][0-9]{0,2}$ ]]; then
+  if [[ "$SESSION_KEY_VERSION" == "1" ]]; then
+    SESSION_KEY_CONFIGURED="${CLOUD_BROWSER_SESSION_KEY_V1:-${CLOUD_BROWSER_SESSION_KEY:-}}"
+  else
+    SESSION_KEY_NAME="CLOUD_BROWSER_SESSION_KEY_V${SESSION_KEY_VERSION}"
+    SESSION_KEY_CONFIGURED="${!SESSION_KEY_NAME:-}"
+  fi
+fi
+if [[ -n "$SESSION_KEY_CONFIGURED" && -n "${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" ]]; then
   CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID" &
   AUTOSAVE_PID=$!
   printf "%s\n" "$AUTOSAVE_PID" > "$STATE_DIR/autosave.pid"
