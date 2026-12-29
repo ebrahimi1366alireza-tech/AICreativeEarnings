@@ -94,6 +94,8 @@ test("session keys are removed from desktop environments and restored only for v
   assert.ok(start.indexOf("cloud_browser_capture_session_env") < start.indexOf("Xvfb"));
   assert.ok(start.includes("exec node scripts/cloud-browser-session.mjs restore"));
   assert.ok(start.includes("exec bash scripts/cloud-browser-session-autosave.sh"));
+  const chromeLaunch = start.slice(start.indexOf('DISPLAY="$DISPLAY_NUM" setsid google-chrome'), start.indexOf("CHROME_PID=$!"));
+  assert.doesNotMatch(chromeLaunch, /CLOUD_BROWSER_SESSION_KEY/);
   assert.ok(autosave.indexOf("cloud_browser_capture_session_env") < autosave.indexOf('sleep "$INTERVAL"'));
   assert.ok(autosave.includes("exec timeout 45s node scripts/cloud-browser-session.mjs checkpoint"));
   assert.ok(stop.indexOf("cloud_browser_capture_session_env") < stop.indexOf("kill -TERM"));
