@@ -49,3 +49,24 @@ test("identity helper parses Linux proc stat with parenthesized process names", 
   `, "proc-stat-parser-test", helper], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
 });
+
+test("zombie child processes are treated as exited so the parent can reap them", () => {
+  const result = spawnSync("bash", ["-c", String.raw`
+    set -euo pipefail
+    source "$1"
+    sleep 30 &
+    child=$!
+    identity="$(cloud_browser_process_starttime "$child")"
+    kill -TERM "$child"
+    state=""
+    for attempt in {1..20}; do
+      state="$(cloud_browser_process_state "$child" 2>/dev/null || true)"
+      [[ "$state" == "Z" ]] && break
+      sleep 0.05
+    done
+    [[ "$state" == "Z" ]]
+    ! cloud_browser_process_matches "$child" "$identity"
+    wait "$child" 2>/dev/null || true
+  `, "zombie-process-test", helper], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || "zombie child was not treated as exited");
+});
