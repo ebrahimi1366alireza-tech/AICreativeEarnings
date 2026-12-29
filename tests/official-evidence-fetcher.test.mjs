@@ -6,7 +6,7 @@ test("fetches explicitly supplied official evidence on the listing host without 
   const calls = [];
   const result = await fetchOfficialEvidence({
     sourceUrl: "https://work.example/jobs/123",
-    evidenceByField: { citizenship: "https://work.example/legal/countries", payout: "https://help.work.example/payout" }
+    evidenceByField: { citizenship: "https://work.example/legal/countries", payout: "https://work.example/payout" }
   }, {
     allowedRootHosts: new Set(["work.example"]),
     fetchImpl: async (url, options) => {
@@ -151,4 +151,19 @@ test("cancels response bodies for rejected redirects and unsupported MIME types"
   });
   assert.equal(unsupported.sources[0].fetchStatus, "unsupported_content_type");
   assert.equal(unsupportedCancelled, true);
+});
+
+
+test("rejects unreviewed subdomains even when their parent domain is approved", async () => {
+  let calls = 0;
+  const result = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: { payout: "https://help.work.example/payout" }
+  }, {
+    allowedRootHosts: new Set(["work.example"]),
+    fetchImpl: async () => { calls += 1; throw new Error("must not fetch an unreviewed subdomain"); }
+  });
+  assert.equal(calls, 0);
+  assert.equal(result.sources[0].fetchStatus, "rejected_source");
+  assert.equal(result.externalCalls, 0);
 });
