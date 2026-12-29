@@ -30,7 +30,7 @@ cleanup_partial_start() {
       [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
     done < "$STATE_DIR/pids"
     rm -f "$STATE_DIR/pids" "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
-    rm -rf "$STATE_DIR"/chrome-profile.*
+    rm -rf "$STATE_DIR/chrome-profile" "$STATE_DIR"/chrome-profile.*
   fi
 }
 trap cleanup_partial_start EXIT
