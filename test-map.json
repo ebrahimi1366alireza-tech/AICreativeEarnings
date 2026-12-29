@@ -1186,7 +1186,7 @@
     }
   ],
   "ignored": [
-    "^\\\\.gitignore$",
+    "^\\.gitignore$",
     "^docs/",
     "^README",
     "^PROJECT_STATUS\\.md$",
