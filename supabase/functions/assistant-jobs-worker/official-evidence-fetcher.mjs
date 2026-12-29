@@ -187,7 +187,7 @@ export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = 
         evidenceField: field
       });
     } catch {
-      sources.push({ title: "Provided evidence: " + field, url: url.toString(), content: "", fetchStatus: "fetch_failed", evidenceField: field });
+      sources.push({ title: "Provided evidence: " + field, url: publicSourceUrl(url), content: "", fetchStatus: "fetch_failed", evidenceField: field });
     }
   }
   const fetched = sources.filter(item => item.fetchStatus === "fetched").length;
