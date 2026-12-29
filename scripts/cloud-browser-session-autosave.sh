@@ -7,6 +7,10 @@ cloud_browser_capture_session_env
 CHROME_PID="${1:-}"
 PROFILE_DIR="${CLOUD_BROWSER_PROFILE_DIR:-/tmp/ai-creative-cloud-desktop/chrome-profile}"
 INTERVAL="${CLOUD_BROWSER_SESSION_CHECKPOINT_SECONDS:-60}"
+if [[ "$CLOUD_BROWSER_ACTIVE_KEY_CONFIGURED" != "true" || -z "${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" ]]; then
+  echo "Encrypted browser checkpointing requires an active versioned key and stable owner scope." >&2
+  exit 4
+fi
 paused=0
 save_pid=""
 
