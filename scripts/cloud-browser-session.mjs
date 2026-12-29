@@ -50,10 +50,27 @@ async function profileExists(directory) {
 }
 
 async function ensurePrivateDirectory(directory) {
-  await mkdir(directory, { recursive: true, mode: 0o700 });
-  const info = await lstat(directory);
-  if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("invalid_session_directory");
-  await chmod(directory, 0o700);
+  const resolved = path.resolve(directory);
+  const parsed = path.parse(resolved);
+  const segments = resolved.slice(parsed.root.length).split(path.sep).filter(Boolean);
+  let current = parsed.root;
+  for (const segment of segments) {
+    current = path.join(current, segment);
+    try {
+      const info = await lstat(current);
+      if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("invalid_session_directory");
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
+      try {
+        await mkdir(current, { mode: 0o700 });
+      } catch (createError) {
+        if (createError?.code !== "EEXIST") throw createError;
+      }
+      const info = await lstat(current);
+      if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("invalid_session_directory");
+    }
+  }
+  await chmod(resolved, 0o700);
 }
 
 if (!["restore", "checkpoint", "save"].includes(mode)) {
@@ -61,7 +78,8 @@ if (!["restore", "checkpoint", "save"].includes(mode)) {
 }
 
 if (!configured) {
-  if (mode === "restore") await mkdir(profileDir, { recursive: true, mode: 0o700 });
+  if (mode === "restore") await ensurePrivateDirectory(path.dirname(profileDir));
+  if (mode === "restore") await mkdir(profileDir, { mode: 0o700 });
   if (mode === "save") await rm(profileDir, { recursive: true, force: true });
   process.stdout.write("Browser session persistence is not configured; using an ephemeral profile.\n");
 } else {
@@ -78,7 +96,7 @@ if (!configured) {
   const vaultFile = path.join(scope, `${safePart(accountId)}.session.enc`);
 
   if (mode === "restore") {
-    await mkdir(path.dirname(profileDir), { recursive: true, mode: 0o700 });
+    await ensurePrivateDirectory(path.dirname(profileDir));
     // Never delete an existing runtime profile before a restore succeeds.
     // A stale/occupied target is a hard error, avoiding loss of recoverable state.
     if (await profileExists(profileDir)) {
