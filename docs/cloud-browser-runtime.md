@@ -151,3 +151,12 @@ For this Codespace, the stable default scope is `CODESPACE_NAME / chrome / prima
 The 60-second checkpoint means a sudden stop can lose at most the changes since the last successful checkpoint, rather than the entire login session. The ordinary stop script also performs a final save after stopping Chrome cleanly. If the key is absent, the runtime stays explicitly ephemeral and does not claim persistence. Codespaces keeps files under `/workspaces` across ordinary stop/start and container rebuilds, while `/tmp` is cleared on stop; see [GitHub's persistence documentation](https://docs.github.com/en/codespaces/developing-in-a-codespace/persisting-environment-variables-and-temporary-files).
 
 This is not yet a live Codespaces runtime proof: no Codespace has been started or restarted by these repository changes. The browser session is not considered complete until the encrypted checkpoint is observed, the Codespace is stopped and restarted, and a synthetic authenticated local page remains signed in after restore. This change does not create a Codespace, configure a secret, change billing, or deploy anything.
+
+
+## PID reuse protection for desktop process control
+
+Desktop process state now stores each tracked process as a pair: its numeric PID and Linux `/proc/<pid>/stat` start-time field 22. Before sending TERM, KILL, STOP, or CONT, the launcher, shutdown helper, and checkpoint loop compare the current process start time with the recorded value. This prevents a stale PID file from authorizing a signal to an unrelated process after Linux reuses that PID.
+
+Legacy PID-only records are deliberately not trusted. If a legacy autosave PID is still alive, shutdown refuses to create a final snapshot. If the Chrome leader identity no longer matches while its process group still exists, shutdown refuses to signal a potentially reused process-group ID and does not snapshot. During failed startup, an uncertain live owner causes the profile directory to remain private rather than being modified or deleted underneath a running process.
+
+The process-identity parser and record validation have dedicated automated tests. This hardening does not replace the pending live Codespaces restart/recovery smoke test.
