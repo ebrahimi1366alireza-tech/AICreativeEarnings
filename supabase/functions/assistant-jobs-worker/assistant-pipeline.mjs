@@ -2,6 +2,7 @@ import { assessOpportunity, parseOpportunityEvidence } from "./opportunity-triag
 import { auditOpportunityEvidence } from "./opportunity-evidence-audit.mjs";
 import { reviewOpportunityEvidence } from "./opportunity-triage-model-review.mjs";
 import { verifyOfficialSanctionsEvidence } from "./official-evidence-verifier.mjs";
+import { fetchOfficialEvidence } from "./official-evidence-fetcher.mjs";
 import { buildCreativeProductionPlan } from "./creative-producer.mjs";
 import { buildProductionPrompt } from "./production-prompt.mjs";
 import { reviewCreativeDeliverable } from "./quality-reviewer.mjs";
@@ -43,7 +44,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
   const hasConsent = input.allowExternalProcessing === true;
   // Public-web research is a separate, free-tier-only consent from external model processing.
   // The adapter is configured only when TINYFISH_HOBBY_FREE_TIER_CONFIRMED=true.
-  const hasFreeWebResearchConsent = input.allowFreeWebResearch === true && tinyFishClient?.configured === true;
+  const hasFreeWebResearchConsent = input.allowFreeWebResearch === true;
   const officialEvidenceVerification = input.syntheticTest === true
     ? { status: "synthetic_test_skipped", independentlyFetched: false, quoteMatched: false, reason: "synthetic_test_skipped" }
     : !hasFreeWebResearchConsent
@@ -59,6 +60,30 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
     sources: [],
     independentVerificationPerformed: false
   };
+  const runNativeEvidenceFetch = async (fallbackReason = null) => {
+    const native = await fetchOfficialEvidence({
+      sourceUrl: input.sourceUrl,
+      evidenceByField: input.evidenceByField
+    });
+    const researchSources = Array.isArray(native.sources) ? native.sources.slice(0, 5) : [];
+    const evidenceAudit = auditOpportunityEvidence({ sourceUrl: input.sourceUrl, sources: researchSources });
+    webResearch = {
+      status: native.status,
+      provider: "native_https",
+      ...(fallbackReason ? { providerFallbackReason: String(fallbackReason).slice(0, 80) } : {}),
+      sources: researchSources.map(({ title, url, fetchStatus, evidenceField }) => ({
+        title, url, fetchStatus, ...(evidenceField ? { evidenceField } : {})
+      })),
+      evidenceAudit,
+      independentVerificationPerformed: false
+    };
+  };
+
+  if (input.syntheticTest !== true && hasFreeWebResearchConsent &&
+      !(tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function")) {
+    await runNativeEvidenceFetch("free_search_provider_unavailable");
+  }
+
   if (input.syntheticTest !== true && hasFreeWebResearchConsent &&
       tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function") {
     try {
@@ -99,11 +124,11 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
           independentVerificationPerformed: false
         };
       } else {
-        webResearch.status = research?.status || "research_unavailable";
+        await runNativeEvidenceFetch(research?.status || "research_unavailable");
       }
       }
     } catch {
-      webResearch.status = "research_unavailable";
+      await runNativeEvidenceFetch("free_search_provider_error");
     }
   }
 
