@@ -7,6 +7,7 @@ const start = readFileSync(new URL("../scripts/start-cloud-desktop.sh", import.m
 const autosave = readFileSync(new URL("../scripts/cloud-browser-session-autosave.sh", import.meta.url), "utf8");
 const stop = readFileSync(new URL("../scripts/stop-cloud-desktop.sh", import.meta.url), "utf8");
 const cli = readFileSync(new URL("../scripts/cloud-browser-session.mjs", import.meta.url), "utf8");
+const vault = readFileSync(new URL("../lib/cloud-browser-session-vault.mjs", import.meta.url), "utf8");
 
 test("Chrome runs in a dedicated process group for safe freeze-and-snapshot checkpoints", () => {
   assert.ok(start.includes("setsid google-chrome"));
@@ -55,4 +56,15 @@ test("browser runtime does not expose CDP and keeps noVNC behind private Codespa
 test("checkpoint helper passes Bash syntax validation", () => {
   const result = spawnSync("bash", ["-n", new URL("../scripts/cloud-browser-session-autosave.sh", import.meta.url).pathname], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr || "bash -n failed for autosave helper");
+});
+
+
+test("session encryption key is not inherited by Chrome, desktop services, or tar subprocesses", () => {
+  assert.ok(start.indexOf("export -n CLOUD_BROWSER_SESSION_KEY") < start.indexOf("setsid google-chrome"));
+  assert.ok(start.includes('CLOUD_BROWSER_SESSION_KEY="$SESSION_KEY" CLOUD_BROWSER_OWNER_ID='));
+  assert.ok(autosave.indexOf("export -n CLOUD_BROWSER_SESSION_KEY") < autosave.indexOf("timeout 45s"));
+  assert.ok(autosave.includes('env CLOUD_BROWSER_SESSION_KEY="$SESSION_KEY"'));
+  assert.ok(stop.indexOf("export -n CLOUD_BROWSER_SESSION_KEY") < stop.indexOf("kill -TERM"));
+  assert.ok(stop.includes('CLOUD_BROWSER_SESSION_KEY="$SESSION_KEY" CLOUD_BROWSER_OWNER_ID='));
+  assert.equal((vault.match(/env: \{ PATH: process\.env\.PATH \|\| "\/usr\/bin:\/bin" \}/g) || []).length, 2);
 });
