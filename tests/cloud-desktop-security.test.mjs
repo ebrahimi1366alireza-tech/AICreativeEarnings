@@ -83,6 +83,8 @@ test("shutdown refuses to snapshot until autosave and the complete Chrome proces
   const finalSave = stop.indexOf("cloud-browser-session.mjs save");
   assert.ok(stop.includes("for attempt in {1..10}"));
   assert.ok(stop.includes("for attempt in {1..15}"));
+  assert.ok(stop.indexOf('wait "$autosave_pid"') > stop.indexOf('kill -KILL "$autosave_pid"'));
+  assert.ok(stop.indexOf('wait "$chrome_pid"') > stop.indexOf('kill -KILL -- "-$chrome_pid"'));
   assert.ok(autosaveStop > stop.indexOf('kill -KILL "$autosave_pid"'));
   assert.ok(chromeStop > stop.indexOf('kill -KILL -- "-$chrome_pid"'));
   assert.ok(autosaveStop < finalSave);
@@ -98,6 +100,8 @@ test("startup failure waits for autosave and Chrome to exit before attempting en
   const snapshot = cleanup.indexOf("cloud-browser-session.mjs save");
   assert.ok(autosaveWait > autosaveKill);
   assert.ok(chromeWait > chromeKill);
+  assert.ok(cleanup.indexOf('wait "$autosave_pid"') > autosaveKill);
+  assert.ok(cleanup.indexOf('wait "$chrome_pid"') > chromeKill);
   assert.ok(snapshot > chromeWait);
   assert.ok(cleanup.includes("local can_snapshot=true"));
   assert.ok(cleanup.includes('if [[ "$can_snapshot" == "true"'));
