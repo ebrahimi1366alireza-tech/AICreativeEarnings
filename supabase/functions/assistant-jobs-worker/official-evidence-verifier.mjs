@@ -93,8 +93,8 @@ export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl = 
       try { await response.body?.cancel(); } catch {}
       return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, externalCalls: 1, reason: "non_200_or_redirect" };
     }
-    const contentType = String(response.headers.get("content-type") || "").toLowerCase();
-    if (!/(text\/html|application\/xhtml\+xml|text\/plain)/.test(contentType)) {
+    const contentType = String(response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!["text/html", "application/xhtml+xml", "text/plain"].includes(contentType)) {
       try { await response.body?.cancel(); } catch {}
       return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, externalCalls: 1, reason: "unsupported_content_type" };
     }
