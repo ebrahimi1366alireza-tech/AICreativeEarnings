@@ -10,7 +10,7 @@ const provider = process.env.CLOUD_BROWSER_PROVIDER || "chrome";
 const accountId = process.env.CLOUD_BROWSER_ACCOUNT_ID || "primary";
 const keyVersion = process.env.CLOUD_BROWSER_SESSION_KEY_VERSION ?? "1";
 const keyName = keyVersion === "1"
-  ? (process.env.CLOUD_BROWSER_SESSION_KEY_V1 ? "CLOUD_BROWSER_SESSION_KEY_V1" : "CLOUD_BROWSER_SESSION_KEY")
+  ? (process.env.CLOUD_BROWSER_SESSION_KEY_V1 !== undefined ? "CLOUD_BROWSER_SESSION_KEY_V1" : "CLOUD_BROWSER_SESSION_KEY")
   : /^[1-9][0-9]{0,2}$/.test(keyVersion) ? `CLOUD_BROWSER_SESSION_KEY_V${keyVersion}` : "";
 const activeKey = keyName ? process.env[keyName] : undefined;
 const anyKeyConfigured = Boolean(process.env.CLOUD_BROWSER_SESSION_KEY || process.env.CLOUD_BROWSER_SESSION_KEY_V1) ||
