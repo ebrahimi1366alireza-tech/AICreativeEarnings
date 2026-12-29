@@ -8,7 +8,17 @@ const sessionRoot = path.resolve(process.env.CLOUD_BROWSER_SESSION_DIR || "/work
 const ownerId = process.env.CLOUD_BROWSER_OWNER_ID || process.env.CODESPACE_NAME;
 const provider = process.env.CLOUD_BROWSER_PROVIDER || "chrome";
 const accountId = process.env.CLOUD_BROWSER_ACCOUNT_ID || "primary";
-const configured = Boolean(ownerId && process.env.CLOUD_BROWSER_SESSION_KEY);
+const keyVersion = process.env.CLOUD_BROWSER_SESSION_KEY_VERSION ?? "1";
+const keyName = keyVersion === "1"
+  ? (process.env.CLOUD_BROWSER_SESSION_KEY_V1 ? "CLOUD_BROWSER_SESSION_KEY_V1" : "CLOUD_BROWSER_SESSION_KEY")
+  : /^[1-9][0-9]{0,2}$/.test(keyVersion) ? `CLOUD_BROWSER_SESSION_KEY_V${keyVersion}` : "";
+const activeKey = keyName ? process.env[keyName] : undefined;
+const anyKeyConfigured = Boolean(process.env.CLOUD_BROWSER_SESSION_KEY || process.env.CLOUD_BROWSER_SESSION_KEY_V1) ||
+  Object.keys(process.env).some(name => /^CLOUD_BROWSER_SESSION_KEY_V[2-9][0-9]*$/.test(name));
+if (ownerId && anyKeyConfigured && !activeKey) {
+  throw new Error("active_session_key_version_not_configured");
+}
+const configured = Boolean(ownerId && activeKey);
 
 function safePart(value) {
   if (typeof value !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(value)) {
