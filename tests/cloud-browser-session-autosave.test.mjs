@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 
 const start = readFileSync(new URL("../scripts/start-cloud-desktop.sh", import.meta.url), "utf8");
 const autosave = readFileSync(new URL("../scripts/cloud-browser-session-autosave.sh", import.meta.url), "utf8");
@@ -45,4 +46,9 @@ test("browser runtime does not expose CDP and keeps noVNC behind private Codespa
   assert.match(start, /--remote-debugging-address=127\.0\.0\.1/);
   assert.match(start, /WEB_PORT="6080"/);
   assert.match(start, /CODESPACES:-/);
+});
+
+test("checkpoint helper passes Bash syntax validation", () => {
+  const result = spawnSync("bash", ["-n", new URL("../scripts/cloud-browser-session-autosave.sh", import.meta.url).pathname], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || "bash -n failed for autosave helper");
 });
