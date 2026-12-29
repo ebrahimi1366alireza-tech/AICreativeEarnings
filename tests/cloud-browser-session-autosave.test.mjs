@@ -114,3 +114,9 @@ test("autosave refuses to pause or resume a reused Chrome PID", () => {
   assert.ok(autosave.includes('! cloud_browser_process_matches "$CHROME_PID" "$CHROME_STARTTIME"'));
   assert.ok(autosave.includes('if cloud_browser_process_matches "$CHROME_PID" "$CHROME_STARTTIME"; then kill -CONT'));
 });
+
+test("autosave terminates its checkpoint child only while the recorded PID identity matches", () => {
+  assert.ok(autosave.includes('save_starttime="$(cloud_browser_process_starttime "$save_pid")"'));
+  assert.ok(autosave.includes('if cloud_browser_process_matches "$save_pid" "$save_starttime"; then'));
+  assert.ok(autosave.includes("waiting for its bounded timeout"));
+});
