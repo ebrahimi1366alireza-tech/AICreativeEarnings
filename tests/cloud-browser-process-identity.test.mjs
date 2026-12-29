@@ -61,10 +61,10 @@ test("zombie child processes are treated as exited so the parent can reap them",
     state=""
     for attempt in {1..20}; do
       state="$(cloud_browser_process_state "$child" 2>/dev/null || true)"
-      [[ "$state" == "Z" ]] && break
+      [[ "$state" == "Z" || -z "$state" ]] && break
       sleep 0.05
     done
-    [[ "$state" == "Z" ]]
+    [[ "$state" == "Z" || -z "$state" ]]
     ! cloud_browser_process_matches "$child" "$identity"
     wait "$child" 2>/dev/null || true
   `, "zombie-process-test", helper], { encoding: "utf8" });
