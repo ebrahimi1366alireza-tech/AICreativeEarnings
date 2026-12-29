@@ -17,8 +17,11 @@ test("Chrome runs in a dedicated process group for safe freeze-and-snapshot chec
 });
 
 test("encrypted profile checkpointing requires a Codespaces secret and uses a stable default scope", () => {
-  assert.ok(start.includes("CLOUD_BROWSER_SESSION_KEY:-"));
+  assert.ok(start.includes("CLOUD_BROWSER_SESSION_KEY_VERSION:-1"));
+  assert.ok(start.includes("CLOUD_BROWSER_SESSION_KEY_V${SESSION_KEY_VERSION}"));
   assert.ok(start.includes("CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}"));
+  assert.ok(cli.includes("CLOUD_BROWSER_SESSION_KEY_V${version}"));
+  assert.ok(cli.includes("active_session_key_version_not_configured"));
   assert.ok(cli.includes('process.env.CLOUD_BROWSER_PROVIDER || "chrome"'));
   assert.ok(cli.includes('process.env.CLOUD_BROWSER_ACCOUNT_ID || "primary"'));
   assert.ok(start.includes("cloud-browser-session-autosave.sh"));
