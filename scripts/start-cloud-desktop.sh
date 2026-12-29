@@ -45,12 +45,12 @@ cleanup_partial_start() {
           sleep 1
         done
         kill -KILL "$autosave_pid" 2>/dev/null || true
-        wait "$autosave_pid" 2>/dev/null || true
         for attempt in {1..10}; do
           kill -0 "$autosave_pid" 2>/dev/null || break
           sleep 1
         done
       fi
+      if ! kill -0 "$autosave_pid" 2>/dev/null; then wait "$autosave_pid" 2>/dev/null || true; fi
     fi
     if [[ -s "$STATE_DIR/chrome.pid" ]]; then
       read -r chrome_pid < "$STATE_DIR/chrome.pid"
@@ -61,12 +61,12 @@ cleanup_partial_start() {
           sleep 1
         done
         kill -KILL -- "-$chrome_pid" 2>/dev/null || true
-        wait "$chrome_pid" 2>/dev/null || true
         for attempt in {1..10}; do
           kill -0 -- "-$chrome_pid" 2>/dev/null || break
           sleep 1
         done
       fi
+      if ! kill -0 -- "-$chrome_pid" 2>/dev/null; then wait "$chrome_pid" 2>/dev/null || true; fi
     fi
     while read -r pid; do
       [[ "$pid" =~ ^[0-9]+$ ]] || continue
