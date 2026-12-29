@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile, stat, chmod } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile, stat, chmod, truncate, symlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
@@ -84,6 +84,25 @@ test("vault tar subprocesses never inherit the session encryption key", async ()
     assert.equal((await stat(restored)).isDirectory(), true);
   } finally {
     process.env.PATH = previousPath;
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test("vault restore rejects oversized and symlinked vault files before reading", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-file-guard-"));
+  try {
+    const oversized = path.join(root, "oversized.enc");
+    await writeFile(oversized, "x");
+    await truncate(oversized, 256 * 1024 * 1024 + 8192);
+    await assert.rejects(restoreBrowserProfile({ vaultFile: oversized, profileDir: path.join(root, "restored"), ownerId: "owner-1", provider: "chrome", accountId: "primary", env: { CLOUD_BROWSER_SESSION_KEY: key } }), /profile_archive_too_large/);
+
+    const target = path.join(root, "target.enc");
+    const link = path.join(root, "link.enc");
+    await writeFile(target, "not-a-vault");
+    await symlink(target, link);
+    await assert.rejects(restoreBrowserProfile({ vaultFile: link, profileDir: path.join(root, "symlink-restore"), ownerId: "owner-1", provider: "chrome", accountId: "primary", env: { CLOUD_BROWSER_SESSION_KEY: key } }), /invalid_vault_file/);
+  } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
