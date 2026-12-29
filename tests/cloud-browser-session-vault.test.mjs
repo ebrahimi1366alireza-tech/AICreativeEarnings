@@ -16,12 +16,12 @@ test("browser session vault encrypts and restores an owner/provider-scoped profi
     await mkdir(profile);
     await writeFile(path.join(profile, "Cookies"), "synthetic-cookie-value");
     await writeFile(path.join(profile, "Preferences"), JSON.stringify({ profile: "synthetic" }));
-    await encryptBrowserProfile({ profileDir: profile, vaultFile: vault, ownerId: "owner-1", provider: "instagram", accountId: "account-1", env: { CLOUD_BROWSER_SESSION_KEY: key } });
+    await encryptBrowserProfile({ profileDir: profile, vaultFile: vault, ownerId: "owner-1", provider: "instagram", accountId: "account-1", env: { CLOUD_BROWSER_SESSION_KEY: key + "\n" } });
     const encrypted = await readFile(vault);
     assert.equal(encrypted.includes(Buffer.from("synthetic-cookie-value")), false);
     assert.equal((await stat(vault)).mode & 0o777, 0o600);
     assert.equal((await stat(path.dirname(vault))).mode & 0o777, 0o700);
-    await restoreBrowserProfile({ vaultFile: vault, profileDir: restored, ownerId: "owner-1", provider: "instagram", accountId: "account-1", env: { CLOUD_BROWSER_SESSION_KEY: key } });
+    await restoreBrowserProfile({ vaultFile: vault, profileDir: restored, ownerId: "owner-1", provider: "instagram", accountId: "account-1", env: { CLOUD_BROWSER_SESSION_KEY: key + "\n" } });
     assert.equal(await readFile(path.join(restored, "Cookies"), "utf8"), "synthetic-cookie-value");
     assert.deepEqual(JSON.parse(await readFile(path.join(restored, "Preferences"), "utf8")), { profile: "synthetic" });
   } finally {
