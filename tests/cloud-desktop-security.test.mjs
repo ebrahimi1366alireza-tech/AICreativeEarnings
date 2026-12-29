@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 
 const start = readFileSync(new URL("../scripts/start-cloud-desktop.sh", import.meta.url), "utf8");
 const stop = readFileSync(new URL("../scripts/stop-cloud-desktop.sh", import.meta.url), "utf8");
@@ -53,4 +54,11 @@ test("stop script validates PIDs, requests graceful shutdown, then force-stops s
 test("desktop scripts explicitly prohibit sensitive account and wallet use", () => {
   assert.match(start, /Never use this environment for passport\/KYC, banking, wallet secrets/);
   assert.match(start, /Do not enter sensitive identity, payment, or wallet data/);
+});
+
+test("desktop launcher and shutdown scripts pass Bash syntax validation", () => {
+  for (const script of ["../scripts/start-cloud-desktop.sh", "../scripts/stop-cloud-desktop.sh"]) {
+    const result = spawnSync("bash", ["-n", new URL(script, import.meta.url).pathname], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr || `bash -n failed for ${script}`);
+  }
 });
