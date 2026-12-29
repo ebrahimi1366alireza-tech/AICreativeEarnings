@@ -377,3 +377,53 @@ test("free-form residence text cannot satisfy the explicit country eligibility r
  assert.ok(r.missingEvidence.includes("country"));
  assert.notEqual(r.status,"ready_for_user_approval");
 });
+
+
+test("free official evidence fetch is used when TinyFish is unavailable, only with separate web consent", async () => {
+ const previousFetch = globalThis.fetch;
+ let requests = 0;
+ let tinyFishCalls = 0;
+ try {
+  globalThis.fetch = async (url, options) => {
+   requests++;
+   assert.equal(options.redirect, "manual");
+   assert.equal(String(url), "https://market.example/help/payments");
+   return new Response("<html><p>Withdrawals are processed in USDC to an external wallet.</p></html>", {
+    status: 200,
+    headers: { "content-type": "text/html", "content-length": "90" }
+   });
+  };
+  const result = await runAssistantPipeline({
+   taskType: "opportunity",
+   id: "triage-native-free-fetch",
+   title: "Public creative listing",
+   platform: "Market",
+   sourceUrl: "https://market.example/listing/123",
+   allowFreeWebResearch: true,
+   allowExternalProcessing: false,
+   syntheticTest: false,
+   payout: "USDC",
+   deposit: "نامشخص",
+   evidenceByField: { payout: "https://market.example/help/payments" }
+  }, {
+   tinyFishClient: {
+    configured: false,
+    status: "authorization_required",
+    searchAndFetch: async () => { tinyFishCalls++; throw new Error("TinyFish must not be called"); }
+   },
+   modelClient: { enabled: true, status: "ready", complete: async () => { throw new Error("model consent was not granted"); } },
+   opportunityWorkflowEnabled: true
+  });
+  assert.equal(result.webResearch.provider, "native_https");
+  assert.equal(result.webResearch.status, "completed");
+  assert.equal(result.webResearch.evidenceAudit.independentlyVerified, false);
+  assert.equal(result.webResearch.evidenceAudit.fields.find(field => field.field === "payout").status, "excerpt_found_needs_human_review");
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.equal(result.stages.length, 1);
+  assert.equal(result.project.externalActionsPerformed, false);
+  assert.equal(requests, 1);
+  assert.equal(tinyFishCalls, 0);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
+});
