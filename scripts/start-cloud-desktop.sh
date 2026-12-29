@@ -105,7 +105,12 @@ cleanup_partial_start() {
     elif [[ -d "$STATE_DIR/chrome-profile" ]]; then
       echo "A desktop process may still own the profile; leaving it private and refusing snapshot or deletion." >&2
     fi
-    rm -f "$STATE_DIR/pids" "$STATE_DIR/autosave.pid" "$STATE_DIR/chrome.pid" "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
+    if [[ "$can_snapshot" == "true" ]]; then
+      rm -f "$STATE_DIR/pids" "$STATE_DIR/autosave.pid" "$STATE_DIR/chrome.pid"
+    else
+      echo "Retaining process identity records because a desktop process may still be active."
+    fi
+    rm -f "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
   fi
 }
 trap cleanup_partial_start EXIT
