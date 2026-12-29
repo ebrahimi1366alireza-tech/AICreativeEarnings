@@ -37,7 +37,7 @@ test("rejects off-domain, insecure, credentialed, local, and IP evidence URLs be
       fee: "https://127.0.0.1/fees",
       minimum: "https://localhost/minimum"
     }
-  }, { fetchImpl: async () => { calls += 1; throw new Error("must not fetch"); } });
+  }, { allowedRootHosts: new Set(["work.example"]), fetchImpl: async () => { calls += 1; throw new Error("must not fetch"); } });
   assert.equal(calls, 0);
   assert.equal(result.status, "no_pages_fetched");
   assert.ok(result.sources.every(item => item.fetchStatus === "rejected_source"));
@@ -79,7 +79,6 @@ test("rejects redirects that leave the listing host and never follows them", asy
     sourceUrl: "https://work.example/jobs/123",
     evidenceByField: { kyc: "https://work.example/kyc" }
   }, {
-    allowedRootHosts: new Set(["work.example"]),
     allowedRootHosts: new Set(["work.example"]),
     fetchImpl: async () => new Response("", { status: 302, headers: { location: "https://other.example/terms" } })
   });
