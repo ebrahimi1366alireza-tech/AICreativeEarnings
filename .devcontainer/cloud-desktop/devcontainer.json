@@ -26,6 +26,5 @@
       "onAutoForward": "openBrowser",
       "visibility": "private"
     }
-  },
-  "postStopCommand": "bash scripts/stop-cloud-desktop.sh || true"
+  }
 }
