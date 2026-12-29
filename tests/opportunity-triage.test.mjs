@@ -428,3 +428,34 @@ test("free official evidence fetch is used when TinyFish is unavailable, only wi
   globalThis.fetch = previousFetch;
  }
 });
+
+
+test("native HTTPS evidence fallback performs zero requests without separate free-web consent", async () => {
+ const previousFetch = globalThis.fetch;
+ let fetchCalls = 0;
+ try {
+  globalThis.fetch = async () => { fetchCalls += 1; throw new Error("network access must remain disabled without consent"); };
+  const result = await runAssistantPipeline({
+   taskType: "opportunity",
+   id: "triage-no-web-consent-native-fallback",
+   title: "Synthetic public listing without web consent",
+   sourceUrl: "https://taskmarket.dev/listing/consent-check",
+   allowFreeWebResearch: false,
+   allowExternalProcessing: false,
+   syntheticTest: false,
+   evidenceByField: { payout: "https://taskmarket.dev/help/payout" }
+  }, {
+   tinyFishClient: { configured: false, status: "authorization_required", searchAndFetch: async () => { throw new Error("TinyFish must not run"); } },
+   modelClient: null,
+   opportunityWorkflowEnabled: true
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.webResearch.status, "consent_required");
+  assert.equal(result.officialEvidenceVerification.status, "consent_required");
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.equal(fetchCalls, 0);
+  assert.equal(result.project.externalActionsPerformed, false);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
+});
