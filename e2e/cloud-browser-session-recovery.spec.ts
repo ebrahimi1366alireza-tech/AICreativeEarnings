@@ -92,7 +92,7 @@ test("synthetic authenticated browser session survives encrypted save, browser r
 
     restoredContext = await chromium.launchPersistentContext(restored, {
       headless: true,
-      args: ["--no-sandbox", "--disable-dev-shm-usage"]
+      args: ["--no-sandbox", "--disable-dev-shm-usage", "--restore-last-session"]
     });
     page = await restoredContext.newPage();
     await page.goto(`${origin}/protected`);
