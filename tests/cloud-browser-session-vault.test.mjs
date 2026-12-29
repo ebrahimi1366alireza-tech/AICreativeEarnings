@@ -400,3 +400,32 @@ test("browser session encryption rejects malformed active key versions", async (
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("browser session encryption refuses a symlinked profile parent", async () => {
+  const { symlink } = await import("node:fs/promises");
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-profile-parent-link-"));
+  try {
+    const realParent = path.join(root, "real-parent");
+    const linkedParent = path.join(root, "linked-parent");
+    await mkdir(realParent);
+    const profile = path.join(realParent, "profile");
+    await mkdir(profile);
+    await writeFile(path.join(profile, "Cookies"), "synthetic");
+    await symlink(realParent, linkedParent);
+    await assert.rejects(
+      encryptBrowserProfile({
+        profileDir: path.join(linkedParent, "profile"),
+        vaultFile: path.join(root, "account.enc"),
+        ownerId: "owner-1",
+        provider: "chrome",
+        accountId: "primary",
+        env: { CLOUD_BROWSER_SESSION_KEY: key }
+      }),
+      /unsafe_session_directory_ancestry/
+    );
+    await assert.rejects(stat(path.join(root, "account.enc")), { code: "ENOENT" });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
