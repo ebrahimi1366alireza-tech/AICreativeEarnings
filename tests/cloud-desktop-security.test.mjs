@@ -65,7 +65,7 @@ test("desktop launcher and shutdown scripts pass Bash syntax validation", () => 
 });
 
 test("partial desktop startup failure saves an encrypted profile before plaintext cleanup", () => {
-  const cleanup = start.slice(start.indexOf("cleanup_partial_start()"), start.indexOf("\\ntrap cleanup_partial_start EXIT"));
+  const cleanup = start.slice(start.indexOf("cleanup_partial_start()"), start.indexOf("\ntrap cleanup_partial_start EXIT"));
   assert.ok(cleanup.includes("autosave.pid"));
   assert.ok(cleanup.includes('kill -TERM "$autosave_pid"'));
   assert.ok(cleanup.includes('kill -TERM -- "-$chrome_pid"'));
@@ -90,7 +90,7 @@ test("shutdown refuses to snapshot until autosave and the complete Chrome proces
 });
 
 test("startup failure waits for autosave and Chrome to exit before attempting encrypted recovery", () => {
-  const cleanup = start.slice(start.indexOf("cleanup_partial_start()"), start.indexOf("\\ntrap cleanup_partial_start EXIT"));
+  const cleanup = start.slice(start.indexOf("cleanup_partial_start()"), start.indexOf("\ntrap cleanup_partial_start EXIT"));
   const autosaveKill = cleanup.indexOf('kill -KILL "$autosave_pid"');
   const chromeKill = cleanup.indexOf('kill -KILL -- "-$chrome_pid"');
   const autosaveWait = cleanup.indexOf('for attempt in {1..10}', autosaveKill);
