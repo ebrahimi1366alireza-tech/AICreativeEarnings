@@ -10,6 +10,10 @@ DISPLAY_NUM=":1"
 VNC_PORT="5901"
 WEB_PORT="6080"
 
+# Keep the encryption key in this shell only; browser and desktop services must never inherit it.
+SESSION_KEY="${CLOUD_BROWSER_SESSION_KEY:-}"
+export -n CLOUD_BROWSER_SESSION_KEY 2>/dev/null || true
+
 # Passwordless VNC is safe only behind GitHub Codespaces private-port authentication.
 # Fail closed everywhere else; do not assume another provider has an equivalent auth proxy.
 if [[ "${CODESPACES:-}" != "true" ]]; then
@@ -109,7 +113,7 @@ done
 
 echo "Launching Google Chrome..."
 CHROME_PROFILE="$STATE_DIR/chrome-profile"
-CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" node scripts/cloud-browser-session.mjs restore
+CLOUD_BROWSER_SESSION_KEY="$SESSION_KEY" CLOUD_BROWSER_OWNER_ID="${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" node scripts/cloud-browser-session.mjs restore
 DISPLAY="$DISPLAY_NUM" setsid google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run --restore-last-session \
   --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
@@ -131,8 +135,8 @@ echo "Desktop: 1440x900; browser: Google Chrome"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
 echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PORT PRIVATE."
 echo "Session persistence is encrypted when the Codespaces vault key and account scope are configured; otherwise the profile is ephemeral."
-if [[ -n "${CLOUD_BROWSER_SESSION_KEY:-}" && -n "${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" ]]; then
-  CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID" &
+if [[ -n "$SESSION_KEY" && -n "${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" ]]; then
+  CLOUD_BROWSER_SESSION_KEY="$SESSION_KEY" CLOUD_BROWSER_OWNER_ID="${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID" &
   AUTOSAVE_PID=$!
   printf "%s\n" "$AUTOSAVE_PID" > "$STATE_DIR/autosave.pid"
   chmod 600 "$STATE_DIR/autosave.pid"
