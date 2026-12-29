@@ -20,6 +20,7 @@ test("browser session vault encrypts and restores an owner/provider-scoped profi
     const encrypted = await readFile(vault);
     assert.equal(encrypted.includes(Buffer.from("synthetic-cookie-value")), false);
     assert.equal((await stat(vault)).mode & 0o777, 0o600);
+    assert.equal((await stat(path.dirname(vault))).mode & 0o777, 0o700);
     await restoreBrowserProfile({ vaultFile: vault, profileDir: restored, ownerId: "owner-1", provider: "instagram", accountId: "account-1", env: { CLOUD_BROWSER_SESSION_KEY: key } });
     assert.equal(await readFile(path.join(restored, "Cookies"), "utf8"), "synthetic-cookie-value");
     assert.deepEqual(JSON.parse(await readFile(path.join(restored, "Preferences"), "utf8")), { profile: "synthetic" });
@@ -38,6 +39,7 @@ test("browser session vault denies cross-owner and cross-provider restore", asyn
     await encryptBrowserProfile({ profileDir: profile, vaultFile: vault, ownerId: "owner-1", provider: "facebook", accountId: "page-1", env: { CLOUD_BROWSER_SESSION_KEY: key } });
     await assert.rejects(restoreBrowserProfile({ vaultFile: vault, profileDir: path.join(root, "wrong-owner"), ownerId: "owner-2", provider: "facebook", accountId: "page-1", env: { CLOUD_BROWSER_SESSION_KEY: key } }), /session_context_mismatch/);
     await assert.rejects(restoreBrowserProfile({ vaultFile: vault, profileDir: path.join(root, "wrong-provider"), ownerId: "owner-1", provider: "instagram", accountId: "page-1", env: { CLOUD_BROWSER_SESSION_KEY: key } }), /session_context_mismatch/);
+    await assert.rejects(restoreBrowserProfile({ vaultFile: vault, profileDir: path.join(root, "wrong-account"), ownerId: "owner-1", provider: "facebook", accountId: "page-2", env: { CLOUD_BROWSER_SESSION_KEY: key } }), /session_context_mismatch/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
