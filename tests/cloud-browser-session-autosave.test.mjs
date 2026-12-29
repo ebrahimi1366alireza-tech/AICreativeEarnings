@@ -56,3 +56,10 @@ test("checkpoint helper passes Bash syntax validation", () => {
   const result = spawnSync("bash", ["-n", new URL("../scripts/cloud-browser-session-autosave.sh", import.meta.url).pathname], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr || "bash -n failed for autosave helper");
 });
+
+
+test("cloud desktop start and stop refuse a symlinked state directory", () => {
+  assert.ok(start.includes('if [[ -L "$STATE_DIR" ]]'));
+  assert.ok(start.includes('[[ ! -d "$STATE_DIR" || -L "$STATE_DIR" ]]'));
+  assert.ok(stop.includes('if [[ -L "$STATE_DIR" ]]'));
+});
