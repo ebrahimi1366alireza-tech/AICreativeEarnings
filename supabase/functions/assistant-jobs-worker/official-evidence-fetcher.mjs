@@ -2,10 +2,14 @@ const MAX_URLS = 5;
 const MAX_BYTES_PER_PAGE = 1_000_000;
 const MAX_TEXT_PER_PAGE = 8_000;
 const APPROVED_PUBLIC_ROOTS = new Set([
-  "taskmarket.dev", "viral.app", "upwork.com", "fiverr.com", "freelancer.com",
-  "contra.com", "peopleperhour.com", "remotasks.com", "outlier.ai",
-  "clickworker.com", "appen.com", "telusinternational.com", "prolific.com",
-  "usertesting.com", "utest.com", "oneforma.com", "crowdgen.com", "dataannotation.tech"
+  "taskmarket.dev", "viral.app", "upwork.com", "www.upwork.com",
+  "fiverr.com", "www.fiverr.com", "freelancer.com", "www.freelancer.com",
+  "contra.com", "www.contra.com", "peopleperhour.com", "www.peopleperhour.com",
+  "remotasks.com", "www.remotasks.com", "outlier.ai", "www.outlier.ai",
+  "clickworker.com", "www.clickworker.com", "appen.com", "www.appen.com",
+  "telusinternational.com", "www.telusinternational.com", "prolific.com", "www.prolific.com",
+  "usertesting.com", "www.usertesting.com", "utest.com", "www.utest.com",
+  "oneforma.com", "www.oneforma.com", "crowdgen.com", "dataannotation.tech", "www.dataannotation.tech"
 ]);
 const ALLOWED_FIELDS = new Set([
   "country", "citizenship", "sanctions", "kyc", "phoneVerification",
