@@ -41,8 +41,33 @@ export async function pinnedHttpsFetch(input, options = {}, {
       (options.method && options.method !== "GET")) {
     throw new Error("https_destination_rejected");
   }
-  if (options.signal?.aborted) throw options.signal.reason || new Error("request_aborted");
-  const pinnedAddress = await resolvePinnedPublicIPv4(url.hostname, lookupImpl);
+  const startedAt = Date.now();
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal;
+  const abortReason = () => signal.reason || new Error("request_aborted");
+  const resolveBeforeAbort = promise => {
+    if (signal.aborted) return Promise.reject(abortReason());
+    return new Promise((resolve, reject) => {
+      const onAbort = () => {
+        signal.removeEventListener("abort", onAbort);
+        reject(abortReason());
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+      promise.then(
+        value => {
+          signal.removeEventListener("abort", onAbort);
+          resolve(value);
+        },
+        error => {
+          signal.removeEventListener("abort", onAbort);
+          reject(error);
+        }
+      );
+    });
+  };
+  const pinnedAddress = await resolveBeforeAbort(resolvePinnedPublicIPv4(url.hostname, lookupImpl));
+  if (signal.aborted) throw abortReason();
+  const remainingMs = Math.max(1, timeoutMs - (Date.now() - startedAt));
   const pinnedLookup = (_hostname, lookupOptions, callback) => {
     if (lookupOptions?.all) callback(null, [{ address: pinnedAddress, family: 4 }]);
     else callback(null, pinnedAddress, 4);
@@ -53,12 +78,12 @@ export async function pinnedHttpsFetch(input, options = {}, {
     const finish = (error, response) => {
       if (settled) return;
       settled = true;
-      options.signal?.removeEventListener("abort", abortRequest);
+      signal.removeEventListener("abort", abortRequest);
       if (error) reject(error);
       else resolve(response);
     };
     let request;
-    const abortRequest = () => request?.destroy(options.signal?.reason || new Error("request_aborted"));
+    const abortRequest = () => request?.destroy(abortReason());
     try {
       request = httpsRequestImpl({
         protocol: "https:",
@@ -70,7 +95,7 @@ export async function pinnedHttpsFetch(input, options = {}, {
         servername: url.hostname,
         agent: false,
         lookup: pinnedLookup,
-        signal: options.signal
+        signal
       }, response => {
         const headers = new Headers();
         for (const [name, value] of Object.entries(response.headers || {})) {
@@ -100,8 +125,8 @@ export async function pinnedHttpsFetch(input, options = {}, {
         response.on("error", error => finish(error));
         response.on("aborted", () => finish(new Error("response_aborted")));
       });
-      request.setTimeout?.(timeoutMs, () => request.destroy(new Error("request_timeout")));
-      options.signal?.addEventListener("abort", abortRequest, { once: true });
+      request.setTimeout?.(remainingMs, () => request.destroy(new Error("request_timeout")));
+      signal.addEventListener("abort", abortRequest, { once: true });
       request.on("error", error => finish(error));
       request.end();
     } catch (error) {

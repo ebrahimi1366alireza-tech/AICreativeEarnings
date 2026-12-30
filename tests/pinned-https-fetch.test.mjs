@@ -95,6 +95,22 @@ test("refuses non-HTTPS, credentialed, nonstandard-port, and non-GET requests be
   assert.equal(dnsCalls, 0);
 });
 
+test("aborts a stalled DNS lookup before opening an HTTPS socket", async () => {
+  let socketOpened = false;
+  await assert.rejects(
+    pinnedHttpsFetch("https://work.example/policy", { signal: AbortSignal.timeout(15) }, {
+      lookupImpl: () => new Promise(() => {}),
+      httpsRequestImpl: () => {
+        socketOpened = true;
+        throw new Error("socket_must_not_open");
+      },
+      timeoutMs: 100
+    }),
+    /TimeoutError|aborted|timed out/i
+  );
+  assert.equal(socketOpened, false);
+});
+
 test("handles bodyless HTTPS success statuses without constructing an invalid Response", async () => {
   const response = await pinnedHttpsFetch("https://work.example/empty", {}, {
     lookupImpl: async () => [{ address: "93.184.216.34", family: 4 }],
