@@ -39,6 +39,7 @@ export function createSelfHostedBrowserRelayClient(env, fetchImpl = fetch) {
       }
       const body = JSON.stringify({
         protocolVersion: 1,
+        commandId: crypto.randomUUID(),
         ownerId: input.ownerId,
         jobId: input.jobId,
         action: "navigate",
