@@ -74,7 +74,7 @@ function readinessFor(capability, providers = {}) {
   if (capability.id === "browser_task") {
     const configured = providers.selfHostedBrowserClient?.configured === true && providers.selfHostedBrowserClient?.status === "ready";
     return {
-      executionStatus: configured ? "provider_ready_requires_job_approval" : "provider_not_connected",
+      executionStatus: configured ? "provider_ready_requires_job_approval" : "disabled_by_policy",
       providerConfigured: configured,
       providerConnectionVerified: configured,
       providerConnected: configured,
