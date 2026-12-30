@@ -1453,7 +1453,10 @@ test("self-hosted browser relay is called only for fully approved read-only task
     allowExternalProcessing: true,
     browserAutomationApproved: true,
     meteredBrowserUsageApproved: true,
-    budgetApproved: true
+    budgetApproved: true,
+    browserProfileUseApproved: true,
+    sessionProvider: "instagram",
+    sessionAccountId: "chef-account"
   }, {
     ownerId: "39ff2a4a-5852-4a95-8313-984014098dd6",
     jobId: "39ff2a4a-5852-4a95-8313-984014098dd7",
@@ -1463,6 +1466,9 @@ test("self-hosted browser relay is called only for fully approved read-only task
         calls++;
         assert.equal(args.readOnly, true);
         assert.equal(args.jobId, "39ff2a4a-5852-4a95-8313-984014098dd7");
+        assert.equal(args.browserProfileUseApproved, true);
+        assert.equal(args.sessionProvider, "instagram");
+        assert.equal(args.sessionAccountId, "chef-account");
         return { ok: true, result: { content: "Public content", finalUrl: "https://example.com/public" }, runId: null, steps: 1 };
       }
     },
