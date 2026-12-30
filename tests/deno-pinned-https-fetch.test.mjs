@@ -1,0 +1,123 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { pinnedDenoHttpsFetch, resolvePinnedPublicIPv4 } from "../supabase/functions/assistant-jobs-worker/deno-pinned-https-fetch.mjs";
+
+test("Deno DNS resolver accepts public IPv4 and rejects special-purpose or mixed answers", async () => {
+  const address = await resolvePinnedPublicIPv4("official.example", {
+    resolveDnsImpl: async (host, type) => {
+      assert.equal(host, "official.example");
+      assert.equal(type, "A");
+      return ["93.184.216.34", "1.1.1.1"];
+    }
+  });
+  assert.equal(address, "93.184.216.34");
+
+  for (const records of [
+    ["127.0.0.1"],
+    ["10.2.3.4"],
+    ["169.254.1.1"],
+    ["192.168.1.2"],
+    ["224.0.0.1"],
+    ["93.184.216.34", "127.0.0.1"],
+    []
+  ]) {
+    await assert.rejects(
+      resolvePinnedPublicIPv4("official.example", { resolveDnsImpl: async () => records }),
+      /destination_dns_(?:not_public|empty)/
+    );
+  }
+  await assert.rejects(
+    resolvePinnedPublicIPv4("127.0.0.1", { resolveDnsImpl: async () => ["93.184.216.34"] }),
+    /destination_host_rejected/
+  );
+});
+
+test("Deno transport pins TCP to the validated IP and preserves TLS hostname", async () => {
+  let connectOptions;
+  let tlsOptions;
+  let requestText = "";
+  const responseBytes = new TextEncoder().encode(
+    "HTTP/1.1 200 OK\\r\\ncontent-type: text/plain\\r\\ncontent-length: 12\\r\\nconnection: close\\r\\n\\r\\npolicy text!"
+  );
+  let readOnce = false;
+  const response = await pinnedDenoHttpsFetch("https://official.example/policy?lang=en", {}, {
+    resolveDnsImpl: async () => ["93.184.216.34"],
+    connectImpl: async options => {
+      connectOptions = options;
+      return { close() {} };
+    },
+    startTlsImpl: async (_tcp, options) => {
+      tlsOptions = options;
+      return {
+        write: async bytes => {
+          requestText += new TextDecoder().decode(bytes);
+          return bytes.length;
+        },
+        read: async buffer => {
+          if (readOnce) return null;
+          readOnce = true;
+          buffer.set(responseBytes);
+          return responseBytes.length;
+        },
+        close() {}
+      };
+    }
+  });
+  assert.equal(connectOptions.hostname, "93.184.216.34");
+  assert.equal(connectOptions.port, 443);
+  assert.equal(tlsOptions.hostname, "official.example");
+  assert.match(requestText, /^GET \/policy\\?lang=en HTTP\\/1\\.1\\r\\n/);
+  assert.match(requestText, /Host: official\\.example/);
+  assert.match(requestText, /Connection: close/);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("connection"), null);
+  assert.equal(await response.text(), "policy text!");
+});
+
+test("Deno transport decodes bounded chunked responses and rejects unsupported targets before DNS", async () => {
+  const raw = new TextEncoder().encode(
+    "HTTP/1.1 200 OK\\r\\ncontent-type: text/plain\\r\\ntransfer-encoding: chunked\\r\\n\\r\\n5\\r\\nhello\\r\\n6\\r\\n world\\r\\n0\\r\\n\\r\\n"
+  );
+  let readOnce = false;
+  const response = await pinnedDenoHttpsFetch("https://official.example/chunked", {}, {
+    resolveDnsImpl: async () => ["93.184.216.34"],
+    connectImpl: async () => ({ close() {} }),
+    startTlsImpl: async () => ({
+      write: async bytes => bytes.length,
+      read: async buffer => {
+        if (readOnce) return null;
+        readOnce = true;
+        buffer.set(raw);
+        return raw.length;
+      },
+      close() {}
+    })
+  });
+  assert.equal(await response.text(), "hello world");
+
+  let dnsCalls = 0;
+  const deps = {
+    resolveDnsImpl: async () => { dnsCalls++; return ["93.184.216.34"]; },
+    connectImpl: async () => { throw new Error("must_not_connect"); },
+    startTlsImpl: async () => { throw new Error("must_not_tls"); }
+  };
+  await assert.rejects(pinnedDenoHttpsFetch("http://official.example/path", {}, deps), /https_destination_rejected/);
+  await assert.rejects(pinnedDenoHttpsFetch("https://user:pass@official.example/path", {}, deps), /https_destination_rejected/);
+  await assert.rejects(pinnedDenoHttpsFetch("https://official.example:8443/path", {}, deps), /https_destination_rejected/);
+  await assert.rejects(pinnedDenoHttpsFetch("https://official.example/path", { method: "POST" }, deps), /https_destination_rejected/);
+  assert.equal(dnsCalls, 0);
+});
+
+test("Deno transport times out stalled DNS before opening a TCP socket", async () => {
+  let socketOpened = false;
+  await assert.rejects(
+    pinnedDenoHttpsFetch("https://official.example/policy", {}, {
+      timeoutMs: 15,
+      resolveDnsImpl: () => new Promise(() => {}),
+      connectImpl: async () => { socketOpened = true; throw new Error("must_not_connect"); },
+      startTlsImpl: async () => { throw new Error("must_not_tls"); }
+    }),
+    /request_timeout/
+  );
+  assert.equal(socketOpened, false);
+});
