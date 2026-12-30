@@ -3,13 +3,13 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
-      "pattern": "^supabase/functions/assistant-jobs-worker/browser-bridge-protocol\\\\.mjs$",
+      "pattern": "^supabase/functions/assistant-jobs-worker/browser-bridge-protocol\\.mjs$",
       "tests": [
         "tests/browser-bridge-protocol.test.mjs"
       ]
     },
     {
-      "pattern": "^tests/browser-bridge-protocol\\\\.test\\\\.mjs$",
+      "pattern": "^tests/browser-bridge-protocol\\.test\\.mjs$",
       "tests": [
         "tests/browser-bridge-protocol.test.mjs"
       ]
