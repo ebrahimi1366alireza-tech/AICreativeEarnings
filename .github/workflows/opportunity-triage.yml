@@ -28,7 +28,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Verify DNS-pinned HTTPS transport against the official OFAC page
-        run: deno test --allow-net tests/deno-pinned-https-live.test.ts
+        run: deno test --unstable-net --allow-net tests/deno-pinned-https-live.test.ts
       - name: Type-check application
         run: npm run lint
       - name: Build production application
