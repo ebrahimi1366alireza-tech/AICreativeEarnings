@@ -31,7 +31,8 @@ Deno.serve(async () => {
   const quote = pageText.slice(Math.max(0, iranIndex - 40), Math.min(pageText.length, iranIndex + 60)).trim();
   if (quote.length < 24) throw new Error("Could not construct a sufficiently long official quote");
 
-  const result = await runAssistantPipeline({
+  const runPipeline: any = runAssistantPipeline;
+  const result: any = await runPipeline({
     taskType: "opportunity",
     id: "edge-runtime-pinned-evidence-smoke",
     title: "Synthetic public opportunity for transport smoke",
