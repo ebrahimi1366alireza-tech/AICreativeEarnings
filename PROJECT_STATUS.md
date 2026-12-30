@@ -20,7 +20,7 @@
 
 ## Vercel and cloud browser — read-only
 - [VERIFIED] Vercel project `ai-creative-earnings` latest production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` is READY. The project reports the expected production domain aliases.
-- [VERIFIED] Named sandbox `aicreative-opencode-memory` is STOPPED. Existing snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` is marked created; API expiry timestamp is `1800450563313` (2027-01-20T00:29:23.313Z). Most recent session `sbx_1DriW00jtdPHRjbjZt8p1oXzU86M` stopped by timeout. No resume, extend, snapshot creation, or new sandbox action was taken.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` is STOPPED. Existing snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` is marked created; API expiry timestamp is `1800450563313` (2027-01-20T13:09:23.313Z). Most recent session `sbx_1DriW00jtdPHRjbjZt8p1oXzU86M` stopped by timeout. No resume, extend, snapshot creation, or new sandbox action was taken.
 - [NOT_VERIFIED] No evidence in this pass establishes that OpenCode or OpenHands is connected or running. Sandbox name/snapshot metadata is not proof of an active coding agent. Keepalive workflow execution remains unverified.
 
 ## Acceptance gates and safety
