@@ -3150,3 +3150,19 @@ This section corrects the interpretation of the user's instruction. The items be
 
 ### Safety and scope
 - [SAFETY] This continuation was read-only except for appending this report to `automation/project-status`. No source code, main branch, PR state, repository settings, Supabase data/schema/policies/functions/storage, Vercel deployment/project/sandbox, secrets, billing, paid service, or external/financial action was changed or executed.
+
+
+## Daily infrastructure audit — 2026-12-30 (continuation 12, read-only)
+
+### Documentation consistency
+- [VERIFIED — STALE MAIN DOCUMENTATION] Main `PROJECT_STATUS.md` blob `71693076466f66add515887529d49514b78f60ac` still contains the 2026-12-21-era worker v81 and three `review_required` jobs. These statements conflict with the live worker v131 and current queue (439 review_required, 4 failed). The file was not changed on main.
+- [VERIFIED] Main HEAD remains `f0d04ef23c484c221345e650b7e4a704f157e3c6`; no new main commit was observed.
+
+### Browser sandbox detail
+- [VERIFIED] Read-only named-sandbox detail confirms `mcp-desktop-414127e62fcd3614-s10` is STOPPED. Its current session `sbx_Dmd8frdipWx1tgdeIxh3QETSdMnm` ended by timeout; the metadata still references snapshot `snap_259258fa7e63f2366fca3414ba8b`. Project-scoped snapshot listing remains empty. No resume was requested or performed; browser process and session restoration remain NOT_VERIFIED.
+- [VERIFIED] The project reports a route for the prior desktop session, but because the sandbox/session is stopped this is not evidence of a live browser endpoint.
+
+### Live Supabase lifecycle recheck
+- [VERIFIED] Worker remains ACTIVE v131 with unchanged bundle SHA-256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`; migration history remains 58 entries, latest `20261224015107_restore_didit_sandbox_schema_after_cleanup`.
+- [VERIFIED] Queue counts are unchanged: 439 `review_required`, 4 `failed`; no queued/running states were returned. Production orders, deliverable reviews, manual deliveries and earnings ledger remain zero. Private artifact bucket remains at 18 objects.
+- [SAFETY] No PR or source code was changed; no migration, SQL write, storage mutation, function deployment, sandbox resume, Vercel configuration change, paid resource, external delivery or financial action occurred. This continuation only appended this report to `automation/project-status`.
