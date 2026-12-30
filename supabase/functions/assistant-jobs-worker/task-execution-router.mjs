@@ -4,7 +4,6 @@ import { getTaskCapability } from "./task-capability-registry.mjs";
 import { buildTaskDeliverableArtifact } from "./task-deliverable-artifact.mjs";
 import { reviewCreativeDeliverable } from "./quality-reviewer.mjs";
 
-const TINYFISH_BROWSER_EXECUTION_ENABLED = false;
 
 const REQUIRED_INPUTS = {
   image: ["brief"], video: ["brief"], audio: ["brief"], text: ["brief"],
@@ -334,7 +333,7 @@ async function runStandaloneEarningsAudit(input, { modelClient, persistTextArtif
   };
 }
 
-export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview } = {}) {
+export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, selfHostedBrowserClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia, tinyFishBrowserClient });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
@@ -415,11 +414,18 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     researchResult = await tinyFishClient.searchAndFetch(inputValues.question, researchLocale);
   }
   const researchReady = capability.id !== "research" || (researchResult?.ok === true && Array.isArray(researchResult.sources) && researchResult.sources.length > 0);
-  if (TINYFISH_BROWSER_EXECUTION_ENABLED && capability.id === "browser_task" && browserExecutionConsent && !missingInputs.length && !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired && tinyFishBrowserClient?.configured === true) {
-    browserResult = await tinyFishBrowserClient.runReadOnly({ url: input.sourceUrl || input.target, goal: inputValues.taskInstructions, allowExternalProcessing: true, browserAutomationApproved: true, meteredBrowserUsageApproved: true, budgetApproved: true, browserProfileUseApproved: input.browserProfileUseApproved === true, readOnly: true, onStreamingUrl: onBrowserPreview });
+  if (capability.id === "browser_task" && browserExecutionConsent && !missingInputs.length && !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired && selfHostedBrowserClient?.configured === true) {
+    browserResult = await selfHostedBrowserClient.runReadOnly({
+      ownerId, jobId: input.id, url: input.sourceUrl || input.target,
+      goal: inputValues.taskInstructions, allowExternalProcessing: externalConsent,
+      browserAutomationApproved: input.browserAutomationApproved === true,
+      meteredBrowserUsageApproved: input.meteredBrowserUsageApproved === true,
+      budgetApproved: input.budgetApproved === true, readOnly: true,
+      onStreamingUrl: onBrowserPreview
+    });
     if (browserResult?.ok === true) {
-      const content = ["# TinyFish read-only browser inspection", "", "URL: " + String(input.sourceUrl || input.target || ""), "Run ID: " + String(browserResult.runId || "not supplied"), "Steps: " + String(browserResult.steps ?? "not supplied"), "Saved browser profile used: " + (input.browserProfileUseApproved === true ? "yes" : "no"), "", "Read-only result:", JSON.stringify(browserResult.result, null, 2), "", "No login, submission, payment, upload, or external delivery was performed."].join("\n");
-      const artifact = await buildTaskDeliverableArtifact({ title: input.title || "TinyFish browser inspection", capability: "browser_task", content, model: "TinyFish" });
+      const content = ["# Self-hosted read-only browser inspection", "", "URL: " + String(browserResult.result?.finalUrl || input.sourceUrl || input.target || ""), "Run ID: " + String(browserResult.runId || "not supplied"), "Steps: " + String(browserResult.steps ?? "not supplied"), "", "Read-only result:", String(browserResult.result?.content || ""), "", "No login, submission, payment, upload, or external delivery was performed."].join("\n");
+      const artifact = await buildTaskDeliverableArtifact({ title: input.title || "Self-hosted browser inspection", capability: "browser_task", content, model: "Self-hosted browser" });
       if (artifact.ok && typeof persistTextArtifact === "function") {
         const stored = await persistTextArtifact({ ownerId, jobId: input.id, title: input.title || "TinyFish browser inspection", content: artifact.content, metadata: artifact.metadata });
         if (stored?.ok === true && stored.sha256 === artifact.metadata.sha256) { browserArtifact = { ...artifact.metadata, storageBucket: stored.bucket, storagePath: stored.path, storedInProjectAssets: true }; executionStatus = "browser_inspection_saved_needs_review"; }
@@ -427,13 +433,13 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       } else executionStatus = artifact.ok ? "browser_artifact_storage_unavailable" : artifact.reason;
     } else executionStatus = browserResult?.status || "browser_run_failed";
   }
-  if (capability.id === "browser_task") executionStatus = "disabled_by_policy";
+  if (capability.id === "browser_task" && selfHostedBrowserClient?.configured !== true) executionStatus = "browser_provider_unavailable";
   else if (missingInputs.length) executionStatus = "needs_input";
   else if (rightsBlocked) executionStatus = "blocked_rights";
   else if (rightsReviewRequired) executionStatus = "awaiting_rights_review";
   else if (budgetApprovalRequired) executionStatus = "awaiting_budget_approval";
   else if (capability.id === "browser_task" && !browserExecutionConsent) executionStatus = "browser_consent_required";
-  else if (capability.id === "browser_task" && tinyFishBrowserClient?.configured !== true) executionStatus = "browser_provider_unavailable";
+  else if (capability.id === "browser_task" && selfHostedBrowserClient?.configured !== true) executionStatus = "browser_provider_unavailable";
   else if (capability.id === "browser_task" && browserArtifact) executionStatus = "browser_inspection_saved_needs_review";
   else if (capability.id === "browser_task" && browserResult && browserResult.ok !== true) executionStatus = browserResult.status || "browser_run_failed";
   else if (imageCapable && input.mediaGenerationApproved !== true) executionStatus = "media_generation_consent_required";
