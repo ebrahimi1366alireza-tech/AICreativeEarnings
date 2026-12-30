@@ -23,6 +23,28 @@ cloud_browser_process_starttime() {
   printf '%s' "$starttime"
 }
 
+# Record the spawned PID before inspecting /proc. "pending" is deliberately
+# invalid as a verified start time, so cleanup must fail closed if retries fail.
+cloud_browser_record_process_identity() {
+  local pid="${1:-}" record_file="${2:-}" attempts="${3:-5}" delay="${4:-0.2}"
+  local starttime tmp attempt
+  [[ "$pid" =~ ^[1-9][0-9]*$ && -n "$record_file" ]] || return 1
+  [[ "$attempts" =~ ^[1-9][0-9]*$ && ! -L "$record_file" ]] || return 1
+  tmp="${record_file}.tmp.$$"
+  ( umask 077; printf '%s pending\n' "$pid" > "$tmp" ) || return 1
+  mv -f "$tmp" "$record_file" || { rm -f "$tmp"; return 1; }
+  for (( attempt=1; attempt<=attempts; attempt++ )); do
+    if starttime="$(cloud_browser_process_starttime "$pid")" && [[ "$starttime" =~ ^[0-9]+$ ]]; then
+      ( umask 077; printf '%s %s\n' "$pid" "$starttime" > "$tmp" ) || return 1
+      mv -f "$tmp" "$record_file" || { rm -f "$tmp"; return 1; }
+      chmod 600 "$record_file"
+      return 0
+    fi
+    sleep "$delay"
+  done
+  echo "Process identity capture failed for PID $pid; provisional record retained." >&2
+  return 1
+}
 cloud_browser_process_state() {
   local identity starttime state
   identity="$(cloud_browser_process_identity "${1:-}")" || return 1
