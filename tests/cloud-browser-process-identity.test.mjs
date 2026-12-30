@@ -76,3 +76,39 @@ test("process-group identity requires the expected session leader, PGID, and SID
   const result = spawnSync("setsid", ["bash", "-c", script, "group-test", helper], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr || "process-group identity check failed");
 });
+
+
+test("identity capture retries after a transient /proc failure", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-identity-retry-"));
+  try {
+    const record = path.join(root, "chrome.pid");
+    const script = [
+      "source \\"$1\\"",
+      "calls=0",
+      "cloud_browser_process_starttime() { calls=$((calls + 1)); if (( calls < 3 )); then return 1; fi; printf 123456; }",
+      "cloud_browser_record_process_identity \\"$$\\" \\"$2\\" 4 0",
+      "grep -Eq \\"^[0-9]+ 123456$\\" \\"$2\\""
+    ].join("\\n");
+    const result = spawnSync("bash", ["-c", script, "identity-retry-test", helper, record], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr || "identity retry did not finalize record");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("failed identity capture retains a provisional record", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-identity-pending-"));
+  try {
+    const record = path.join(root, "chrome.pid");
+    const script = [
+      "source \\"$1\\"",
+      "cloud_browser_process_starttime() { return 1; }",
+      "if cloud_browser_record_process_identity \\"$$\\" \\"$2\\" 2 0; then exit 9; fi",
+      "grep -Eq \\"^[0-9]+ pending$\\" \\"$2\\""
+    ].join("\\n");
+    const result = spawnSync("bash", ["-c", script, "identity-pending-test", helper, record], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr || "provisional record was not retained");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
