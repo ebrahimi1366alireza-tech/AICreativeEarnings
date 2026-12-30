@@ -109,6 +109,13 @@ test("startup failure waits for autosave and Chrome to exit before attempting en
   assert.ok(cleanup.indexOf('wait "$autosave_pid"') > autosaveKill);
   assert.ok(cleanup.indexOf('wait "$chrome_pid"') > chromeKill);
   assert.ok(snapshot > chromeWait);
+  assert.ok(cleanup.includes("local -a cleanup_pids=()"));
+  assert.ok(cleanup.includes('kill -TERM "$cleanup_pid"'));
+  assert.ok(cleanup.includes('kill -KILL "$cleanup_pid"'));
+  assert.ok(cleanup.includes('wait "$cleanup_pid"'));
+  assert.ok(cleanup.indexOf('kill -TERM "$cleanup_pid"') < cleanup.indexOf("cloud-browser-session.mjs save"));
+  assert.ok(cleanup.indexOf('kill -KILL "$cleanup_pid"') < cleanup.indexOf("cloud-browser-session.mjs save"));
+  assert.ok(cleanup.indexOf('wait "$cleanup_pid"') < cleanup.indexOf("cloud-browser-session.mjs save"));
   assert.ok(cleanup.includes("local can_snapshot=true"));
   assert.ok(cleanup.includes('if [[ "$can_snapshot" == "true"'));
   assert.ok(cleanup.indexOf("can_snapshot=false") < snapshot);
