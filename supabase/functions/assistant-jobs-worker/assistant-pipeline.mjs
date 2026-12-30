@@ -69,7 +69,8 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
     const evidenceAudit = auditOpportunityEvidence({ sourceUrl: input.sourceUrl, sources: researchSources });
     webResearch = {
       status: native.status,
-      provider: "native_https",
+      provider: native.status === "native_transport_unavailable" ? "native_https_unavailable" : "native_https",
+      ...(native.reason ? { providerUnavailableReason: String(native.reason).slice(0, 100) } : {}),
       externalCalls: native.externalCalls,
       ...(fallbackReason ? { providerFallbackReason: String(fallbackReason).slice(0, 80) } : {}),
       sources: researchSources.map(({ title, url, fetchStatus, evidenceField }) => ({
