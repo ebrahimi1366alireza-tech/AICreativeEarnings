@@ -115,7 +115,8 @@ export function validateBrowserBridgeCommand(command, { ownerId, allowedHosts, n
   if (command.protocolVersion !== undefined && command.protocolVersion !== 1) return { ok: false, reason: "bridge_command_version_invalid" };
   if (command.readOnly !== undefined && command.readOnly !== true) return { ok: false, reason: "bridge_command_must_be_read_only" };
   if (command.browserProfileUseApproved !== undefined && typeof command.browserProfileUseApproved !== "boolean") return { ok: false, reason: "bridge_session_approval_invalid" };
-  for (const field of ["sessionProvider", "sessionAccountId"]) {\n    if (command[field] !== undefined && (typeof command[field] !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(command[field]))) return { ok: false, reason: "bridge_session_scope_invalid" };\n  }
+  for (const field of ["sessionProvider", "sessionAccountId"]) {\n    if (command[field] !== undefined && (typeof command[field] !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(command[field]))) return { ok: false, reason: "bridge_session_scope_invalid" };
+  }
   if (command.goal !== undefined && (typeof command.goal !== "string" || command.goal.length > 4000)) return { ok: false, reason: "bridge_command_goal_invalid" };
   const expiry = Date.parse(command.expiresAt);
   if (!Number.isFinite(expiry) || expiry <= now || expiry > now + 5 * 60_000) return { ok: false, reason: "bridge_command_expiry_invalid" };
