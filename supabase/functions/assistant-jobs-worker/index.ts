@@ -13,7 +13,6 @@ import { buildAssistantWorkerDiagnostics } from "./assistant-worker-diagnostics.
 import { persistPrivateTaskArtifact } from "./task-artifact-storage.mjs";
 import { resolveAssistantUsagePolicy } from "./assistant-usage-policy.mjs";
 import { pinnedDenoHttpsFetch } from "./deno-pinned-https-fetch.mjs";
-import { createTinyFishBrowserClient } from "./tinyfish-browser-adapter.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -22,7 +21,8 @@ const admin = createClient(url, serviceKey, { auth: { persistSession: false, aut
 const assistantUsagePolicy = resolveAssistantUsagePolicy(Deno.env);
 // TinyFish Search/Fetch remains disconnected while the account wallet is blocked.
 const tinyFishResearchClient = null;
-const tinyFishBrowserClient = createTinyFishBrowserClient(Deno.env);
+// TinyFish Browser/Agent are hard-disabled; no client is constructed.
+const tinyFishBrowserClient = null;
 
 const modelClient = createAssistantModelClient({
   enabled: Deno.env.get("AI_ASSISTANTS_ENABLED") === "true" && assistantUsagePolicy.textModel.authorized,
