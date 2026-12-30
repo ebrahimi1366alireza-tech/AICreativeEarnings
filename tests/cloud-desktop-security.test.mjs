@@ -134,6 +134,10 @@ test("desktop startup and shutdown never signal a PID without its recorded start
   assert.ok(start.includes("CHROME_IDENTITY_UNCERTAIN=false"));
   assert.ok(start.includes('cloud_browser_record_process_identity "$AUTOSAVE_PID" "$STATE_DIR/autosave.pid" 8 0.25'));
   assert.ok(start.includes('cloud_browser_record_process_identity "$pid" "$record_file" 8 0.25'));
+  assert.ok(start.includes("cloud_browser_reap_if_exited()"));
+  assert.ok(start.includes('[[ -z "$state" || "$state" == "Z" || "$state" == "X" || "$state" == "x" ]]'));
+  assert.ok(start.includes('cloud_browser_reap_if_exited "$CHROME_PID" || true'));
+  assert.ok(start.includes('cloud_browser_reap_if_exited "$AUTOSAVE_PID" || true'));
   assert.ok(start.includes('"${PROCESS_IDENTITY_UNCERTAIN:-false}" == "true"'));
   assert.ok(stop.includes('while read -r pid starttime extra'));
   assert.ok(stop.includes('cloud_browser_process_matches "$pid" "$starttime"'));
