@@ -186,7 +186,8 @@ async function readNodeRequest(request, maxBytes) {
 
 export async function startSelfHostedBrowserRelay(env = process.env) {
   if (env.SELF_HOSTED_BROWSER_RELAY_ENABLED !== "true") throw new Error("self_hosted_browser_relay_disabled");
-  const secret = String(env.SELF_HOSTED_BROWSER_RELAY_SECRET || "");
+  const secretFile = String(env.SELF_HOSTED_BROWSER_RELAY_SECRET_FILE || "");
+  const secret = String(env.SELF_HOSTED_BROWSER_RELAY_SECRET || (secretFile ? await readFile(secretFile, "utf8") : "")).trim();
   if (env === process.env) delete process.env.SELF_HOSTED_BROWSER_RELAY_SECRET;
   const allowedOwnerIds = String(env.SELF_HOSTED_BROWSER_ALLOWED_OWNER_IDS || "").split(",").map(v => v.trim()).filter(Boolean);
   const allowedHosts = String(env.SELF_HOSTED_BROWSER_ALLOWED_HOSTS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
