@@ -38,7 +38,8 @@ function isPublicIPv4(address) {
 }
 
 export async function resolvePinnedPublicIPv4(hostname, {
-  resolveDnsImpl = (host, recordType) => Deno.resolveDns(host, recordType)
+  resolveDnsImpl = (host, recordType, options) => Deno.resolveDns(host, recordType, options),
+  signal
 } = {}) {
   const host = String(hostname || "").toLowerCase().replace(/\.$/, "");
   if (!host || ipv4Number(host) !== null || host.includes(":") ||
@@ -46,7 +47,7 @@ export async function resolvePinnedPublicIPv4(hostname, {
       host.endsWith(".local") || host.endsWith(".internal")) {
     throw new Error("destination_host_rejected");
   }
-  const records = await resolveDnsImpl(host, "A");
+  const records = await resolveDnsImpl(host, "A", signal ? { signal } : undefined);
   if (!Array.isArray(records) || records.length === 0) throw new Error("destination_dns_empty");
   const addresses = records.map(String);
   if (addresses.some(address => !isPublicIPv4(address))) {
@@ -193,7 +194,7 @@ export async function pinnedDenoHttpsFetch(input, options = {}, deps = {}) {
     );
   });
   try {
-    const address = await withDeadline(resolvePinnedPublicIPv4(url.hostname, { resolveDnsImpl }));
+    const address = await withDeadline(resolvePinnedPublicIPv4(url.hostname, { resolveDnsImpl, signal: controller.signal }));
     if (controller.signal.aborted) throw controller.signal.reason;
     const tcpPromise = connectImpl({ hostname: address, port: 443, transport: "tcp", signal: controller.signal });
     try {
