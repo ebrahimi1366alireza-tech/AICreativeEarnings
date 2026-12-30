@@ -108,9 +108,11 @@ test("production worker uses the Deno-pinned transport and keeps TinyFish resear
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
   assert.match(worker, /import \{ pinnedDenoHttpsFetch \}/);
   assert.match(worker, /const tinyFishResearchClient = null/);
+  assert.match(worker, /const tinyFishBrowserClient = null/);
   assert.match(worker, /tinyFishClient: null/);
+  assert.match(worker, /tinyFishBrowserClient,/);
   assert.match(worker, /nativeEvidenceFetchImpl: pinnedDenoHttpsFetch/);
-  assert.doesNotMatch(worker, /createTinyFishResearchClient/);
+  assert.doesNotMatch(worker, /createTinyFishResearchClient|createTinyFishBrowserClient/);
 });
 
 test("worker normalizes task type before dispatch so whitespace cannot fall through to opportunity routing", async () => {
