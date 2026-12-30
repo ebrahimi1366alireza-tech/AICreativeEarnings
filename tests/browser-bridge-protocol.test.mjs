@@ -70,7 +70,8 @@ test("browser commands allow only short-lived owner-scoped read-only actions", (
   const base = {
     commandId, jobId, ownerId, protocolVersion: 1, readOnly: true, goal: "Read public page", action: "navigate",
     url: "https://example.com/task",
-    expiresAt: new Date(now + 60_000).toISOString()
+    expiresAt: new Date(now + 60_000).toISOString(), browserProfileUseApproved: true,
+    sessionProvider: "chrome", sessionAccountId: "social-primary"
   };
   const valid = validateBrowserBridgeCommand(base, { ownerId, allowedHosts: ["example.com"], now });
   assert.equal(valid.ok, true);
