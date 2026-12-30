@@ -97,6 +97,7 @@ cleanup_partial_start() {
       [[ "$cleanup_alive" -eq 0 ]] && break
       sleep 0.5
     done
+    cleanup_alive=0
     for record in "${cleanup_pids[@]}"; do
       cleanup_pid="${record%%:*}"
       cleanup_starttime="${record#*:}"
