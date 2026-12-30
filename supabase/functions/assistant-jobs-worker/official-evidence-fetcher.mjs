@@ -1,3 +1,5 @@
+import { pinnedHttpsFetch } from "./pinned-https-fetch.mjs";
+
 const MAX_URLS = 5;
 const MAX_BYTES_PER_PAGE = 1_000_000;
 const MAX_TEXT_PER_PAGE = 8_000;
@@ -113,7 +115,7 @@ function plainText(value) {
  * This is source retrieval for human review, not eligibility verification.
  */
 export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = {} } = {}, {
-  fetchImpl = fetch,
+  fetchImpl = pinnedHttpsFetch,
   timeoutMs = 7_000,
   allowedRootHosts = APPROVED_PUBLIC_ROOTS
 } = {}) {
