@@ -213,7 +213,7 @@ async function platformReviewOnlyResult(input) {
   };
 }
 
-export async function runAssistantPipeline(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, selfHostedBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview, opportunityWorkflowEnabled = false } = {}) {
+export async function runAssistantPipeline(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, selfHostedBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, jobId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview, opportunityWorkflowEnabled = false } = {}) {
   const taskType = typeof input.taskType === "string" ? input.taskType.trim() : "";
   const opportunityTypes = new Set(["opportunity", "client_opportunity", "platform_review", "opportunity_scan"]);
   const supportedTypes = new Set(["task_execution", "creative_task", "general_task", "project_ops", ...opportunityTypes]);
