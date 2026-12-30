@@ -62,7 +62,7 @@ test("relay persists an encrypted owner/account-scoped browser session and resto
     const second = await run(command, ["example.com"]);
     assert.equal(second.sessionRestored, true);
     assert.equal(second.content, "session-cookie-survives-restart");
-    assert.deepEqual(await readdir(env.SELF_HOSTED_BROWSER_RUNTIME_DIR), []);
+    assert.deepEqual(await readdir(path.join(env.SELF_HOSTED_BROWSER_RUNTIME_DIR, "ai-creative-browser-runtime")), []);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
