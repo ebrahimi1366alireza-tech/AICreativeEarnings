@@ -36,7 +36,7 @@ jobs:
           openssl rand -base64 32 > "$secret_dir/session-key"
           openssl req -x509 -newkey rsa:2048 -nodes -keyout "$secret_dir/tls-key" \
             -out "$secret_dir/tls-cert" -days 1 -subj '/CN=localhost' >/dev/null 2>&1
-          chmod 600 "$secret_dir"/*
+          chmod 0444 "$secret_dir"/*
           cat > "$secret_dir/compose.env" <<EOF
           SELF_HOSTED_BROWSER_ALLOWED_OWNER_IDS=39ff2a4a-5852-4a95-8313-984014098dd6
           SELF_HOSTED_BROWSER_ALLOWED_HOSTS=example.com
