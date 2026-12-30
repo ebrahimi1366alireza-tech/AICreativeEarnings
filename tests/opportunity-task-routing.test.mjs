@@ -106,7 +106,7 @@ test("scheduled opportunity discovery stays disabled while owner-only manual tri
 
 test("production worker uses the Deno-pinned transport and keeps TinyFish research disconnected", () => {
   const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
-  assert.match(worker, /import \\{ pinnedDenoHttpsFetch \\}/);
+  assert.match(worker, /import \{ pinnedDenoHttpsFetch \}/);
   assert.match(worker, /const tinyFishResearchClient = null/);
   assert.match(worker, /tinyFishClient: null/);
   assert.match(worker, /nativeEvidenceFetchImpl: pinnedDenoHttpsFetch/);
