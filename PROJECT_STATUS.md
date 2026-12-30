@@ -2648,3 +2648,40 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED] The full operational cycle remains unverified: test-task intake → assistant execution → private artifact upload → authenticated read/hash round-trip → QC → human approval → delivery preparation → income/payment logging. The missing Storage INSERT ownership policy blocks proving private artifact write readiness; review/delivery/ledger production records remain empty.
 - [NOT_VERIFIED] No controlled live end-to-end test was run. CI results, production deployment readiness, worker cron success, historical live-provider tests, APK build, emulator smoke, and physical-phone testing remain separate evidence classes.
 - [SCOPE] No opportunity discovery, platform research, browser-game review, social/OAuth/KYC/payment checks, client acquisition, registration, job application, real earning task, external delivery, payment, provider-backed model call, paid service, new infrastructure, production deployment, migration, secret change, or PR merge was performed.
+
+
+# Daily infrastructure audit — 2026-12-30
+
+> Read-only production verification. This run updates only this file on `automation/project-status`; main, application code, production services, secrets, queue and infrastructure remain untouched.
+
+## GitHub and CI
+
+- [VERIFIED] Main HEAD: `f0d04ef23c484c221345e650b7e4a704f157e3c6`, committed 2026-12-29 02:25:43Z (`fix: fail closed on exhausted TinyFish free quota`). The latest eight main commits were checked; the preceding commit is `13565b5d6d288445b5a9f33ac736e69ebb6db451` (2026-12-28 23:16:04Z).
+- [VERIFIED] Open PRs include #486 (free official evidence fetch fallback), #487 (encrypted persistent cloud-browser sessions), and #488 (safe encrypted-archive restore). #487 and #488 are Draft and unmerged; #488 is based on #487 and GitHub reports it not mergeable at this time. No PR was merged.
+- [VERIFIED] CI on PR #486 exact head `c3c572e8d71c9680823735960456e5ad2f7dec30`: App quality run `52676704180`, Android emulator UI smoke `52676704191`, Opportunity Triage run `52676704123`, Motor Test Engine run `52676704125`, Android APK build run `52676704120`, and filter validation run `52676704138` all completed successfully. These are CI/advisory evidence only; they do not establish a production task lifecycle or a physical-device test.
+- [VERIFIED] Main-branch keepalive workflow run `52701277241` (2026-12-30 07:14:39Z–07:15:30Z) completed with conclusion `success` on main commit `f0d04ef23c484c221345e650b7e4a704f157e3c6`. It produced no artifacts. This workflow success does not prove that the named sandbox is currently running or that a live browser session was restored.
+- [NOT_VERIFIED] PR #487 and #488 latest-head live Codespaces recovery remains unproven. Their PR descriptions report free Codespaces capacity exhausted; do not retry with paid capacity or ask for keys.
+
+## Supabase production — read-only
+
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` is `ACTIVE_HEALTHY`.
+- [VERIFIED] Migration history currently returns 55 applied versions (latest listed: `20261224015107`). Protected migrations `20261217000100` and `20261217000200` are absent from applied history. No migration was applied, repaired, or changed.
+- [VERIFIED] Storage bucket `assistant-task-artifacts` exists and is private (`public=false`).
+- [BLOCKED] Current `storage.objects` policy inspection finds only `Owners read own assistant task artifacts` for this bucket (SELECT, authenticated, owner UUID path plus `assistant_jobs.owner_id` check). No INSERT/upload, UPDATE, or DELETE owner policy for this bucket was found. Private artifact upload and authenticated read/hash round-trip therefore remain unverified. Do not deploy a replacement worker before the private bucket and complete owner policy set are ready.
+- [VERIFIED] Edge Function `assistant-jobs-worker` is ACTIVE at version 131; reported source hash `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`. Function metadata only confirms the deployed version, not successful execution of task jobs.
+- [VERIFIED] Read-only queue counts: 439 `review_required` and 4 `failed`; no `queued` or `running` rows were returned. The 439 review-required rows comprise 299 opportunity, 92 platform_review, 5 client_opportunity, 1 project_ops, 28 unset taskType, and 14 `task_execution`. The 4 failed rows are opportunity records. No queue row was changed.
+- [NOT_VERIFIED] No controlled live task execution, private artifact upload/download/hash verification, QC completion, human approval, delivery preparation, or earnings/payment ledger cycle is evidenced by these reads. Worker version and queue liveness do not satisfy the lifecycle gate.
+
+## Vercel and cloud browser — read-only
+
+- [VERIFIED] Latest production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` is READY and serves main commit `f0d04ef23c484c221345e650b7e4a704f157e3c6`; production URL remains https://ai-creative-earnings.vercel.app.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` remains STOPPED. Snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` exists, status `created`, size 1,771,203,356 bytes, expiry `2027-01-20T13:09:23.313Z`. Last session `sbx_1DriW00jtdPHRjbjZt8p1oXzU86M` stopped by timeout; no active session or routes are present.
+- [VERIFIED] Keepalive workflow run `52701277241` succeeded, but the sandbox remains stopped after the check. Do not interpret workflow success as a resume or live-browser success.
+- [NOT_VERIFIED] OpenCode or OpenHands active execution is not established. Sandbox name, snapshot existence, and workflow success are not proof of an active coding agent.
+
+## Lifecycle gate and scope
+
+- [BLOCKED] The complete production cycle remains unverified: synthetic test-task intake → assistant execution → private artifact persistence → authenticated read/hash round-trip → QC → human approval → delivery preparation → income/payment logging. The missing artifact-bucket INSERT policy is a concrete storage blocker; 14 task_execution rows remain review_required, and no active queued/running work was observed.
+- [NOT_VERIFIED] CI test success, Android APK build, advisory emulator smoke, Vercel READY deployment, worker ACTIVE status, and keepalive workflow success are separate evidence classes. No provider-backed five-role execution or physical-phone validation is claimed.
+- [SAFETY] All Supabase operations were metadata reads or SELECT queries. No SQL write, migration, bucket/policy change, worker deployment, secret change, Vercel change, sandbox resume/extend/create, PR merge, production deployment, paid model/API call, APK install, external delivery, or payment was performed.
+- [SCOPE] No opportunity discovery, platform research, browser-game review, social/OAuth/KYC/payment checks, client acquisition, registration, job application, or real earning-task execution was performed.
