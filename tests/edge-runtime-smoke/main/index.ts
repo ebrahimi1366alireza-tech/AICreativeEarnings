@@ -1,3 +1,6 @@
+declare const Deno: any;
+declare const EdgeRuntime: any;
+
 Deno.serve(async (request: Request) => {
   if (new URL(request.url).pathname === "/_internal/health") {
     return Response.json({ status: "ok" });
