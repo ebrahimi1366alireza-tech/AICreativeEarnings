@@ -37,7 +37,7 @@ test("Deno transport pins TCP to the validated IP and preserves TLS hostname", a
   let tlsOptions;
   let requestText = "";
   const responseBytes = new TextEncoder().encode(
-    "HTTP/1.1 200 OK\\r\\ncontent-type: text/plain\\r\\ncontent-length: 12\\r\\nconnection: close\\r\\n\\r\\npolicy text!"
+    "HTTP/1.1 200 OK\r\ncontent-type: text/plain\r\ncontent-length: 12\r\nconnection: close\r\n\r\npolicy text!"
   );
   let readOnce = false;
   const response = await pinnedDenoHttpsFetch("https://official.example/policy?lang=en", {}, {
@@ -66,8 +66,8 @@ test("Deno transport pins TCP to the validated IP and preserves TLS hostname", a
   assert.equal(connectOptions.hostname, "93.184.216.34");
   assert.equal(connectOptions.port, 443);
   assert.equal(tlsOptions.hostname, "official.example");
-  assert.match(requestText, /^GET \/policy\\?lang=en HTTP\\/1\\.1\\r\\n/);
-  assert.match(requestText, /Host: official\\.example/);
+  assert.match(requestText, /^GET \/policy\?lang=en HTTP\/1\.1\r\n/);
+  assert.match(requestText, /Host: official\.example/);
   assert.match(requestText, /Connection: close/);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("connection"), null);
@@ -76,7 +76,7 @@ test("Deno transport pins TCP to the validated IP and preserves TLS hostname", a
 
 test("Deno transport decodes bounded chunked responses and rejects unsupported targets before DNS", async () => {
   const raw = new TextEncoder().encode(
-    "HTTP/1.1 200 OK\\r\\ncontent-type: text/plain\\r\\ntransfer-encoding: chunked\\r\\n\\r\\n5\\r\\nhello\\r\\n6\\r\\n world\\r\\n0\\r\\n\\r\\n"
+    "HTTP/1.1 200 OK\r\ncontent-type: text/plain\r\ntransfer-encoding: chunked\r\n\r\n5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n"
   );
   let readOnce = false;
   const response = await pinnedDenoHttpsFetch("https://official.example/chunked", {}, {
