@@ -60,7 +60,7 @@ test("assistant UI defaults to general task execution and exposes manual triage 
   assert.match(ui, /if\(e\.target\.value==="opportunity"\)\{setAiConsent\(false\);setFreeWebResearchConsent\(false\);\}/);
   assert.match(ui, /allowFreeWebResearch: form\.taskType === "opportunity" && opportunityTriageTestEnabled && freeWebResearchConsent/);
   assert.match(ui, /دریافت HTTPS امنِ بومی پروژه/);
-  assert.match(ui, /مرورگر ابری و TinyFish Browser\\/Agent برای این پروژه غیرفعال‌اند/);
+  assert.match(ui, /مرورگر ابری و TinyFish Browser\/Agent برای این پروژه غیرفعال‌اند/);
   assert.doesNotMatch(ui, /مصرف اعتبار اندازه‌گیری‌شده TinyFish|سقف دلاری سخت/);
   assert.match(ui, /form\.taskType === "opportunity" && opportunityTriageTestEnabled\s*\? <>/);
   assert.match(ui, /form\.taskType !== "task_execution" && !\(form\.taskType === "opportunity" && opportunityTriageTestEnabled\)/);
