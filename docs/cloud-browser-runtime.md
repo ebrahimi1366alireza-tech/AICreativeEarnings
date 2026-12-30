@@ -43,11 +43,19 @@ A host must pass both technical continuity and the owner's legal/account eligibi
 
 The host decision remains open. Do not treat promotional credits as permanent free hosting, and do not enable paid resources or billing upgrades. Before any provisioning, document the provider's nationality/residence rules, account/KYC requirements, exact free quota, regional limits, disk persistence, outbound transfer allowance, idle-reclamation policy, and maximum possible charge exposure. A budget alert is not a hard spending cap.
 
-## Durable container deployment
+## Durable authenticated relay deployment
 
-A restartable container definition is maintained in `deploy/cloud-browser/always-on.compose.yml`. It uses a named Docker volume for the browser profile and `restart: unless-stopped` so Docker can restart the browser after a process or host restart. The container intentionally publishes no ports; CDP binds to `127.0.0.1` inside the container. A future authenticated broker must share the browser container's network namespace or use an equivalently private local channel. Do not add a public port mapping or bind CDP to `0.0.0.0`.
+The old raw-CDP container configuration has been retired. The current container in `deploy/cloud-browser/` runs the self-hosted HTTPS relay, not a public or network-accessible Chrome DevTools endpoint. The relay uses the existing AES-256-GCM session vault and stores only encrypted profiles on its persistent volume.
 
-Start it on a provisioned host with `docker compose -f deploy/cloud-browser/always-on.compose.yml up -d --build`. The deployment is a reproducible configuration, not a provisioned host. It becomes operational only after a persistent Linux host with Docker is actually selected and provisioned. Named-volume persistence survives container replacement on that host, but not loss of the host's disk unless a separately secured backup is configured. Verify restart recovery and volume persistence before calling the service reliable. No hosting plan or recurring spend is authorized by this repository change.
+On an eligible host you control, follow [the persistent relay runbook](./persistent-cloud-browser-host.md). The Compose template mounts the HMAC secret, session encryption key, TLS certificate, and TLS private key as Docker secrets. It runs as an unprivileged UID, uses a read-only root filesystem, drops Linux capabilities, keeps temporary Chrome profiles on tmpfs, and persists encrypted session archives and replay nonces separately.
+
+Start it from the repository root with:
+
+```sh
+docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/compose.yml up -d --build
+```
+
+The template is not a provisioned host. No provider or billing plan has been selected, no Production secrets have been configured, and the worker has not been pointed at a live relay. The GitHub Actions container workflow uses throwaway TLS and encryption keys to test container health and synthetic encrypted-session restore after restart; this is not an always-on deployment.
 
 ## Smoke test
 
