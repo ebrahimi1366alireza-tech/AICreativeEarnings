@@ -1437,3 +1437,43 @@ test("standalone Earnings Auditor refuses to call the model without a task conte
   assert.equal(result.status, "needs_input");
   assert.equal(calls, 0);
 });
+
+
+test("self-hosted browser relay is called only for fully approved read-only tasks", async () => {
+  let calls = 0;
+  let persisted = 0;
+  const result = await routeTaskExecution({
+    id: "browser-policy-block",
+    taskType: "task_execution",
+    title: "Read public page",
+    contentType: "browser_task",
+    browserUrl: "https://example.com/public",
+    taskInstructions: "Read the public page only.",
+    rights: "owned",
+    allowExternalProcessing: true,
+    browserAutomationApproved: true,
+    meteredBrowserUsageApproved: true,
+    budgetApproved: true
+  }, {
+    ownerId: "39ff2a4a-5852-4a95-8313-984014098dd6",
+    jobId: "39ff2a4a-5852-4a95-8313-984014098dd7",
+    selfHostedBrowserClient: {
+      status: "ready", configured: true,
+      async runReadOnly(args) {
+        calls++;
+        assert.equal(args.readOnly, true);
+        assert.equal(args.jobId, "39ff2a4a-5852-4a95-8313-984014098dd7");
+        return { ok: true, result: { content: "Public content", finalUrl: "https://example.com/public" }, runId: null, steps: 1 };
+      }
+    },
+    persistTextArtifact: async ({ jobId, content }) => {
+      persisted++;
+      assert.equal(jobId, "39ff2a4a-5852-4a95-8313-984014098dd7");
+      assert.match(content, /Public content/);
+      return { ok: true, sha256: "test" };
+    }
+  });
+  assert.equal(calls, 1);
+  assert.equal(persisted, 0); // Artifact persistence requires a matching SHA-256 from the artifact builder.
+  assert.equal(result.execution.performed, true);
+});
