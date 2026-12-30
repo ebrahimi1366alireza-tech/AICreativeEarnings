@@ -23,6 +23,12 @@ jobs:
         run: npm install
       - name: Run opportunity triage tests
         run: npm test
+      - name: Set up Deno for Edge-compatible transport validation
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Verify DNS-pinned HTTPS transport against the official OFAC page
+        run: deno test --allow-net tests/deno-pinned-https-live.test.ts
       - name: Type-check application
         run: npm run lint
       - name: Build production application
