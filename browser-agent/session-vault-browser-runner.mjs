@@ -135,20 +135,28 @@ export function createVaultBackedBrowserRunner({
   chromium = playwrightChromium,
   now = () => Date.now()
 } = {}) {
+  const vaultEnv = { ...env };
+  // The relay process retains the key only in this closure. Chrome and every
+  // other child process inherit process.env, so remove all versioned keys first.
+  if (env === process.env) {
+    for (const name of Object.keys(process.env)) {
+      if (/^CLOUD_BROWSER_SESSION_KEY(?:_VERSION|_V[0-9]+)?$/.test(name)) delete process.env[name];
+    }
+  }
   return async function runBrowserCommand(command, allowedHosts) {
     if (command.browserProfileUseApproved !== true) return runEphemeral(command, allowedHosts, chromium);
     const ownerId = safePart(command.ownerId, "owner");
     const provider = safePart(command.sessionProvider || "chrome", "provider");
     const accountId = safePart(command.sessionAccountId || "primary", "account");
-    if (!sessionKeyEnv(env)) throw new Error("browser_session_vault_key_not_configured");
+    if (!sessionKeyEnv(vaultEnv)) throw new Error("browser_session_vault_key_not_configured");
 
-    const sessionRoot = await ensurePrivateDirectory(env.SELF_HOSTED_BROWSER_SESSION_DIR || "/var/lib/ai-creative-browser/sessions");
+    const sessionRoot = await ensurePrivateDirectory(vaultEnv.SELF_HOSTED_BROWSER_SESSION_DIR || "/var/lib/ai-creative-browser/sessions");
     const ownerDir = await ensurePrivateDirectory(path.join(sessionRoot, ownerId));
     const providerDir = await ensurePrivateDirectory(path.join(ownerDir, provider));
     const vaultFile = path.join(providerDir, accountId + ".session.enc");
-    const runtimeRoot = await ensurePrivateDirectory(env.SELF_HOSTED_BROWSER_RUNTIME_DIR || path.join(os.tmpdir(), "ai-creative-browser-runtime"));
+    const runtimeRoot = await ensurePrivateDirectory(vaultEnv.SELF_HOSTED_BROWSER_RUNTIME_DIR || path.join(os.tmpdir(), "ai-creative-browser-runtime"));
     const profileDir = path.join(runtimeRoot, randomUUID());
-    const ttlMs = Number(env.SELF_HOSTED_BROWSER_SESSION_TTL_MS || 30 * 24 * 60 * 60 * 1000);
+    const ttlMs = Number(vaultEnv.SELF_HOSTED_BROWSER_SESSION_TTL_MS || 30 * 24 * 60 * 60 * 1000);
     if (!Number.isSafeInteger(ttlMs) || ttlMs < 60_000 || ttlMs > 365 * 24 * 60 * 60 * 1000) throw new Error("browser_session_ttl_invalid");
 
     let restored = false;
@@ -159,7 +167,7 @@ export function createVaultBackedBrowserRunner({
         const info = await stat(vaultFile);
         if (now() - info.mtimeMs > ttlMs) await rm(vaultFile, { force: true });
         else {
-          await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider, accountId, env });
+          await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider, accountId, env: vaultEnv });
           restored = true;
         }
       } catch (error) {
