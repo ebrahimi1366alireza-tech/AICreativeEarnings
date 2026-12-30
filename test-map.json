@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/edge-runtime-smoke/main/index\\.ts$",
+      "tests": [
+        "tests/deno-pinned-https-fetch.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/edge-runtime-smoke/function/index\\.ts$",
+      "tests": [
+        "tests/deno-pinned-https-fetch.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/deno-pinned-https-live\\.test\\.ts$",
       "tests": [
         "tests/deno-pinned-https-live.test.ts"
