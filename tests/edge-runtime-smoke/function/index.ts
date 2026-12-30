@@ -71,6 +71,9 @@ Deno.serve(async () => {
 
   return Response.json({
     passed,
+    evidenceFetchStatus: fetchedEvidence.status || null,
+    evidenceFetchExternalCalls: fetchedEvidence.externalCalls || 0,
+    evidenceFetchSourceStatus: fetchedEvidence.sources?.[0]?.fetchStatus || null,
     triageStage: result.stages?.[0]?.id || null,
     verificationStatus: verification.status || null,
     independentlyFetched: verification.independentlyFetched === true,
