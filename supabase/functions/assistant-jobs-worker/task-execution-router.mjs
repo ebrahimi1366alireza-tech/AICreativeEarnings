@@ -420,7 +420,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       goal: inputValues.taskInstructions, allowExternalProcessing: externalConsent,
       browserAutomationApproved: input.browserAutomationApproved === true,
       meteredBrowserUsageApproved: input.meteredBrowserUsageApproved === true,
-      budgetApproved: input.budgetApproved === true, readOnly: true,
+      budgetApproved: input.budgetApproved === true, browserProfileUseApproved: input.browserProfileUseApproved === true, readOnly: true,
       onStreamingUrl: onBrowserPreview
     });
     if (browserResult?.ok === true) {
