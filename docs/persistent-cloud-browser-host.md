@@ -1,25 +1,53 @@
-# Persistent cloud browser host
+# Persistent self-hosted browser relay
 
-This deployment target is separate from Vercel Sandbox. Vercel desktop sessions are time-limited; this Docker service is designed for an always-on Linux VM/VPS with Docker Compose and a provider that does not suspend the machine.
+This deployment target is separate from Vercel and Supabase Edge Functions. It is a self-hosted HTTPS relay for the assistant worker, with a Playwright Chromium runtime and an encrypted owner-scoped session vault. It is a deployment template, not a provisioned or currently running host.
 
-## Start
+## Requirements
 
-On the VM, from the repository root:
+- A Linux host you control with Docker Engine and the Docker Compose plugin.
+- A DNS hostname and trusted TLS certificate for the relay.
+- A stable persistent private disk for the encrypted session vault and replay nonce store.
+- A 32-byte random relay HMAC secret and a separate 32-byte AES session key.
+- Explicit owner UUID and exact public hostname allowlists.
+- An approved hosting/account eligibility review. No provider, billing account, VPS, domain, paid service, or recurring spend is selected or authorized by this repository change.
+
+## Prepare secrets on the host
+
+Keep all secret material outside the repository. Create a private directory and generate separate secrets:
 
 ```sh
-docker compose -f deploy/cloud-browser/compose.yml up -d --build
-docker compose -f deploy/cloud-browser/compose.yml ps
-docker compose -f deploy/cloud-browser/compose.yml logs --tail=100 browser
+sudo install -d -m 0700 /etc/ai-creative-browser
+openssl rand -hex 32 | sudo tee /etc/ai-creative-browser/relay-secret >/dev/null
+openssl rand -base64 32 | sudo tee /etc/ai-creative-browser/session-key-v1 >/dev/null
+sudo chmod 0400 /etc/ai-creative-browser/relay-secret /etc/ai-creative-browser/session-key-v1
 ```
 
-The service uses `restart: unless-stopped`, a persistent browser profile volume, and a health check. Docker restarts the container after a process exit. The browser's CDP port is deliberately not published to the host or internet; it is reachable only by other containers attached to the private Compose network as `http://browser:9222`.
+Place the TLS certificate chain and matching private key in the same protected directory. Do not paste keys into chat, commit them, or put them in container environment values. The Compose file mounts these files as Docker secrets.
 
-## Required host
+Copy `deploy/cloud-browser/.env.example` to `deploy/cloud-browser/.env`, replace the placeholder owner UUID and example hostnames, and set the absolute paths to the four secret/certificate files. Keep `.env` local and untracked.
 
-Use an always-on Linux VM/VPS. A serverless function, Vercel deployment, or time-limited Vercel Sandbox is not a persistent browser host. The VM provider, account, region, and billing must be selected and provisioned separately. No VM or paid resource is created by this repository change.
+## Start and inspect
 
-## Integration status
+From the repository root:
 
-This is a deployable hosting scaffold, not a live provisioned service and not yet connected to the Supabase assistant worker. Do not add a public CDP port, reverse proxy, or unauthenticated WebSocket route. Before connecting the worker, add an authenticated private relay with owner-scoped commands, strict action allowlists, short-lived signed requests, and audit logs. Never relay cookies, passwords, OTPs, KYC documents, wallet secrets, or account tokens.
+```sh
+docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/compose.yml up -d --build
+docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/compose.yml ps
+docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/compose.yml logs --tail=100 browser-relay
+```
 
-The existing Vercel desktop browser remains separate and may still expire according to Vercel's session limits. This Compose service does not extend that session.
+The service listens on HTTPS port 8443. The relay uses a signed request protocol, exact owner/host allowlists, DNS-pinned public destinations, replay-resistant nonces, and read-only GET/HEAD page traffic. It does not expose Chrome DevTools Protocol (CDP) or a remote desktop port.
+
+The container runs as UID 10001 with a read-only root filesystem, dropped Linux capabilities, no-new-privileges, a bounded process count, a tmpfs runtime profile, and a persistent named volume for encrypted session archives and replay nonces. The relay and session encryption keys are mounted as secrets, not environment values. Chromium receives only a minimal environment allowlist.
+
+## Worker integration status
+
+The worker-side adapter and relay receiver are implemented and covered by automated tests. The receiver still needs to be installed on an actual host. The matching relay URL and HMAC secret on the worker are not configured. No Supabase migration, Production secret, Production deployment, or PR merge was performed.
+
+Before connecting the worker, verify the host's TLS endpoint, restart recovery, persistent volume, DNS/SSRF protections, owner isolation, and session restore with a synthetic test account. Only then consider a separately approved Production configuration change.
+
+## Safety and cost boundary
+
+The relay is read-only. It does not click, submit forms, upload/download files, solve CAPTCHA/OTP, perform KYC, accept terms, pay, connect wallets, or deliver work externally. Human-only authentication and approval boundaries remain in force.
+
+No paid host, plan upgrade, domain purchase, paid browser, or recurring expense may be activated without the owner's explicit approval. A GitHub Actions container test is not an always-on host and does not establish 24/7 uptime. If no eligible zero-cost host exists, keep the relay unconfigured rather than silently switching to paid infrastructure.
