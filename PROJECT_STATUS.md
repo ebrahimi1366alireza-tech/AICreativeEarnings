@@ -3001,3 +3001,34 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED] The full artifact-to-human-review-to-delivery-to-earnings lifecycle remains unproven; no order, review, delivery, or ledger rows exist.
 - [BLOCKED] Multi-user earning access remains owner-only under the currently inspected API/RLS design.
 - [SAFETY] This continuation only appended this report to `automation/project-status`. Main, source code, PR states, Supabase schema/data/policies/functions, secrets, Vercel deployment/settings/sandboxes, billing, and all external/financial actions were left unchanged.
+
+
+## Daily infrastructure audit — 2026-12-30 (continuation 6, read-only)
+
+### GitHub and PR CI refresh
+- [VERIFIED] Main HEAD remains `f0d04ef23c484c221345e650b7e4a704f157e3c6`; the main `PROJECT_STATUS.md` blob remains `71693076466f66add515887529d49514b78f60ac`. No main update was made.
+- [VERIFIED] PR #484 remains Draft/open, head `7e9d81966b2231f8a46f1bc5883dc83db264592d`, base main. All six inspected exact-head checks remain completed/success, including Android emulator UI smoke. It is not merged.
+- [IN_PROGRESS] PR #486 has advanced to a new head `cda52da3830b9c29c75ebfa4512fe4421e185e5e` (updated 2026-12-30T14:12:03Z), still Draft/open against main. Opportunity triage, Motor Test Engine, Android APK build, and filter validation are successful. App quality run `52767242015` and advisory Android emulator UI smoke run `52767241999` were in progress at this inspection. Earlier successful checks for the previous head do not transfer to this new head.
+- [VERIFIED] PR #487 remains Draft/open at head `85cdaaecae8fc4c71789fb38bc7c53c8436a9e80`; all six inspected exact-head CI runs completed successfully. Live browser/session recovery and production activation remain unproven.
+- [BLOCKED] PR #488 remains Draft/open at head `1f20fc69a124f3622439961a5ea5aeb6689daea6`, based on `feat/cloud-browser-encrypted-session-vault`; GitHub reports `mergeable=false` and no workflow runs were returned for the inspected exact head.
+- [VERIFIED] The open-PR search returned #484, #486, #487 and #488 as the four current PRs in this cluster. Related issues #483 and #485 are issues, not pull requests; they remain separate requirements/acceptance tracking.
+- [NOT_VERIFIED] GitHub branch-protection/ruleset access remains unavailable (previous read returned HTTP 403).
+
+### Main documentation drift
+- [VERIFIED] The main `PROJECT_STATUS.md` still contains an old historical statement that the deployed worker was ACTIVE version 81 and references three task-execution jobs awaiting review. This conflicts with the current live Supabase read, which reports worker version 131 and 439 review-required jobs. Treat the old main paragraph as stale historical documentation, not current production state. The audit branch carries the newer verified status; main was deliberately left untouched.
+
+### Supabase and Vercel recheck
+- [VERIFIED] Supabase project `hkbyijbvkymwnsgyoqmm` remains `ACTIVE_HEALTHY`; live migration history still returns 58 migrations, with the latest entries dated 2026-12-24. No migration or schema write was run.
+- [VERIFIED] `assistant-jobs-worker` remains ACTIVE version 131 with bundle SHA-256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`.
+- [VERIFIED] Queue remains 439 `review_required` and 4 `failed`; no queued or running jobs. `production_orders`, `assistant_deliverable_reviews`, `assistant_manual_deliveries`, and `assistant_earnings_ledger` each remain empty. Private `assistant-task-artifacts` still contains 18 objects; live persistence round-trip remains NOT_VERIFIED.
+- [VERIFIED] The two temporary diagnostic functions remain listed ACTIVE (TinyFish profile check v9 and storage ownership test v7); their previously fetched handlers return HTTP 410. They were not modified or deleted.
+- [VERIFIED] Production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` remains READY on main commit `f0d04ef23c484c221345e650b7e4a704f157e3c6`.
+- [VERIFIED] Both named Vercel sandboxes remain STOPPED. The desktop sandbox session ended by timeout and its snapshot metadata remains present, but no live CDP/Chrome endpoint was verified. The app sandbox also remains stopped; snapshot existence does not prove OpenCode/OpenHands is active.
+- [IMPORTANT AUTOMATION RISK] The wake script's conditional sandbox retention update still occurs before its resume-after timestamp gate (`2027-01-01T00:00:00Z`). No workflow dispatch, sandbox resume, snapshot mutation, retention update, or paid resource action was performed.
+
+### Acceptance gates and safety
+- [BLOCKED] Live cloud-browser recovery and persistent authenticated session restore are not proven.
+- [BLOCKED] Private artifact upload/read/hash integrity has not been proven end-to-end.
+- [BLOCKED] Full production task-to-delivery-to-earnings lifecycle remains unproven; no review, order, manual delivery, or ledger rows exist.
+- [BLOCKED] Multi-user earning access remains owner-only under the inspected API/RLS model.
+- [SAFETY] This continuation only appended this audit to `automation/project-status`. No source code, main branch, PR state, Supabase schema/data/policies/functions, secrets, Vercel deployment/settings/sandboxes, billing, paid service, or external/financial action was changed or executed.
