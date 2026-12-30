@@ -446,7 +446,9 @@ Deno.serve(async (req: Request) => {
       const result = await runAssistantPipeline(payload, {
         opportunityWorkflowEnabled: opportunityTriageJob,
         modelClient,
-        tinyFishClient: tinyFishResearchClient,
+        // Search/Fetch is held off while the TinyFish wallet is negative;
+        // never probe the provider or rely on a quota response as a fallback trigger.
+        tinyFishClient: null,
         tinyFishBrowserClient,
         imageExecutor,
         persistMedia: persistGeneratedMedia,
