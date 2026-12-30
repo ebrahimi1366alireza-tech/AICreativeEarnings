@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, chmod, lstat, stat, rm } from "node:fs/promises";
+import { mkdir, chmod, lstat, stat, rm } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
@@ -117,7 +117,7 @@ export async function revokeBrowserSession({ sessionRoot, ownerId, provider = "c
   const owner = safePart(ownerId, "owner");
   const source = safePart(provider, "provider");
   const account = safePart(accountId, "account");
-  const directory = path.join(path.resolve(sessionRoot), owner, source);
+  const directory = await ensurePrivateDirectory(path.join(path.resolve(sessionRoot), owner, source));
   const vaultFile = path.join(directory, account + ".session.enc");
   try {
     const info = await lstat(vaultFile);
