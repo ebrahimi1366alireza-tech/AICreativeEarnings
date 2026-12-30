@@ -2875,3 +2875,40 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] No migrations, RLS policies, application source, workflow, secrets, Supabase rows, worker, Vercel deployment, or sandbox were modified or executed. No PR was merged or created.
 - [SAFETY] No model/API usage, paid service, opportunity discovery, registration, real task, external delivery, wallet action, payment, or APK/emulator test was initiated.
 - [NEXT SAFE ACTION] Keep the product decision and migration history reconciliation as blockers. Continue only read-only inspection or status documentation until the owner explicitly authorizes a separate implementation scope.
+
+
+## Daily infrastructure audit — 2026-12-30 (continuation 2, read-only)
+
+> This continuation records a fresh read-only snapshot. Only this status file is updated on `automation/project-status`; main, application code, Supabase, Vercel configuration, secrets, and runtime state are not intentionally changed.
+
+### GitHub and CI
+- [VERIFIED] Main remains at `f0d04ef23c484c221345e650b7e4a704f157e3c6`; the main `PROJECT_STATUS.md` blob remains `71693076466f66add515887529d49514b78f60ac`. No newer main commit was returned by the latest commit listing.
+- [VERIFIED] The audit branch's prior status blob was `beb5c442e31d20c380454f7a0ce6e734da0a9763`; this continuation is appended only to that branch.
+- [VERIFIED] Open PRs #487 (encrypted mobile cloud-browser sessions), #488 (encrypted archive restore; targets feature branch), #486 (official evidence fetch/opportunity triage), and #484 (mobile cloud-browser UX) remain unmerged. They are not authorization to expand scope. No PR was merged.
+- [VERIFIED] Main scheduled workflow run `52701277241` (Wake persistent cloud browser) completed successfully; all reported job steps completed. Browser Use scheduled public check `52693473332` also completed successfully. These workflow results do not establish a currently running browser.
+- [VERIFIED] The wake workflow source sets `VERCEL_SANDBOX_RESUME_AFTER=2027-01-01T00:00:00.000Z`. Its script checks the saved snapshot and defers resume before that timestamp. The latest named sandbox metadata for `mcp-desktop-414127e62fcd3614-s10` reports STOPPED, and its last session stopped by timeout. No sandbox was resumed or created during this audit.
+- [NOT_VERIFIED] Branch-protection details could not be re-read: GitHub returned 403 (resource not accessible by integration). Do not infer current protection state from this failed read.
+- [VERIFIED] The latest audit-branch workflow run `52745999431` completed successfully. This is CI evidence for the documentation branch, not provider execution or a production test.
+
+### Supabase production — read-only
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` remains `ACTIVE_HEALTHY`; `assistant-jobs-worker` remains ACTIVE at version 131.
+- [VERIFIED] Live migration history now contains 58 applied records (previous recorded snapshot: 52). The six additional records are the 2026-12-24 KYC/payout-wallet and Didit-session migrations. Protected migrations `20261217000100` and `20261217000200` remain absent. No migration was applied or repaired.
+- [OPEN / RECONCILIATION] Live migration history contains `20261220234316 / owner_only_assistant_job_queue`; the repository migration source previously inspected is named `20261220000100_owner_only_assistant_job_queue.sql`. The version-prefix discrepancy still requires statement-level reconciliation; do not execute either a repair or a replacement migration based only on matching names.
+- [VERIFIED] Live RLS policies on `assistant_jobs`, `assistant_deliverable_reviews`, `assistant_manual_deliveries`, and `assistant_earnings_ledger` continue to require both the fixed owner UUID `39ff2a4a-5852-4a95-8313-984014098dd6` and row ownership via `auth.uid() = owner_id`. The application helper `lib/assistant-owner.mjs` (blob `245f96131e52c28d9c9c03adee21e8b8657579a7`) separately requires the authenticated email to equal `JOB_INTELLIGENCE_OWNER_EMAIL`. This confirms intentional owner-only access, not a multi-user worker entitlement.
+- [VERIFIED] Private bucket `assistant-task-artifacts` still has only one matching Storage policy: authenticated SELECT scoped to the owner's folder and matching job. No INSERT or UPDATE policy exists. Private artifact upload/read/hash round-trip remains BLOCKED / NOT VERIFIED.
+- [VERIFIED] Queue snapshot: 439 `review_required`, 4 `failed`; no other status appeared in the grouped result.
+- [VERIFIED] Lifecycle row counts remain zero: `production_orders=0`, `assistant_deliverable_reviews=0`, `assistant_manual_deliveries=0`, `assistant_earnings_ledger=0`. No controlled production-order-to-QC-to-delivery-to-earnings chain is evidenced.
+- [SCOPE] No SQL writes, row mutations, queue claims, storage writes, policy changes, migration execution, Edge Function deployment, provider/model invocation, or payment actions were performed.
+
+### Vercel and cloud browser — read-only
+- [VERIFIED] Latest production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` is READY for main commit `f0d04ef23c484c221345e650b7e4a704f157e3c6`.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` is STOPPED. Its current snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` is in created state, size 1,771,203,356 bytes, expires `2027-01-20T13:09:23.313Z`. Snapshot metadata does not prove OpenCode or OpenHands is connected or running.
+- [VERIFIED] The separate scheduled-workflow sandbox `mcp-desktop-414127e62fcd3614-s10` is also STOPPED; its current session stopped by timeout. The workflow is configured to defer resume until 2027-01-01T00:00:00Z. No new sandbox, resume, extension, or snapshot was requested by this audit.
+- [NOT_VERIFIED] No live browser CDP endpoint or active OpenCode/OpenHands agent was independently confirmed.
+
+### Acceptance gates and next step
+- [BLOCKED] The current owner-only model is confirmed and intentionally retained. It permits only the owner account to use the earning lifecycle; sharing the installable app does not grant earning access to recipients.
+- [BLOCKED] Private artifact persistence lacks the matching owner-scoped write policy; worker lifecycle must not be advanced or deployed until the storage path is safely resolved and verified.
+- [BLOCKED] End-to-end earnings lifecycle remains unproven; all four lifecycle tables currently have zero rows.
+- [NEXT] Continue read-only analysis of private artifact persistence and statement-level migration reconciliation. Keep the owner-only access model, and do not change code, policies, migrations, worker deployment, production deployment, secrets, or paid-service settings without a separate explicit authorization.
+- [SAFETY] No application source, configuration, secrets, Supabase schema/data/policies, Vercel settings, sandbox state, PR merge, production deployment, provider call, real task, external delivery, or transaction was changed or triggered by this audit.
