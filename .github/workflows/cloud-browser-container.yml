@@ -1,9 +1,13 @@
-name: Cloud browser container recovery
+name: Cloud browser relay container recovery
 
 on:
   pull_request:
     paths:
       - "deploy/cloud-browser/**"
+      - "browser-agent/self-hosted-relay-server.mjs"
+      - "browser-agent/session-vault-browser-runner.mjs"
+      - "lib/cloud-browser-session-vault.mjs"
+      - "supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs"
       - "tests/cloud-browser-runtime.test.mjs"
       - ".github/workflows/cloud-browser-container.yml"
   workflow_dispatch:
@@ -18,53 +22,100 @@ concurrency:
 jobs:
   container-recovery:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build and start private browser
-        run: docker compose -f deploy/cloud-browser/always-on.compose.yml up -d --build
-
-      - name: Wait for healthy Chrome
+      - name: Prepare throwaway TLS and vault secrets
         shell: bash
         run: |
           set -euo pipefail
-          service_id="$(docker compose -f deploy/cloud-browser/always-on.compose.yml ps -q cloud-browser)"
-          for attempt in $(seq 1 30); do
+          secret_dir="$(mktemp -d)"
+          chmod 700 "$secret_dir"
+          printf '%s' "$(openssl rand -hex 32)" > "$secret_dir/relay-secret"
+          openssl rand -base64 32 > "$secret_dir/session-key"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$secret_dir/tls-key" \
+            -out "$secret_dir/tls-cert" -days 1 -subj '/CN=localhost' >/dev/null 2>&1
+          chmod 600 "$secret_dir"/*
+          cat > "$secret_dir/compose.env" <<EOF
+          SELF_HOSTED_BROWSER_ALLOWED_OWNER_IDS=39ff2a4a-5852-4a95-8313-984014098dd6
+          SELF_HOSTED_BROWSER_ALLOWED_HOSTS=example.com
+          BROWSER_RELAY_BIND_ADDRESS=127.0.0.1
+          SELF_HOSTED_BROWSER_RELAY_SECRET_FILE=$secret_dir/relay-secret
+          CLOUD_BROWSER_SESSION_KEY_FILE=$secret_dir/session-key
+          SELF_HOSTED_BROWSER_TLS_CERT_FILE=$secret_dir/tls-cert
+          SELF_HOSTED_BROWSER_TLS_KEY_FILE=$secret_dir/tls-key
+          EOF
+          echo "RELAY_TEST_SECRET_DIR=$secret_dir" >> "$GITHUB_ENV"
+          echo "RELAY_TEST_ENV_FILE=$secret_dir/compose.env" >> "$GITHUB_ENV"
+
+      - name: Build and start authenticated HTTPS relay
+        run: docker compose --env-file "$RELAY_TEST_ENV_FILE" -f deploy/cloud-browser/compose.yml up -d --build
+
+      - name: Wait for healthy HTTPS relay and confirm no CDP port
+        shell: bash
+        run: |
+          set -euo pipefail
+          compose=(docker compose --env-file "$RELAY_TEST_ENV_FILE" -f deploy/cloud-browser/compose.yml)
+          service_id="$("${compose[@]}" ps -q browser-relay)"
+          test -n "$service_id"
+          for attempt in $(seq 1 45); do
             health="$(docker inspect --format '{{.State.Health.Status}}' "$service_id")"
-            if [ "$health" = healthy ]; then
-              break
-            fi
-            if [ "$health" = unhealthy ]; then
-              docker compose -f deploy/cloud-browser/always-on.compose.yml logs
-              exit 1
-            fi
+            if [ "$health" = healthy ]; then break; fi
+            if [ "$health" = unhealthy ]; then "${compose[@]}" logs; exit 1; fi
             sleep 2
           done
           test "$(docker inspect --format '{{.State.Health.Status}}' "$service_id")" = healthy
+          test -z "$(docker port "$service_id" 9222/tcp || true)"
+          test "$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' https://127.0.0.1:8443/v1/execute)" = 405
 
-      - name: Verify private CDP and persistent profile volume
+      - name: Verify encrypted session survives container restart
+        shell: bash
         run: |
           set -euo pipefail
-          compose=(docker compose -f deploy/cloud-browser/always-on.compose.yml)
-          service_id="$("${compose[@]}" ps -q cloud-browser)"
-          test -n "$service_id"
-          test -z "$(docker port "$service_id" 9222/tcp || true)"
-          "${compose[@]}" exec -T cloud-browser sh -lc 'printf persistent-profile-ok > "$CHROME_PROFILE/.recovery-probe"'
-          "${compose[@]}" restart cloud-browser
-          for attempt in $(seq 1 30); do
+          compose=(docker compose --env-file "$RELAY_TEST_ENV_FILE" -f deploy/cloud-browser/compose.yml)
+          "${compose[@]}" exec -T browser-relay node --input-type=module - <<'NODE'
+          import assert from "node:assert/strict";
+          import { mkdir, writeFile, readFile, rm } from "node:fs/promises";
+          import { encryptBrowserProfile } from "./lib/cloud-browser-session-vault.mjs";
+          const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
+          const profileDir = "/dev/shm/relay-vault-fixture";
+          const vaultFile = "/var/lib/ai-creative-browser/sessions/39ff2a4a-5852-4a95-8313-984014098dd6/test/fixture.session.enc";
+          await rm(profileDir, { recursive: true, force: true });
+          await mkdir(profileDir, { mode: 0o700 });
+          await writeFile(profileDir + "/marker", "encrypted-restart-fixture");
+          await encryptBrowserProfile({ profileDir, vaultFile, ownerId, provider: "test", accountId: "fixture", env: process.env });
+          const ciphertext = await readFile(vaultFile);
+          assert.equal(ciphertext.includes(Buffer.from("encrypted-restart-fixture")), false);
+          await rm(profileDir, { recursive: true, force: true });
+          NODE
+          "${compose[@]}" restart browser-relay
+          service_id="$("${compose[@]}" ps -q browser-relay)"
+          for attempt in $(seq 1 45); do
             health="$(docker inspect --format '{{.State.Health.Status}}' "$service_id")"
             if [ "$health" = healthy ]; then break; fi
             sleep 2
           done
           test "$(docker inspect --format '{{.State.Health.Status}}' "$service_id")" = healthy
-          "${compose[@]}" exec -T cloud-browser sh -lc 'test "$(cat "$CHROME_PROFILE/.recovery-probe")" = persistent-profile-ok'
-          "${compose[@]}" exec -T cloud-browser curl --fail --silent http://127.0.0.1:9222/json/version
+          "${compose[@]}" exec -T browser-relay node --input-type=module - <<'NODE'
+          import assert from "node:assert/strict";
+          import { readFile, rm } from "node:fs/promises";
+          import { restoreBrowserProfile } from "./lib/cloud-browser-session-vault.mjs";
+          const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
+          const vaultFile = "/var/lib/ai-creative-browser/sessions/39ff2a4a-5852-4a95-8313-984014098dd6/test/fixture.session.enc";
+          const profileDir = "/dev/shm/relay-vault-restored";
+          await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider: "test", accountId: "fixture", env: process.env });
+          assert.equal(await readFile(profileDir + "/marker", "utf8"), "encrypted-restart-fixture");
+          await rm(profileDir, { recursive: true, force: true });
+          NODE
 
       - name: Collect diagnostics
         if: always()
-        run: docker compose -f deploy/cloud-browser/always-on.compose.yml logs --no-color || true
+        run: docker compose --env-file "${RELAY_TEST_ENV_FILE:-/dev/null}" -f deploy/cloud-browser/compose.yml logs --no-color || true
 
-      - name: Stop test container
+      - name: Stop test container and remove throwaway secrets
         if: always()
-        run: docker compose -f deploy/cloud-browser/always-on.compose.yml down -v
+        shell: bash
+        run: |
+          docker compose --env-file "${RELAY_TEST_ENV_FILE:-/dev/null}" -f deploy/cloud-browser/compose.yml down -v || true
+          if [ -n "${RELAY_TEST_SECRET_DIR:-}" ]; then rm -rf "$RELAY_TEST_SECRET_DIR"; fi
