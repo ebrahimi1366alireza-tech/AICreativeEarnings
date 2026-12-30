@@ -1,0 +1,172 @@
+import { mkdtemp, mkdir, chmod, lstat, stat, rm } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import os from "node:os";
+import path from "node:path";
+import { chromium as playwrightChromium } from "playwright";
+import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
+
+const MAX_PAGE_TEXT = 80_000;
+const SAFE_PART = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
+
+function safePart(value, field) {
+  if (typeof value !== "string" || !SAFE_PART.test(value)) throw new Error("invalid_session_" + field);
+  return value;
+}
+
+async function ensurePrivateDirectory(directory) {
+  const resolved = path.resolve(directory);
+  const parsed = path.parse(resolved);
+  const segments = resolved.slice(parsed.root.length).split(path.sep).filter(Boolean);
+  let current = parsed.root;
+  for (const segment of segments) {
+    current = path.join(current, segment);
+    try {
+      const info = await lstat(current);
+      if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("unsafe_session_directory");
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
+      try { await mkdir(current, { mode: 0o700 }); }
+      catch (createError) { if (createError?.code !== "EEXIST") throw createError; }
+      const info = await lstat(current);
+      if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("unsafe_session_directory");
+    }
+  }
+  await chmod(resolved, 0o700);
+  return resolved;
+}
+
+function sessionKeyEnv(env) {
+  const keyVersion = env.CLOUD_BROWSER_SESSION_KEY_VERSION ?? "1";
+  const keyName = keyVersion === "1"
+    ? (env.CLOUD_BROWSER_SESSION_KEY_V1 !== undefined ? "CLOUD_BROWSER_SESSION_KEY_V1" : "CLOUD_BROWSER_SESSION_KEY")
+    : /^[1-9][0-9]{0,2}$/.test(keyVersion) ? "CLOUD_BROWSER_SESSION_KEY_V" + keyVersion : "";
+  return Boolean(keyName && typeof env[keyName] === "string" && env[keyName].length > 0);
+}
+
+async function runEphemeral(command, allowedHosts, chromium) {
+  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+  let context;
+  try {
+    context = await browser.newContext({ acceptDownloads: false, serviceWorkers: "block" });
+    await installReadOnlyGuards(context, allowedHosts);
+    const page = await context.newPage();
+    page.setDefaultNavigationTimeout(20_000);
+    page.setDefaultTimeout(7_500);
+    page.on("dialog", dialog => dialog.dismiss().catch(() => {}));
+    page.on("popup", popup => popup.close().catch(() => {}));
+    await page.goto(command.url, { waitUntil: "domcontentloaded" });
+    const finalUrl = new URL(page.url());
+    if (finalUrl.protocol !== "https:" || !allowedHosts.includes(finalUrl.hostname.toLowerCase())) throw new Error("browser_final_host_not_allowed");
+    return { ok: true, readOnly: true, content: (await page.locator("body").innerText()).slice(0, MAX_PAGE_TEXT), finalUrl: finalUrl.toString(), title: (await page.title()).slice(0, 300), steps: 1, runId: randomUUID(), sessionPersisted: false };
+  } finally {
+    if (context) await context.close().catch(() => {});
+    await browser.close().catch(() => {});
+  }
+}
+
+async function installReadOnlyGuards(context, allowedHosts) {
+  const allowed = new Set(allowedHosts);
+  await context.route("**/*", async route => {
+    try {
+      const url = new URL(route.request().url());
+      if (url.protocol !== "https:" || !allowed.has(url.hostname.toLowerCase()) || !["GET", "HEAD"].includes(route.request().method())) {
+        return await route.abort("blockedbyclient");
+      }
+      return await route.continue();
+    } catch {
+      return await route.abort("blockedbyclient");
+    }
+  });
+}
+
+export async function revokeBrowserSession({ sessionRoot, ownerId, provider = "chrome", accountId = "primary" }) {
+  const owner = safePart(ownerId, "owner");
+  const source = safePart(provider, "provider");
+  const account = safePart(accountId, "account");
+  const directory = path.join(path.resolve(sessionRoot), owner, source);
+  const vaultFile = path.join(directory, account + ".session.enc");
+  try {
+    const info = await lstat(vaultFile);
+    if (!info.isFile() || info.isSymbolicLink()) throw new Error("invalid_vault_file");
+    await rm(vaultFile, { force: true });
+    return { revoked: true };
+  } catch (error) {
+    if (error?.code === "ENOENT") return { revoked: false, reason: "session_not_found" };
+    throw error;
+  }
+}
+
+export function createVaultBackedBrowserRunner({
+  env = process.env,
+  chromium = playwrightChromium,
+  now = () => Date.now()
+} = {}) {
+  return async function runBrowserCommand(command, allowedHosts) {
+    if (command.browserProfileUseApproved !== true) return runEphemeral(command, allowedHosts, chromium);
+    const ownerId = safePart(command.ownerId, "owner");
+    const provider = safePart(command.sessionProvider || "chrome", "provider");
+    const accountId = safePart(command.sessionAccountId || "primary", "account");
+    if (!sessionKeyEnv(env)) throw new Error("browser_session_vault_key_not_configured");
+
+    const sessionRoot = await ensurePrivateDirectory(env.SELF_HOSTED_BROWSER_SESSION_DIR || "/var/lib/ai-creative-browser/sessions");
+    const ownerDir = await ensurePrivateDirectory(path.join(sessionRoot, ownerId));
+    const providerDir = await ensurePrivateDirectory(path.join(ownerDir, provider));
+    const vaultFile = path.join(providerDir, accountId + ".session.enc");
+    const runtimeRoot = await ensurePrivateDirectory(env.SELF_HOSTED_BROWSER_RUNTIME_DIR || path.join(os.tmpdir(), "ai-creative-browser-runtime"));
+    const profileDir = path.join(runtimeRoot, randomUUID());
+    const ttlMs = Number(env.SELF_HOSTED_BROWSER_SESSION_TTL_MS || 30 * 24 * 60 * 60 * 1000);
+    if (!Number.isSafeInteger(ttlMs) || ttlMs < 60_000 || ttlMs > 365 * 24 * 60 * 60 * 1000) throw new Error("browser_session_ttl_invalid");
+
+    let restored = false;
+    let context;
+    let output;
+    try {
+      try {
+        const info = await stat(vaultFile);
+        if (now() - info.mtimeMs > ttlMs) await rm(vaultFile, { force: true });
+        else {
+          await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider, accountId, env });
+          restored = true;
+        }
+      } catch (error) {
+        if (error?.code !== "ENOENT") throw error;
+      }
+      if (!restored) await mkdir(profileDir, { mode: 0o700 });
+      context = await chromium.launchPersistentContext(profileDir, {
+        headless: true, acceptDownloads: false, serviceWorkers: "block",
+        args: ["--no-sandbox", "--disable-dev-shm-usage"]
+      });
+      await installReadOnlyGuards(context, allowedHosts);
+      const page = context.pages()[0] || await context.newPage();
+      page.setDefaultNavigationTimeout(20_000);
+      page.setDefaultTimeout(7_500);
+      page.on("dialog", dialog => dialog.dismiss().catch(() => {}));
+      page.on("popup", popup => popup.close().catch(() => {}));
+      await page.goto(command.url, { waitUntil: "domcontentloaded" });
+      const finalUrl = new URL(page.url());
+      if (finalUrl.protocol !== "https:" || !allowedHosts.includes(finalUrl.hostname.toLowerCase())) throw new Error("browser_final_host_not_allowed");
+      output = {
+        ok: true, readOnly: true,
+        content: (await page.locator("body").innerText()).slice(0, MAX_PAGE_TEXT),
+        finalUrl: finalUrl.toString(), title: (await page.title()).slice(0, 300),
+        steps: 1, runId: randomUUID(), sessionPersisted: true, sessionRestored: restored
+      };
+    } finally {
+      if (context) await context.close().catch(() => {});
+      try {
+        const info = await lstat(profileDir);
+        if (info.isDirectory() && !info.isSymbolicLink()) {
+          try {
+            await encryptBrowserProfile({ profileDir, vaultFile, ownerId, provider, accountId, env });
+          } finally {
+            await rm(profileDir, { recursive: true, force: true });
+          }
+        }
+      } catch (error) {
+        await rm(profileDir, { recursive: true, force: true }).catch(() => {});
+        throw error;
+      }
+    }
+    return output;
+  };
+}
