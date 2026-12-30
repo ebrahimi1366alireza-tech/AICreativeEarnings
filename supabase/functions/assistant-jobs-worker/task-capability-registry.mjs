@@ -72,13 +72,14 @@ function readinessFor(capability, providers = {}) {
     };
   }
   if (capability.id === "browser_task") {
+    const configured = providers.selfHostedBrowserClient?.configured === true && providers.selfHostedBrowserClient?.status === "ready";
     return {
-      executionStatus: "disabled_by_policy",
-      providerConfigured: false,
-      providerConnectionVerified: false,
-      providerConnected: false,
+      executionStatus: configured ? "provider_ready_requires_job_approval" : "provider_not_connected",
+      providerConfigured: configured,
+      providerConnectionVerified: configured,
+      providerConnected: configured,
       canExecute: false,
-      outputMode: "not_available"
+      outputMode: configured ? "read_only_browser_inspection" : "not_available"
     };
   }
   return {
