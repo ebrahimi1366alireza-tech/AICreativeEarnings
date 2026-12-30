@@ -3079,3 +3079,31 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED] Full production task → artifact persistence → human review → delivery → earnings lifecycle remains unproven.
 - [BLOCKED] Multi-user earning access remains owner-only under the inspected API/RLS model.
 - [SAFETY] This continuation only appends this report to `automation/project-status`. No source code, main branch, PR state, Supabase schema/data/policies/functions/storage, secrets, Vercel deployment/settings/sandboxes, billing, paid service, or external/financial action was changed or executed.
+
+
+## Daily infrastructure audit — 2026-12-30 (continuation 9, read-only)
+
+### GitHub and production
+- [VERIFIED] Main remains at `f0d04ef23c484c221345e650b7e4a704f157e3c6`; its commit message explicitly includes fail-closed handling for exhausted TinyFish free quota and removal of guessed reset times. The production Vercel deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` is READY on this exact main commit.
+- [VERIFIED — SECURITY CONFIGURATION] The GitHub branch endpoint now explicitly returns `protected=false` for main. Branch protection is therefore disabled, not merely unavailable for inspection. No repository settings were changed.
+- [VERIFIED] PR #486 remains Draft/open, unmerged, mergeable=true at `cda52da3830b9c29c75ebfa4512fe4421e185e5e`; all six exact-head runs completed successfully, including Android emulator UI smoke (run IDs 52767241972, 52767242015, 52767241989, 52767241990, 52767242406, 52767241999).
+- [VERIFIED] PR #487 remains Draft/open and unmerged at `85cdaaecae8fc4c71789fb38bc7c53c8436a9e80`; all six exact-head runs completed successfully. This is CI evidence only; live Codespaces stop/restart/recovery remains unverified.
+- [BLOCKED] PR #488 remains Draft/open and unmerged at `1f20fc69a124f3622439961a5ea5aeb6689daea6`, based on `feat/cloud-browser-encrypted-session-vault`, mergeable=false. No exact-head workflow runs were returned. Its archive-restore hardening cannot be treated as CI-verified on the current head.
+- [REVIEW REQUIRED] PR #438 remains open, non-Draft and mergeable=false at stale head `77af4007edb1f2ff8febd59aa09abdd29ca8e3e6`. Main already contains a later fail-closed quota fix in commit `f0d04ef`; the open PR is not merged and was not altered. Its branch still requires review rather than being assumed equivalent to main.
+
+### Supabase and artifact isolation
+- [VERIFIED] Migration history remains 58 entries, with latest `20261224015107_restore_didit_sandbox_schema_after_cleanup`. The live history includes `20261220234316_owner_only_assistant_job_queue`; no migration was applied.
+- [VERIFIED] Worker remains ACTIVE v131 with bundle SHA-256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`. Queue remains 439 `review_required` and 4 `failed`; no queued/running jobs.
+- [VERIFIED] Lifecycle counts remain zero: production orders, deliverable reviews, manual deliveries and earnings ledger entries.
+- [VERIFIED] Storage bucket `assistant-task-artifacts` exists and is private; it contains 18 objects. The inspected authenticated SELECT policy constrains access to the matching `auth.uid()` owner folder and corresponding owner-scoped assistant job. No write policy or live upload/read/hash roundtrip was exercised; end-to-end persistence remains NOT_VERIFIED.
+
+### Vercel cloud browser
+- [VERIFIED] Using the project ID configured in the wake workflow (`prj_yj0lq1Mdv1DhUAYwIkIJpXge8aSV`), the named desktop sandbox `mcp-desktop-414127e62fcd3614-s10` is STOPPED. Its metadata references snapshot `snap_259258fa7e63f2366fca3414ba8b`, but the project snapshot listing returned zero snapshots and a direct metadata lookup returned 404. Snapshot validity/recoverability is therefore NOT_VERIFIED; no browser/CDP process is live-proven.
+- [NOT_VERIFIED] The `aicreative-opencode-memory` sandbox returned by the earlier project-name lookup was not returned by the actual project-ID-scoped listing used by the wake workflow. No claim is made that OpenCode/OpenHands is running.
+- [IMPORTANT AUTOMATION RISK] The main wake script still performs its conditional `sandbox.update()` retention change before checking the `2027-01-01T00:00:00Z` resume gate. No workflow dispatch, sandbox resume, retention update, snapshot mutation, or paid resource action was performed.
+
+### Acceptance gates and safety
+- [BLOCKED] Live persistent browser recovery and authenticated-session restore remain unproven.
+- [BLOCKED] Production task → private artifact → human review → delivery → earnings lifecycle remains unproven.
+- [BLOCKED] Multi-user earning access remains owner-only under the inspected API/RLS model.
+- [SAFETY] This continuation only appended this audit to `automation/project-status`. No source code, main branch, PR state, repository settings, Supabase schema/data/policies/functions/storage, secrets, Vercel deployment/settings/sandboxes, billing, paid service, or external/financial action was changed or executed.
