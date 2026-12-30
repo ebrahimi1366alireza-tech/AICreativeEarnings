@@ -1196,7 +1196,8 @@
       "pattern": "^supabase/functions/assistant-jobs-worker/opportunity-triage-model-review\\.mjs$",
       "tests": [
         "tests/opportunity-triage-model-review.test.mjs"
-      ],
+      ]
+    },
     {
       "pattern": "^tests/opportunity-evidence-audit\\.test\\.mjs$",
       "tests": [
