@@ -1,6 +1,7 @@
 declare const Deno: any;
 
 import { pinnedDenoHttpsFetch } from "../../../supabase/functions/assistant-jobs-worker/deno-pinned-https-fetch.mjs";
+import { fetchOfficialEvidence } from "../../../supabase/functions/assistant-jobs-worker/official-evidence-fetcher.mjs";
 import { runAssistantPipeline } from "../../../supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs";
 
 function normalizeText(value: unknown) {
@@ -21,11 +22,18 @@ function normalizeText(value: unknown) {
 
 Deno.serve(async () => {
   const ofacUrl = "https://ofac.treasury.gov/sanctions-programs-and-country-information";
-  const initialResponse = await pinnedDenoHttpsFetch(ofacUrl, { method: "GET" });
-  if (initialResponse.status !== 200) {
-    throw new Error("OFAC bootstrap fetch returned HTTP " + initialResponse.status);
+  const fetchedEvidence: any = await fetchOfficialEvidence({
+    sourceUrl: ofacUrl,
+    evidenceByField: { sanctions: ofacUrl }
+  }, {
+    fetchImpl: pinnedDenoHttpsFetch,
+    allowedRootHosts: new Set(["ofac.treasury.gov"])
+  });
+  if (fetchedEvidence.status !== "completed" || fetchedEvidence.externalCalls !== 1 ||
+      fetchedEvidence.sources?.[0]?.fetchStatus !== "fetched") {
+    throw new Error("OFAC official-evidence fetcher smoke failed: " + String(fetchedEvidence.status));
   }
-  const pageText = normalizeText(await initialResponse.text());
+  const pageText = normalizeText(fetchedEvidence.sources[0].content);
   const iranIndex = pageText.indexOf("iran");
   if (iranIndex < 0) throw new Error("OFAC page did not contain the Iran program entry");
   const quote = pageText.slice(Math.max(0, iranIndex - 40), Math.min(pageText.length, iranIndex + 60)).trim();
