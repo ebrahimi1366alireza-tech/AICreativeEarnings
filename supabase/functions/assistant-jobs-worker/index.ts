@@ -14,6 +14,7 @@ import { persistPrivateTaskArtifact } from "./task-artifact-storage.mjs";
 import { resolveAssistantUsagePolicy } from "./assistant-usage-policy.mjs";
 import { createTinyFishResearchClient } from "./tinyfish-research-adapter.mjs";
 import { createTinyFishBrowserClient } from "./tinyfish-browser-adapter.mjs";
+import { createSelfHostedBrowserRelayClient } from "./self-hosted-browser-relay-adapter.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -22,6 +23,7 @@ const admin = createClient(url, serviceKey, { auth: { persistSession: false, aut
 const assistantUsagePolicy = resolveAssistantUsagePolicy(Deno.env);
 const tinyFishResearchClient = createTinyFishResearchClient(Deno.env);
 const tinyFishBrowserClient = createTinyFishBrowserClient(Deno.env);
+const selfHostedBrowserClient = createSelfHostedBrowserRelayClient(Deno.env);
 
 const modelClient = createAssistantModelClient({
   enabled: Deno.env.get("AI_ASSISTANTS_ENABLED") === "true" && assistantUsagePolicy.textModel.authorized,
@@ -448,6 +450,7 @@ Deno.serve(async (req: Request) => {
         modelClient,
         tinyFishClient: tinyFishResearchClient,
         tinyFishBrowserClient,
+        selfHostedBrowserClient,
         imageExecutor,
         persistMedia: persistGeneratedMedia,
         persistTextArtifact: (artifact) => persistGeneratedTextArtifact({
