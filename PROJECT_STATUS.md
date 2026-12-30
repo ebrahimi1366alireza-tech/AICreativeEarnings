@@ -2719,3 +2719,26 @@ This section corrects the interpretation of the user's instruction. The items be
 - [NOT_VERIFIED] CI test success, Android APK build, advisory emulator smoke, Vercel READY deployment, worker ACTIVE status, and keepalive workflow success are separate evidence classes. No provider-backed five-role execution or physical-phone validation is claimed.
 - [SAFETY] All Supabase operations were metadata reads or SELECT queries. No SQL write, migration, bucket/policy change, worker deployment, secret change, Vercel change, sandbox resume/extend/create, PR merge, production deployment, paid model/API call, APK install, external delivery, or payment was performed.
 - [SCOPE] No opportunity discovery, platform research, browser-game review, social/OAuth/KYC/payment checks, client acquisition, registration, job application, or real earning-task execution was performed.
+
+
+# Daily infrastructure audit — 2026-12-30 (continued verification)
+
+## GitHub and CI
+- [VERIFIED] GitHub repository access is restored. The non-production branch `automation/project-status` exists and the current status-file blob was fetched successfully. Main status-file blob SHA remains `71693076466f66add515887529d49514b78f60ac`; it was not modified.
+- [VERIFIED] Open PR inventory refreshed: #488 (encrypted cloud-browser archive restore, draft, not mergeable), #487 (encrypted mobile cloud-browser sessions, draft, mergeable), #486 (official evidence fetch/opportunity triage, outside scope), and #484 (mobile cloud-browser UX, outside current scope) are open. No PR was merged or changed.
+- [NOT_VERIFIED] Current main HEAD and its latest workflow-run set were not refreshed through a branch/commit listing endpoint in this pass. Prior recorded commit/run evidence is retained as historical evidence only.
+
+## Supabase production — read-only
+- [VERIFIED] Live migration history contains **58** applied records (correcting the earlier 52-record count in this file). Neither protected migration `20261217000100` nor `20261217000200` is present. No migration was run or repaired.
+- [VERIFIED] Project remains `ACTIVE_HEALTHY`; `assistant-jobs-worker` remains ACTIVE at version 131.
+- [BLOCKED] The exact live policy query returns only `Owners read own assistant task artifacts` with command SELECT and authenticated role. Its predicate binds the owner UUID folder and job owner. No INSERT/UPDATE policy is present; private artifact persistence remains blocked. No storage object or policy was changed.
+- [VERIFIED] Queue status counts remain 439 `review_required` and 4 `failed`. No queue rows were changed.
+
+## Vercel and cloud browser — read-only
+- [VERIFIED] Production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` remains READY.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` remains STOPPED; snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` remains listed as created. Latest listed session `sbx_1DriW00jtdPHRjbjZt8p1oXzU86M` stopped by timeout. No resume, extension, creation, or paid resource action was taken.
+- [NOT_VERIFIED] No live OpenCode/OpenHands execution or keepalive workflow success is evidenced by the returned metadata.
+
+## Safety and next gate
+- [BLOCKED] Owner-scoped private artifact INSERT policy and a verified private upload/download/hash round-trip remain prerequisites. Statement-level migration reconciliation remains outstanding.
+- [SAFETY] Only this status document is changed in this audit. No code, configuration, secrets, database data, storage policy/object, Edge Function, sandbox, deployment, PR, paid service, APK, external delivery, or payment was changed or triggered. No opportunity research or real earning task was performed.
