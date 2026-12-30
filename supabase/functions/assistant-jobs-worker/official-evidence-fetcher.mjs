@@ -9,7 +9,7 @@ const APPROVED_PUBLIC_ROOTS = new Set([
   "clickworker.com", "www.clickworker.com", "appen.com", "www.appen.com",
   "telusinternational.com", "www.telusinternational.com", "prolific.com", "www.prolific.com",
   "usertesting.com", "www.usertesting.com", "utest.com", "www.utest.com",
-  "oneforma.com", "www.oneforma.com", "crowdgen.com", "dataannotation.tech", "www.dataannotation.tech"
+  "oneforma.com", "www.oneforma.com", "crowdgen.com", "www.crowdgen.com", "dataannotation.tech", "www.dataannotation.tech"
 ]);
 const ALLOWED_FIELDS = new Set([
   "country", "citizenship", "sanctions", "kyc", "phoneVerification",
