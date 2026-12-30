@@ -65,7 +65,19 @@ export async function pinnedHttpsFetch(input, options = {}, {
       );
     });
   };
-  const pinnedAddress = await resolveBeforeAbort(resolvePinnedPublicIPv4(url.hostname, lookupImpl));
+  let dnsDeadlineHandle;
+  const dnsDeadline = new Promise((_, reject) => {
+    dnsDeadlineHandle = setTimeout(() => reject(new Error("dns_resolution_timeout")), timeoutMs);
+  });
+  let pinnedAddress;
+  try {
+    pinnedAddress = await Promise.race([
+      resolveBeforeAbort(resolvePinnedPublicIPv4(url.hostname, lookupImpl)),
+      dnsDeadline
+    ]);
+  } finally {
+    clearTimeout(dnsDeadlineHandle);
+  }
   if (signal.aborted) throw abortReason();
   const remainingMs = Math.max(1, timeoutMs - (Date.now() - startedAt));
   const pinnedLookup = (_hostname, lookupOptions, callback) => {
