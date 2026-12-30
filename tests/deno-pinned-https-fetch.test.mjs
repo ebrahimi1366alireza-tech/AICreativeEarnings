@@ -117,16 +117,21 @@ test("Deno transport decodes bounded chunked responses and rejects unsupported t
   assert.equal(dnsCalls, 0);
 });
 
-test("Deno transport times out stalled DNS before opening a TCP socket", async () => {
+test("Deno transport aborts stalled DNS before opening a TCP socket", async () => {
   let socketOpened = false;
+  let dnsSignal;
   await assert.rejects(
     pinnedDenoHttpsFetch("https://official.example/policy", {}, {
       timeoutMs: 15,
-      resolveDnsImpl: () => new Promise(() => {}),
+      resolveDnsImpl: (_host, _type, options) => {
+        dnsSignal = options.signal;
+        return new Promise(() => {});
+      },
       connectImpl: async () => { socketOpened = true; throw new Error("must_not_connect"); },
       startTlsImpl: async () => { throw new Error("must_not_tls"); }
     }),
     /request_timeout/
   );
   assert.equal(socketOpened, false);
+  assert.equal(dnsSignal.aborted, true);
 });
