@@ -3107,3 +3107,26 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED] Production task → private artifact → human review → delivery → earnings lifecycle remains unproven.
 - [BLOCKED] Multi-user earning access remains owner-only under the inspected API/RLS model.
 - [SAFETY] This continuation only appended this audit to `automation/project-status`. No source code, main branch, PR state, repository settings, Supabase schema/data/policies/functions/storage, secrets, Vercel deployment/settings/sandboxes, billing, paid service, or external/financial action was changed or executed.
+
+
+## Daily infrastructure audit — 2026-12-30 (continuation 10, read-only)
+
+### Vercel project identity clarification
+- [VERIFIED] The wake workflow's configured project ID `prj_yj0lq1Mdv1DhUAYwIkIJpXge8aSV` resolves to a separate Vercel project named `sandbox-desktops`. This is the intended project scope for the named desktop sandbox and is not the production app project.
+- [VERIFIED] The READY production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` belongs to project `ai-creative-earnings`, ID `prj_oSARzWMIqftbusB6tEJkTP71lJEu`, and points to main commit `f0d04ef23c484c221345e650b7e4a704f157e3c6`. The earlier project-ID difference is therefore a separation of app and browser-sandbox projects, not evidence that the wake workflow targets the wrong app project.
+- [VERIFIED] The `sandbox-desktops` project currently returns the named desktop sandbox as STOPPED, with metadata referencing `snap_259258fa7e63f2366fca3414ba8b`; the project snapshot list is empty and direct snapshot metadata returns 404. Live browser/CDP and session recovery remain NOT_VERIFIED.
+- [VERIFIED] The production deployment detail call confirms state READY, production target, and aliases including `ai-creative-earnings.vercel.app`. No deployment was created or changed.
+
+### GitHub follow-up
+- [VERIFIED] Main remains at `f0d04ef23c484c221345e650b7e4a704f157e3c6`; its branch API response still explicitly says `protected=false` and `protection.enabled=false`. No branch settings were changed.
+- [VERIFIED] PR #486 remains Draft/open, head `cda52da3830b9c29c75ebfa4512fe4421e185e5e`, base main, mergeable=true. Its six previously checked exact-head workflows remain successful; it is unmerged.
+- [VERIFIED] PR #487 remains Draft/open, head `85cdaaecae8fc4c71789fb38bc7c53c8436a9e80`, base main, mergeable=true. All six exact-head workflow runs are completed/successful; this remains CI evidence only, not live persistent browser proof.
+- [BLOCKED] PR #488 remains Draft/open, head `1f20fc69a124f3622439961a5ea5aeb6689daea6`, base `feat/cloud-browser-encrypted-session-vault`, mergeable=false; no exact-head workflow runs returned.
+- [VERIFIED] PR #484 remains Draft/open at `7e9d81966b2231f8a46f1bc5883dc83db264592d`, base main, mergeable=true.
+- [REVIEW REQUIRED] PR #414 (Supabase auth refresh inside Didit KYC API) remains open, non-Draft, mergeable=false at `aaa213c293d4f73af61a34e18621673c879bb294`. No KYC action or code change was performed. The wider repository has a substantial older open-PR backlog; the audit does not treat those unrelated proposals as production-ready.
+
+### Supabase recheck
+- [VERIFIED] Migration history remains 58 entries, latest `20261224015107_restore_didit_sandbox_schema_after_cleanup`.
+- [VERIFIED] Worker remains ACTIVE v131, bundle SHA-256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`. Queue remains 439 `review_required`, 4 `failed`; no queued/running jobs.
+- [VERIFIED] Production orders, deliverable reviews, manual deliveries and earnings ledger remain at zero. The private artifact bucket contains 18 objects; its inspected SELECT policy remains owner/job scoped. End-to-end write/read/hash verification remains NOT_VERIFIED.
+- [SAFETY] All infrastructure checks in this continuation were read-only. No source code, PR, main branch, branch settings, Supabase data/schema/functions/storage, Vercel deployment/project/sandbox, billing, paid service, or external/financial action was changed. This continuation only appends the audit report to `automation/project-status`.
