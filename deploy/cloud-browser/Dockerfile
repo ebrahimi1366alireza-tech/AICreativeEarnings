@@ -24,7 +24,7 @@ USER 10001:10001
 
 EXPOSE 8443
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD-SHELL test "$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' https://127.0.0.1:8443/v1/execute)" = "405"
+  CMD test "$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' https://127.0.0.1:8443/v1/execute)" = "405"
 
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["node", "browser-agent/self-hosted-relay-server.mjs"]
