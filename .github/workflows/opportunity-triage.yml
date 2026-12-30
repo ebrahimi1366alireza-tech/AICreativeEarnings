@@ -28,6 +28,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Verify DNS-pinned HTTPS transport against the official OFAC page
+        if: github.event_name == 'pull_request'
         run: deno test --unstable-net --allow-net tests/deno-pinned-https-live.test.ts
       - name: Type-check application
         run: npm run lint
