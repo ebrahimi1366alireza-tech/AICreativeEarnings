@@ -1,5 +1,5 @@
 import { createServer } from "node:https";
-import { readFile, mkdir, open, readdir, unlink } from "node:fs/promises";
+import { readFile, mkdir, open, readdir, unlink, lstat, chmod } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
@@ -45,17 +45,41 @@ async function assertPublicHost(hostname) {
     : isPrivateIPv6(item.address))) throw new Error("browser_target_host_not_public");
 }
 
+async function ensurePrivateDirectory(directory) {
+  const root = resolve(directory);
+  const parsed = resolve(root).slice(0, 1) === "/" ? "/" : "";
+  const segments = root.slice(parsed.length).split("/").filter(Boolean);
+  let current = parsed || ".";
+  for (const segment of segments) {
+    current = join(current, segment);
+    try {
+      const info = await lstat(current);
+      if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("unsafe_nonce_directory");
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
+      try { await mkdir(current, { mode: 0o700 }); }
+      catch (createError) { if (createError?.code !== "EEXIST") throw createError; }
+      const info = await lstat(current);
+      if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("unsafe_nonce_directory");
+    }
+  }
+  await chmod(root, 0o700);
+  return root;
+}
+
 export function createPersistentNonceStore(directory, now = () => Date.now()) {
   const root = resolve(directory);
+  let rootReady;
   return async (ownerId, nonce, expiresAt) => {
     if (!UUID.test(String(ownerId)) || !/^[A-Za-z0-9_-]{22,96}$/.test(String(nonce))) return false;
-    await mkdir(root, { recursive: true, mode: 0o700 });
+    rootReady ||= ensurePrivateDirectory(root);
+    await rootReady;
     const name = createHash("sha256").update(ownerId + ":" + nonce).digest("hex") + ".nonce";
     const file = join(root, name);
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const handle = await open(file, "wx", 0o600);
-        try { await handle.writeFile(String(expiresAt)); } finally { await handle.close(); }
+        try { await handle.writeFile(String(expiresAt)); await handle.sync(); } finally { await handle.close(); }
         return true;
       } catch (error) {
         if (error?.code !== "EEXIST") throw error;
