@@ -103,4 +103,18 @@ By default, the receiver uses an isolated ephemeral browser context. Reuse and p
 
 Configure `CLOUD_BROWSER_SESSION_KEY` (or the active versioned `CLOUD_BROWSER_SESSION_KEY_Vn`) on the relay host, plus optional `SELF_HOSTED_BROWSER_SESSION_DIR`, `SELF_HOSTED_BROWSER_RUNTIME_DIR`, and `SELF_HOSTED_BROWSER_SESSION_TTL_MS`. Keep the vault directory on a persistent private disk and keep the encryption key in a separate secret manager. Losing the key makes saved sessions unrecoverable. The worker never receives the encryption key.
 
+### Container deployment
+
+A hardened Docker Compose deployment template is provided in `deploy/cloud-browser/`. It replaces the older raw-CDP container with the HTTPS relay: no unauthenticated CDP port is published, the container runs as an unprivileged user with a read-only root filesystem, dropped Linux capabilities, a private persistent state volume, and a tmpfs runtime profile.
+
+On a host you control:
+
+1. Copy `deploy/cloud-browser/.env.example` to `deploy/cloud-browser/.env` and replace the example owner UUID and hostnames with exact values.
+2. Create four files outside the repository: a random relay HMAC secret (at least 32 bytes), a base64-encoded 32-byte session encryption key, the TLS certificate chain, and the matching TLS private key. Keep their paths in the local `.env` only; do not commit any of these files.
+3. Restrict file permissions and ownership so only the host administrator and the relay's Docker secret mount can read them. The Compose service mounts them as secrets; the relay and session vault support the corresponding `*_FILE` paths.
+4. From the repository root run `docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/compose.yml up --build -d`.
+5. Confirm `docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/compose.yml ps` reports the relay as healthy, then configure the matching relay URL and HMAC secret on the worker through the separately approved production-secret process.
+
+The Compose file is a deployment template only. It has not been run against a real host, does not create a host or DNS name, and does not configure the worker or Production. Keep the relay port behind the host firewall and expose only the TLS endpoint. Back up the encrypted session volume and the session key separately; the encrypted sessions cannot be recovered if the key is lost.
+
 The browser remains read-only: no clicks, form submissions, uploads, downloads, accepting terms, CAPTCHA/OTP solving, payments, or external delivery. Reusing an authenticated session is not a login grant; account login, OTP, CAPTCHA, KYC, and legal acceptance remain human-only. The relay has no public session-export or revoke endpoint.
