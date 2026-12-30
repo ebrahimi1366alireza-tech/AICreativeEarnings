@@ -121,7 +121,7 @@ test("startup failure waits for autosave and Chrome to exit before attempting en
 test("desktop startup and shutdown never signal a PID without its recorded start time", () => {
   assert.ok(start.includes('source scripts/cloud-browser-process-identity.sh'));
   assert.ok(stop.includes('source scripts/cloud-browser-process-identity.sh'));
-  assert.ok(start.includes('printf \'%s %s\\n\' "$pid" "$starttime"'));
+  assert.ok(start.includes('cat "$record_file" >> "$STATE_DIR/pids"'));
   assert.ok(start.includes('cloud_browser_record_process_identity "$CHROME_PID" "$STATE_DIR/chrome.pid"'));
   assert.ok(start.includes("CHROME_IDENTITY_UNCERTAIN=true"));
   assert.ok(start.includes("CHROME_IDENTITY_UNCERTAIN=false"));
