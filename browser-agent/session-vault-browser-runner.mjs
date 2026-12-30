@@ -85,7 +85,8 @@ async function ensurePrivateDirectory(directory) {
       if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("unsafe_session_directory");
     }
   }
-  await chmod(resolved, 0o700);
+  // Shared OS runtime roots such as /dev/shm and /tmp must keep their sticky permissions.
+  if (resolved !== "/dev/shm" && resolved !== "/tmp") await chmod(resolved, 0o700);
   return resolved;
 }
 
