@@ -23,13 +23,24 @@ jobs:
         run: npm install
       - name: Run opportunity triage tests
         run: npm test
-      - name: Set up Deno for Edge-compatible transport validation
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-      - name: Verify DNS-pinned HTTPS transport against the official OFAC page
+      - name: Verify DNS-pinned HTTPS inside Supabase Edge Runtime
         if: github.event_name == 'pull_request'
-        run: deno test --unstable-net --allow-net tests/deno-pinned-https-live.test.ts
+        run: |
+          set -euo pipefail
+          docker run -d --name edge-runtime-pinned-smoke -p 9000:9000 \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" -w /workspace \
+            ghcr.io/supabase/edge-runtime:v1.85.0 \
+            start --main-service /workspace/tests/edge-runtime-smoke/main -p 9000
+          trap 'docker logs edge-runtime-pinned-smoke || true; docker rm -f edge-runtime-pinned-smoke >/dev/null 2>&1 || true' EXIT
+          response_file="$(mktemp)"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error http://127.0.0.1:9000/transport-smoke --output "$response_file"; then
+              break
+            fi
+            sleep 2
+          done
+          test -s "$response_file"
+          node -e 'const r=require(process.argv[1]); if(r.status!==200 || !/^text\\/html/i.test(r.contentType) || r.bodyLength<100 || !r.containsSanctions) process.exit(1)' "$response_file"
       - name: Type-check application
         run: npm run lint
       - name: Build production application
