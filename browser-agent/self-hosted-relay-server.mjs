@@ -105,7 +105,7 @@ async function runPublicReadOnlyPage(command, allowedHosts) {
   }
 }
 
-export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHosts, consumeNonce, browserRunner = runPublicReadOnlyPage, now = () => Date.now() }) {
+export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHosts, consumeNonce, browserRunner = createVaultBackedBrowserRunner(), now = () => Date.now() }) {
   const owners = new Set((allowedOwnerIds || []).filter(value => UUID.test(String(value))));
   const hosts = [...new Set((allowedHosts || []).map(value => String(value).toLowerCase()).filter(value => /^[a-z0-9.-]{1,253}$/.test(value)))];
   return async request => {
