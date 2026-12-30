@@ -4,8 +4,9 @@ import { createHash, randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { resolve, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import { verifyBrowserBridgeRequest, validateBrowserBridgeCommand } from "../supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs";
+import { createVaultBackedBrowserRunner } from "./session-vault-browser-runner.mjs";
 
 const MAX_REQUEST_BYTES = 64 * 1024;
 const MAX_PAGE_TEXT = 80_000;
