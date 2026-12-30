@@ -762,7 +762,7 @@ export default function AssistantPipeline() {
       <input value={form.currency} onChange={e=>update("currency",e.target.value)} placeholder="ارز مورد انتظار، اختیاری" aria-label="ارز"/>
       <input value={form.expectedAmount} onChange={e=>update("expectedAmount",e.target.value)} placeholder="مبلغ مورد انتظار، اختیاری" aria-label="مبلغ مورد انتظار"/>
       {form.taskType === "opportunity" && opportunityTriageTestEnabled
-        ? <><p role="status">پردازش مدل خارجی خاموش می‌ماند. تحقیق وب فقط با رضایت جداگانه همین کار و سهمیه رایگان مجاز است.</p><label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
+        ? <><p role="status">پردازش مدل خارجی خاموش می‌ماند. فقط URLهای رسمیِ واردشده و دامنه‌های دقیقاً مجاز با دریافت HTTPS امن بومی پروژه بررسی می‌شوند.</p><label style={{display:"flex",gap:8,alignItems:"flex-start",margin:"12px 0"}}>
             <input type="checkbox" checked={freeWebResearchConsent} onChange={event=>setFreeWebResearchConsent(event.target.checked)} />
             <span>برای همین فرصت رضایت می‌دهم فقط اطلاعات عمومی و غیرحساس آن (عنوان، نام پلتفرم و پیوندهای عمومی شرایط/شواهدی که خودم وارد کرده‌ام) از طریق دریافت HTTPS امنِ بومی پروژه و فقط از دامنه‌های رسمیِ دقیقاً مجاز بررسی شوند. هیچ جست‌وجوی خودکار، TinyFish Search/Fetch، مدل هوش مصنوعی، TinyBrowser یا TinyAgent اجرا نمی‌شود. اگر دریافت امن در دسترس نباشد، تحقیق متوقف می‌شود؛ هیچ شارژ، پرداخت یا استفاده پولی مجاز نیست. اطلاعات گذرنامه، تابعیت، اقامت، KYC، حساب و کیف پول ارسال نمی‌شوند.</span>
           </label></>
