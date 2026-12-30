@@ -200,3 +200,20 @@ test("browser DNS resolution is pinned to validated public addresses", async () 
     /browser_target_host_not_public/
   );
 });
+
+
+test("relay loads the session encryption key from a mounted secret file", async () => {
+  const { root, env } = await setup();
+  try {
+    delete env.CLOUD_BROWSER_SESSION_KEY;
+    const keyFile = path.join(root, "session-key");
+    await writeFile(keyFile, key + "\n", { mode: 0o600 });
+    env.CLOUD_BROWSER_SESSION_KEY_FILE = keyFile;
+    const run = createVaultBackedBrowserRunner({ env, chromium: fakeChromium() });
+    const command = { ownerId, url: "https://example.com/account", browserProfileUseApproved: true };
+    assert.equal((await run(command, ["example.com"])).sessionPersisted, true);
+    assert.equal((await run(command, ["example.com"])).sessionRestored, true);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
