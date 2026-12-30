@@ -46,6 +46,9 @@ export function createSelfHostedBrowserRelayClient(env, fetchImpl = fetch) {
         url: target.toString(),
         goal: String(input.goal || "").slice(0, 4000),
         readOnly: true,
+        browserProfileUseApproved: input.browserProfileUseApproved === true,
+        sessionProvider: String(input.sessionProvider || "chrome"),
+        sessionAccountId: String(input.sessionAccountId || "primary"),
         expiresAt: new Date(Date.now() + 120_000).toISOString()
       });
       const path = "/v1/execute";
