@@ -2945,3 +2945,27 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED] Current earning lifecycle remains owner-only; sharing the app does not grant independent earning access to other accounts.
 - [NEXT] Continue read-only analysis of the cloud-browser wake automation and artifact persistence evidence. Keep all code, settings, secrets, Supabase data/policies, migrations, worker/production deployment, paid resources, PR merges and real task execution unchanged unless separately authorized.
 - [SAFETY] This continuation changed only `PROJECT_STATUS.md` on `automation/project-status`; main and all production resources were left untouched.
+
+
+## Daily infrastructure audit — 2026-12-30 (continuation 4, read-only)
+
+### Documentation CI recheck
+- [VERIFIED] The audit documentation commit `9d6996c667c9dfa5216ac075928068277cff1deb` is on `automation/project-status`; workflow run `52749752563` completed successfully. Its steps were opportunity-triage tests, application type-check, and production build. This is CI validation of the branch build, not a deployment or runtime assistant test.
+- [VERIFIED] Main remains `f0d04ef23c484c221345e650b7e4a704f157e3c6`; no main branch update occurred.
+
+### Cloud-browser wake workflow clarification
+- [VERIFIED] Scheduled run `52701277241` completed with all listed job steps successful, including the step named “Resume sandbox and restore Chrome if needed.”
+- [QUALIFICATION] A successful workflow step does not prove that the script resumed the sandbox or that Chrome/CDP became reachable. The source's date gate defers resume before `2027-01-01T00:00:00Z`; the script also contains a sandbox update/retention operation before that gate. No live endpoint, running Chrome process, or authenticated browser session was independently observed. Therefore live browser status remains NOT_VERIFIED and no resume is claimed.
+- [SAFETY] No new sandbox, resume, snapshot extension, billing change, or paid resource was requested or initiated during this audit.
+
+### Encrypted session PRs
+- [VERIFIED] PR #487 exact inspected head `85cdaaecae8fc4c71789fb38bc7c53c8436a9e80` has successful checks for app quality/Playwright E2E, Motor Test Engine, Android emulator install/launch/WebView smoke, debug APK build, and triage validation.
+- [BLOCKED] PR #487 remains Draft and unmerged. Its own validation notes say live Codespaces stop/restart/recovery smoke is blocked because monthly free Codespaces capacity is exhausted. Do not request a key, increase budget, or use a paid fallback. CI synthetic-browser recovery is not equivalent to proving persistence in the real Codespaces runtime.
+- [VERIFIED] PR #488 remains Draft/open at head `1f20fc69a124f3622439961a5ea5aeb6689daea6`, base `feat/cloud-browser-encrypted-session-vault`; GitHub reports `mergeable=false`, `mergeable_state=dirty`. It contains additional archive-restore hardening, but its dirty merge state and dependency on #487 mean it is not ready to merge. Do not merge or resolve conflicts in this read-only phase.
+
+### Acceptance status
+- [DONE] Audit report continuation 3 CI completed successfully.
+- [IN_PROGRESS] Encrypted browser-session implementation has extensive passing automated checks on PR branches.
+- [BLOCKED] Real Codespaces session persistence/recovery proof remains blocked by free-tier capacity; the live browser endpoint and active OpenCode/OpenHands process remain NOT_VERIFIED.
+- [BLOCKED] #488 is dirty against its base and both session PRs remain unmerged.
+- [SAFETY] This continuation only read GitHub workflow/PR state and appended this report on `automation/project-status`. No source code, settings, secrets, Supabase data, Vercel configuration, sandbox state, billing, production deployment, PR merge, or real earning task was changed or executed.
