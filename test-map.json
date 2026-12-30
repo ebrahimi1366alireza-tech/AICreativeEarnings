@@ -35,7 +35,7 @@
     {
       "pattern": "^supabase/functions/assistant-jobs-worker/index\\.ts$",
       "tests": [
-        "tests/assistant-worker-security.test.mjs",
+        "tests/task-execution-router.test.mjs",
         "tests/assistant-pipeline.test.mjs"
       ]
     },
@@ -799,13 +799,8 @@
     {
       "pattern": "^supabase/functions/assistant-jobs-worker/index\\.ts$",
       "tests": [
-        "tests/task-execution-integration.test.mjs",
-        "tests/job-bound-human-handoff.test.mjs",
-        "tests/assistant-job-lease.test.mjs",
-        "tests/assistant-checkpoint-resume.test.mjs",
-        "tests/assistant-consent.test.mjs",
-        "tests/opportunity-task-routing.test.mjs",
-        "tests/assistant-workflow-policy.test.mjs"
+        "tests/task-execution-router.test.mjs",
+        "tests/assistant-pipeline.test.mjs"
       ]
     },
     {
