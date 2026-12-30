@@ -83,6 +83,7 @@ cleanup_partial_start() {
     # Save encrypts and removes the plaintext profile; if encryption fails,
     # the fallback below removes plaintext rather than leaving it on disk.
     local can_snapshot=true
+    if [[ "${CHROME_IDENTITY_UNCERTAIN:-false}" == "true" ]]; then can_snapshot=false; fi
     if [[ -s "$STATE_DIR/autosave.pid" ]]; then
       read -r autosave_pid autosave_starttime < "$STATE_DIR/autosave.pid"
       if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime" || kill -0 "$autosave_pid" 2>/dev/null; then
@@ -274,6 +275,7 @@ DISPLAY="$DISPLAY_NUM" setsid google-chrome --user-data-dir="$CHROME_PROFILE" --
   --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
+CHROME_IDENTITY_UNCERTAIN=true
 # Persist a provisional PID record before /proc inspection. If identity capture
 # fails, cleanup sees "pending" and refuses to snapshot or delete the live profile.
 cloud_browser_record_process_identity "$CHROME_PID" "$STATE_DIR/chrome.pid" 8 0.25 || {
@@ -281,6 +283,7 @@ cloud_browser_record_process_identity "$CHROME_PID" "$STATE_DIR/chrome.pid" 8 0.
   exit 1
 }
 read -r _ CHROME_STARTTIME < "$STATE_DIR/chrome.pid"
+CHROME_IDENTITY_UNCERTAIN=false
 track_pid "$CHROME_PID"
 sleep 2
 if ! kill -0 "$CHROME_PID" 2>/dev/null; then
