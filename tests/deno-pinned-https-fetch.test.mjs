@@ -15,9 +15,16 @@ test("Deno DNS resolver accepts public IPv4 and rejects special-purpose or mixed
   for (const records of [
     ["127.0.0.1"],
     ["10.2.3.4"],
+    ["100.64.0.1"],
     ["169.254.1.1"],
+    ["172.16.0.1"],
+    ["192.0.0.8"],
     ["192.168.1.2"],
+    ["198.18.0.1"],
+    ["198.51.100.1"],
+    ["203.0.113.1"],
     ["224.0.0.1"],
+    ["240.0.0.1"],
     ["93.184.216.34", "127.0.0.1"],
     []
   ]) {
@@ -26,10 +33,12 @@ test("Deno DNS resolver accepts public IPv4 and rejects special-purpose or mixed
       /destination_dns_(?:not_public|empty)/
     );
   }
-  await assert.rejects(
-    resolvePinnedPublicIPv4("127.0.0.1", { resolveDnsImpl: async () => ["93.184.216.34"] }),
-    /destination_host_rejected/
-  );
+  for (const host of ["127.0.0.1", "localhost", "foo.local", "metadata.google.internal"]) {
+    await assert.rejects(
+      resolvePinnedPublicIPv4(host, { resolveDnsImpl: async () => ["93.184.216.34"] }),
+      /destination_host_rejected/
+    );
+  }
 });
 
 test("Deno transport pins TCP to the validated IP and preserves TLS hostname", async () => {
