@@ -2,11 +2,43 @@ import { mkdtemp, mkdir, chmod, lstat, stat, rm } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { chromium as playwrightChromium } from "playwright";
 import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
 
 const MAX_PAGE_TEXT = 80_000;
 const SAFE_PART = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
+
+function isPrivateAddress(address) {
+  const version = isIP(address);
+  if (version === 4) {
+    const [a, b] = address.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127) || a >= 224;
+  }
+  if (version === 6) {
+    const value = address.toLowerCase().split("%")[0];
+    return value === "::" || value === "::1" || value.startsWith("fc") ||
+      value.startsWith("fd") || /^fe[89ab]/.test(value) || value.startsWith("ff") ||
+      value.startsWith("::ffff:127.") || value.startsWith("::ffff:10.") ||
+      value.startsWith("::ffff:192.168.");
+  }
+  return true;
+}
+
+async function assertPublicHost(hostname) {
+  const host = String(hostname || "").toLowerCase();
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+    throw new Error("browser_target_host_not_public");
+  }
+  const literal = isIP(host);
+  const addresses = literal ? [{ address: host }] : await lookup(host, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(item => isPrivateAddress(item.address))) {
+    throw new Error("browser_target_host_not_public");
+  }
+}
 
 function safePart(value, field) {
   if (typeof value !== "string" || !SAFE_PART.test(value)) throw new Error("invalid_session_" + field);
@@ -48,6 +80,7 @@ async function runEphemeral(command, allowedHosts, chromium) {
   let context;
   try {
     context = await browser.newContext({ acceptDownloads: false, serviceWorkers: "block" });
+    await assertPublicHost(new URL(command.url).hostname);
     await installReadOnlyGuards(context, allowedHosts);
     const page = await context.newPage();
     page.setDefaultNavigationTimeout(20_000);
@@ -72,6 +105,7 @@ async function installReadOnlyGuards(context, allowedHosts) {
       if (url.protocol !== "https:" || !allowed.has(url.hostname.toLowerCase()) || !["GET", "HEAD"].includes(route.request().method())) {
         return await route.abort("blockedbyclient");
       }
+      await assertPublicHost(url.hostname);
       return await route.continue();
     } catch {
       return await route.abort("blockedbyclient");
@@ -153,18 +187,15 @@ export function createVaultBackedBrowserRunner({
       };
     } finally {
       if (context) await context.close().catch(() => {});
-      try {
-        const info = await lstat(profileDir);
-        if (info.isDirectory() && !info.isSymbolicLink()) {
-          try {
-            await encryptBrowserProfile({ profileDir, vaultFile, ownerId, provider, accountId, env });
-          } finally {
-            await rm(profileDir, { recursive: true, force: true });
-          }
+      let profileInfo;
+      try { profileInfo = await lstat(profileDir); }
+      catch (error) { if (error?.code !== "ENOENT") throw error; }
+      if (profileInfo?.isDirectory() && !profileInfo.isSymbolicLink()) {
+        try {
+          await encryptBrowserProfile({ profileDir, vaultFile, ownerId, provider, accountId, env });
+        } finally {
+          await rm(profileDir, { recursive: true, force: true });
         }
-      } catch (error) {
-        await rm(profileDir, { recursive: true, force: true }).catch(() => {});
-        throw error;
       }
     }
     return output;
