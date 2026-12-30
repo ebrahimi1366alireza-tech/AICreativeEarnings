@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, writeFile, rm, readdir, utimes, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { createVaultBackedBrowserRunner, revokeBrowserSession } from "../browser-agent/session-vault-browser-runner.mjs";
+import { createVaultBackedBrowserRunner, revokeBrowserSession, createPinnedHostResolverArgs } from "../browser-agent/session-vault-browser-runner.mjs";
 
 const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
 const key = Buffer.alloc(32, 19).toString("base64");
@@ -182,4 +182,21 @@ test("relay captures encryption keys privately and strips them from browser chil
     }
     await rm(root, { recursive: true, force: true });
   }
+});
+
+
+test("browser DNS resolution is pinned to validated public addresses", async () => {
+  const args = await createPinnedHostResolverArgs(["example.com", "cdn.example.com"], async hostname => {
+    if (hostname === "example.com") return [{ address: "93.184.216.34", family: 4 }];
+    return [{ address: "2606:4700:4700::1111", family: 6 }];
+  });
+  assert.deepEqual(args, ["--host-resolver-rules=MAP example.com 93.184.216.34,MAP cdn.example.com [2606:4700:4700::1111]"]);
+  await assert.rejects(
+    () => createPinnedHostResolverArgs(["example.com"], async () => [{ address: "127.0.0.1", family: 4 }]),
+    /browser_target_host_not_public/
+  );
+  await assert.rejects(
+    () => createPinnedHostResolverArgs(["example.com"], async () => [{ address: "2001:db8::1", family: 6 }]),
+    /browser_target_host_not_public/
+  );
 });
