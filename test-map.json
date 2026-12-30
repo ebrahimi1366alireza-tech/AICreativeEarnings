@@ -117,7 +117,8 @@
       "pattern": "^lib/cloud-browser-session-vault\\.mjs$",
       "tests": [
         "tests/cloud-browser-session-vault.test.mjs",
-        "e2e/cloud-browser-session-recovery.spec.ts"
+        "e2e/cloud-browser-session-recovery.spec.ts",
+        "tests/session-vault-browser-runner.test.mjs"
       ]
     },
     {
