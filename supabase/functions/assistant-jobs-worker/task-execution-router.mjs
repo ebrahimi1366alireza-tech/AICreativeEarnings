@@ -333,7 +333,7 @@ async function runStandaloneEarningsAudit(input, { modelClient, persistTextArtif
   };
 }
 
-export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, selfHostedBrowserClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview } = {}) {
+export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, selfHostedBrowserClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, jobId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview } = {}) {
   const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia, tinyFishBrowserClient });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
@@ -416,7 +416,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   const researchReady = capability.id !== "research" || (researchResult?.ok === true && Array.isArray(researchResult.sources) && researchResult.sources.length > 0);
   if (capability.id === "browser_task" && browserExecutionConsent && !missingInputs.length && !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired && selfHostedBrowserClient?.configured === true) {
     browserResult = await selfHostedBrowserClient.runReadOnly({
-      ownerId, jobId: input.id, url: input.sourceUrl || input.target,
+      ownerId, jobId: jobId || input.id, url: input.sourceUrl || input.target,
       goal: inputValues.taskInstructions, allowExternalProcessing: externalConsent,
       browserAutomationApproved: input.browserAutomationApproved === true,
       meteredBrowserUsageApproved: input.meteredBrowserUsageApproved === true,
