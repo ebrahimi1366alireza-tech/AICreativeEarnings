@@ -82,7 +82,7 @@ Requirements:
 - A Chromium installation compatible with Playwright.
 - A trusted TLS certificate and private key for the relay hostname.
 - A long random shared secret of at least 32 bytes, matching the worker-side `SELF_HOSTED_BROWSER_RELAY_SECRET`.
-- Explicit owner UUID and exact target-host allowlists. The receiver blocks non-HTTPS requests, non-allowlisted hosts, private/reserved IP destinations, and non-GET/HEAD page requests.
+- Explicit owner UUID and exact target-host allowlists. The receiver blocks non-HTTPS requests, non-allowlisted hosts, private/reserved IP destinations, and non-GET/HEAD page requests. It pins Chromium's host resolver to the validated public DNS addresses for the configured host allowlist to reduce DNS-rebinding risk.
 - A persistent private directory for replay nonces. It uses exclusive file creation so duplicate signed requests cannot be consumed twice, including after process restart.
 
 Set these environment variables on the self-hosted host (never commit their values):
