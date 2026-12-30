@@ -83,12 +83,12 @@ test("identity capture retries after a transient /proc failure", async () => {
   try {
     const record = path.join(root, "chrome.pid");
     const script = [
-      "source \\"$1\\"",
+      "source \"$1\"",
       "calls=0",
       "cloud_browser_process_starttime() { calls=$((calls + 1)); if (( calls < 3 )); then return 1; fi; printf 123456; }",
-      "cloud_browser_record_process_identity \\"$$\\" \\"$2\\" 4 0",
-      "grep -Eq \\"^[0-9]+ 123456$\\" \\"$2\\""
-    ].join("\\n");
+      "cloud_browser_record_process_identity \"$$\" \"$2\" 4 0",
+      "grep -Eq \"^[0-9]+ 123456$\" \"$2\""
+    ].join("\n");
     const result = spawnSync("bash", ["-c", script, "identity-retry-test", helper, record], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr || "identity retry did not finalize record");
   } finally {
@@ -101,11 +101,11 @@ test("failed identity capture retains a provisional record", async () => {
   try {
     const record = path.join(root, "chrome.pid");
     const script = [
-      "source \\"$1\\"",
+      "source \"$1\"",
       "cloud_browser_process_starttime() { return 1; }",
-      "if cloud_browser_record_process_identity \\"$$\\" \\"$2\\" 2 0; then exit 9; fi",
-      "grep -Eq \\"^[0-9]+ pending$\\" \\"$2\\""
-    ].join("\\n");
+      "if cloud_browser_record_process_identity \"$$\" \"$2\" 2 0; then exit 9; fi",
+      "grep -Eq \"^[0-9]+ pending$\" \"$2\""
+    ].join("\n");
     const result = spawnSync("bash", ["-c", script, "identity-pending-test", helper, record], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr || "provisional record was not retained");
   } finally {
