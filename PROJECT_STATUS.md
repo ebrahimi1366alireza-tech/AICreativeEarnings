@@ -2969,3 +2969,35 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED] Real Codespaces session persistence/recovery proof remains blocked by free-tier capacity; the live browser endpoint and active OpenCode/OpenHands process remain NOT_VERIFIED.
 - [BLOCKED] #488 is dirty against its base and both session PRs remain unmerged.
 - [SAFETY] This continuation only read GitHub workflow/PR state and appended this report on `automation/project-status`. No source code, settings, secrets, Supabase data, Vercel configuration, sandbox state, billing, production deployment, PR merge, or real earning task was changed or executed.
+
+
+## Daily infrastructure audit — 2026-12-30 (continuation 5, read-only)
+
+### GitHub and CI
+- [VERIFIED] Main HEAD remains `f0d04ef23c484c221345e650b7e4a704f157e3c6`; main `PROJECT_STATUS.md` remains blob `71693076466f66add515887529d49514b78f60ac`. Recent main commits inspected through 2026-12-29; no newer main commit was returned.
+- [VERIFIED] PR #484 remains Draft/open at head `7e9d81966b2231f8a46f1bc5883dc83db264592d`; all six associated workflow runs inspected completed successfully, including app quality, Motor Test Engine, Android APK build, filter validation, opportunity triage, and advisory Android emulator UI smoke.
+- [IN_PROGRESS] PR #486 remains Draft/open at head `119b275d58f3a135120a94c286b6be895ec6c1f1`. Opportunity triage, filter validation, Android APK build, app quality, and Motor Test Engine checks completed successfully. Its advisory Android emulator UI smoke run `52766396358` was still in progress at inspection; do not count it as passed.
+- [VERIFIED] PR #487 remains Draft/open at head `85cdaaecae8fc4c71789fb38bc7c53c8436a9e80`; all six associated workflow runs inspected completed successfully. This remains branch CI evidence, not proof of live Codespaces session recovery or production activation.
+- [BLOCKED] PR #488 remains Draft/open at head `1f20fc69a124f3622439961a5ea5aeb6689daea6`, based on `feat/cloud-browser-encrypted-session-vault`; GitHub still reports `mergeable=false`. No workflow runs were returned for this exact head in the inspected pull_request event query. It remains unmerged and is not release-ready.
+- [VERIFIED] Audit-branch workflow run `52752684760` completed successfully. Its single job passed opportunity-triage tests, application type-check, and production build. This validates the documentation branch build only; it is not a production deployment or assistant runtime test.
+- [NOT_VERIFIED] GitHub branch-protection/ruleset details remain unavailable (previous integration read returned HTTP 403).
+
+### Supabase production — read-only
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` remains `ACTIVE_HEALTHY`. Live migration history contains 58 records; latest returned migrations are dated 2026-12-24. The previously recorded version mismatch for the owner-only queue migration remains unresolved; no migration was executed.
+- [VERIFIED] `assistant-jobs-worker` remains ACTIVE version 131 with live bundle SHA-256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`. The worker source hash is unchanged from the previous audit; no function deployment or invocation was performed.
+- [VERIFIED] Queue remains 443 jobs: 439 `review_required`, 4 `failed`, 0 `queued`, and 0 `running`. `production_orders`, `assistant_deliverable_reviews`, `assistant_manual_deliveries`, and `assistant_earnings_ledger` each remain at zero rows.
+- [VERIFIED] Private bucket `assistant-task-artifacts` still contains 18 objects. Its previously inspected owner/job-scoped policy remains SELECT-only; no live upload/read/hash round-trip was attempted. Persistence therefore remains NOT_VERIFIED.
+- [VERIFIED] Two temporary diagnostic Edge Functions are still listed ACTIVE: `temporary-tinyfish-profile-check` version 9 and `temporary-storage-ownership-test` version 7. Their fetched source handlers return HTTP 410 with explicit “temporary diagnostic closed” / “temporary test closed” messages. This confirms the endpoints are inert by handler response, but their deployment status is still ACTIVE. No function was changed or deleted.
+- [VERIFIED] The worker continues to use its previously audited hard-disabled opportunity-discovery/browser path. No TinyFish request, model call, queue claim, storage write, or external task was performed.
+
+### Vercel and cloud browser — read-only
+- [VERIFIED] Production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` remains READY and serves main commit `f0d04ef23c484c221345e650b7e4a704f157e3c6`.
+- [VERIFIED] The exact wake-workflow project `prj_yj0lq1Mdv1DhUAYwIkIJpXge8aSV` still reports named sandbox `mcp-desktop-414127e62fcd3614-s10` STOPPED; its current session stopped by timeout and its metadata lists snapshot `snap_259258fa7e63f2366fca3414ba8b`. A stopped session and a route record do not establish a reachable browser/CDP endpoint.
+- [VERIFIED] The separate app-project sandbox `aicreative-opencode-memory` also remains STOPPED. Its snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` is in created state, size 1,771,203,356 bytes, with expiry `2027-01-20T13:09:23.313Z`. Snapshot existence does not prove OpenCode/OpenHands is running.
+- [IMPORTANT AUTOMATION RISK] The main wake script still performs a conditional `sandbox.update(...)` retention operation before evaluating `VERCEL_SANDBOX_RESUME_AFTER`. The resume gate remains `2027-01-01T00:00:00Z`; after that timestamp the script can proceed to resume/start Chrome. No workflow, sandbox, snapshot, or retention setting was changed. Live browser status remains NOT_VERIFIED.
+
+### Acceptance gates and safety
+- [BLOCKED] Browser session recovery is not proven in a live runtime; PR #487 is unmerged and PR #488 remains dirty.
+- [BLOCKED] The full artifact-to-human-review-to-delivery-to-earnings lifecycle remains unproven; no order, review, delivery, or ledger rows exist.
+- [BLOCKED] Multi-user earning access remains owner-only under the currently inspected API/RLS design.
+- [SAFETY] This continuation only appended this report to `automation/project-status`. Main, source code, PR states, Supabase schema/data/policies/functions, secrets, Vercel deployment/settings/sandboxes, billing, and all external/financial actions were left unchanged.
