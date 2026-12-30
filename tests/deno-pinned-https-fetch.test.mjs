@@ -135,3 +135,62 @@ test("Deno transport aborts stalled DNS before opening a TCP socket", async () =
   assert.equal(socketOpened, false);
   assert.equal(dnsSignal.aborted, true);
 });
+
+
+test("Deno transport handles bodyless HTTP statuses without rejecting representation length", async () => {
+  const makeDeps = raw => {
+    const bytes = new TextEncoder().encode(raw);
+    let readOnce = false;
+    return {
+      resolveDnsImpl: async () => ["93.184.216.34"],
+      connectImpl: async () => ({ close() {} }),
+      startTlsImpl: async () => ({
+        write: async chunk => chunk.length,
+        read: async buffer => {
+          if (readOnce) return null;
+          readOnce = true;
+          buffer.set(bytes);
+          return bytes.length;
+        },
+        close() {}
+      })
+    };
+  };
+
+  const noContent = await pinnedDenoHttpsFetch("https://official.example/empty", {}, makeDeps(
+    "HTTP/1.1 204 No Content\r\ncontent-length: 0\r\n\r\n"
+  ));
+  assert.equal(noContent.status, 204);
+  assert.equal(await noContent.text(), "");
+
+  const notModified = await pinnedDenoHttpsFetch("https://official.example/cached", {}, makeDeps(
+    "HTTP/1.1 304 Not Modified\r\ncontent-length: 1234\r\n\r\n"
+  ));
+  assert.equal(notModified.status, 304);
+  assert.equal(notModified.headers.get("content-length"), "1234");
+  assert.equal(await notModified.text(), "");
+});
+
+test("Deno transport rejects malformed chunked trailers", async () => {
+  const bytes = new TextEncoder().encode(
+    "HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\nmalformed trailer\r\n\r\n"
+  );
+  let readOnce = false;
+  await assert.rejects(
+    pinnedDenoHttpsFetch("https://official.example/malformed", {}, {
+      resolveDnsImpl: async () => ["93.184.216.34"],
+      connectImpl: async () => ({ close() {} }),
+      startTlsImpl: async () => ({
+        write: async chunk => chunk.length,
+        read: async buffer => {
+          if (readOnce) return null;
+          readOnce = true;
+          buffer.set(bytes);
+          return bytes.length;
+        },
+        close() {}
+      })
+    }),
+    /invalid_chunked_trailers/
+  );
+});
