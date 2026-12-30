@@ -168,18 +168,38 @@ export async function pinnedDenoHttpsFetch(input, options = {}, deps = {}) {
   };
   const onAbort = () => close();
   controller.signal.addEventListener("abort", onAbort, { once: true });
-  const withDeadline = async promise => {
-    if (controller.signal.aborted) throw controller.signal.reason;
-    return await Promise.race([
-      promise,
-      new Promise((_, reject) => controller.signal.addEventListener("abort", () => reject(controller.signal.reason || new Error("request_aborted")), { once: true }))
-    ]);
-  };
+  const withDeadline = promise => new Promise((resolve, reject) => {
+    if (controller.signal.aborted) {
+      reject(controller.signal.reason || new Error("request_aborted"));
+      return;
+    }
+    const onAbort = () => {
+      controller.signal.removeEventListener("abort", onAbort);
+      reject(controller.signal.reason || new Error("request_aborted"));
+    };
+    controller.signal.addEventListener("abort", onAbort, { once: true });
+    Promise.resolve(promise).then(
+      value => {
+        controller.signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      error => {
+        controller.signal.removeEventListener("abort", onAbort);
+        reject(error);
+      }
+    );
+  });
   try {
     const address = await withDeadline(resolvePinnedPublicIPv4(url.hostname, { resolveDnsImpl }));
     if (controller.signal.aborted) throw controller.signal.reason;
     tcp = await withDeadline(connectImpl({ hostname: address, port: 443, transport: "tcp", signal: controller.signal }));
-    tls = await withDeadline(startTlsImpl(tcp, { hostname: url.hostname }));
+    const tlsPromise = startTlsImpl(tcp, { hostname: url.hostname });
+    try {
+      tls = await withDeadline(tlsPromise);
+    } catch (error) {
+      tlsPromise.then(connection => { try { connection.close(); } catch {} }).catch(() => {});
+      throw error;
+    }
     tcp = null; // startTls consumes the original connection.
     const requestPath = url.pathname + url.search;
     const request = [
