@@ -82,14 +82,14 @@ test("identity capture retries after a transient /proc failure", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "browser-identity-retry-"));
   try {
     const record = path.join(root, "chrome.pid");
+    const counter = path.join(root, "attempts");
     const script = [
       "source \"$1\"",
-      "calls=0",
-      "cloud_browser_process_starttime() { calls=$((calls + 1)); if (( calls < 3 )); then return 1; fi; printf 123456; }",
+      "cloud_browser_process_starttime() { n=$(cat \"$3\" 2>/dev/null || echo 0); n=$((n + 1)); printf '%s' \"$n\" > \"$3\"; if (( n < 3 )); then return 1; fi; printf 123456; }",
       "cloud_browser_record_process_identity \"$$\" \"$2\" 4 0",
       "grep -Eq \"^[0-9]+ 123456$\" \"$2\""
     ].join("\n");
-    const result = spawnSync("bash", ["-c", script, "identity-retry-test", helper, record], { encoding: "utf8" });
+    const result = spawnSync("bash", ["-c", script, "identity-retry-test", helper, record, counter], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr || "identity retry did not finalize record");
   } finally {
     await rm(root, { recursive: true, force: true });
