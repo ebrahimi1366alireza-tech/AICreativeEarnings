@@ -25,7 +25,9 @@ test("Deno DNS resolver accepts public IPv4 and rejects special-purpose or mixed
     ["203.0.113.1"],
     ["224.0.0.1"],
     ["240.0.0.1"],
+    ["2001:4860:4860::8888"],
     ["93.184.216.34", "127.0.0.1"],
+    ["93.184.216.34", "2001:4860::1"],
     []
   ]) {
     await assert.rejects(
