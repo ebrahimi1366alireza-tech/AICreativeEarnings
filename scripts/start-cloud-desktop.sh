@@ -138,6 +138,11 @@ track_pid() {
   if ! cat "$record_file" >> "$STATE_DIR/pids"; then
     PROCESS_IDENTITY_UNCERTAIN=true
     kill -TERM "$pid" 2>/dev/null || true
+    for attempt in {1..20}; do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.25
+    done
+    if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null || true; fi
     wait "$pid" 2>/dev/null || true
     echo "Cannot persist process identity for PID $pid; refusing to continue." >&2
     return 1
