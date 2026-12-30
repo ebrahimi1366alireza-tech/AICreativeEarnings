@@ -10,7 +10,10 @@ test("browser relay container runs as an unprivileged user without a public CDP 
   assert.match(dockerfile, /USER 10001:10001/);
   assert.match(dockerfile, /EXPOSE 8443/);
   assert.match(dockerfile, /self-hosted-relay-server\.mjs/);
-  assert.match(dockerfile, /HEALTHCHECK/);
+  assert.match(dockerfile, /HEALTHCHECK[\\s\\S]*CMD test/);
+  assert.doesNotMatch(dockerfile, /CMD-SHELL/);
+  assert.match(dockerfile, /python3 tar/);
+  assert.match(dockerfile, /ENV HOME=\\/tmp/);
   assert.doesNotMatch(dockerfile, /remote-debugging-port|CHROME_PROFILE|9222/);
   assert.equal(runtimePackage.dependencies.playwright, "1.65.2");
 });
