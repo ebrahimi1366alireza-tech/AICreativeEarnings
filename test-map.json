@@ -3,6 +3,31 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^supabase/functions/assistant-jobs-worker/self-hosted-browser-relay-adapter\\.mjs$",
+      "tests": [
+        "tests/self-hosted-browser-relay-adapter.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/self-hosted-browser-relay-adapter\\.test\\.mjs$",
+      "tests": [
+        "tests/self-hosted-browser-relay-adapter.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/task-execution-router\\.mjs$",
+      "tests": [
+        "tests/task-execution-router.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/index\\.ts$",
+      "tests": [
+        "tests/assistant-worker-security.test.mjs",
+        "tests/assistant-pipeline.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/assistant-jobs-worker/browser-bridge-protocol\\.mjs$",
       "tests": [
         "tests/browser-bridge-protocol.test.mjs"
