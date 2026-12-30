@@ -26,11 +26,11 @@ cloud_browser_process_starttime() {
 # Record the spawned PID before inspecting /proc. "pending" is deliberately
 # invalid as a verified start time, so cleanup must fail closed if retries fail.
 cloud_browser_record_process_identity() {
-  local pid="\${1:-}" record_file="\${2:-}" attempts="\${3:-5}" delay="\${4:-0.2}"
+  local pid="${1:-}" record_file="${2:-}" attempts="${3:-5}" delay="${4:-0.2}"
   local starttime tmp attempt
   [[ "$pid" =~ ^[1-9][0-9]*$ && -n "$record_file" ]] || return 1
   [[ "$attempts" =~ ^[1-9][0-9]*$ && ! -L "$record_file" ]] || return 1
-  tmp="\${record_file}.tmp.$$"
+  tmp="${record_file}.tmp.$$"
   ( umask 077; printf '%s pending\n' "$pid" > "$tmp" ) || return 1
   mv -f "$tmp" "$record_file" || { rm -f "$tmp"; return 1; }
   for (( attempt=1; attempt<=attempts; attempt++ )); do
