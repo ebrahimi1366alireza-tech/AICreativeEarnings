@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { pinnedHttpsFetch, resolvePinnedPublicIPv4 } from "../supabase/functions/assistant-jobs-worker/pinned-https-fetch.mjs";
+import { pinnedHttpsFetch, resolvePinnedPublicIPv4 } from "../scripts/pinned-https-fetch.mjs";
 
 test("resolves and pins a reviewed public IPv4 address", async () => {
   const address = await resolvePinnedPublicIPv4("work.example", async (host, options) => {
