@@ -52,7 +52,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
       : await verifyOfficialSanctionsEvidence({
         url: input.evidenceByField?.sanctions,
         quote: input.sanctionsEvidenceQuote
-      });
+      }, { fetchImpl: nativeEvidenceFetchImpl });
 
   let webResearch = {
     status: input.syntheticTest === true ? "synthetic_test_skipped" : !hasFreeWebResearchConsent ? "consent_required" :
