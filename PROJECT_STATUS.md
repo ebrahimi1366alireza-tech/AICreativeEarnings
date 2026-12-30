@@ -3130,3 +3130,23 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] Worker remains ACTIVE v131, bundle SHA-256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`. Queue remains 439 `review_required`, 4 `failed`; no queued/running jobs.
 - [VERIFIED] Production orders, deliverable reviews, manual deliveries and earnings ledger remain at zero. The private artifact bucket contains 18 objects; its inspected SELECT policy remains owner/job scoped. End-to-end write/read/hash verification remains NOT_VERIFIED.
 - [SAFETY] All infrastructure checks in this continuation were read-only. No source code, PR, main branch, branch settings, Supabase data/schema/functions/storage, Vercel deployment/project/sandbox, billing, paid service, or external/financial action was changed. This continuation only appends the audit report to `automation/project-status`.
+
+
+## Daily infrastructure audit — 2026-12-30 (continuation 11, read-only)
+
+### GitHub and CI
+- [VERIFIED] Main remains at `f0d04ef23c484c221345e650b7e4a704f157e3c6` (2026-12-29 commit: fail closed on exhausted TinyFish free quota; do not guess reset times).
+- [VERIFIED] PR #486 remains Draft/open and unmerged, head `cda52da3830b9c29c75ebfa4512fe4421e185e5e`, base main, mergeable=true. Fresh exact-head workflow runs on 2026-12-30: all six succeeded, including Android emulator UI smoke (run IDs 52767241972, 52767242015, 52767241989, 52767241990, 52767242406, 52767241999). This proves CI only, not live assistant/provider execution.
+- [VERIFIED] PR #487 remains Draft/open and unmerged, head `85cdaaecae8fc4c71789fb38bc7c53c8436a9e80`; its six previously checked exact-head runs remain the available CI evidence. No live browser recovery proof.
+- [BLOCKED] PR #488 remains Draft/open, unmerged, head `1f20fc69a124f3622439961a5ea5aeb6689daea6`, base `feat/cloud-browser-encrypted-session-vault`, mergeable=false; no exact-head workflow runs were returned.
+- [REVIEW REQUIRED] PR #438 remains open, non-Draft and unmerged at stale head `77af4007edb1f2ff8febd59aa09abdd29ca8e3e6`. Main already has the later fail-closed quota handling; do not treat this stale PR as equivalent to main.
+- [VERIFIED] Open PR inventory confirms #484, #486, #487, #488 remain Draft/open; no PR was merged, closed, approved or otherwise changed.
+
+### Supabase and Vercel
+- [VERIFIED] Supabase migration history remains 58 entries, latest `20261224015107_restore_didit_sandbox_schema_after_cleanup`; no migration applied.
+- [VERIFIED] `assistant-jobs-worker` remains ACTIVE v131, bundle SHA-256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`. Live queue recheck remains 439 `review_required` and 4 `failed`; no queued/running jobs were present.
+- [VERIFIED] Private bucket `assistant-task-artifacts` still contains 18 objects. No storage write/read/hash roundtrip was performed; end-to-end artifact persistence remains NOT_VERIFIED.
+- [NOT_VERIFIED] Vercel project-scoped snapshot listing for `sandbox-desktops` again returned zero snapshots. No sandbox was resumed or created; live browser/CDP/session recovery remains unproven.
+
+### Safety and scope
+- [SAFETY] This continuation was read-only except for appending this report to `automation/project-status`. No source code, main branch, PR state, repository settings, Supabase data/schema/policies/functions/storage, Vercel deployment/project/sandbox, secrets, billing, paid service, or external/financial action was changed or executed.
