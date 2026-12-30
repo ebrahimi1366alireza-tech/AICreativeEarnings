@@ -104,8 +104,15 @@ cleanup_partial_start() {
       if cloud_browser_process_matches "$cleanup_pid" "$cleanup_starttime"; then
         kill -KILL "$cleanup_pid" 2>/dev/null || true
       fi
-      wait "$cleanup_pid" 2>/dev/null || true
-      if cloud_browser_process_matches "$cleanup_pid" "$cleanup_starttime"; then cleanup_alive=1; fi
+      for attempt in {1..10}; do
+        cloud_browser_process_matches "$cleanup_pid" "$cleanup_starttime" || break
+        sleep 0.25
+      done
+      if ! cloud_browser_process_matches "$cleanup_pid" "$cleanup_starttime"; then
+        wait "$cleanup_pid" 2>/dev/null || true
+      else
+        cleanup_alive=1
+      fi
     done
     if [[ "${CHROME_IDENTITY_UNCERTAIN:-false}" == "true" || "${PROCESS_IDENTITY_UNCERTAIN:-false}" == "true" ]]; then can_snapshot=false; fi
     if [[ "$cleanup_alive" == "1" ]]; then can_snapshot=false; fi
