@@ -13,6 +13,7 @@ import { buildAssistantWorkerDiagnostics } from "./assistant-worker-diagnostics.
 import { persistPrivateTaskArtifact } from "./task-artifact-storage.mjs";
 import { resolveAssistantUsagePolicy } from "./assistant-usage-policy.mjs";
 import { createTinyFishResearchClient } from "./tinyfish-research-adapter.mjs";
+import { pinnedDenoHttpsFetch } from "./deno-pinned-https-fetch.mjs";
 import { createTinyFishBrowserClient } from "./tinyfish-browser-adapter.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -449,6 +450,7 @@ Deno.serve(async (req: Request) => {
         // Search/Fetch is held off while the TinyFish wallet is negative;
         // never probe the provider or rely on a quota response as a fallback trigger.
         tinyFishClient: null,
+        nativeEvidenceFetchImpl: pinnedDenoHttpsFetch,
         tinyFishBrowserClient,
         imageExecutor,
         persistMedia: persistGeneratedMedia,
