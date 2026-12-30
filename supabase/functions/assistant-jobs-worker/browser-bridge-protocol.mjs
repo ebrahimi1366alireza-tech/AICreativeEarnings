@@ -107,11 +107,14 @@ export async function verifyBrowserBridgeRequest({ secret, request, body = "", a
 export function validateBrowserBridgeCommand(command, { ownerId, allowedHosts, now = Date.now() } = {}) {
   if (!command || typeof command !== "object" || Array.isArray(command)) return { ok: false, reason: "bridge_command_invalid" };
   const keys = Object.keys(command).sort();
-  const allowedKeys = ["action", "commandId", "expiresAt", "jobId", "ownerId", "url"].sort();
+  const allowedKeys = ["action", "commandId", "expiresAt", "goal", "jobId", "ownerId", "protocolVersion", "readOnly", "url"].sort();
   if (keys.some(key => !allowedKeys.includes(key))) return { ok: false, reason: "bridge_command_field_not_allowed" };
   if (!OWNER_PATTERN.test(String(ownerId || "")) || command.ownerId !== ownerId) return { ok: false, reason: "bridge_command_owner_mismatch" };
   if (!OWNER_PATTERN.test(String(command.jobId || "")) || !OWNER_PATTERN.test(String(command.commandId || ""))) return { ok: false, reason: "bridge_command_id_invalid" };
   if (!SAFE_ACTIONS.has(command.action)) return { ok: false, reason: "bridge_command_action_not_allowed" };
+  if (command.protocolVersion !== undefined && command.protocolVersion !== 1) return { ok: false, reason: "bridge_command_version_invalid" };
+  if (command.readOnly !== undefined && command.readOnly !== true) return { ok: false, reason: "bridge_command_must_be_read_only" };
+  if (command.goal !== undefined && (typeof command.goal !== "string" || command.goal.length > 4000)) return { ok: false, reason: "bridge_command_goal_invalid" };
   const expiry = Date.parse(command.expiresAt);
   if (!Number.isFinite(expiry) || expiry <= now || expiry > now + 5 * 60_000) return { ok: false, reason: "bridge_command_expiry_invalid" };
   const hosts = new Set((Array.isArray(allowedHosts) ? allowedHosts : []).map(host => String(host).toLowerCase()));
@@ -132,6 +135,9 @@ export function validateBrowserBridgeCommand(command, { ownerId, allowedHosts, n
       jobId: command.jobId,
       ownerId,
       action: command.action,
+      ...(command.protocolVersion !== undefined ? { protocolVersion: 1 } : {}),
+      ...(command.readOnly !== undefined ? { readOnly: true } : {}),
+      ...(command.goal !== undefined ? { goal: command.goal } : {}),
       expiresAt: new Date(expiry).toISOString(),
       ...(url ? { url } : {})
     }
