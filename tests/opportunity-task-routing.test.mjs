@@ -104,6 +104,15 @@ test("scheduled opportunity discovery stays disabled while owner-only manual tri
   assert.match(discovery, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
 });
 
+test("production worker uses the Deno-pinned transport and keeps TinyFish research disconnected", () => {
+  const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  assert.match(worker, /import \\{ pinnedDenoHttpsFetch \\}/);
+  assert.match(worker, /const tinyFishResearchClient = null/);
+  assert.match(worker, /tinyFishClient: null/);
+  assert.match(worker, /nativeEvidenceFetchImpl: pinnedDenoHttpsFetch/);
+  assert.doesNotMatch(worker, /createTinyFishResearchClient/);
+});
+
 test("worker normalizes task type before dispatch so whitespace cannot fall through to opportunity routing", async () => {
   const result = await runWorker({
     title: "Whitespace-safe task execution",
