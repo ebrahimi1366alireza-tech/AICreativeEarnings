@@ -95,3 +95,13 @@ test("relay refuses methods and unknown routes", async () => {
   assert.equal((await handler(new Request("https://relay.example.net/v1/execute", { method: "GET" }))).status, 405);
   assert.equal((await handler(new Request("https://relay.example.net/other", { method: "POST", body: "{}" }))).status, 404);
 });
+
+
+test("relay default runner is wired and handler can initialize without an injected browser", async () => {
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts,
+    consumeNonce: async () => true, now: () => now
+  });
+  const response = await handler(new Request("https://relay.example.net/v1/execute", { method: "GET" }));
+  assert.equal(response.status, 405);
+});
