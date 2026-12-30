@@ -1470,10 +1470,10 @@ test("self-hosted browser relay is called only for fully approved read-only task
       persisted++;
       assert.equal(jobId, "39ff2a4a-5852-4a95-8313-984014098dd7");
       assert.match(content, /Public content/);
-      return { ok: true, sha256: "test" };
+      return { ok: true, sha256: metadata.sha256 };
     }
   });
   assert.equal(calls, 1);
-  assert.equal(persisted, 0); // Artifact persistence requires a matching SHA-256 from the artifact builder.
+  assert.equal(persisted, 1);
   assert.equal(result.execution.performed, true);
 });
