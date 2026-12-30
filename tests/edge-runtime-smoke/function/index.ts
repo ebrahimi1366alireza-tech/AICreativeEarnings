@@ -28,7 +28,7 @@ Deno.serve(async () => {
   }, {
     fetchImpl: pinnedDenoHttpsFetch,
     allowedRootHosts: new Set(["ofac.treasury.gov"])
-  });
+  } as any);
   if (fetchedEvidence.status !== "completed" || fetchedEvidence.externalCalls !== 1 ||
       fetchedEvidence.sources?.[0]?.fetchStatus !== "fetched") {
     throw new Error("OFAC official-evidence fetcher smoke failed: " + String(fetchedEvidence.status));
