@@ -12,7 +12,8 @@ const env = new Map([
 const approvals = {
   ownerId, jobId, url: "https://example.com/public",
   goal: "Read the public page", readOnly: true, allowExternalProcessing: true,
-  browserAutomationApproved: true, meteredBrowserUsageApproved: true, budgetApproved: true,\n  browserProfileUseApproved: true, sessionProvider: "chrome", sessionAccountId: "social-primary"
+  browserAutomationApproved: true, meteredBrowserUsageApproved: true, budgetApproved: true,
+  browserProfileUseApproved: true, sessionProvider: "chrome", sessionAccountId: "social-primary"
 };
 
 test("relay stays disabled without complete HTTPS and secret configuration", async () => {
@@ -37,7 +38,10 @@ test("relay signs read-only request and validates response", async () => {
   assert.equal(sent.url, "https://relay.example.net/v1/execute");
   assert.equal(sent.options.redirect, "error");
   assert.equal(sent.options.headers["x-browser-bridge-signature"].length, 64);
-  assert.equal(JSON.parse(sent.options.body).readOnly, true);\n  assert.equal(JSON.parse(sent.options.body).browserProfileUseApproved, true);\n  assert.equal(JSON.parse(sent.options.body).sessionProvider, "chrome");\n  assert.equal(JSON.parse(sent.options.body).sessionAccountId, "social-primary");
+  assert.equal(JSON.parse(sent.options.body).readOnly, true);
+  assert.equal(JSON.parse(sent.options.body).browserProfileUseApproved, true);
+  assert.equal(JSON.parse(sent.options.body).sessionProvider, "chrome" );
+  assert.equal(JSON.parse(sent.options.body).sessionAccountId, "social-primary");
 });
 
 test("relay refuses unapproved, non-HTTPS, and non-allowlisted browser targets", async () => {
