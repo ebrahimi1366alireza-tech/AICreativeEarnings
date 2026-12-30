@@ -1466,7 +1466,7 @@ test("self-hosted browser relay is called only for fully approved read-only task
         return { ok: true, result: { content: "Public content", finalUrl: "https://example.com/public" }, runId: null, steps: 1 };
       }
     },
-    persistTextArtifact: async ({ jobId, content }) => {
+    persistTextArtifact: async ({ jobId, content, metadata }) => {
       persisted++;
       assert.equal(jobId, "39ff2a4a-5852-4a95-8313-984014098dd7");
       assert.match(content, /Public content/);
