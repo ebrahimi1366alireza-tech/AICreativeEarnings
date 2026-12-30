@@ -41,7 +41,8 @@ jobs:
           done
           curl --fail --silent --show-error http://127.0.0.1:9000/transport-smoke --output "$response_file"
           test -s "$response_file"
-          node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(!r.passed || r.triageStage!=="opportunity_triage" || r.verificationStatus!=="official_page_quote_matched" || !r.quoteMatched || r.verificationExternalCalls!==1 || r.modelExternalCalls!==0 || r.externalActionsPerformed!==false) process.exit(1)' "$response_file"
+          node -e 'const fs=require("fs"); const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(!r.passed || r.evidenceFetchStatus!=="completed" || r.evidenceFetchExternalCalls!==1 || r.evidenceFetchSourceStatus!=="fetched" || r.triageStage!=="opportunity_triage" || r.verificationStatus!=="official_page_quote_matched" || !r.quoteMatched || r.verificationExternalCalls!==1 || r.modelExternalCalls!==0 || r.externalActionsPerformed!==false) process.exit(1)' "$response_file"
+          cat "$response_file"
       - name: Type-check application
         run: npm run lint
       - name: Build production application
