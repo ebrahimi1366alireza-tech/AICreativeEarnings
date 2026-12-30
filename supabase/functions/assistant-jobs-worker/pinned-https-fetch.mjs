@@ -93,10 +93,9 @@ export async function pinnedHttpsFetch(input, options = {}, {
         response.on("end", () => {
           if (settled) return;
           if (!headers.has("content-length")) headers.set("content-length", String(total));
-          finish(null, new Response(Buffer.concat(chunks), {
-            status: response.statusCode || 502,
-            headers
-          }));
+          const status = response.statusCode || 502;
+          const body = [204, 205, 304].includes(status) ? null : Buffer.concat(chunks);
+          finish(null, new Response(body, { status, headers }));
         });
         response.on("error", error => finish(error));
         response.on("aborted", () => finish(new Error("response_aborted")));
