@@ -11,7 +11,8 @@
     {
       "pattern": "^tests/edge-runtime-smoke/function/index\\.ts$",
       "tests": [
-        "tests/deno-pinned-https-fetch.test.mjs"
+        "tests/deno-pinned-https-fetch.test.mjs",
+        "tests/opportunity-triage.test.mjs"
       ]
     },
     {
