@@ -279,7 +279,19 @@ CHROME_IDENTITY_UNCERTAIN=true
 # Persist a provisional PID record before /proc inspection. If identity capture
 # fails, cleanup sees "pending" and refuses to snapshot or delete the live profile.
 cloud_browser_record_process_identity "$CHROME_PID" "$STATE_DIR/chrome.pid" 8 0.25 || {
-  echo "Cannot establish Chrome process identity; preserving its profile and provisional record." >&2
+  echo "Cannot establish Chrome process identity; stopping its owned process group and preserving its profile." >&2
+  # CHROME_PID is still our unreaped child, so its setsid process-group ID cannot be reused here.
+  if kill -0 "$CHROME_PID" 2>/dev/null; then
+    kill -TERM -- "-$CHROME_PID" 2>/dev/null || true
+    for attempt in {1..20}; do
+      kill -0 -- "-$CHROME_PID" 2>/dev/null || break
+      sleep 0.25
+    done
+    if kill -0 -- "-$CHROME_PID" 2>/dev/null; then
+      kill -KILL -- "-$CHROME_PID" 2>/dev/null || true
+    fi
+    wait "$CHROME_PID" 2>/dev/null || true
+  fi
   exit 1
 }
 read -r _ CHROME_STARTTIME < "$STATE_DIR/chrome.pid"
