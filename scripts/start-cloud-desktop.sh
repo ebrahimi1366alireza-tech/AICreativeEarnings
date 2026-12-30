@@ -153,6 +153,15 @@ cleanup_partial_start() {
 }
 trap cleanup_partial_start EXIT
 
+cloud_browser_reap_if_exited() {
+  local pid="${1:-}" state
+  state="$(cloud_browser_process_state "$pid" 2>/dev/null || true)"
+  if [[ -z "$state" || "$state" == "Z" || "$state" == "X" || "$state" == "x" ]]; then
+    wait "$pid" 2>/dev/null || true
+    return 0
+  fi
+  return 1
+}
 track_pid() {
   local pid="$1" record_file="$STATE_DIR/process-$1.pid" attempt
   if ! cloud_browser_record_process_identity "$pid" "$record_file" 8 0.25; then
@@ -167,7 +176,7 @@ track_pid() {
       done
       if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null || true; fi
     fi
-    wait "$pid" 2>/dev/null || true
+    cloud_browser_reap_if_exited "$pid" || true
     if [[ -f "$record_file" && ! -L "$record_file" ]]; then cat "$record_file" >> "$STATE_DIR/pids" || true; fi
     echo "Cannot establish process identity for PID $pid; stopping its child process and refusing to continue." >&2
     return 1
@@ -180,7 +189,7 @@ track_pid() {
       sleep 0.25
     done
     if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null || true; fi
-    wait "$pid" 2>/dev/null || true
+    cloud_browser_reap_if_exited "$pid" || true
     echo "Cannot persist process identity for PID $pid; refusing to continue." >&2
     return 1
   fi
@@ -352,7 +361,7 @@ cloud_browser_record_process_identity "$CHROME_PID" "$STATE_DIR/chrome.pid" 8 0.
     if kill -0 -- "-$CHROME_PID" 2>/dev/null; then
       kill -KILL -- "-$CHROME_PID" 2>/dev/null || true
     fi
-    wait "$CHROME_PID" 2>/dev/null || true
+    cloud_browser_reap_if_exited "$CHROME_PID" || true
   fi
   exit 1
 }
@@ -391,7 +400,7 @@ if [[ "$CLOUD_BROWSER_ACTIVE_KEY_CONFIGURED" == "true" && -n "${CLOUD_BROWSER_OW
       done
       if kill -0 "$AUTOSAVE_PID" 2>/dev/null; then kill -KILL "$AUTOSAVE_PID" 2>/dev/null || true; fi
     fi
-    wait "$AUTOSAVE_PID" 2>/dev/null || true
+    cloud_browser_reap_if_exited "$AUTOSAVE_PID" || true
     exit 1
   fi
   read -r _ AUTOSAVE_STARTTIME < "$STATE_DIR/autosave.pid"
