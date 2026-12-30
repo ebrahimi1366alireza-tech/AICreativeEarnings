@@ -274,12 +274,13 @@ DISPLAY="$DISPLAY_NUM" setsid google-chrome --user-data-dir="$CHROME_PROFILE" --
   --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
-CHROME_STARTTIME="$(cloud_browser_process_starttime "$CHROME_PID")" || {
-  echo "Cannot establish Chrome process identity; refusing to persist its PID." >&2
+# Persist a provisional PID record before /proc inspection. If identity capture
+# fails, cleanup sees "pending" and refuses to snapshot or delete the live profile.
+cloud_browser_record_process_identity "$CHROME_PID" "$STATE_DIR/chrome.pid" 8 0.25 || {
+  echo "Cannot establish Chrome process identity; preserving its profile and provisional record." >&2
   exit 1
 }
-printf "%s %s\n" "$CHROME_PID" "$CHROME_STARTTIME" > "$STATE_DIR/chrome.pid"
-chmod 600 "$STATE_DIR/chrome.pid"
+CHROME_STARTTIME="$(awk '{print $2}' "$STATE_DIR/chrome.pid")"
 track_pid "$CHROME_PID"
 sleep 2
 if ! kill -0 "$CHROME_PID" 2>/dev/null; then
