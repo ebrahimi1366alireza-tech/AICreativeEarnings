@@ -85,7 +85,8 @@ test("identity capture retries after a transient /proc failure", async () => {
     const counter = path.join(root, "attempts");
     const script = [
       "source \"$1\"",
-      "cloud_browser_process_starttime() { n=$(cat \"$3\" 2>/dev/null || echo 0); n=$((n + 1)); printf '%s' \"$n\" > \"$3\"; if (( n < 3 )); then return 1; fi; printf 123456; }",
+      "counter=$3",
+      "cloud_browser_process_starttime() { n=$(cat \\"$counter\\" 2>/dev/null || echo 0); n=$((n + 1)); echo -n \\"$n\\" > \\"$counter\\"; if (( n < 3 )); then return 1; fi; echo -n 123456; }",
       "cloud_browser_record_process_identity \"$$\" \"$2\" 4 0",
       "grep -Eq \"^[0-9]+ 123456$\" \"$2\""
     ].join("\n");
