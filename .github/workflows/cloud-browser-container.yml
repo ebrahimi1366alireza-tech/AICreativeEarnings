@@ -1,6 +1,17 @@
 name: Cloud browser relay container recovery
 
 on:
+  push:
+    branches:
+      - feat/self-hosted-browser-bridge-protocol
+    paths:
+      - "deploy/cloud-browser/**"
+      - "browser-agent/self-hosted-relay-server.mjs"
+      - "browser-agent/session-vault-browser-runner.mjs"
+      - "lib/cloud-browser-session-vault.mjs"
+      - "supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs"
+      - "tests/cloud-browser-runtime.test.mjs"
+      - ".github/workflows/cloud-browser-container.yml"
   pull_request:
     paths:
       - "deploy/cloud-browser/**"
