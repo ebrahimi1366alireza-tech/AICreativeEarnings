@@ -68,13 +68,15 @@ test("bridge signing refuses weak secrets and unsafe request paths", async () =>
 
 test("browser commands allow only short-lived owner-scoped read-only actions", () => {
   const base = {
-    commandId, jobId, ownerId, action: "navigate",
+    commandId, jobId, ownerId, protocolVersion: 1, readOnly: true, goal: "Read public page", action: "navigate",
     url: "https://example.com/task",
     expiresAt: new Date(now + 60_000).toISOString()
   };
   const valid = validateBrowserBridgeCommand(base, { ownerId, allowedHosts: ["example.com"], now });
   assert.equal(valid.ok, true);
   assert.equal(valid.command.url, base.url);
+  assert.equal(valid.command.readOnly, true);
+  assert.equal(valid.command.goal, "Read public page");
   assert.equal(validateBrowserBridgeCommand({ ...base, url: "http://example.com" }, {
     ownerId, allowedHosts: ["example.com"], now
   }).reason, "bridge_command_host_not_allowed");
