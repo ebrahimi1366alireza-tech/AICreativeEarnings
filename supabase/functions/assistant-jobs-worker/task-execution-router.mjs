@@ -334,7 +334,7 @@ async function runStandaloneEarningsAudit(input, { modelClient, persistTextArtif
 }
 
 export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, selfHostedBrowserClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, jobId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview } = {}) {
-  const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia, tinyFishBrowserClient });
+  const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia, tinyFishBrowserClient, selfHostedBrowserClient });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
   }
@@ -427,7 +427,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       const content = ["# Self-hosted read-only browser inspection", "", "URL: " + String(browserResult.result?.finalUrl || input.sourceUrl || input.target || ""), "Run ID: " + String(browserResult.runId || "not supplied"), "Steps: " + String(browserResult.steps ?? "not supplied"), "", "Read-only result:", String(browserResult.result?.content || ""), "", "No login, submission, payment, upload, or external delivery was performed."].join("\n");
       const artifact = await buildTaskDeliverableArtifact({ title: input.title || "Self-hosted browser inspection", capability: "browser_task", content, model: "Self-hosted browser" });
       if (artifact.ok && typeof persistTextArtifact === "function") {
-        const stored = await persistTextArtifact({ ownerId, jobId: input.id, title: input.title || "TinyFish browser inspection", content: artifact.content, metadata: artifact.metadata });
+        const stored = await persistTextArtifact({ ownerId, jobId: jobId || input.id, title: input.title || "Self-hosted browser inspection", content: artifact.content, metadata: artifact.metadata });
         if (stored?.ok === true && stored.sha256 === artifact.metadata.sha256) { browserArtifact = { ...artifact.metadata, storageBucket: stored.bucket, storagePath: stored.path, storedInProjectAssets: true }; executionStatus = "browser_inspection_saved_needs_review"; }
         else executionStatus = stored?.reason || "browser_artifact_storage_failed";
       } else executionStatus = artifact.ok ? "browser_artifact_storage_unavailable" : artifact.reason;
