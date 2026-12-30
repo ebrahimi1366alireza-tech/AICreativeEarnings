@@ -648,3 +648,27 @@ test("native HTTPS evidence fallback performs zero requests without separate fre
   globalThis.fetch = previousFetch;
  }
 });
+
+
+test("official sanctions verifier fails closed without an injected DNS-pinned transport", async () => {
+ const previousFetch = globalThis.fetch;
+ let ambientFetchCalls = 0;
+ globalThis.fetch = async () => {
+  ambientFetchCalls++;
+  throw new Error("ambient Edge fetch must never be used");
+ };
+ try {
+  const result = await verifyOfficialSanctionsEvidence({
+   url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
+   quote: "Iranian nationals are prohibited from participating in this program"
+  });
+  assert.equal(result.status, "native_transport_unavailable");
+  assert.equal(result.independentlyFetched, false);
+  assert.equal(result.quoteMatched, false);
+  assert.equal(result.externalCalls, 0);
+  assert.equal(result.reason, "connection_level_dns_pinning_transport_required");
+  assert.equal(ambientFetchCalls, 0);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
+});
