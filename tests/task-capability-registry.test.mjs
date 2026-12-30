@@ -221,7 +221,7 @@ test("Browser capability remains disabled even when the provider is configured a
 
 test("worker browser capability exposes self-hosted relay readiness without bypassing per-job approval", () => {
   const disconnected = getWorkerTaskCapability("browser_task");
-  assert.equal(disconnected.executionStatus, "provider_not_connected");
+  assert.equal(disconnected.executionStatus, "disabled_by_policy");
   assert.equal(disconnected.canExecute, false);
   const connected = getWorkerTaskCapability("browser_task", {
     selfHostedBrowserClient: { configured: true, status: "ready" }
