@@ -253,3 +253,35 @@ test("fails closed when no connection-level DNS-pinned transport is supplied", a
   assert.equal(result.externalCalls, 0);
   assert.deepEqual(result.sources, []);
 });
+
+
+test("accepts explicitly allowlisted www platform hosts but rejects delegated support subdomains", async () => {
+  let calls = 0;
+  const accepted = await fetchOfficialEvidence({
+    sourceUrl: "https://www.upwork.com/jobs/123",
+    evidenceByField: { payout: "https://www.upwork.com/policies/payments" }
+  }, {
+    fetchImpl: async () => {
+      calls++;
+      return new Response("<html><body>USDC payouts are not supported.</body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" }
+      });
+    }
+  });
+  assert.equal(accepted.status, "completed");
+  assert.equal(accepted.externalCalls, 1);
+  assert.equal(accepted.sources[0].fetchStatus, "fetched");
+  assert.equal(calls, 1);
+
+  const rejected = await fetchOfficialEvidence({
+    sourceUrl: "https://www.upwork.com/jobs/123",
+    evidenceByField: { payout: "https://support.upwork.com/policies/payments" }
+  }, {
+    fetchImpl: async () => { calls++; throw new Error("delegated support host must not be fetched"); }
+  });
+  assert.equal(rejected.status, "no_pages_fetched");
+  assert.equal(rejected.externalCalls, 0);
+  assert.equal(rejected.sources[0].fetchStatus, "rejected_source");
+  assert.equal(calls, 1);
+});
