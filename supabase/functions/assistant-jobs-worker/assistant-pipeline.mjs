@@ -230,7 +230,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
   if (input.taskType === "project_ops") return runProjectOpsAssistant(input);
   if (input.taskType === "platform_review") return await platformReviewOnlyResult(input);
   if (input.taskType === "task_execution" || input.taskType === "creative_task" || input.taskType === "general_task") {
-    const result = await routeTaskExecution(input, { modelClient, tinyFishClient, tinyFishBrowserClient, selfHostedBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence, ownerId, ...checkpointOptions });
+    const result = await routeTaskExecution(input, { modelClient, tinyFishClient, tinyFishBrowserClient, selfHostedBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence, ownerId, jobId, ...checkpointOptions });
     if (!result?.ok) return result;
     const earningsDraft = auditEarning({
       source: String(input.platform || input.sourceUrl || title),
