@@ -12,7 +12,6 @@ import { combineTaskSourceText } from "./task-source-text.mjs";
 import { buildAssistantWorkerDiagnostics } from "./assistant-worker-diagnostics.mjs";
 import { persistPrivateTaskArtifact } from "./task-artifact-storage.mjs";
 import { resolveAssistantUsagePolicy } from "./assistant-usage-policy.mjs";
-import { createTinyFishResearchClient } from "./tinyfish-research-adapter.mjs";
 import { pinnedDenoHttpsFetch } from "./deno-pinned-https-fetch.mjs";
 import { createTinyFishBrowserClient } from "./tinyfish-browser-adapter.mjs";
 
@@ -21,7 +20,8 @@ const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
 const assistantUsagePolicy = resolveAssistantUsagePolicy(Deno.env);
-const tinyFishResearchClient = createTinyFishResearchClient(Deno.env);
+// TinyFish Search/Fetch remains disconnected while the account wallet is blocked.
+const tinyFishResearchClient = null;
 const tinyFishBrowserClient = createTinyFishBrowserClient(Deno.env);
 
 const modelClient = createAssistantModelClient({
