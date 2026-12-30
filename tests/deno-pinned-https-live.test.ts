@@ -1,3 +1,5 @@
+declare const Deno: any;
+
 import { pinnedDenoHttpsFetch } from "../supabase/functions/assistant-jobs-worker/deno-pinned-https-fetch.mjs";
 
 Deno.test({
