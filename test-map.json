@@ -3,6 +3,18 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^browser-agent/session-vault-browser-runner\\\\.mjs$",
+      "tests": [
+        "tests/session-vault-browser-runner.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/session-vault-browser-runner\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/session-vault-browser-runner.test.mjs"
+      ]
+    },
+    {
       "pattern": "^browser-agent/self-hosted-relay-server\\.mjs$",
       "tests": [
         "tests/self-hosted-browser-relay-server.test.mjs"
@@ -1277,4 +1289,4 @@
     "^tsconfig\\.json$",
     "^next-env\\.d\\.ts$"
   ]
-}
+}\n
