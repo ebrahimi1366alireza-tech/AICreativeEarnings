@@ -3032,3 +3032,20 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED] Full production task-to-delivery-to-earnings lifecycle remains unproven; no review, order, manual delivery, or ledger rows exist.
 - [BLOCKED] Multi-user earning access remains owner-only under the inspected API/RLS model.
 - [SAFETY] This continuation only appended this audit to `automation/project-status`. No source code, main branch, PR state, Supabase schema/data/policies/functions, secrets, Vercel deployment/settings/sandboxes, billing, paid service, or external/financial action was changed or executed.
+
+
+## Daily infrastructure audit — 2026-12-30 (continuation 7, read-only)
+
+### GitHub and exact-head CI
+- [VERIFIED] PR #486 remains Draft/open and unmerged at exact head `cda52da3830b9c29c75ebfa4512fe4421e185e5e`. All six exact-head workflow runs have now completed successfully: opportunity filter validation (52767241972), app quality checks (52767242015), Android APK build (52767241989), opportunity triage tests (52767241990), Motor Test Engine (52767242406), and advisory Android emulator UI smoke (52767241999). This resolves the two IN_PROGRESS checks recorded in continuation 6. CI success does not authorize merge or production deployment.
+- [VERIFIED] PR #486's stated design remains free-only, exact-host HTTPS retrieval for explicitly supplied URLs, separately consent-gated, with no TinyFish request, paid browser, paid fallback, external submission, or production deployment.
+- [VERIFIED] PR #487 remains Draft/open and unmerged at head `85cdaaecae8fc4c71789fb38bc7c53c8436a9e80`; its live Codespaces browser restart/recovery proof remains blocked by the previously recorded exhausted free monthly capacity.
+- [BLOCKED] PR #488 remains Draft/open and unmerged at head `1f20fc69a124f3622439961a5ea5aeb6689daea6`; it is based on PR #487's branch and still requires the parent branch/recovery prerequisites. No merge was attempted.
+
+### Supabase and Vercel read-only recheck
+- [VERIFIED] Supabase migration history still returns 58 entries, with latest migration `20261224015107_restore_didit_sandbox_schema_after_cleanup`. The previously noted repository/live migration filename-version mismatch for owner-only queue remains; no migration was applied.
+- [VERIFIED] `assistant-jobs-worker` remains ACTIVE version 131 with bundle SHA-256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`. Read-only SQL confirms exactly 439 `review_required` jobs and 4 `failed` jobs; no queued or running jobs.
+- [VERIFIED] Temporary diagnostic functions remain listed ACTIVE: `temporary-storage-ownership-test` v7 and `temporary-tinyfish-profile-check` v9. Previously fetched handlers return HTTP 410; no function was changed or deleted. Other listed active functions include worker v131, verification-handoff v28, push-notification v11, didit-kyc-webhook v8 and didit-webhook v7.
+- [VERIFIED] Production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` remains READY on main commit `f0d04ef23c484c221345e650b7e4a704f157e3c6`.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` remains STOPPED; its current session ended by timeout. Named desktop sandbox `mcp-desktop-414127e62fcd3614-s10` also remains STOPPED with its current session ended by timeout. Its metadata still lists a route, but a route record does not prove a live browser/CDP service. No sandbox was resumed.
+- [SAFETY] No source code, PR state, main branch, Supabase schema/data/policies/functions, storage, secrets, Vercel settings/sandboxes, billing, paid services, or external/financial actions were changed. All checks in this continuation were read-only except appending this audit report to the non-production audit branch.
