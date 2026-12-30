@@ -1,7 +1,7 @@
 FROM mcr.microsoft.com/playwright:v1.65.2-noble
 
 USER root
-RUN apt-get update && apt-get install -y --no-install-recommends dumb-init curl ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends dumb-init curl ca-certificates python3 tar \
   && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin browser \
@@ -18,7 +18,7 @@ COPY --chown=browser:browser browser-agent/session-vault-browser-runner.mjs ./br
 COPY --chown=browser:browser lib/cloud-browser-session-vault.mjs ./lib/cloud-browser-session-vault.mjs
 COPY --chown=browser:browser supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs ./supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs
 
-ENV HOME=/home/browser
+ENV HOME=/tmp
 ENV NODE_ENV=production
 USER 10001:10001
 
