@@ -2768,3 +2768,33 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] Deployed browser execution constant in `task-execution-router.mjs` is hard-coded `false`; no browser task execution is enabled through this router.
 - [BLOCKED] End-to-end five-role execution remains unproven: no approved synthetic provider run, private artifact round-trip, human approval transition, delivery preparation, or earnings-ledger cycle was executed in this read-only audit. The model client is gated by explicit free-tier confirmation and per-job consent; no model request was made.
 - [SAFETY] Source inspection only. No function was invoked, no data was written, and no configuration or deployment was changed.
+
+
+# Daily infrastructure audit — 2026-12-30 (continuation 2)
+
+> Read-only production verification. This addendum is written only to `automation/project-status`; no production code, settings, secrets, database rows, storage objects/policies, deployment, sandbox session, or PR state was changed.
+
+## GitHub / CI
+- [VERIFIED] Main remains at `f0d04ef23c484c221345e650b7e4a704f157e3c6`; latest commit timestamp and message are unchanged from the prior audit. Main branch metadata explicitly reports `protected=false`. No branch setting was changed.
+- [VERIFIED] Refreshed open PR inventory: #488 (encrypted archive restore; draft; mergeable=false; base is feature branch `feat/cloud-browser-encrypted-session-vault`), #487 (encrypted mobile sessions; draft; mergeable=true; base main), #486 (official evidence fetch/opportunity triage; outside current scope), #484 (mobile cloud-browser UX; outside current scope), plus older open PRs. No PR was merged or modified.
+- [VERIFIED] Scheduled workflow runs for the main head: Wake persistent cloud browser #85 / run `52701277241` SUCCESS; Browser Use scheduled public check #61 / run `52693473332` SUCCESS; wake runs #84 and #83 also SUCCESS. These prove GitHub Actions workflow completion only, not that a Vercel sandbox remains running or that OpenCode/OpenHands is connected.
+- [VERIFIED] Push workflow run IDs recorded in the previous addendum remain the available exact-head CI evidence. No workflow was manually triggered.
+
+## Supabase production — read-only
+- [VERIFIED] Project remains ACTIVE_HEALTHY; current migration history is 58 applied records. Protected migrations `20261217000100` and `20261217000200` remain absent. No migration was applied, repaired, or reordered.
+- [VERIFIED] Live public schema confirms `assistant_jobs` has owner, status, payload, result, lease, checkpoint, and production_order_id fields, but no `job_type` column. The relevant supporting tables include `assistant_consents` and `assets`; the earlier task-kind count cannot be derived from a nonexistent `job_type` field.
+- [VERIFIED] Queue remains 439 `review_required` and 4 `failed`; no queued/running records appeared in the status aggregation. No row was changed.
+- [VERIFIED] `assistant-task-artifacts` still has only the authenticated SELECT policy `Owners read own assistant task artifacts`; no matching authenticated INSERT/UPDATE policy exists. The policy predicate scopes the first path segment to auth.uid() and checks the job owner.
+- [CORRECTION RETAINED] Missing authenticated INSERT/UPDATE does not by itself establish that the server worker cannot persist: deployed worker source uses a service-role admin client and validates owner/job/lease, content size and SHA-256 before/after upload. Actual private upload/download/hash round-trip remains [NOT_VERIFIED] because production is read-only under this audit. Do not perform a write test or alter policies.
+- [VERIFIED] Public-table policies also show owner-scoped consent read/insert/update; job enqueue and task execution inserts are constrained to the owner and expected task payload/status shape; deliverable review and manual-delivery records require matching owner/job and approved artifact hash. Policy presence is not evidence that a lifecycle transaction has actually completed.
+
+## Vercel / cloud browser — read-only
+- [VERIFIED] Production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` remains READY and serves main commit `f0d04ef23c484c221345e650b7e4a704f157e3c6` with the expected production aliases.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` remains STOPPED; current snapshot is `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX`; latest session `sbx_1DriW00jtdPHRjbjZt8p1oXzU86M` stopped by timeout. The metadata reports persistent=true but no active session/routes. No resume, extension, new sandbox, or snapshot operation was performed.
+- [NOT_VERIFIED] OpenCode/OpenHands connection or execution is not proven by the sandbox metadata or scheduled workflow runs.
+
+## Acceptance / safety gates
+- [BLOCKED] No production write test is permitted under this read-only audit, so durable artifact round-trip and full end-to-end lifecycle remain unproven.
+- [BLOCKED] Five-role provider-backed execution, human approval, delivery preparation, and earnings/payment recording remain unverified; no model request or worker invocation was made.
+- [NOT_VERIFIED] CI, scheduled workflow success, production deployment READY, APK build, emulator installation, and physical-device testing remain distinct evidence categories. No APK/emulator/physical-device result is inferred from the workflow records in this pass.
+- [SAFETY] No opportunities, platform research, registration, task claims, real task execution, external delivery, payment, paid API/service, migration, deployment, PR merge, or production state mutation was performed.
