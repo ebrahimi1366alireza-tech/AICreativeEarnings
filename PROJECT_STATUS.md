@@ -1,3 +1,37 @@
+# Daily infrastructure audit — 2026-12-30 (continuation)
+
+> Read-only operational snapshot. Only this status file is updated on `automation/project-status`; main, application code, configuration, secrets, Supabase and Vercel remain unchanged.
+
+## GitHub and CI
+- [VERIFIED] Default branch is `main`. Latest commit observed: `f0d04ef23c484c221345e650b7e4a704f157e3c6` (2026-12-29 02:25:43Z), `fix: fail closed on exhausted TinyFish free quota`. Diff is limited to TinyFish free-quota handling and regression tests; it stops further Search fan-out after free quota exhaustion, does not infer reset times, and does not fall back to paid Browser/Agent.
+- [VERIFIED] Push workflow runs for that commit: app quality `52432979081` SUCCESS; Motor Test Engine `52432979112` SUCCESS; Validate opportunity filters `52432979186` SUCCESS; Opportunity triage `52432979154` and `52438471827` SUCCESS; Android APK build `52432979159` SUCCESS. These are CI/workflow results only.
+- [VERIFIED] Open PR inventory was refreshed. New relevant cloud-browser drafts: #487 (encrypted mobile browser sessions, mergeable) and #488 (encrypted archive restore, currently not mergeable). #486 concerns free official evidence fetch and opportunity triage, outside the currently authorized scope. No PR was merged.
+- [NOT_VERIFIED] The scheduled keep-browser-alive workflow's latest run and exact branch-protection status were not independently available from the read-only workflow endpoints in this pass.
+- [SCOPE] No opportunity discovery, platform research, registration, client acquisition, task claim or paid task execution was performed.
+
+## Supabase production — read-only
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` is `ACTIVE_HEALTHY`.
+- [VERIFIED] Migration history currently contains 52 applied records. Protected migrations `20261217000100` and `20261217000200` are absent from the applied list and remain unapplied. No migration repair or migration execution was performed.
+- [VERIFIED] Private bucket `assistant-task-artifacts` exists with `public=false`, 409,600-byte limit, and `text/markdown` MIME restriction.
+- [BLOCKED] Exact `storage.objects` policy inspection returns only one policy for this bucket: `Owners read own assistant task artifacts` (SELECT, authenticated, owner UUID folder and matching `assistant_jobs.owner_id`). No INSERT/upload or UPDATE policy for this bucket is present. Private artifact write/read round-trip therefore remains blocked; bucket existence alone is not sufficient.
+- [VERIFIED] `assistant-jobs-worker` is ACTIVE at version 131 (function metadata updated 2026-12-29 02:33:43Z). This is the currently deployed version; no deployment was performed in this audit.
+- [VERIFIED] Queue contains 439 `review_required` rows and 4 `failed` rows. The live `assistant_jobs` schema has no `job_type` column, so a task-execution-specific count was not derived from that field. No queue mutation was performed.
+- [NOT_VERIFIED] No private artifact upload/download/hash round-trip, controlled five-role execution, human approval, delivery preparation, or earnings/payment cycle has passed in this audit.
+
+## Vercel and cloud browser — read-only
+- [VERIFIED] Vercel project `ai-creative-earnings` latest production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` is READY. The project reports the expected production domain aliases.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` is STOPPED. Existing snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` is marked created; API expiry timestamp is `1800450563313` (2027-01-20T00:29:23.313Z). Most recent session `sbx_1DriW00jtdPHRjbjZt8p1oXzU86M` stopped by timeout. No resume, extend, snapshot creation, or new sandbox action was taken.
+- [NOT_VERIFIED] No evidence in this pass establishes that OpenCode or OpenHands is connected or running. Sandbox name/snapshot metadata is not proof of an active coding agent. Keepalive workflow execution remains unverified.
+
+## Acceptance gates and safety
+- [BLOCKED] The critical blocker remains missing owner-scoped INSERT policy for `assistant-task-artifacts`; full private persistence and end-to-end task lifecycle are not verified.
+- [BLOCKED] Migration history reconciliation remains statement-level work. Do not blindly activate recovered migration files. Protected migrations `20261217000100` and `20261217000200` must remain unapplied absent explicit owner approval.
+- [NOT_VERIFIED] CI success is distinct from live provider-backed execution, production deployment, APK build, emulator installation/launch, and physical-device testing. Run IDs above prove workflow success only; no emulator or physical-phone result is inferred.
+- [SAFETY] No source code, settings, secrets, database rows, storage objects/policies, Edge Function, Vercel project, sandbox, queue item, PR merge, deployment, paid model/API, APK installation, external delivery, or payment was changed or triggered.
+- [NEXT] Continue from the private artifact policy and statement-level migration reconciliation evidence. Do not deploy a worker or attempt provider-backed execution until the private bucket and complete owner policies are ready and the required explicit opt-in/cost approval exists.
+
+---
+
 # Daily infrastructure audit — 2026-12-20
 
 > Read-only production checks. This section supersedes earlier snapshots where live state differs. Only this status file is changed on the non-production branch.
