@@ -146,3 +146,36 @@ test("session persistence is disabled unless explicit profile-use approval is pr
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("relay captures encryption keys privately and strips them from browser child environment", async () => {
+  const { root, env } = await setup();
+  const names = ["CLOUD_BROWSER_SESSION_KEY", "SELF_HOSTED_BROWSER_SESSION_DIR", "SELF_HOSTED_BROWSER_RUNTIME_DIR", "SELF_HOSTED_BROWSER_SESSION_TTL_MS"];
+  const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  try {
+    process.env.CLOUD_BROWSER_SESSION_KEY = key;
+    process.env.SELF_HOSTED_BROWSER_SESSION_DIR = env.SELF_HOSTED_BROWSER_SESSION_DIR;
+    process.env.SELF_HOSTED_BROWSER_RUNTIME_DIR = env.SELF_HOSTED_BROWSER_RUNTIME_DIR;
+    process.env.SELF_HOSTED_BROWSER_SESSION_TTL_MS = env.SELF_HOSTED_BROWSER_SESSION_TTL_MS;
+    let childSawKey = "not_checked";
+    const base = fakeChromium();
+    const chromium = {
+      async launchPersistentContext(profileDir, options) {
+        childSawKey = process.env.CLOUD_BROWSER_SESSION_KEY;
+        return base.launchPersistentContext(profileDir, options);
+      }
+    };
+    const run = createVaultBackedBrowserRunner({ env: process.env, chromium });
+    assert.equal(process.env.CLOUD_BROWSER_SESSION_KEY, undefined);
+    await run({ ownerId, url: "https://example.com", browserProfileUseApproved: true }, ["example.com"]);
+    assert.equal(childSawKey, undefined);
+    const vault = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "chrome", "primary.session.enc");
+    assert.equal((await stat(vault)).isFile(), true);
+  } finally {
+    for (const name of names) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
+    await rm(root, { recursive: true, force: true });
+  }
+});
