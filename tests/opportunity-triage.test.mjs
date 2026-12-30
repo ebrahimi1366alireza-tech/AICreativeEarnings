@@ -294,6 +294,7 @@ test("OFAC source matching is not misreported as independent verification of gen
    modelClient: null,
    tinyFishClient: {
     configured: true,
+   nativeEvidenceFetchImpl: globalThis.fetch,
     status: "ready",
     searchAndFetch: async () => ({
      ok: true,
@@ -447,6 +448,7 @@ test("consented Opportunity Triage falls back to native HTTPS when free search i
   }, {
    modelClient: { status: "ready", complete: async () => { modelCalls++; return { ok: true, text: "{}" }; } },
    tinyFishClient: { status: "unavailable", reason: "free_provider_unavailable" },
+   nativeEvidenceFetchImpl: globalThis.fetch,
    opportunityWorkflowEnabled: true
   });
   assert.equal(result.ok, true);
@@ -593,6 +595,7 @@ test("free official evidence fetch is used when TinyFish is unavailable, only wi
   }, {
    tinyFishClient: {
     configured: false,
+   nativeEvidenceFetchImpl: globalThis.fetch,
     status: "authorization_required",
     searchAndFetch: async () => { tinyFishCalls++; throw new Error("TinyFish must not be called"); }
    },
