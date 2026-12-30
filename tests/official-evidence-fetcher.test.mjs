@@ -242,3 +242,14 @@ test("cancels the response reader when a streamed body fails mid-read", async ()
   assert.equal(cancelled, true);
   assert.equal(released, true);
 });
+
+test("fails closed when no connection-level DNS-pinned transport is supplied", async () => {
+  const result = await fetchOfficialEvidence({
+    sourceUrl: "https://work.example/jobs/123",
+    evidenceByField: { payout: "https://work.example/payout" }
+  }, { allowedRootHosts: new Set(["work.example"]) });
+  assert.equal(result.status, "native_transport_unavailable");
+  assert.equal(result.reason, "connection_level_dns_pinning_unavailable_in_edge_runtime");
+  assert.equal(result.externalCalls, 0);
+  assert.deepEqual(result.sources, []);
+});
