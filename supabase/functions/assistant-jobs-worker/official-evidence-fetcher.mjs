@@ -132,8 +132,8 @@ export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = 
   if (!entries.length) {
     return { status: "no_official_urls_provided", sources: [], externalCalls: 0 };
   }
-  // Supabase Edge fetch cannot bind a validated DNS result to the TLS socket.
-  // Fail closed unless a separately reviewed, connection-pinning transport is injected.
+  // Never fall back to ambient fetch. Only a separately reviewed transport
+  // that pins the validated DNS address to the TLS socket may perform requests.
   if (typeof fetchImpl !== "function") {
     return {
       status: "native_transport_unavailable",
