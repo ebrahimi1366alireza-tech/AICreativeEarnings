@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^scripts/pinned-https-fetch\\\\.mjs$",
+      "tests": [
+        "tests/pinned-https-fetch.test.mjs"
+      ]
+    },
+    {
       "pattern": "^supabase/functions/assistant-jobs-worker/official-evidence-fetcher\\.mjs$",
       "tests": [
         "tests/official-evidence-fetcher.test.mjs",
