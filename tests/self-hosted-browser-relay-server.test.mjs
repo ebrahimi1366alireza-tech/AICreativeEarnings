@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { mkdtemp, rm, readFile, symlink, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { signBrowserBridgeRequest } from "../supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs";
@@ -104,4 +104,21 @@ test("relay default runner is wired and handler can initialize without an inject
   });
   const response = await handler(new Request("https://relay.example.net/v1/execute", { method: "GET" }));
   assert.equal(response.status, 405);
+});
+
+
+test("nonce store rejects symlinked storage roots and enforces private directory mode", async () => {
+  const parent = await mkdtemp(join(tmpdir(), "browser-relay-nonce-root-"));
+  const actual = join(parent, "actual");
+  const linked = join(parent, "linked");
+  try {
+    const store = createPersistentNonceStore(actual, () => now);
+    assert.equal(await store(ownerId, "abcdef0123456789abcdef0123456789", now + 60_000), true);
+    assert.equal((await stat(actual)).mode & 0o777, 0o700);
+    await symlink(actual, linked, "dir");
+    const unsafe = createPersistentNonceStore(linked, () => now);
+    await assert.rejects(() => unsafe(ownerId, "abcdef0123456789abcdef0123456790", now + 60_000), /unsafe_nonce_directory/);
+  } finally {
+    await rm(parent, { recursive: true, force: true });
+  }
 });
