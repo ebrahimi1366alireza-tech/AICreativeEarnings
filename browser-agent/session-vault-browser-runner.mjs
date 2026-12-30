@@ -200,7 +200,7 @@ export function createVaultBackedBrowserRunner({
       catch (error) { if (error?.code !== "ENOENT") throw error; }
       if (profileInfo?.isDirectory() && !profileInfo.isSymbolicLink()) {
         try {
-          await encryptBrowserProfile({ profileDir, vaultFile, ownerId, provider, accountId, env });
+          await encryptBrowserProfile({ profileDir, vaultFile, ownerId, provider, accountId, env: vaultEnv });
         } finally {
           await rm(profileDir, { recursive: true, force: true });
         }
