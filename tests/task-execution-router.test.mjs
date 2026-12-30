@@ -929,7 +929,7 @@ test("Browser task is hard-disabled even when provider and per-job approvals are
     modelClient: { enabled: true, status: "ready", connectionVerified: true }
   });
   assert.equal(result.ok, false);
-  assert.equal(result.status, "browser_provider_unavailable");
+  assert.equal(result.status, "disabled_by_policy");
   assert.equal(calls, 0);
 });
 
