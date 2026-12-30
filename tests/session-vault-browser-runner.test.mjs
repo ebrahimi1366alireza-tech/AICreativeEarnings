@@ -1,0 +1,148 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, readFile, writeFile, rm, readdir, utimes, stat } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { createVaultBackedBrowserRunner, revokeBrowserSession } from "../browser-agent/session-vault-browser-runner.mjs";
+
+const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
+const key = Buffer.alloc(32, 19).toString("base64");
+
+function fakeChromium() {
+  return {
+    async launchPersistentContext(profileDir) {
+      return {
+        route: async () => {},
+        pages: () => [{
+          setDefaultNavigationTimeout() {},
+          setDefaultTimeout() {},
+          on() {},
+          async goto() {
+            const cookiePath = path.join(profileDir, "Cookies");
+            try { await stat(cookiePath); }
+            catch { await writeFile(cookiePath, "session-cookie-survives-restart"); }
+          },
+          url: () => "https://example.com/account",
+          locator: () => ({ innerText: async () => {
+            try { return await readFile(path.join(profileDir, "Cookies"), "utf8"); }
+            catch { return "fresh-session"; }
+          } }),
+          title: async () => "Example Account"
+        }],
+        async newPage() { throw new Error("unexpected_new_page"); },
+        async close() {}
+      };
+    },
+    async launch() { throw new Error("ephemeral_runner_not_expected"); }
+  };
+}
+
+async function setup() {
+  const root = await mkdtemp(path.join(os.tmpdir(), "relay-session-vault-"));
+  const env = {
+    SELF_HOSTED_BROWSER_SESSION_DIR: path.join(root, "vault"),
+    SELF_HOSTED_BROWSER_RUNTIME_DIR: path.join(root, "runtime"),
+    SELF_HOSTED_BROWSER_SESSION_TTL_MS: String(30 * 24 * 60 * 60 * 1000),
+    CLOUD_BROWSER_SESSION_KEY: key
+  };
+  return { root, env };
+}
+
+test("relay persists an encrypted owner/account-scoped browser session and restores it on next run", async () => {
+  const { root, env } = await setup();
+  try {
+    const run = createVaultBackedBrowserRunner({ env, chromium: fakeChromium() });
+    const command = { ownerId, url: "https://example.com/account", browserProfileUseApproved: true, sessionProvider: "chrome", sessionAccountId: "primary" };
+    const first = await run(command, ["example.com"]);
+    assert.equal(first.sessionPersisted, true);
+    assert.equal(first.sessionRestored, false);
+    const vault = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "chrome", "primary.session.enc");
+    const encrypted = await readFile(vault);
+    assert.equal(encrypted.includes(Buffer.from("session-cookie-survives-restart")), false);
+    const second = await run(command, ["example.com"]);
+    assert.equal(second.sessionRestored, true);
+    assert.equal(second.content, "session-cookie-survives-restart");
+    assert.deepEqual(await readdir(env.SELF_HOSTED_BROWSER_RUNTIME_DIR), []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("relay separates browser sessions by owner and account scope", async () => {
+  const { root, env } = await setup();
+  try {
+    const run = createVaultBackedBrowserRunner({ env, chromium: fakeChromium() });
+    await run({ ownerId, url: "https://example.com", browserProfileUseApproved: true, sessionAccountId: "social-a" }, ["example.com"]);
+    await run({ ownerId, url: "https://example.com", browserProfileUseApproved: true, sessionAccountId: "social-b" }, ["example.com"]);
+    await run({ ownerId: "49ff2a4a-5852-4a95-8313-984014098dd6", url: "https://example.com", browserProfileUseApproved: true, sessionAccountId: "social-a" }, ["example.com"]);
+    const rootEntries = await readdir(path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "chrome"));
+    assert.deepEqual(rootEntries.sort(), ["social-a.session.enc", "social-b.session.enc"]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("expired browser sessions are discarded and do not restore", async () => {
+  const { root, env } = await setup();
+  try {
+    const run = createVaultBackedBrowserRunner({ env, chromium: fakeChromium(), now: () => Date.now() });
+    const command = { ownerId, url: "https://example.com", browserProfileUseApproved: true };
+    await run(command, ["example.com"]);
+    const vault = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "chrome", "primary.session.enc");
+    const old = new Date(Date.now() - 60 * 60 * 1000);
+    await utimes(vault, old, old);
+    env.SELF_HOSTED_BROWSER_SESSION_TTL_MS = String(60_000);
+    const fresh = await run(command, ["example.com"]);
+    assert.equal(fresh.sessionRestored, false);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("browser session revocation deletes only the selected owner/provider/account vault", async () => {
+  const { root, env } = await setup();
+  try {
+    const run = createVaultBackedBrowserRunner({ env, chromium: fakeChromium() });
+    await run({ ownerId, url: "https://example.com", browserProfileUseApproved: true, sessionAccountId: "social-a" }, ["example.com"]);
+    await run({ ownerId, url: "https://example.com", browserProfileUseApproved: true, sessionAccountId: "social-b" }, ["example.com"]);
+    const result = await revokeBrowserSession({ sessionRoot: env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, provider: "chrome", accountId: "social-a" });
+    assert.equal(result.revoked, true);
+    const remaining = await readdir(path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "chrome"));
+    assert.deepEqual(remaining, ["social-b.session.enc"]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("session persistence is disabled unless explicit profile-use approval is present", async () => {
+  const { root, env } = await setup();
+  try {
+    const chromium = {
+      async launch() {
+        return {
+          async newContext() {
+            return {
+              async route() {},
+              async newPage() {
+                return {
+                  setDefaultNavigationTimeout() {}, setDefaultTimeout() {}, on() {},
+                  async goto() {}, url: () => "https://example.com",
+                  locator: () => ({ innerText: async () => "public content" }),
+                  title: async () => "Example"
+                };
+              },
+              async close() {}
+            };
+          },
+          async close() {}
+        };
+      }
+    };
+    const run = createVaultBackedBrowserRunner({ env, chromium });
+    const result = await run({ ownerId, url: "https://example.com", browserProfileUseApproved: false }, ["example.com"]);
+    assert.equal(result.sessionPersisted, false);
+    assert.equal(await readdir(env.SELF_HOSTED_BROWSER_SESSION_DIR).then(() => true).catch(() => false), false);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
