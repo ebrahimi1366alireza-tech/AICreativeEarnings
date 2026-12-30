@@ -461,6 +461,7 @@ Deno.serve(async (req: Request) => {
         }),
         requireDurableArtifactPersistence: true,
         ownerId: job.owner_id,
+        jobId: job.id,
         resumeCheckpoint,
         onCheckpoint,
         onBrowserPreview
