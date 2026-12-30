@@ -101,7 +101,8 @@ export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl } 
       signal: controller.signal,
       headers: { "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9", "User-Agent": "CreativeOps-Evidence-Checker/1.0" }
     });
-    if (response.status !== 200 || response.redirected || !response.url || !isAllowedOfficialUrl(response.url)) {
+    if (response.status !== 200 || response.redirected === true ||
+        (response.url && !isAllowedOfficialUrl(response.url))) {
       try { await response.body?.cancel(); } catch {}
       return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, externalCalls: 1, reason: "non_200_or_redirect" };
     }
