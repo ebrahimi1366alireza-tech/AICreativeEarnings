@@ -119,9 +119,13 @@ function parseHttpResponse(bytes) {
     headers.append(name, value);
   }
   let body = bytes.subarray(headerEnd + 4);
-  const transferEncoding = headers.get("transfer-encoding") || "";
-  if (/\\bchunked\\b/i.test(transferEncoding)) body = decodeChunked(body);
-  else {
+  const transferEncoding = (headers.get("transfer-encoding") || "").trim().toLowerCase();
+  const contentEncoding = (headers.get("content-encoding") || "").trim().toLowerCase();
+  if (contentEncoding && contentEncoding !== "identity") throw new Error("unsupported_content_encoding");
+  if (transferEncoding) {
+    if (transferEncoding !== "chunked") throw new Error("unsupported_transfer_encoding");
+    body = decodeChunked(body);
+  } else {
     const declared = headers.get("content-length");
     if (declared !== null) {
       if (!/^\\d+$/.test(declared) || Number(declared) > MAX_RESPONSE_BYTES || body.length < Number(declared)) {
@@ -192,7 +196,13 @@ export async function pinnedDenoHttpsFetch(input, options = {}, deps = {}) {
   try {
     const address = await withDeadline(resolvePinnedPublicIPv4(url.hostname, { resolveDnsImpl }));
     if (controller.signal.aborted) throw controller.signal.reason;
-    tcp = await withDeadline(connectImpl({ hostname: address, port: 443, transport: "tcp", signal: controller.signal }));
+    const tcpPromise = connectImpl({ hostname: address, port: 443, transport: "tcp", signal: controller.signal });
+    try {
+      tcp = await withDeadline(tcpPromise);
+    } catch (error) {
+      tcpPromise.then(connection => { try { connection.close(); } catch {} }).catch(() => {});
+      throw error;
+    }
     const tlsPromise = startTlsImpl(tcp, { hostname: url.hostname });
     try {
       tls = await withDeadline(tlsPromise);
