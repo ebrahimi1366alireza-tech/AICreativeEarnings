@@ -764,12 +764,6 @@
       ]
     },
     {
-      "pattern": "^deploy/cloud-browser/always-on\\\\.compose\\\\.yml$",
-      "tests": [
-        "tests/cloud-browser-runtime.test.mjs"
-      ]
-    },
-    {
       "pattern": "^tests/cloud-browser-runtime\\\\.test\\\\.mjs$",
       "tests": [
         "tests/cloud-browser-runtime.test.mjs"
@@ -1274,6 +1268,24 @@
       "pattern": "^tests/opportunity-evidence-audit\\.test\\.mjs$",
       "tests": [
         "tests/opportunity-evidence-audit.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^deploy/cloud-browser/compose\\.yml$",
+      "tests": [
+        "tests/cloud-browser-runtime.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^deploy/cloud-browser/package\\.json$",
+      "tests": [
+        "tests/cloud-browser-runtime.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^deploy/cloud-browser/\\.env\\.example$",
+      "tests": [
+        "tests/cloud-browser-runtime.test.mjs"
       ]
     }
   ],
