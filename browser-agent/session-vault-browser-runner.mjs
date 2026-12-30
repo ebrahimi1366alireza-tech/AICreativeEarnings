@@ -159,7 +159,8 @@ export function createVaultBackedBrowserRunner({
     const ownerDir = await ensurePrivateDirectory(path.join(sessionRoot, ownerId));
     const providerDir = await ensurePrivateDirectory(path.join(ownerDir, provider));
     const vaultFile = path.join(providerDir, accountId + ".session.enc");
-    const runtimeRoot = await ensurePrivateDirectory(vaultEnv.SELF_HOSTED_BROWSER_RUNTIME_DIR || path.join(os.tmpdir(), "ai-creative-browser-runtime"));
+    const runtimeBase = vaultEnv.SELF_HOSTED_BROWSER_RUNTIME_DIR || await lstat("/dev/shm").then(() => "/dev/shm").catch(() => os.tmpdir());
+    const runtimeRoot = await ensurePrivateDirectory(path.join(runtimeBase, "ai-creative-browser-runtime"));
     const profileDir = path.join(runtimeRoot, randomUUID());
     const ttlMs = Number(vaultEnv.SELF_HOSTED_BROWSER_SESSION_TTL_MS || 30 * 24 * 60 * 60 * 1000);
     if (!Number.isSafeInteger(ttlMs) || ttlMs < 60_000 || ttlMs > 365 * 24 * 60 * 60 * 1000) throw new Error("browser_session_ttl_invalid");
