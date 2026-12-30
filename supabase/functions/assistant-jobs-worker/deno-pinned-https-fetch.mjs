@@ -189,8 +189,12 @@ export async function pinnedDenoHttpsFetch(input, options = {}, deps = {}) {
   let tcp = null;
   let tls = null;
   const close = () => {
-    try { tls?.close(); } catch {}
-    try { tcp?.close(); } catch {}
+    const tlsConnection = tls;
+    const tcpConnection = tcp;
+    tls = null;
+    tcp = null;
+    try { tlsConnection?.close(); } catch {}
+    try { tcpConnection?.close(); } catch {}
   };
   const onAbort = () => close();
   controller.signal.addEventListener("abort", onAbort, { once: true });
