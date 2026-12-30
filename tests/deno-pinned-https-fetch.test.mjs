@@ -196,3 +196,46 @@ test("Deno transport rejects malformed chunked trailers", async () => {
     /invalid_chunked_trailers/
   );
 });
+
+
+test("Deno transport bounds stalled TCP connect, TLS handshake, and response reads", async () => {
+  let tlsStarted = false;
+  await assert.rejects(
+    pinnedDenoHttpsFetch("https://official.example/connect-timeout", {}, {
+      timeoutMs: 15,
+      resolveDnsImpl: async () => ["93.184.216.34"],
+      connectImpl: () => new Promise(() => {}),
+      startTlsImpl: async () => { tlsStarted = true; throw new Error("must_not_start_tls"); }
+    }),
+    /request_timeout/
+  );
+  assert.equal(tlsStarted, false);
+
+  let tcpClosed = 0;
+  await assert.rejects(
+    pinnedDenoHttpsFetch("https://official.example/tls-timeout", {}, {
+      timeoutMs: 15,
+      resolveDnsImpl: async () => ["93.184.216.34"],
+      connectImpl: async () => ({ close() { tcpClosed++; } }),
+      startTlsImpl: () => new Promise(() => {})
+    }),
+    /request_timeout/
+  );
+  assert.equal(tcpClosed, 1);
+
+  let tlsClosed = 0;
+  await assert.rejects(
+    pinnedDenoHttpsFetch("https://official.example/read-timeout", {}, {
+      timeoutMs: 15,
+      resolveDnsImpl: async () => ["93.184.216.34"],
+      connectImpl: async () => ({ close() {} }),
+      startTlsImpl: async () => ({
+        write: async bytes => bytes.length,
+        read: () => new Promise(() => {}),
+        close() { tlsClosed++; }
+      })
+    }),
+    /request_timeout/
+  );
+  assert.equal(tlsClosed, 1);
+});
