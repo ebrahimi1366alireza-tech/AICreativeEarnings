@@ -15,12 +15,6 @@
       ]
     },
     {
-      "pattern": "^tests/deno-pinned-https-live\\.test\\.ts$",
-      "tests": [
-        "tests/deno-pinned-https-live.test.ts"
-      ]
-    },
-    {
       "pattern": "^supabase/functions/assistant-jobs-worker/deno-pinned-https-fetch\\.mjs$",
       "tests": [
         "tests/deno-pinned-https-fetch.test.mjs"
