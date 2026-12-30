@@ -141,6 +141,9 @@ export function validateBrowserBridgeCommand(command, { ownerId, allowedHosts, n
       action: command.action,
       ...(command.protocolVersion !== undefined ? { protocolVersion: 1 } : {}),
       ...(command.readOnly !== undefined ? { readOnly: true } : {}),
+      ...(command.browserProfileUseApproved !== undefined ? { browserProfileUseApproved: command.browserProfileUseApproved } : {}),
+      ...(command.sessionProvider !== undefined ? { sessionProvider: command.sessionProvider } : {}),
+      ...(command.sessionAccountId !== undefined ? { sessionAccountId: command.sessionAccountId } : {}),
       ...(command.goal !== undefined ? { goal: command.goal } : {}),
       expiresAt: new Date(expiry).toISOString(),
       ...(url ? { url } : {})
