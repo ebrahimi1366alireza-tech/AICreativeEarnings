@@ -99,7 +99,11 @@ function sessionKeyEnv(env) {
   const keyName = keyVersion === "1"
     ? (env.CLOUD_BROWSER_SESSION_KEY_V1 !== undefined ? "CLOUD_BROWSER_SESSION_KEY_V1" : "CLOUD_BROWSER_SESSION_KEY")
     : /^[1-9][0-9]{0,2}$/.test(keyVersion) ? "CLOUD_BROWSER_SESSION_KEY_V" + keyVersion : "";
-  return Boolean(keyName && typeof env[keyName] === "string" && env[keyName].length > 0);
+  const fileName = keyVersion === "1"
+    ? (env.CLOUD_BROWSER_SESSION_KEY_V1_FILE || env.CLOUD_BROWSER_SESSION_KEY_FILE)
+    : env["CLOUD_BROWSER_SESSION_KEY_V" + keyVersion + "_FILE"];
+  return Boolean((keyName && typeof env[keyName] === "string" && env[keyName].length > 0) ||
+    (typeof fileName === "string" && fileName.length > 0));
 }
 
 async function runEphemeral(command, allowedHosts, chromium) {
