@@ -43,7 +43,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
   const intakeValidation = validateOpportunityIntake(input);
   const hasConsent = input.allowExternalProcessing === true;
   // Public-web research is a separate, free-tier-only consent from external model processing.
-  // The adapter is configured only when TINYFISH_HOBBY_FREE_TIER_CONFIRMED=true.
+  // Production passes no TinyFish client while the account wallet is blocked.
   const hasFreeWebResearchConsent = input.allowFreeWebResearch === true;
   const officialEvidenceVerification = input.syntheticTest === true
     ? { status: "synthetic_test_skipped", independentlyFetched: false, quoteMatched: false, reason: "synthetic_test_skipped" }
