@@ -38,7 +38,7 @@ function validateOpportunityIntake(input = {}) {
 }
 
 
-async function opportunityTriageOnlyResult(input, opportunity, modelClient = null, tinyFishClient = null) {
+async function opportunityTriageOnlyResult(input, opportunity, modelClient = null, tinyFishClient = null, nativeEvidenceFetchImpl = undefined) {
   const title = String(input.title || "").trim();
   const intakeValidation = validateOpportunityIntake(input);
   const hasConsent = input.allowExternalProcessing === true;
@@ -64,7 +64,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
     const native = await fetchOfficialEvidence({
       sourceUrl: input.sourceUrl,
       evidenceByField: input.evidenceByField
-    });
+    }, { fetchImpl: nativeEvidenceFetchImpl });
     const researchSources = Array.isArray(native.sources) ? native.sources.slice(0, 5) : [];
     const evidenceAudit = auditOpportunityEvidence({ sourceUrl: input.sourceUrl, sources: researchSources });
     webResearch = {
@@ -239,7 +239,7 @@ async function platformReviewOnlyResult(input) {
   };
 }
 
-export async function runAssistantPipeline(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview, opportunityWorkflowEnabled = false } = {}) {
+export async function runAssistantPipeline(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview, opportunityWorkflowEnabled = false, nativeEvidenceFetchImpl = undefined } = {}) {
   const taskType = typeof input.taskType === "string" ? input.taskType.trim() : "";
   const opportunityTypes = new Set(["opportunity", "client_opportunity", "platform_review", "opportunity_scan"]);
   const supportedTypes = new Set(["task_execution", "creative_task", "general_task", "project_ops", ...opportunityTypes]);
@@ -318,7 +318,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
     input.taskType === "opportunity" || input.taskType === "client_opportunity" || input.taskType === "opportunity_scan"
   ) {
     if (input.taskType === "opportunity_scan" || opportunity.status !== "ready_for_user_approval" || input.userAcceptedOrder !== true) {
-      return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, modelClient, tinyFishClient);
+      return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, modelClient, tinyFishClient, nativeEvidenceFetchImpl);
     }
   }
 
