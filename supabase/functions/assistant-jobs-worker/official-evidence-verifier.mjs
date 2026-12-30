@@ -70,7 +70,7 @@ async function readBoundedText(response, maxBytes) {
  * This verifies source access and exact quote presence only; it never determines legal
  * applicability, sanctions scope, nationality eligibility, or an opportunity decision.
  */
-export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl = fetch } = {}) {
+export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl } = {}) {
   const url = String(input.url || "");
   const quote = String(input.quote || "").trim();
   if (!isAllowedOfficialUrl(url)) {
@@ -78,6 +78,18 @@ export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl = 
   }
   if (quote.length < 24 || !/iran|iranian|ایران|ایرانی/i.test(quote)) {
     return { status: "insufficient_quote", independentlyFetched: false, quoteMatched: false, externalCalls: 0, reason: "quote_too_short_or_unscoped" };
+  }
+  // Never fall back to the Edge runtime's ambient fetch: it cannot pin the
+  // validated DNS address to the TLS socket and therefore cannot safely
+  // protect this outbound request against DNS rebinding/SSRF.
+  if (typeof fetchImpl !== "function") {
+    return {
+      status: "native_transport_unavailable",
+      independentlyFetched: false,
+      quoteMatched: false,
+      externalCalls: 0,
+      reason: "connection_level_dns_pinning_transport_required"
+    };
   }
 
   const controller = new AbortController();
