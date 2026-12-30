@@ -3,13 +3,13 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
-      "pattern": "^browser-agent/session-vault-browser-runner\\\\.mjs$",
+      "pattern": "^browser-agent/session-vault-browser-runner\\.mjs$",
       "tests": [
         "tests/session-vault-browser-runner.test.mjs"
       ]
     },
     {
-      "pattern": "^tests/session-vault-browser-runner\\\\.test\\\\.mjs$",
+      "pattern": "^tests/session-vault-browser-runner\\.test\\.mjs$",
       "tests": [
         "tests/session-vault-browser-runner.test.mjs"
       ]
