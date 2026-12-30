@@ -2742,3 +2742,19 @@ This section corrects the interpretation of the user's instruction. The items be
 ## Safety and next gate
 - [BLOCKED] Owner-scoped private artifact INSERT policy and a verified private upload/download/hash round-trip remain prerequisites. Statement-level migration reconciliation remains outstanding.
 - [SAFETY] Only this status document is changed in this audit. No code, configuration, secrets, database data, storage policy/object, Edge Function, sandbox, deployment, PR, paid service, APK, external delivery, or payment was changed or triggered. No opportunity research or real earning task was performed.
+
+
+# Daily infrastructure audit — 2026-12-30 (scheduled workflow verification)
+
+## GitHub main and automation
+- [VERIFIED] Main HEAD remains `f0d04ef23c484c221345e650b7e4a704f157e3c6` (commit signed/verified by GitHub, 2026-12-29 02:25:43Z). No newer main commit appeared in the repository's recent commit search.
+- [VERIFIED] Main branch metadata explicitly reports `protected=false` and `protection.enabled=false`. This means required branch protection is not enabled; no protection setting was changed.
+- [VERIFIED] Current push runs for main HEAD: app quality `52432979081`, Motor Test Engine `52432979112`, Validate opportunity filters `52432979186`, Opportunity triage `52432979154` and `52438471827`, and Android APK build `52432979159` all completed SUCCESS. These results do not establish a live model run, APK emulator installation, or physical-device test.
+- [VERIFIED] Scheduled workflow query for the same head commit returned successful `Wake persistent cloud browser` run `52701277241` (run #85), plus successful `Browser Use scheduled public check` run `52693473332` (#61). Earlier Wake runs #84 and #83 also show success. This proves workflow completion only; it does not prove that the named Vercel sandbox is currently running or that OpenCode/OpenHands is connected.
+- [NOT_VERIFIED] A direct branch metadata read for `automation/project-status` was rejected by the GitHub endpoint wrapper; the status-file contents were fetched from that ref successfully in the prior check. No claim is made about that branch's current HEAD beyond the verified status-file blob.
+
+## Production gates unchanged
+- [VERIFIED] Supabase migration history remains 58 applied records; protected migrations `20261217000100` and `20261217000200` are absent. Project is ACTIVE_HEALTHY; worker v131 remains active.
+- [BLOCKED] Private artifact bucket is present but only owner-scoped SELECT policy is evidenced; no INSERT/UPDATE policy or private artifact round-trip. Queue remains 439 `review_required`, 4 `failed`.
+- [VERIFIED] Vercel production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` is READY. Named sandbox remains STOPPED, with the existing snapshot listed as created; no sandbox action taken.
+- [SAFETY] No source code, application settings, secrets, database rows, policies, functions, PRs, deployments, sandboxes, paid services, APK installs, real tasks, deliveries, or payments were changed or triggered. No opportunity discovery or platform research was performed.
