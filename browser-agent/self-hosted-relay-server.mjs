@@ -79,7 +79,7 @@ async function runPublicReadOnlyPage(command, allowedHosts) {
     await context.route("**/*", async route => {
       try {
         const url = new URL(route.request().url());
-        if (url.protocol !== "https:" || !allowed.has(url.hostname.toLowerCase())) return await route.abort("blockedbyclient");
+        if (url.protocol !== "https:" || !allowed.has(url.hostname.toLowerCase()) || !["GET", "HEAD"].includes(route.request().method())) return await route.abort("blockedbyclient");
         await assertPublicHost(url.hostname);
         return await route.continue();
       } catch {
