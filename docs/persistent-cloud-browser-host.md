@@ -19,10 +19,10 @@ Keep all secret material outside the repository. Create a private directory and 
 sudo install -d -m 0700 /etc/ai-creative-browser
 openssl rand -hex 32 | sudo tee /etc/ai-creative-browser/relay-secret >/dev/null
 openssl rand -base64 32 | sudo tee /etc/ai-creative-browser/session-key-v1 >/dev/null
-sudo chmod 0400 /etc/ai-creative-browser/relay-secret /etc/ai-creative-browser/session-key-v1
+sudo chmod 0444 /etc/ai-creative-browser/relay-secret /etc/ai-creative-browser/session-key-v1
 ```
 
-Place the TLS certificate chain and matching private key in the same protected directory. Do not paste keys into chat, commit them, or put them in container environment values. The Compose file mounts these files as Docker secrets.
+Place the TLS certificate chain and matching private key in the same protected directory. Keep the parent directory mode at 0700 so host users cannot traverse it; set the mounted files to mode 0444 because the relay runs as an unprivileged UID and local Compose file-backed secrets preserve host file permissions. Do not paste keys into chat, commit them, or put them in container environment values. The Compose file mounts these files as Docker secrets.
 
 Copy `deploy/cloud-browser/.env.example` to `deploy/cloud-browser/.env`, replace the placeholder owner UUID and example hostnames, and set the absolute paths to the four secret/certificate files. Keep `.env` local and untracked.
 
