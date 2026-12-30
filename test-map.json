@@ -3,14 +3,14 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
-      "pattern": "^scripts/cloud-browser-process-identity\\\\.sh$",
+      "pattern": "^scripts/cloud-browser-process-identity\\.sh$",
       "tests": [
         "tests/cloud-browser-process-identity.test.mjs",
         "tests/cloud-desktop-security.test.mjs"
       ]
     },
     {
-      "pattern": "^tests/cloud-browser-process-identity\\\\.test\\\\.mjs$",
+      "pattern": "^tests/cloud-browser-process-identity\\.test\\.mjs$",
       "tests": [
         "tests/cloud-browser-process-identity.test.mjs"
       ]

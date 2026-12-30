@@ -8,17 +8,7 @@ const sessionRoot = path.resolve(process.env.CLOUD_BROWSER_SESSION_DIR || "/work
 const ownerId = process.env.CLOUD_BROWSER_OWNER_ID || process.env.CODESPACE_NAME;
 const provider = process.env.CLOUD_BROWSER_PROVIDER || "chrome";
 const accountId = process.env.CLOUD_BROWSER_ACCOUNT_ID || "primary";
-const keyVersion = process.env.CLOUD_BROWSER_SESSION_KEY_VERSION ?? "1";
-const keyName = keyVersion === "1"
-  ? (process.env.CLOUD_BROWSER_SESSION_KEY_V1 !== undefined ? "CLOUD_BROWSER_SESSION_KEY_V1" : "CLOUD_BROWSER_SESSION_KEY")
-  : /^[1-9][0-9]{0,2}$/.test(keyVersion) ? `CLOUD_BROWSER_SESSION_KEY_V${keyVersion}` : "";
-const activeKey = keyName ? process.env[keyName] : undefined;
-const anyKeyConfigured = Boolean(process.env.CLOUD_BROWSER_SESSION_KEY || process.env.CLOUD_BROWSER_SESSION_KEY_V1) ||
-  Object.keys(process.env).some(name => /^CLOUD_BROWSER_SESSION_KEY_V[0-9]+$/.test(name));
-if (ownerId && anyKeyConfigured && !activeKey) {
-  throw new Error("active_session_key_version_not_configured");
-}
-const configured = Boolean(ownerId && activeKey);
+const configured = Boolean(ownerId && process.env.CLOUD_BROWSER_SESSION_KEY);
 
 function safePart(value) {
   if (typeof value !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(value)) {
@@ -50,27 +40,10 @@ async function profileExists(directory) {
 }
 
 async function ensurePrivateDirectory(directory) {
-  const resolved = path.resolve(directory);
-  const parsed = path.parse(resolved);
-  const segments = resolved.slice(parsed.root.length).split(path.sep).filter(Boolean);
-  let current = parsed.root;
-  for (const segment of segments) {
-    current = path.join(current, segment);
-    try {
-      const info = await lstat(current);
-      if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("invalid_session_directory");
-    } catch (error) {
-      if (error?.code !== "ENOENT") throw error;
-      try {
-        await mkdir(current, { mode: 0o700 });
-      } catch (createError) {
-        if (createError?.code !== "EEXIST") throw createError;
-      }
-      const info = await lstat(current);
-      if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("invalid_session_directory");
-    }
-  }
-  await chmod(resolved, 0o700);
+  await mkdir(directory, { recursive: true, mode: 0o700 });
+  const info = await lstat(directory);
+  if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("invalid_session_directory");
+  await chmod(directory, 0o700);
 }
 
 if (!["restore", "checkpoint", "save"].includes(mode)) {
@@ -78,8 +51,7 @@ if (!["restore", "checkpoint", "save"].includes(mode)) {
 }
 
 if (!configured) {
-  if (mode === "restore") await ensurePrivateDirectory(path.dirname(profileDir));
-  if (mode === "restore") await mkdir(profileDir, { mode: 0o700 });
+  if (mode === "restore") await mkdir(profileDir, { recursive: true, mode: 0o700 });
   if (mode === "save") await rm(profileDir, { recursive: true, force: true });
   process.stdout.write("Browser session persistence is not configured; using an ephemeral profile.\n");
 } else {
@@ -96,12 +68,8 @@ if (!configured) {
   const vaultFile = path.join(scope, `${safePart(accountId)}.session.enc`);
 
   if (mode === "restore") {
-    await ensurePrivateDirectory(path.dirname(profileDir));
-    // Never delete an existing runtime profile before a restore succeeds.
-    // A stale/occupied target is a hard error, avoiding loss of recoverable state.
-    if (await profileExists(profileDir)) {
-      throw new Error("restore_target_already_exists");
-    }
+    await mkdir(path.dirname(profileDir), { recursive: true, mode: 0o700 });
+    await rm(profileDir, { recursive: true, force: true });
     if (await vaultExists(vaultFile)) {
       await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider, accountId });
       process.stdout.write("Encrypted browser session restored.\n");
