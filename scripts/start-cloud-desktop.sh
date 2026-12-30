@@ -83,7 +83,7 @@ cleanup_partial_start() {
     # Save encrypts and removes the plaintext profile; if encryption fails,
     # the fallback below removes plaintext rather than leaving it on disk.
     local can_snapshot=true
-    if [[ "${CHROME_IDENTITY_UNCERTAIN:-false}" == "true" ]]; then can_snapshot=false; fi
+    if [[ "${CHROME_IDENTITY_UNCERTAIN:-false}" == "true" || "${PROCESS_IDENTITY_UNCERTAIN:-false}" == "true" ]]; then can_snapshot=false; fi
     if [[ -s "$STATE_DIR/autosave.pid" ]]; then
       read -r autosave_pid autosave_starttime < "$STATE_DIR/autosave.pid"
       if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime" || kill -0 "$autosave_pid" 2>/dev/null; then
@@ -117,12 +117,32 @@ cleanup_partial_start() {
 trap cleanup_partial_start EXIT
 
 track_pid() {
-  local pid="$1" starttime
-  starttime="$(cloud_browser_process_starttime "$pid")" || {
-    echo "Cannot establish process identity for PID $pid; refusing to track it." >&2
+  local pid="$1" record_file="$STATE_DIR/process-$1.pid" attempt
+  if ! cloud_browser_record_process_identity "$pid" "$record_file" 8 0.25; then
+    PROCESS_IDENTITY_UNCERTAIN=true
+    # The PID is still our unreaped child, so it cannot have been recycled.
+    # Stop it directly; cleanup will preserve the profile if identity stayed uncertain.
+    if kill -0 "$pid" 2>/dev/null; then
+      kill -TERM "$pid" 2>/dev/null || true
+      for attempt in {1..20}; do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.25
+      done
+      if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null || true; fi
+    fi
+    wait "$pid" 2>/dev/null || true
+    if [[ -f "$record_file" && ! -L "$record_file" ]]; then cat "$record_file" >> "$STATE_DIR/pids" || true; fi
+    echo "Cannot establish process identity for PID $pid; stopping its child process and refusing to continue." >&2
     return 1
-  }
-  printf '%s %s\n' "$pid" "$starttime" >> "$STATE_DIR/pids"
+  fi
+  if ! cat "$record_file" >> "$STATE_DIR/pids"; then
+    PROCESS_IDENTITY_UNCERTAIN=true
+    kill -TERM "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+    echo "Cannot persist process identity for PID $pid; refusing to continue." >&2
+    return 1
+  fi
+  rm -f "$record_file"
 }
 
 if ! command -v sudo >/dev/null 2>&1; then
@@ -318,11 +338,21 @@ if [[ "$CLOUD_BROWSER_ACTIVE_KEY_CONFIGURED" == "true" && -n "${CLOUD_BROWSER_OW
     exec bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID" "$CHROME_STARTTIME"
   ) &
   AUTOSAVE_PID=$!
-  AUTOSAVE_STARTTIME="$(cloud_browser_process_starttime "$AUTOSAVE_PID")" || {
-    echo "Cannot establish autosave process identity; refusing to persist its PID." >&2
+  if ! cloud_browser_record_process_identity "$AUTOSAVE_PID" "$STATE_DIR/autosave.pid" 8 0.25; then
+    PROCESS_IDENTITY_UNCERTAIN=true
+    echo "Cannot establish autosave process identity; stopping the child and refusing to continue." >&2
+    if kill -0 "$AUTOSAVE_PID" 2>/dev/null; then
+      kill -TERM "$AUTOSAVE_PID" 2>/dev/null || true
+      for attempt in {1..20}; do
+        kill -0 "$AUTOSAVE_PID" 2>/dev/null || break
+        sleep 0.25
+      done
+      if kill -0 "$AUTOSAVE_PID" 2>/dev/null; then kill -KILL "$AUTOSAVE_PID" 2>/dev/null || true; fi
+    fi
+    wait "$AUTOSAVE_PID" 2>/dev/null || true
     exit 1
-  }
-  printf "%s %s\n" "$AUTOSAVE_PID" "$AUTOSAVE_STARTTIME" > "$STATE_DIR/autosave.pid"
+  fi
+  read -r _ AUTOSAVE_STARTTIME < "$STATE_DIR/autosave.pid"
   chmod 600 "$STATE_DIR/autosave.pid"
   track_pid "$AUTOSAVE_PID"
   echo "Encrypted session checkpointing is enabled (60-second interval)."
