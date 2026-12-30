@@ -38,6 +38,23 @@ async function assertPublicHost(hostname) {
   if (!addresses.length || addresses.some(item => isPrivateAddress(item.address))) {
     throw new Error("browser_target_host_not_public");
   }
+  return addresses.find(item => isIP(item.address) === 4)?.address || addresses[0].address;
+}
+
+export async function createPinnedHostResolverArgs(allowedHosts, lookupHost = lookup) {
+  const rules = [];
+  for (const hostname of [...new Set(allowedHosts.map(host => String(host).toLowerCase()))]) {
+    const literal = isIP(hostname);
+    const addresses = literal ? [{ address: hostname }] : await lookupHost(hostname, { all: true, verbatim: true });
+    if (!addresses.length || addresses.some(item => isPrivateAddress(item.address))) {
+      throw new Error("browser_target_host_not_public");
+    }
+    if (!literal) {
+      const selected = addresses.find(item => isIP(item.address) === 4)?.address || addresses[0].address;
+      rules.push("MAP " + hostname + " " + (isIP(selected) === 6 ? "[" + selected + "]" : selected));
+    }
+  }
+  return rules.length ? ["--host-resolver-rules=" + rules.join(",")] : [];
 }
 
 function safePart(value, field) {
@@ -81,7 +98,8 @@ function sessionKeyEnv(env) {
 }
 
 async function runEphemeral(command, allowedHosts, chromium) {
-  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"], env: browserChildEnvironment() });
+  const resolverArgs = await createPinnedHostResolverArgs(allowedHosts);
+  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", ...resolverArgs], env: browserChildEnvironment() });
   let context;
   try {
     context = await browser.newContext({ acceptDownloads: false, serviceWorkers: "block" });
@@ -180,9 +198,10 @@ export function createVaultBackedBrowserRunner({
         if (error?.code !== "ENOENT") throw error;
       }
       if (!restored) await mkdir(profileDir, { mode: 0o700 });
+      const resolverArgs = await createPinnedHostResolverArgs(allowedHosts);
       context = await chromium.launchPersistentContext(profileDir, {
         headless: true, acceptDownloads: false, serviceWorkers: "block", env: browserChildEnvironment(),
-        args: ["--no-sandbox", "--disable-dev-shm-usage"]
+        args: ["--no-sandbox", "--disable-dev-shm-usage", ...resolverArgs]
       });
       await installReadOnlyGuards(context, allowedHosts);
       const page = context.pages()[0] || await context.newPage();
