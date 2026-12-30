@@ -14,7 +14,7 @@ test("resolves and pins a reviewed public IPv4 address", async () => {
 });
 
 test("rejects private, loopback, link-local, reserved, and mixed DNS answers", async () => {
-  for (const address of ["10.1.2.3", "127.0.0.1", "169.254.10.20", "192.168.1.2", "198.51.100.9", "224.0.0.1"]) {
+  for (const address of ["10.1.2.3", "127.0.0.1", "169.254.10.20", "192.168.1.2", "192.31.196.1", "192.52.193.1", "192.175.48.1", "198.51.100.9", "224.0.0.1"]) {
     await assert.rejects(
       resolvePinnedPublicIPv4("work.example", async () => [{ address, family: 4 }]),
       /destination_dns_not_public/
