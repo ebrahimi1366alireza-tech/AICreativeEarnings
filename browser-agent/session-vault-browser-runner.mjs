@@ -67,6 +67,11 @@ async function ensurePrivateDirectory(directory) {
   return resolved;
 }
 
+function browserChildEnvironment() {
+  const allowed = ["PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "XDG_RUNTIME_DIR", "LD_LIBRARY_PATH", "FONTCONFIG_PATH"];
+  return Object.fromEntries(allowed.filter(name => typeof process.env[name] === "string").map(name => [name, process.env[name]]));
+}
+
 function sessionKeyEnv(env) {
   const keyVersion = env.CLOUD_BROWSER_SESSION_KEY_VERSION ?? "1";
   const keyName = keyVersion === "1"
@@ -76,7 +81,7 @@ function sessionKeyEnv(env) {
 }
 
 async function runEphemeral(command, allowedHosts, chromium) {
-  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"], env: browserChildEnvironment() });
   let context;
   try {
     context = await browser.newContext({ acceptDownloads: false, serviceWorkers: "block" });
@@ -175,7 +180,7 @@ export function createVaultBackedBrowserRunner({
       }
       if (!restored) await mkdir(profileDir, { mode: 0o700 });
       context = await chromium.launchPersistentContext(profileDir, {
-        headless: true, acceptDownloads: false, serviceWorkers: "block",
+        headless: true, acceptDownloads: false, serviceWorkers: "block", env: browserChildEnvironment(),
         args: ["--no-sandbox", "--disable-dev-shm-usage"]
       });
       await installReadOnlyGuards(context, allowedHosts);
