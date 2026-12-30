@@ -76,7 +76,10 @@ test("browser commands allow only short-lived owner-scoped read-only actions", (
   assert.equal(valid.ok, true);
   assert.equal(valid.command.url, base.url);
   assert.equal(valid.command.readOnly, true);
-  assert.equal(valid.command.goal, "Read public page");\n  assert.equal(valid.command.browserProfileUseApproved, true);\n  assert.equal(valid.command.sessionProvider, "chrome");\n  assert.equal(valid.command.sessionAccountId, "social-primary");
+  assert.equal(valid.command.goal, "Read public page");
+  assert.equal(valid.command.browserProfileUseApproved, true);
+  assert.equal(valid.command.sessionProvider, "chrome");
+  assert.equal(valid.command.sessionAccountId, "social-primary");
   assert.equal(validateBrowserBridgeCommand({ ...base, url: "http://example.com" }, {
     ownerId, allowedHosts: ["example.com"], now
   }).reason, "bridge_command_host_not_allowed");
@@ -92,7 +95,13 @@ test("browser commands allow only short-lived owner-scoped read-only actions", (
   assert.equal(validateBrowserBridgeCommand({ ...base, expiresAt: new Date(now + 6 * 60_000).toISOString() }, {
     ownerId, allowedHosts: ["example.com"], now
   }).reason, "bridge_command_expiry_invalid");
-  assert.equal(validateBrowserBridgeCommand({ ...base, sessionAccountId: "../escape" }, {\n    ownerId, allowedHosts: ["example.com"], now\n  }).reason, "bridge_session_scope_invalid");\n  assert.equal(validateBrowserBridgeCommand({ ...base, browserProfileUseApproved: "yes" }, {\n    ownerId, allowedHosts: ["example.com"], now\n  }).reason, "bridge_session_approval_invalid");\n  assert.equal(validateBrowserBridgeCommand({ ...base, password: "secret" }, {
+  assert.equal(validateBrowserBridgeCommand({ ...base, sessionAccountId: "../escape" }, {
+    ownerId, allowedHosts: ["example.com"], now
+  }).reason, "bridge_session_scope_invalid");
+  assert.equal(validateBrowserBridgeCommand({ ...base, browserProfileUseApproved: "yes" }, {
+    ownerId, allowedHosts: ["example.com"], now
+  }).reason, "bridge_session_approval_invalid");
+  assert.equal(validateBrowserBridgeCommand({ ...base, password: "secret" }, {
     ownerId, allowedHosts: ["example.com"], now
   }).reason, "bridge_command_field_not_allowed");
 });
