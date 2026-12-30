@@ -16,7 +16,7 @@ function ipv4Number(value) {
   if (parts.length !== 4) return null;
   let result = 0;
   for (const part of parts) {
-    if (!/^\\d{1,3}$/.test(part)) return null;
+    if (!/^\d{1,3}$/.test(part)) return null;
     const octet = Number(part);
     if (octet > 255) return null;
     result = (result * 256 + octet) >>> 0;
@@ -40,7 +40,7 @@ function isPublicIPv4(address) {
 export async function resolvePinnedPublicIPv4(hostname, {
   resolveDnsImpl = (host, recordType) => Deno.resolveDns(host, recordType)
 } = {}) {
-  const host = String(hostname || "").toLowerCase().replace(/\\.$/, "");
+  const host = String(hostname || "").toLowerCase().replace(/\.$/, "");
   if (!host || ipv4Number(host) !== null || host.includes(":") ||
       host === "localhost" || host.endsWith(".localhost") ||
       host.endsWith(".local") || host.endsWith(".internal")) {
@@ -105,8 +105,8 @@ function parseHttpResponse(bytes) {
   const headerEnd = findHeaderEnd(bytes);
   if (headerEnd < 0 || headerEnd > MAX_HEADER_BYTES) throw new Error("invalid_http_headers");
   const rawHeaders = new TextDecoder("latin1").decode(bytes.subarray(0, headerEnd));
-  const lines = rawHeaders.split("\\r\\n");
-  const statusMatch = /^HTTP\\/1\\.[01] (\\d{3})(?:\\s|$)/.exec(lines.shift() || "");
+  const lines = rawHeaders.split("\r\n");
+  const statusMatch = /^HTTP\/1\.[01] (\d{3})(?:\s|$)/.exec(lines.shift() || "");
   if (!statusMatch) throw new Error("invalid_http_status");
   const status = Number(statusMatch[1]);
   const headers = new Headers();
@@ -115,7 +115,7 @@ function parseHttpResponse(bytes) {
     if (colon <= 0) throw new Error("invalid_http_headers");
     const name = line.slice(0, colon).trim().toLowerCase();
     const value = line.slice(colon + 1).trim();
-    if (!/^[a-z0-9!#$%&'*+.^_`|~-]+$/.test(name)) throw new Error("invalid_http_headers");
+    if (!/^[a-z0-9!#$%&'*+.^_|~-]+$/.test(name)) throw new Error("invalid_http_headers");
     headers.append(name, value);
   }
   let body = bytes.subarray(headerEnd + 4);
@@ -128,7 +128,7 @@ function parseHttpResponse(bytes) {
   } else {
     const declared = headers.get("content-length");
     if (declared !== null) {
-      if (!/^\\d+$/.test(declared) || Number(declared) > MAX_RESPONSE_BYTES || body.length < Number(declared)) {
+      if (!/^\d+$/.test(declared) || Number(declared) > MAX_RESPONSE_BYTES || body.length < Number(declared)) {
         throw new Error("invalid_content_length");
       }
       body = body.subarray(0, Number(declared));
@@ -158,7 +158,6 @@ export async function pinnedDenoHttpsFetch(input, options = {}, deps = {}) {
   const resolveDnsImpl = deps.resolveDnsImpl || ((host, type) => Deno.resolveDns(host, type));
   const connectImpl = deps.connectImpl || (args => Deno.connect(args));
   const startTlsImpl = deps.startTlsImpl || ((conn, args) => Deno.startTls(conn, args));
-  const started = Date.now();
   const controller = new AbortController();
   const abortFromCaller = () => controller.abort(options.signal?.reason || new Error("request_aborted"));
   if (options.signal?.aborted) abortFromCaller();
@@ -221,7 +220,7 @@ export async function pinnedDenoHttpsFetch(input, options = {}, deps = {}) {
       "Connection: close",
       "",
       ""
-    ].join("\\r\\n");
+    ].join("\r\n");
     const requestBytes = new TextEncoder().encode(request);
     let written = 0;
     while (written < requestBytes.length) {
