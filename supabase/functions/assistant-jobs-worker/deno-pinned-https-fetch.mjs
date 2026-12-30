@@ -88,7 +88,24 @@ function decodeChunked(input) {
     if (!/^[0-9a-f]+$/i.test(sizeToken)) throw new Error("invalid_chunked_response");
     const size = Number.parseInt(sizeToken, 16);
     cursor = lineEnd + 2;
-    if (size === 0) return concatBytes(chunks, total);
+    if (size === 0) {
+      if (input[cursor] === 13 && input[cursor + 1] === 10) {
+        if (cursor + 2 !== input.length) throw new Error("invalid_chunked_trailers");
+        return concatBytes(chunks, total);
+      }
+      const trailerBytes = input.subarray(cursor);
+      const trailerEnd = findHeaderEnd(trailerBytes);
+      if (trailerEnd < 0 || cursor + trailerEnd + 4 !== input.length) {
+        throw new Error("invalid_chunked_trailers");
+      }
+      const trailerLines = new TextDecoder("latin1").decode(trailerBytes.subarray(0, trailerEnd)).split("\r\n");
+      for (const trailer of trailerLines) {
+        const colon = trailer.indexOf(":");
+        const name = colon > 0 ? trailer.slice(0, colon).trim().toLowerCase() : "";
+        if (!/^[a-z0-9!#$%&'*+.^_|~-]+$/.test(name)) throw new Error("invalid_chunked_trailers");
+      }
+      return concatBytes(chunks, total);
+    }
     if (!Number.isSafeInteger(size) || size < 0 || cursor + size + 2 > input.length) {
       throw new Error("invalid_chunked_response");
     }
@@ -110,6 +127,7 @@ function parseHttpResponse(bytes) {
   const statusMatch = /^HTTP\/1\.[01] (\d{3})(?:\s|$)/.exec(lines.shift() || "");
   if (!statusMatch) throw new Error("invalid_http_status");
   const status = Number(statusMatch[1]);
+  if (status < 200 || status > 599) throw new Error("unsupported_http_status");
   const headers = new Headers();
   for (const line of lines) {
     const colon = line.indexOf(":");
@@ -119,28 +137,32 @@ function parseHttpResponse(bytes) {
     if (!/^[a-z0-9!#$%&'*+.^_|~-]+$/.test(name)) throw new Error("invalid_http_headers");
     headers.append(name, value);
   }
-  let body = bytes.subarray(headerEnd + 4);
+  const noBodyStatus = [204, 205, 304].includes(status);
+  let body = noBodyStatus ? new Uint8Array(0) : bytes.subarray(headerEnd + 4);
   const transferEncoding = (headers.get("transfer-encoding") || "").trim().toLowerCase();
   const contentEncoding = (headers.get("content-encoding") || "").trim().toLowerCase();
-  if (contentEncoding && contentEncoding !== "identity") throw new Error("unsupported_content_encoding");
-  if (transferEncoding) {
-    if (transferEncoding !== "chunked") throw new Error("unsupported_transfer_encoding");
-    body = decodeChunked(body);
-  } else {
-    const declared = headers.get("content-length");
-    if (declared !== null) {
-      if (!/^\d+$/.test(declared) || Number(declared) > MAX_RESPONSE_BYTES || body.length < Number(declared)) {
-        throw new Error("invalid_content_length");
+  if (!noBodyStatus) {
+    if (contentEncoding && contentEncoding !== "identity") throw new Error("unsupported_content_encoding");
+    if (transferEncoding) {
+      if (transferEncoding !== "chunked") throw new Error("unsupported_transfer_encoding");
+      body = decodeChunked(body);
+    } else {
+      const declared = headers.get("content-length");
+      if (declared !== null) {
+        if (!/^\d+$/.test(declared) || Number(declared) > MAX_RESPONSE_BYTES || body.length < Number(declared)) {
+          throw new Error("invalid_content_length");
+        }
+        body = body.subarray(0, Number(declared));
       }
-      body = body.subarray(0, Number(declared));
     }
   }
   if (body.byteLength > MAX_RESPONSE_BYTES) throw new Error("response_too_large");
   for (const name of ["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade"]) {
     headers.delete(name);
   }
-  headers.set("content-length", String(body.byteLength));
-  return new Response([204, 205, 304].includes(status) ? null : body, { status, headers });
+  if (status === 204 || status === 205) headers.delete("content-length");
+  else if (status !== 304) headers.set("content-length", String(body.byteLength));
+  return new Response(noBodyStatus ? null : body, { status, headers });
 }
 
 /**
