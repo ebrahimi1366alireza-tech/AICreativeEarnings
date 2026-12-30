@@ -1,5 +1,3 @@
-import { pinnedHttpsFetch } from "./pinned-https-fetch.mjs";
-
 const MAX_URLS = 5;
 const MAX_BYTES_PER_PAGE = 1_000_000;
 const MAX_TEXT_PER_PAGE = 8_000;
@@ -115,7 +113,7 @@ function plainText(value) {
  * This is source retrieval for human review, not eligibility verification.
  */
 export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = {} } = {}, {
-  fetchImpl = pinnedHttpsFetch,
+  fetchImpl,
   timeoutMs = 7_000,
   allowedRootHosts = APPROVED_PUBLIC_ROOTS
 } = {}) {
@@ -133,6 +131,16 @@ export async function fetchOfficialEvidence({ sourceUrl = "", evidenceByField = 
     .slice(0, MAX_URLS);
   if (!entries.length) {
     return { status: "no_official_urls_provided", sources: [], externalCalls: 0 };
+  }
+  // Supabase Edge fetch cannot bind a validated DNS result to the TLS socket.
+  // Fail closed unless a separately reviewed, connection-pinning transport is injected.
+  if (typeof fetchImpl !== "function") {
+    return {
+      status: "native_transport_unavailable",
+      reason: "connection_level_dns_pinning_unavailable_in_edge_runtime",
+      sources: [],
+      externalCalls: 0
+    };
   }
 
   const sources = [];
