@@ -369,7 +369,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     target: input.target || input.platform || input.sourceUrl,
     testCases: input.testCases || input.message,
     taskInstructions: input.taskInstructions || input.message,
-    browserUrl: input.sourceUrl || input.target,
+    browserUrl: input.browserUrl || input.sourceUrl || input.target,
     requirements: input.requirements || input.message,
     repositoryOrFiles: input.repositoryOrFiles || input.repository || input.repoContext || input.sourceAsset || input.existingAssets,
     researchLocationOrLanguage: researchLocale.location || researchLocale.language ? "provided" : ""
@@ -416,7 +416,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   const researchReady = capability.id !== "research" || (researchResult?.ok === true && Array.isArray(researchResult.sources) && researchResult.sources.length > 0);
   if (capability.id === "browser_task" && browserExecutionConsent && !missingInputs.length && !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired && selfHostedBrowserClient?.configured === true) {
     browserResult = await selfHostedBrowserClient.runReadOnly({
-      ownerId, jobId: jobId || input.id, url: input.sourceUrl || input.target,
+      ownerId, jobId: jobId || input.id, url: input.browserUrl || input.sourceUrl || input.target,
       goal: inputValues.taskInstructions, allowExternalProcessing: externalConsent,
       browserAutomationApproved: input.browserAutomationApproved === true,
       meteredBrowserUsageApproved: input.meteredBrowserUsageApproved === true,
