@@ -2798,3 +2798,29 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED] Five-role provider-backed execution, human approval, delivery preparation, and earnings/payment recording remain unverified; no model request or worker invocation was made.
 - [NOT_VERIFIED] CI, scheduled workflow success, production deployment READY, APK build, emulator installation, and physical-device testing remain distinct evidence categories. No APK/emulator/physical-device result is inferred from the workflow records in this pass.
 - [SAFETY] No opportunities, platform research, registration, task claims, real task execution, external delivery, payment, paid API/service, migration, deployment, PR merge, or production state mutation was performed.
+
+
+# Daily infrastructure audit — 2026-12-30 (continuation 3)
+
+> Read-only source/schema review. This section is committed only to `automation/project-status`. No production code, migration, policy, data row, deployment, secret, sandbox, or PR was modified.
+
+## Five-role execution source review
+- [VERIFIED] Deployed worker source is under `supabase/functions/assistant-jobs-worker/` (not `worker/`). Source blobs at main head `f0d04ef23c484c221345e650b7e4a704f157e3c6`: worker `index.ts` `933ce23a12985640fb3f0c32bc4f843d4ad33c90`; `assistant-pipeline.mjs` `88790ddf8c3e1b84ee0d2fc68bab8f61db27a251`; `task-execution-router.mjs` `1c8961bc51c47b9668af2b7579d6180b920dec97`; `five-assistant-model-reviews.mjs` `da7bd7fc4b162da9c46c990baa2913a87849ef16`; `task-artifact-storage.mjs` `da299981e4e885bbb2aeb76e4bd8ef632686c098`.
+- [VERIFIED] The five role definitions exist: opportunity triage, creative production, quality review, delivery preparation, and earnings audit. Worker requires durable text artifact persistence for task execution, and successful task pipeline output is moved to `review_required`; no automatic external delivery or payment is performed.
+- [VERIFIED] Per-role model requests require external-processing consent plus all five unique granted consent rows and explicit free-tier model confirmation. Interrupted pending provider requests are blocked from automatic replay to prevent duplicate calls. Model output cannot override deterministic eligibility, QC, rights, delivery, or payment gates.
+- [VERIFIED] Standalone quality review, delivery preparation, and earnings audit routes each require per-job consent and a ready/verified provider, persist their report/package as a durable artifact, and stop at a human-approval-required status. Earnings audit explicitly reports payment unverified and ledger not posted. These are implemented code paths, not proof that a live provider run has succeeded.
+- [VERIFIED] Browser execution remains hard-disabled by a constant in the task router; the worker's browser task path cannot be treated as active browser automation.
+- [NOT_VERIFIED] No provider-backed synthetic run, artifact storage round-trip, role-by-role execution trace, human approval, delivery preparation, or ledger transition was run. No model invocation was made.
+
+## Newly detected multi-user authorization blocker
+- [BLOCKED — HIGH PRIORITY] Live Supabase RLS policies for `assistant_jobs`, `assistant_deliverable_reviews`, `assistant_manual_deliveries`, and `assistant_earnings_ledger` include a literal UUID gate `39ff2a4a-5852-4a95-8313-984014098dd6` in addition to `auth.uid() = owner_id`. This means authenticated users with any other UUID cannot use these lifecycle policies, even for their own rows. The same hard-coded owner gate appears in review, delivery, ledger, and job enqueue/read/consent policies. Treat shared-user operation as blocked until policy intent is verified and a properly reviewed multi-user-safe migration is prepared.
+- [VERIFIED] This is an authorization-policy observation from live `pg_policies` metadata; no user identity or row data was queried. The finding is especially material to any plan to share the app with additional users. No policy was altered because this audit permits only read-only Supabase access and status-file updates.
+
+## Live lifecycle data
+- [VERIFIED] Live counts: `production_orders=0`, `assistant_deliverable_reviews=0`, `assistant_manual_deliveries=0`, `assistant_earnings_ledger=0`. Thus there is no persisted production-order → human review → manual delivery → earnings record chain in the inspected production tables.
+- [VERIFIED] `assistant_jobs` has no `job_type` column; task type is carried in JSON payload/result. Do not derive task-execution counts from a nonexistent column.
+- [SAFETY] No data writes, test jobs, storage writes, model calls, payments, external deliveries, migrations, PR merges, or deployment actions occurred.
+
+## Next safe actions
+- Continue read-only inspection of migration source and automated tests covering the hard-coded owner policies and the lifecycle transitions. Do not edit the policies or run production writes in this audit.
+- Keep the five-role pipeline and all task-to-income transitions classified as implementation-present but operationally unverified until permitted synthetic end-to-end evidence exists.
