@@ -672,3 +672,21 @@ test("official sanctions verifier fails closed without an injected DNS-pinned tr
   globalThis.fetch = previousFetch;
  }
 });
+
+
+test("official verifier accepts a successful response from the pinned transport without ambient fetch metadata", async () => {
+ const quote = "Iranian nationals are prohibited from participating in this program";
+ const result = await verifyOfficialSanctionsEvidence({
+  url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
+  quote
+ }, {
+  fetchImpl: async () => new Response("<html><body>" + quote + "</body></html>", {
+   status: 200,
+   headers: { "content-type": "text/html; charset=utf-8" }
+  })
+ });
+ assert.equal(result.status, "official_page_quote_matched");
+ assert.equal(result.independentlyFetched, true);
+ assert.equal(result.quoteMatched, true);
+ assert.equal(result.externalCalls, 1);
+});
