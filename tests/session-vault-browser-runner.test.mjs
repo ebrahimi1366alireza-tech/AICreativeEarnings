@@ -158,10 +158,12 @@ test("relay captures encryption keys privately and strips them from browser chil
     process.env.SELF_HOSTED_BROWSER_RUNTIME_DIR = env.SELF_HOSTED_BROWSER_RUNTIME_DIR;
     process.env.SELF_HOSTED_BROWSER_SESSION_TTL_MS = env.SELF_HOSTED_BROWSER_SESSION_TTL_MS;
     let childSawKey = "not_checked";
+    let childEnvironment;
     const base = fakeChromium();
     const chromium = {
       async launchPersistentContext(profileDir, options) {
         childSawKey = process.env.CLOUD_BROWSER_SESSION_KEY;
+        childEnvironment = options.env;
         return base.launchPersistentContext(profileDir, options);
       }
     };
@@ -169,6 +171,8 @@ test("relay captures encryption keys privately and strips them from browser chil
     assert.equal(process.env.CLOUD_BROWSER_SESSION_KEY, undefined);
     await run({ ownerId, url: "https://example.com", browserProfileUseApproved: true }, ["example.com"]);
     assert.equal(childSawKey, undefined);
+    assert.equal(childEnvironment.CLOUD_BROWSER_SESSION_KEY, undefined);
+    assert.equal(Object.keys(childEnvironment).some(name => /SECRET|TOKEN|KEY/.test(name)), false);
     const vault = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "chrome", "primary.session.enc");
     assert.equal((await stat(vault)).isFile(), true);
   } finally {
