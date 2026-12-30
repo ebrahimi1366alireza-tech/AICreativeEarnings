@@ -2824,3 +2824,30 @@ This section corrects the interpretation of the user's instruction. The items be
 ## Next safe actions
 - Continue read-only inspection of migration source and automated tests covering the hard-coded owner policies and the lifecycle transitions. Do not edit the policies or run production writes in this audit.
 - Keep the five-role pipeline and all task-to-income transitions classified as implementation-present but operationally unverified until permitted synthetic end-to-end evidence exists.
+
+
+# Daily infrastructure audit — 2026-12-30 (continuation 4)
+
+> Read-only migration, RLS, and test-coverage review. Only this status file is updated on `automation/project-status`; no production code, database policy, data, deployment, secret, sandbox, or PR was changed.
+
+## Migration-to-production policy reconciliation
+- [VERIFIED] Main HEAD remains `f0d04ef23c484c221345e650b7e4a704f157e3c6`. Main `PROJECT_STATUS.md` blob remains `71693076466f66add515887529d49514b78f60ac` at the start of this pass.
+- [VERIFIED] Live RLS metadata independently confirms the hard-coded UUID gate on the four lifecycle tables. The repository migration `supabase/migrations/20261220000100_owner_only_assistant_job_queue.sql` (blob `7f85d0eee019c2472de5df65d05eccf116f66539`) explicitly describes restricting the queue to the verified CreativeOps owner and applies the same UUID gate to job read/enqueue/consent and review/delivery/earnings policies.
+- [VERIFIED] The source migration history before that owner-only migration establishes generic owner-scoped policies using `auth.uid() = owner_id`; the owner-only migration then replaces those policies with the stricter single-owner allowlist.
+- [NOT_VERIFIED — MIGRATION VERSION MISMATCH] Supabase's live migration history lists `20261220234316 / owner_only_assistant_job_queue`, while the matching repository source file is named `20261220000100_owner_only_assistant_job_queue.sql`. The live policy text matches the source's UUID gate, but the exact applied migration file/version mapping is not reconciled. Do not infer equivalence from the shared name alone; compare the recorded migration version and SQL statement-by-statement before any future migration work.
+- [SAFETY] Protected migrations `20261217000100` and `20261217000200` remain unapplied and must stay gated. No migration was applied or edited.
+
+## Automated test coverage review
+- [VERIFIED] `tests/assistant-owner-lifecycle-access.test.mjs` tests a server-side email allowlist and rejects non-owner API calls before Supabase access. It does not test multiple valid app users or database RLS behavior.
+- [VERIFIED] `tests/assistant-lifecycle-route-integration.test.mjs` exercises review → manual delivery → earnings route handlers with a mocked Supabase fetch implementation. This verifies route sequencing and payloads, but it bypasses Postgres/PostgREST RLS and is not a live database integration test.
+- [VERIFIED] `tests/deliverable-ledger-owner-rls.test.mjs` inspects the earlier generic owner-bound migration `202612130004_enforce_owner_bound_deliverable_ledger.sql`; it does not inspect or assert the later owner-only migration.
+- [VERIFIED] `tests/manual-delivery-earnings-ledger.test.mjs`, `tests/assistant-deliverable-review-route.test.mjs`, and `tests/assistant-checkpoint-resume.test.mjs` cover route/source guards and synthetic logic, not the production RLS policy decision for a second authenticated UUID.
+- [VERIFIED] GitHub code search for the literal owner UUID returned only `20261220000100_owner_only_assistant_job_queue.sql`; no automated test currently asserts or explicitly documents the multi-user restriction.
+- [BLOCKED — HIGH PRIORITY] There is no demonstrated regression test proving that two distinct authenticated users can each enqueue, read, review, confirm delivery, and maintain their own earnings rows while being unable to access each other's records. Current API allowlist tests and mocked route integration cannot establish that. Shared-user readiness remains blocked.
+- [NOT_VERIFIED] No test workflow was triggered in this audit. Recent Actions inventory includes successful Opportunity Triage pushes and scheduled browser checks, but these do not prove lifecycle RLS coverage or provider-backed execution.
+
+## Lifecycle implementation versus operation
+- [VERIFIED] Repository source contains the lifecycle stages and route-level ownership checks; the production database currently has no recorded production-order, deliverable-review, manual-delivery, or earnings-ledger rows (counts previously read in continuation 3 remain zero).
+- [NOT_VERIFIED] A successful synthetic route test does not establish durable private-storage round-trip, actual Postgres policy acceptance, real worker execution, or a complete live task-to-income chain.
+- [NEXT SAFE ACTION] Prepare a migration reconciliation matrix (repository SQL SHA/version ↔ Supabase migration history ↔ live `pg_policies`) and a two-user RLS test plan. Keep this audit read-only; do not change policies or apply migrations until the owner-only product decision and migration history are explicitly resolved.
+- [SAFETY] No opportunity discovery, registration, task claim/execution, model invocation, external delivery, payment, paid service, Supabase write, migration, deployment, PR merge, sandbox resume, or APK/emulator action occurred.
