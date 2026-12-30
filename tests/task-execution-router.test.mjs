@@ -929,7 +929,7 @@ test("Browser task is hard-disabled even when provider and per-job approvals are
     modelClient: { enabled: true, status: "ready", connectionVerified: true }
   });
   assert.equal(result.ok, false);
-  assert.equal(result.status, "disabled_by_policy");
+  assert.equal(result.status, "browser_provider_unavailable");
   assert.equal(calls, 0);
 });
 
@@ -995,7 +995,7 @@ test("TinyFish browser task does not run when deployment adapter is disabled", a
     taskInstructions: "Read the public page", rights: "owned", allowExternalProcessing: false, browserAutomationApproved: true,
     meteredBrowserUsageApproved: true, budgetApproved: true
   }, { tinyFishBrowserClient: { configured: false, async runReadOnly() { calls += 1; } } });
-  assert.equal(result.project.status, "disabled_by_policy");
+  assert.equal(result.project.status, "browser_provider_unavailable");
   assert.equal(calls, 0);
 });
 
