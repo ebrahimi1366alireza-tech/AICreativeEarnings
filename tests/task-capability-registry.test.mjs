@@ -93,7 +93,7 @@ test("worker registry leaves browser, video, audio and binary transcription disc
     });
     assert.equal(item.providerConnected, false, id);
     assert.equal(item.canExecute, false, id);
-    assert.equal(item.executionStatus, id === "browser_task" ? "disabled_by_policy" : "executor_not_connected", id);
+    assert.equal(item.executionStatus, "executor_not_connected", id);
   }
 });
 
@@ -216,4 +216,18 @@ test("Browser capability remains disabled even when the provider is configured a
     assert.equal(item.canExecute, false);
     assert.equal(item.outputMode, "not_available");
   }
+});
+
+
+test("worker browser capability exposes self-hosted relay readiness without bypassing per-job approval", () => {
+  const disconnected = getWorkerTaskCapability("browser_task");
+  assert.equal(disconnected.executionStatus, "provider_not_connected");
+  assert.equal(disconnected.canExecute, false);
+  const connected = getWorkerTaskCapability("browser_task", {
+    selfHostedBrowserClient: { configured: true, status: "ready" }
+  });
+  assert.equal(connected.executionStatus, "provider_ready_requires_job_approval");
+  assert.equal(connected.providerConnected, true);
+  assert.equal(connected.canExecute, false);
+  assert.equal(connected.outputMode, "read_only_browser_inspection");
 });
