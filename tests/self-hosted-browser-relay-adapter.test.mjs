@@ -11,7 +11,7 @@ const env = new Map([
 ]);
 const approvals = {
   ownerId, jobId, url: "https://example.com/public",
-  goal: "Read the public page", readOnly: true, allowExternalProcessing: true,
+  goal: "Read the public page", readOnly: true, allowExternalProcessing: false,
   browserAutomationApproved: true, meteredBrowserUsageApproved: true, budgetApproved: true,
   browserProfileUseApproved: true, sessionProvider: "chrome", sessionAccountId: "social-primary"
 };
