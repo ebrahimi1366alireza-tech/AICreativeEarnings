@@ -13,7 +13,7 @@ Deno.test({
       throw new Error("Official OFAC page returned HTTP " + response.status);
     }
     const contentType = response.headers.get("content-type") || "";
-    if (!/^text\\/html(?:;|$)/i.test(contentType)) {
+    if (!/^text\/html(?:;|$)/i.test(contentType)) {
       throw new Error("Official OFAC page returned an unsupported content type");
     }
     const body = await response.text();
