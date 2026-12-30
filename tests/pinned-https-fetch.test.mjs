@@ -94,3 +94,24 @@ test("refuses non-HTTPS, credentialed, nonstandard-port, and non-GET requests be
   await assert.rejects(pinnedHttpsFetch("https://work.example/a", { method: "POST" }, options), /https_destination_rejected/);
   assert.equal(dnsCalls, 0);
 });
+
+test("handles bodyless HTTPS success statuses without constructing an invalid Response", async () => {
+  const response = await pinnedHttpsFetch("https://work.example/empty", {}, {
+    lookupImpl: async () => [{ address: "93.184.216.34", family: 4 }],
+    httpsRequestImpl: (_options, onResponse) => {
+      const request = new EventEmitter();
+      request.setTimeout = () => {};
+      request.end = () => {
+        const incoming = new EventEmitter();
+        incoming.statusCode = 204;
+        incoming.headers = {};
+        onResponse(incoming);
+        queueMicrotask(() => incoming.emit("end"));
+      };
+      request.destroy = error => request.emit("error", error);
+      return request;
+    }
+  });
+  assert.equal(response.status, 204);
+  assert.equal(await response.text(), "");
+});
