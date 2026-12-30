@@ -3049,3 +3049,33 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] Production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` remains READY on main commit `f0d04ef23c484c221345e650b7e4a704f157e3c6`.
 - [VERIFIED] Named sandbox `aicreative-opencode-memory` remains STOPPED; its current session ended by timeout. Named desktop sandbox `mcp-desktop-414127e62fcd3614-s10` also remains STOPPED with its current session ended by timeout. Its metadata still lists a route, but a route record does not prove a live browser/CDP service. No sandbox was resumed.
 - [SAFETY] No source code, PR state, main branch, Supabase schema/data/policies/functions, storage, secrets, Vercel settings/sandboxes, billing, paid services, or external/financial actions were changed. All checks in this continuation were read-only except appending this audit report to the non-production audit branch.
+
+
+
+## Daily infrastructure audit — 2026-12-30 (continuation 8, read-only)
+
+### GitHub repository and PR inventory
+- [VERIFIED] Main remains at `f0d04ef23c484c221345e650b7e4a704f157e3c6`; the latest ten main commits contain no commit newer than that HEAD. The main commit's Vercel status remains success/READY. No main-branch changes were made.
+- [VERIFIED] The repository currently returns a broad open-PR backlog, not only the four recently tracked PRs. Relevant additional open PRs inspected in this pass include #441, #440, #438, #437, and #391. They are not merged.
+- [VERIFIED] PR #441 (KYC checkpoint) is open, non-Draft, mergeable=false. Its exact-head checks: app quality, Motor Test Engine, APK build, opportunity triage and filter validation succeeded; advisory Android emulator smoke was skipped. No live KYC or provider action was performed.
+- [VERIFIED] PR #440 (Maestro notification smoke) is open, non-Draft, mergeable=false. Its exact-head Android emulator smoke failed; the other returned checks succeeded. It is not a release-ready proof.
+- [REVIEW REQUIRED] PR #438 (free-tier TinyFish quota safeguards) is open, non-Draft, mergeable=false. Its five returned exact-head CI runs, including the named live five-assistant quality test, succeeded. However, the diff assigns a quota reset timestamp by calculating the next UTC day after a free-quota-exhausted response. This is not authoritative provider reset evidence and conflicts with the project's fail-closed/no-guessed-reset rule. Do not merge or activate this path without correcting the reset evidence logic and reviewing it. PR description explicitly says the policy is not integrated with durable quota storage, worker/UI, provider polling, or production.
+- [VERIFIED] PR #437 is an open, non-Draft, mergeable test-only change; all four returned exact-head CI checks succeeded. It tests that historical review_required/failed jobs are not auto-reclaimed. No merge was performed.
+- [VERIFIED] PR #391 remains Draft/open and mergeable=false; its five returned exact-head checks succeeded, including a named live five-assistant quality test. Its description and diff show a policy-only layer without durable quota storage, atomic reservation/release, provider polling, or app UI integration. It remains non-production and is not evidence of a live production assistant workflow.
+- [VERIFIED] PRs #484, #486, and #487 remain Draft/open and unmerged; #488 remains Draft/open, unmerged, and mergeable=false. Exact-head checks for #484, #486, and #487 remain successful as previously recorded.
+- [SAFETY] No PR was merged, updated, rebased, dispatched, or otherwise changed.
+
+### Supabase and Vercel read-only recheck
+- [VERIFIED] Supabase migration history remains 58 entries; latest migration is `20261224015107_restore_didit_sandbox_schema_after_cleanup`.
+- [VERIFIED] Worker remains ACTIVE version 131 with SHA-256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`. Queue remains 439 `review_required`, 4 `failed`; no queued/running jobs.
+- [VERIFIED] `production_orders`, `assistant_deliverable_reviews`, `assistant_manual_deliveries`, and `assistant_earnings_ledger` each contain zero rows. Private `assistant-task-artifacts` contains 18 objects; end-to-end upload/read/hash persistence remains NOT_VERIFIED.
+- [VERIFIED] Edge Functions remain listed ACTIVE, including worker v131, verification-handoff v28, push-notification v11, Didit functions v7/v8, and the two temporary diagnostics v7/v9. No function was modified or deployed.
+- [VERIFIED] Vercel production deployment `dpl_pRY37yc3gMLwraBXgrozfwXpwKf9` remains READY on main commit `f0d04ef23c484c221345e650b7e4a704f157e3c6`.
+- [VERIFIED] The current named-sandbox listing for project `ai-creative-earnings` returns `aicreative-opencode-memory` as STOPPED with snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX`. The current snapshot listing returns that snapshot as created. This does not prove a running OpenCode/OpenHands process or a live browser. No sandbox was resumed or changed.
+- [NOT_VERIFIED] The previously noted second desktop sandbox was not returned by the current project-scoped named-sandbox listing; no conclusion is drawn about its state from this response.
+
+### Acceptance gates and safety
+- [BLOCKED] Persistent cloud-browser session recovery and live browser/CDP execution remain unproven.
+- [BLOCKED] Full production task → artifact persistence → human review → delivery → earnings lifecycle remains unproven.
+- [BLOCKED] Multi-user earning access remains owner-only under the inspected API/RLS model.
+- [SAFETY] This continuation only appends this report to `automation/project-status`. No source code, main branch, PR state, Supabase schema/data/policies/functions/storage, secrets, Vercel deployment/settings/sandboxes, billing, paid service, or external/financial action was changed or executed.
