@@ -10,7 +10,8 @@ Deno.serve(async (request: Request) => {
     envVars: [],
     forceCreate: true,
     cpuTimeSoftLimitMs: 10_000,
-    cpuTimeHardLimitMs: 20_000
+    cpuTimeHardLimitMs: 20_000,
+    context: { useReadSyncFileAPI: true }
   });
   return await worker.fetch(request);
 });
