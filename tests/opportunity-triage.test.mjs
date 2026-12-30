@@ -294,7 +294,6 @@ test("OFAC source matching is not misreported as independent verification of gen
    modelClient: null,
    tinyFishClient: {
     configured: true,
-   nativeEvidenceFetchImpl: globalThis.fetch,
     status: "ready",
     searchAndFetch: async () => ({
      ok: true,
@@ -303,6 +302,7 @@ test("OFAC source matching is not misreported as independent verification of gen
      context: "Unverified public research context."
     })
    },
+   nativeEvidenceFetchImpl: globalThis.fetch,
    opportunityWorkflowEnabled: true
   });
   assert.equal(result.ok, true);
