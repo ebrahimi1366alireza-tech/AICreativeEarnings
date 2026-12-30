@@ -500,6 +500,7 @@ test("consented Opportunity Triage falls back to native HTTPS after a free-provi
      return { ok: false, status: "http_402_free_provider_unavailable" };
     }
    },
+   nativeEvidenceFetchImpl: globalThis.fetch,
    opportunityWorkflowEnabled: true
   });
   assert.equal(result.ok, true);
@@ -595,11 +596,11 @@ test("free official evidence fetch is used when TinyFish is unavailable, only wi
   }, {
    tinyFishClient: {
     configured: false,
-   nativeEvidenceFetchImpl: globalThis.fetch,
     status: "authorization_required",
     searchAndFetch: async () => { tinyFishCalls++; throw new Error("TinyFish must not be called"); }
    },
    modelClient: { enabled: true, status: "ready", complete: async () => { throw new Error("model consent was not granted"); } },
+   nativeEvidenceFetchImpl: globalThis.fetch,
    opportunityWorkflowEnabled: true
   });
   assert.equal(result.webResearch.provider, "native_https");
