@@ -441,10 +441,10 @@ test("process identity capture retries after a transient /proc failure", async (
       "calls=0",
       "cloud_browser_process_starttime() { calls=$((calls + 1)); if (( calls < 3 )); then return 1; fi; printf 123456; }",
       `cloud_browser_record_process_identity "$$" "$1" 4 0`
-    ].join("\\n");
+    ].join("\n");
     const result = spawnSync("bash", ["-c", script, "test", record], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
-    assert.match(await readFile(record, "utf8"), /^\\d+ 123456\\n$/);
+    assert.match(await readFile(record, "utf8"), /^\d+ 123456\n$/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -460,10 +460,10 @@ test("failed process identity capture retains a provisional record", async () =>
       `source "${helper}"`,
       "cloud_browser_process_starttime() { return 1; }",
       `cloud_browser_record_process_identity "$$" "$1" 2 0`
-    ].join("\\n");
+    ].join("\n");
     const result = spawnSync("bash", ["-c", script, "test", record], { encoding: "utf8" });
     assert.notEqual(result.status, 0);
-    assert.match(await readFile(record, "utf8"), /^\\d+ pending\\n$/);
+    assert.match(await readFile(record, "utf8"), /^\d+ pending\n$/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
