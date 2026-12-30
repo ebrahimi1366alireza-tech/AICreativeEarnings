@@ -73,12 +73,41 @@ cleanup_partial_start() {
         if ! cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then wait "$chrome_pid" 2>/dev/null || true; fi
       fi
     fi
-    while read -r pid starttime extra; do
-      [[ -z "$extra" ]] || continue
-      if cloud_browser_process_matches "$pid" "$starttime"; then
-        kill "$pid" 2>/dev/null || true
+    local -a cleanup_pids=()
+    local cleanup_pid cleanup_starttime cleanup_extra cleanup_alive attempt
+    while read -r cleanup_pid cleanup_starttime cleanup_extra; do
+      [[ -n "$cleanup_pid" ]] || continue
+      if [[ -n "$cleanup_extra" || ! "$cleanup_pid" =~ ^[1-9][0-9]*$ || ! "$cleanup_starttime" =~ ^[0-9]+$ ]]; then
+        can_snapshot=false
+        continue
+      fi
+      if cloud_browser_process_matches "$cleanup_pid" "$cleanup_starttime"; then
+        cleanup_pids+=("$cleanup_pid:$cleanup_starttime")
+        kill -TERM "$cleanup_pid" 2>/dev/null || true
       fi
     done < "$STATE_DIR/pids"
+    # Wait for every tracked desktop service to exit before touching its profile.
+    for attempt in {1..10}; do
+      cleanup_alive=0
+      for record in "${cleanup_pids[@]}"; do
+        cleanup_pid="${record%%:*}"
+        cleanup_starttime="${record#*:}"
+        if cloud_browser_process_matches "$cleanup_pid" "$cleanup_starttime"; then cleanup_alive=1; fi
+      done
+      [[ "$cleanup_alive" -eq 0 ]] && break
+      sleep 0.5
+    done
+    for record in "${cleanup_pids[@]}"; do
+      cleanup_pid="${record%%:*}"
+      cleanup_starttime="${record#*:}"
+      if cloud_browser_process_matches "$cleanup_pid" "$cleanup_starttime"; then
+        kill -KILL "$cleanup_pid" 2>/dev/null || true
+      fi
+      wait "$cleanup_pid" 2>/dev/null || true
+      if cloud_browser_process_matches "$cleanup_pid" "$cleanup_starttime"; then cleanup_alive=1; fi
+    done
+    if [[ "${CHROME_IDENTITY_UNCERTAIN:-false}" == "true" || "${PROCESS_IDENTITY_UNCERTAIN:-false}" == "true" ]]; then can_snapshot=false; fi
+    if [[ "$cleanup_alive" == "1" ]]; then can_snapshot=false; fi
     # Preserve a restored or partially initialized session on startup failure.
     # Save encrypts and removes the plaintext profile; if encryption fails,
     # the fallback below removes plaintext rather than leaving it on disk.
