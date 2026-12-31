@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile, symlink, chmod } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { saveCreativeAsset, readCreativeAsset, listCreativeAssets, deleteCreativeAsset } from "../lib/creative-engine/asset-store.mjs";
+import { saveCreativeAsset, readCreativeAsset, listCreativeAssets, deleteCreativeAsset, getCreativeAssetUsage } from "../lib/creative-engine/asset-store.mjs";
 
 const png = Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]);
 
@@ -169,6 +169,27 @@ test("serializes concurrent writes so per-owner quotas cannot be exceeded", asyn
     assert.equal(results.filter((result) => result.reason === "asset_quota_exceeded").length, 1);
     const listed = await listCreativeAssets({ ownerId: "concurrent-owner" }, { root });
     assert.equal(listed.total, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("reports owner-scoped asset quota usage and remaining capacity", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-"));
+  try {
+    const first = await saveCreativeAsset({ ownerId: "usage-owner", bytes: png }, { root, maxAssets: 4, maxTotalBytes: 100 });
+    const second = await saveCreativeAsset({ ownerId: "usage-owner", bytes: png }, { root, maxAssets: 4, maxTotalBytes: 100 });
+    assert.equal(first.ok && second.ok, true);
+    const usage = await getCreativeAssetUsage({ ownerId: "usage-owner" }, { root, maxAssets: 4, maxTotalBytes: 100 });
+    assert.equal(usage.ok, true);
+    assert.equal(usage.assetCount, 2);
+    assert.equal(usage.totalBytes, png.length * 2);
+    assert.equal(usage.quota.remainingAssets, 2);
+    assert.equal(usage.quota.remainingBytes, 100 - png.length * 2);
+    const other = await getCreativeAssetUsage({ ownerId: "unused-owner" }, { root, maxAssets: 4, maxTotalBytes: 100 });
+    assert.equal(other.ok, true);
+    assert.equal(other.assetCount, 0);
+    assert.equal(other.quota.remainingAssets, 4);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
