@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const component = readFileSync(new URL("../app/components/local-creative-engine.tsx", import.meta.url), "utf8");
+const producer = readFileSync(new URL("../app/components/creative-producer.tsx", import.meta.url), "utf8");
+const jobsRoute = readFileSync(new URL("../app/api/creative-engine/jobs/route.ts", import.meta.url), "utf8");
+const assetsRoute = readFileSync(new URL("../app/api/creative-engine/assets/[assetId]/route.ts", import.meta.url), "utf8");
+
+test("Production Studio exposes the self-hosted engine for all six capabilities", () => {
+  assert.match(producer, /<LocalCreativeEngine\s*\/>/);
+  for (const capability of ["text", "translation", "image", "video", "audio", "quality"]) {
+    assert.match(component, new RegExp(`["']${capability}["']`));
+  }
+});
+
+test("local engine submits to the owner-authenticated private worker queue without external processing flags", () => {
+  assert.match(component, /fetch\("\/api\/creative-engine\/jobs"/);
+  assert.match(component, /idempotencyKey:\s*crypto\.randomUUID\(\)/);
+  assert.match(component, /درخواست با خطای روشن متوقف خواهد شد/);
+  assert.doesNotMatch(component, /allowExternalProcessing|mediaGenerationApproved|budgetApproved/);
+});
+
+test("server derives the owner from the authenticated Supabase session", () => {
+  assert.match(jobsRoute, /getSupabaseUser\(accessToken\)/);
+  assert.match(jobsRoute, /ownerId:\s*user\.id/);
+  assert.doesNotMatch(jobsRoute, /source\.ownerId|input\.ownerId/);
+  assert.match(jobsRoute, /JOB_INTELLIGENCE_OWNER_EMAIL/);
+});
+
+test("generated media downloads are owner-authenticated and streamed privately", () => {
+  assert.match(assetsRoute, /getSupabaseUser\(accessToken\)/);
+  assert.match(assetsRoute, /openCreativeWorkerAssetStream/);
+  assert.match(assetsRoute, /cache-control.*private, no-store/);
+  assert.match(assetsRoute, /content-disposition/);
+});
