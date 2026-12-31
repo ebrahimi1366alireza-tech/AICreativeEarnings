@@ -1,0 +1,87 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { randomBytes } from "node:crypto";
+import { createCreativeWorkerApiServer, signCreativeWorkerRequest } from "../lib/creative-engine/worker-api.mjs";
+
+const SECRET = "worker-api-secret-".padEnd(40, "x");
+const KEY = "d".repeat(64);
+
+async function fixture(t) {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-worker-api-"));
+  const server = createCreativeWorkerApiServer({
+    secret: SECRET,
+    bind: "127.0.0.1",
+    queueOptions: { root, encryptionKey: KEY }
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+  });
+  return { root, base: `http://127.0.0.1:${address.port}` };
+}
+
+async function signedFetch(base, pathname, options = {}) {
+  const method = options.method || "GET";
+  const body = Buffer.from(options.body || "");
+  const headers = {
+    ...signCreativeWorkerRequest({
+      secret: SECRET, method, pathname, body,
+      nonce: options.nonce || randomBytes(18).toString("hex")
+    }),
+    ...(method === "POST" ? { "content-type": "application/json" } : {})
+  };
+  return fetch(base + pathname, { method, headers, ...(method === "POST" ? { body } : {}) });
+}
+
+test("worker API authenticates signed enqueue and exposes payload-free owner-scoped reads", async (t) => {
+  const { base } = await fixture(t);
+  const payload = JSON.stringify({
+    ownerId: "owner-a", capability: "text", payload: { brief: "private request" }
+  });
+  const createdResponse = await signedFetch(base, "/v1/jobs", { method: "POST", body: payload });
+  assert.equal(createdResponse.status, 202);
+  const created = await createdResponse.json();
+  assert.equal(created.ok, true);
+  assert.equal("payload" in created.job, false);
+
+  const listResponse = await signedFetch(base, "/v1/jobs?ownerId=owner-a&limit=10");
+  const listed = await listResponse.json();
+  assert.equal(listed.total, 1);
+  assert.equal(listed.jobs[0].jobId, created.job.jobId);
+
+  const hiddenResponse = await signedFetch(base, `/v1/jobs/${created.job.jobId}?ownerId=owner-b`);
+  assert.equal(hiddenResponse.status, 404);
+});
+
+test("worker API rejects unsigned requests and replayed nonces", async (t) => {
+  const { base } = await fixture(t);
+  const unsigned = await fetch(base + "/v1/jobs");
+  assert.equal(unsigned.status, 401);
+
+  const nonce = randomBytes(18).toString("hex");
+  const pathname = "/v1/jobs?ownerId=owner-a";
+  const headers = signCreativeWorkerRequest({ secret: SECRET, method: "GET", pathname, nonce });
+  const first = await fetch(base + pathname, { headers });
+  assert.equal(first.status, 200);
+  const replay = await fetch(base + pathname, { headers });
+  assert.equal(replay.status, 401);
+});
+
+test("worker API rejects non-loopback binds and weak secrets", () => {
+  assert.throws(() => createCreativeWorkerApiServer({ secret: SECRET, bind: "0.0.0.0" }), /loopback/);
+  assert.throws(() => createCreativeWorkerApiServer({ secret: "weak", bind: "127.0.0.1" }), /secret/);
+});
+
+test("worker API rejects oversized request bodies", async (t) => {
+  const { base } = await fixture(t);
+  const response = await signedFetch(base, "/v1/jobs", {
+    method: "POST",
+    body: JSON.stringify({ ownerId: "owner-a", capability: "text", payload: { brief: "x".repeat(80 * 1024) } })
+  });
+  assert.equal(response.status, 413);
+});
