@@ -226,6 +226,9 @@ test("stores ciphertext at rest and rejects missing or wrong asset keys", async 
     const noKey = await readCreativeAsset({ ownerId: "encrypted-owner", assetId: saved.asset.assetId }, { root });
     assert.equal(noKey.ok, false);
     assert.equal(noKey.reason, "asset_encryption_key_missing_or_invalid");
+    const noKeyList = await listCreativeAssets({ ownerId: "encrypted-owner" }, { root });
+    assert.equal(noKeyList.ok, false);
+    assert.equal(noKeyList.reason, "asset_encryption_key_missing_or_invalid");
     process.env.CREATIVE_ASSET_ENCRYPTION_KEY = "ffffffff".repeat(8);
     const wrongKey = await readCreativeAsset({ ownerId: "encrypted-owner", assetId: saved.asset.assetId }, { root });
     assert.equal(wrongKey.ok, false);
