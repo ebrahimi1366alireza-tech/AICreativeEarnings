@@ -35,7 +35,7 @@ test("generates a draft only through the configured loopback runtime", async () 
   const result = await generateLocalTextDraft({ sourceText: "Draft a caption", language: "English" }, {
     config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "local-model", timeoutMs: 2000 },
     fetchImpl: async (url, init) => {
-      request = { url, body: JSON.parse(init.body) };
+      request = { url, body: JSON.parse(init.body), redirect: init.redirect };
       return { ok: true, status: 200, headers: { get: () => "100" }, json: async () => ({ message: { content: "A locally generated caption." } }) };
     }
   });
