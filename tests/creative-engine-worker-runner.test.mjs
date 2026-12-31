@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { enqueueCreativeJob, getCreativeQueuedJob } from "../lib/creative-engine/job-queue.mjs";
-import { runCreativeWorkerOnce } from "../lib/creative-engine/worker-runner.mjs";
+import { runCreativeWorkerOnce, runCreativeWorkerLoop } from "../lib/creative-engine/worker-runner.mjs";
 
 const KEY = "b".repeat(64);
 async function fixture(t) {
@@ -65,4 +65,26 @@ test("worker rejects oversized or non-serializable executor results", async (t) 
 test("worker requires an executor and valid owner", async () => {
   assert.equal((await runCreativeWorkerOnce({ ownerId: "owner-a" })).reason, "creative_worker_executor_required");
   assert.equal((await runCreativeWorkerOnce({ execute: async () => ({}) })).reason, "creative_worker_owner_required");
+});
+
+test("worker loop processes jobs sequentially and stops at its configured bound", async (t) => {
+  const options = await fixture(t);
+  await enqueueCreativeJob({ ownerId: "owner-a", capability: "text", payload: { prompt: "one" } }, options);
+  await enqueueCreativeJob({ ownerId: "owner-a", capability: "text", payload: { prompt: "two" } }, options);
+  let calls = 0;
+  const result = await runCreativeWorkerLoop({
+    ownerId: "owner-a",
+    execute: async () => ({ sequence: ++calls })
+  }, { ...options, maxJobs: 2, pollIntervalMs: 250 });
+  assert.equal(result.ok, true);
+  assert.equal(result.completed, 2);
+  assert.equal(calls, 2);
+});
+
+test("worker loop validates polling configuration", async () => {
+  const result = await runCreativeWorkerLoop({
+    ownerId: "owner-a", execute: async () => ({})
+  }, { pollIntervalMs: 1 });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "creative_worker_loop_config_invalid");
 });
