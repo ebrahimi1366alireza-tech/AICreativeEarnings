@@ -32,6 +32,16 @@ For ComfyUI-based media, configure each adapter independently on the local worke
 - Video: `CREATIVE_LOCAL_VIDEO_URL`, `CREATIVE_LOCAL_VIDEO_WORKFLOW_JSON`, `CREATIVE_LOCAL_VIDEO_PROMPT_NODE_ID`, `CREATIVE_LOCAL_VIDEO_PROMPT_INPUT`
 - Audio: `CREATIVE_LOCAL_AUDIO_URL`, `CREATIVE_LOCAL_AUDIO_WORKFLOW_JSON`, `CREATIVE_LOCAL_AUDIO_PROMPT_NODE_ID`, `CREATIVE_LOCAL_AUDIO_PROMPT_INPUT`
 - Private asset root: `CREATIVE_ASSET_ROOT`
+- Persistent queue root: `CREATIVE_JOB_QUEUE_ROOT`
+- Queue encryption key: `CREATIVE_QUEUE_ENCRYPTION_KEY` (32 random bytes as 64 hex characters or canonical base64)
+- Worker API HMAC secret: `CREATIVE_WORKER_API_SECRET` (at least 32 random bytes; shared only between the authenticated app server and worker host)
+- Worker owner identity: `CREATIVE_ENGINE_OWNER_ID`
+- Optional worker API listener: `CREATIVE_WORKER_API_BIND=127.0.0.1`, `CREATIVE_WORKER_API_PORT=8787`
+- Optional worker polling: `CREATIVE_WORKER_POLL_INTERVAL_MS=1500`, `CREATIVE_WORKER_RECOVERY_INTERVAL_MS=30000`
+
+Run the self-hosted process with `npm run creative:worker`. It performs an expired-lease recovery pass on startup, starts the HMAC-authenticated queue API, and runs the local executor loop. The API supports signed enqueue, owner-scoped status and owner-scoped listing. Signatures cover HTTP method, exact path/query, timestamp, nonce and SHA-256 body digest; stale timestamps, malformed signatures and replayed nonces are rejected. API requests are bounded and responses never include queued payloads.
+
+The API server deliberately binds only to loopback. For remote app-server access, place it behind a separately managed HTTPS reverse proxy that terminates TLS and forwards only to 127.0.0.1; never expose the plain HTTP listener directly to the public network. The proxy and host firewall must restrict access to the application server. The API secret must be provisioned independently in the worker host and app-server secret store; this code change does not alter production secrets or deploy the worker.
 
 Each URL must remain loopback-only, and all local HTTP requests reject redirects so prompts and generated files cannot be forwarded to a different host. No workflow or model is downloaded by the engine. Real generation stays unavailable until the corresponding local runtime, workflow, and compatible model are installed and verified.
 
@@ -45,7 +55,7 @@ The engine never downloads a model. Model installation, storage requirements, ha
 4. **Audio:** local ComfyUI adapter implemented; add separate speech, transcription and sound-generation workflows, with voice/identity and rights restrictions.
 5. **Quality control:** file integrity, dimensions, duration, codec, audio peaks, OCR/spell checks, factual consistency review and human approval.
 6. **Job orchestration:** validated job creation, persistent owner-scoped queue storage, AES-GCM encrypted payloads, atomic worker claiming, heartbeat leases, bounded worker execution, payload-free listing and terminal review/failure/cancellation are implemented. `runCreativeEngineWorkerOnce` and `runCreativeEngineWorkerLoop` connect the queue to the local capability executor. Expired leases fail closed; automatic retries, enforced idempotency, multi-host coordination and durable worker supervision remain planned.
-7. **Worker execution:** a worker runner now claims owner-scoped jobs sequentially, maintains a lease heartbeat during execution, bounds serialized results to 32 KiB, records failures without leaking exception messages, and moves successful output to mandatory human review. Its loop supports bounded job counts, configurable polling and graceful stop between jobs through an AbortSignal. A local executor now routes text/translation jobs to the Ollama-compatible runtime, media jobs to their ComfyUI adapters, saves generated media into private owner-scoped asset storage, and routes quality jobs to deterministic checks. Process supervision and retry/idempotency enforcement remain planned.
+7. **Worker execution:** a worker runner claims owner-scoped jobs sequentially, maintains lease heartbeats, recovers expired leases to failed, bounds serialized results to 32 KiB, redacts exception messages and moves successful output to mandatory human review. A standalone process entrypoint and loopback-only HMAC API now support signed enqueue, status and listing. The local executor routes text/translation to Ollama-compatible runtime, media to ComfyUI adapters and saves verified files into private owner-scoped asset storage; quality jobs use deterministic checks. OS-level service supervision, reverse-proxy/TLS deployment and retry/idempotency enforcement remain deployment tasks.
 8. **Asset lifecycle:** local owner-scoped storage, listing, verified deletion, integrity checks and per-owner count/byte quotas are implemented; automatic retention, asset encryption-at-rest key management, backup/restore and export packaging remain planned.
 
 Each executor must be independently testable and must fail closed when its runtime, model, license, hardware, or storage prerequisites are missing.
