@@ -14,7 +14,8 @@ No paid service, external model API, automatic model download, cloud GPU, accoun
 - Image generation now has a local ComfyUI adapter. It accepts only a loopback endpoint, requires an explicitly supplied workflow JSON and prompt-node mapping, bounds execution time and output size, rejects path-traversing output references (including unsafe filenames), and returns draft assets for human review. It does not download workflows or model weights.
 - A private local asset store now writes owner-scoped files with restrictive permissions, opaque UUID filenames, MIME signature checks, SHA-256 integrity metadata, and owner-bound reads. It does not expose public URLs or upload to cloud storage. Set `CREATIVE_ASSET_ROOT` only on the self-hosted worker that owns the private disk.
 - Video now has a loopback-only ComfyUI adapter with an explicit workflow/prompt-node configuration, bounded polling, safe MP4/WebM/GIF output references, MIME/signature checks and a 150 MiB output cap. Like image generation, it does not download workflows or model weights. Audio now has a loopback-only ComfyUI adapter with explicit workflow/prompt-node configuration, bounded polling, safe WAV/MP3/FLAC/OGG references, MIME/signature checks and a 120 MiB output cap. It still requires a locally installed compatible audio workflow and model.
-- The quality module currently performs basic deterministic checks. It is not a semantic verifier and cannot certify factual accuracy, licensing, or commercial rights.
+- The quality module performs deterministic checks for empty/oversized output, control characters, excessive repetition, unfinished placeholders and common leaked-token formats. It blocks likely secret leakage and flags warnings, but it is not a semantic verifier and cannot certify factual accuracy, licensing, or commercial rights.
+- The private asset store now supports owner-scoped listing and verified deletion. Reads use no-follow file opens and verify the stored digest and detected MIME type; owner directories are rejected when they are symlinks.
 
 ## Runtime configuration
 
@@ -42,7 +43,7 @@ The engine never downloads a model. Model installation, storage requirements, ha
 3. **Video:** local ComfyUI adapter implemented; add explicit VRAM, duration, resolution, frame-rate and storage preflight before enabling production workflows.
 4. **Audio:** local ComfyUI adapter implemented; add separate speech, transcription and sound-generation workflows, with voice/identity and rights restrictions.
 5. **Quality control:** file integrity, dimensions, duration, codec, audio peaks, OCR/spell checks, factual consistency review and human approval.
-6. **Asset lifecycle:** local owner-scoped storage and integrity verification are implemented; quotas, retention, encrypted-at-rest key management, backup/restore and export packaging remain planned.
+6. **Asset lifecycle:** local owner-scoped storage, listing, verified deletion and integrity checks are implemented; quotas, retention, encrypted-at-rest key management, backup/restore and export packaging remain planned.
 
 Each executor must be independently testable and must fail closed when its runtime, model, license, hardware, or storage prerequisites are missing.
 
