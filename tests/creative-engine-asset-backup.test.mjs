@@ -6,6 +6,7 @@ import path from "node:path";
 import { saveCreativeAsset } from "../lib/creative-engine/asset-store.mjs";
 import { createCreativeAssetBackupManifest, verifyCreativeAssetBackup } from "../lib/creative-engine/asset-backup.mjs";
 import { restoreCreativeAssetBackup } from "../lib/creative-engine/asset-restore.mjs";
+import { exportCreativeAssetBackup } from "../lib/creative-engine/asset-backup-export.mjs";
 import { createHash } from "node:crypto";
 
 const png = Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]);
@@ -180,3 +181,48 @@ test("refuses restore over an existing owner directory and rejects a bundle for 
 function createHashOwner(value) {
   return createHash("sha256").update(value).digest("hex");
 }
+
+
+test("exports a portable encrypted bundle that can be restored without plaintext or key material", async () => {
+  const sourceRoot = await mkdtemp(path.join(os.tmpdir(), "creative-export-source-"));
+  const targetRoot = await mkdtemp(path.join(os.tmpdir(), "creative-export-target-"));
+  const exportParent = await mkdtemp(path.join(os.tmpdir(), "creative-export-parent-"));
+  try {
+    const saved = await saveCreativeAsset({ ownerId: "owner-export", bytes: png }, { root: sourceRoot, encryptionKey: KEY });
+    assert.equal(saved.ok, true);
+    const bundleDir = path.join(exportParent, "portable-bundle");
+    const exported = await exportCreativeAssetBackup({ ownerId: "owner-export", bundleDir }, { root: sourceRoot, encryptionKey: KEY });
+    assert.equal(exported.ok, true);
+    assert.equal(exported.assetCount, 1);
+    const names = await readdir(bundleDir);
+    assert.deepEqual(new Set(names), new Set(["assets.manifest.json", saved.asset.assetId, saved.asset.assetId + ".json"]));
+    const manifestText = await readFile(path.join(bundleDir, "assets.manifest.json"), "utf8");
+    assert.equal(manifestText.includes(KEY), false);
+    assert.equal(manifestText.includes(png.toString("base64")), false);
+    const ciphertext = await readFile(path.join(bundleDir, saved.asset.assetId));
+    assert.equal(ciphertext.includes(png), false);
+    const restored = await restoreCreativeAssetBackup({ ownerId: "owner-export", bundleDir }, { root: targetRoot, encryptionKey: KEY });
+    assert.equal(restored.ok, true);
+    assert.equal(restored.restoredAssetCount, 1);
+  } finally {
+    await rm(sourceRoot, { recursive: true, force: true });
+    await rm(targetRoot, { recursive: true, force: true });
+    await rm(exportParent, { recursive: true, force: true });
+  }
+});
+
+test("export refuses to overwrite an existing bundle and cleans failed partial exports", async () => {
+  const sourceRoot = await mkdtemp(path.join(os.tmpdir(), "creative-export-source-"));
+  const exportParent = await mkdtemp(path.join(os.tmpdir(), "creative-export-parent-"));
+  try {
+    assert.equal((await saveCreativeAsset({ ownerId: "owner-export", bytes: png }, { root: sourceRoot, encryptionKey: KEY })).ok, true);
+    const bundleDir = path.join(exportParent, "portable-bundle");
+    await mkdir(bundleDir, { mode: 0o700 });
+    const result = await exportCreativeAssetBackup({ ownerId: "owner-export", bundleDir }, { root: sourceRoot, encryptionKey: KEY });
+    assert.equal(result.ok, false);
+    assert.equal((await readdir(bundleDir)).length, 0);
+  } finally {
+    await rm(sourceRoot, { recursive: true, force: true });
+    await rm(exportParent, { recursive: true, force: true });
+  }
+});
