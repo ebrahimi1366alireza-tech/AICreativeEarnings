@@ -19,7 +19,7 @@ async function fixture(t, ownerId) {
     bind: "127.0.0.1",
     ...(ownerId ? { ownerId } : {}),
     queueOptions: { root, encryptionKey: KEY },
-    assetOptions: { root: assetRoot, maxBytes: 150 * 1024 * 1024 }
+    assetOptions: { root: assetRoot, encryptionKey: KEY, maxBytes: 150 * 1024 * 1024 }
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
