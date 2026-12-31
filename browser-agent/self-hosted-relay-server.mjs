@@ -141,7 +141,7 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
   return async request => {
     if (request.method !== "POST") return json(405, { ok: false, reason: "method_not_allowed" });
     const url = new URL(request.url);
-    if (url.pathname !== "/v1/execute" || url.search) return json(404, { ok: false, reason: "route_not_found" });
+    if (!["/v1/execute", "/v1/health"].includes(url.pathname) || url.search) return json(404, { ok: false, reason: "route_not_found" });
     const rawBody = await request.text();
     if (new TextEncoder().encode(rawBody).byteLength > MAX_REQUEST_BYTES) return json(413, { ok: false, reason: "request_too_large" });
     const ownerId = request.headers.get("x-browser-bridge-owner") || "";
@@ -153,6 +153,14 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
     if (!verified.ok) return json(401, { ok: false, reason: verified.reason });
     let payload;
     try { payload = JSON.parse(rawBody); } catch { return json(400, { ok: false, reason: "invalid_json" }); }
+    if (url.pathname === "/v1/health") {
+      const keys = Object.keys(payload).sort();
+      if (keys.join(",") !== "action,ownerId,protocolVersion" ||
+          payload.action !== "health_check" || payload.protocolVersion !== 1 || payload.ownerId !== ownerId) {
+        return json(400, { ok: false, reason: "health_check_invalid" });
+      }
+      return json(200, { ok: true, status: "healthy", protocolVersion: 1 });
+    }
     const checked = validateBrowserBridgeCommand(payload, { ownerId, allowedHosts: hosts, now: now() });
     if (!checked.ok || payload.readOnly !== true || payload.protocolVersion !== 1 || payload.action !== "navigate") {
       return json(400, { ok: false, reason: checked.reason || "read_only_navigation_required" });
