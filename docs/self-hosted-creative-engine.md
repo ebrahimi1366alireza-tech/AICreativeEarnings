@@ -24,6 +24,15 @@ Set these variables only on a machine that runs the local inference service:
 - CREATIVE_LOCAL_TEXT_MODEL=<installed-local-model-name>
 - Optional: CREATIVE_LOCAL_TEXT_TIMEOUT_MS=90000
 
+For ComfyUI-based media, configure each adapter independently on the local worker. The workflow JSON must be an existing, locally supplied ComfyUI API-format workflow; the node ID and input name must point to the prompt field in that workflow.
+
+- Image: `CREATIVE_LOCAL_IMAGE_URL`, `CREATIVE_LOCAL_IMAGE_WORKFLOW_JSON`, `CREATIVE_LOCAL_IMAGE_PROMPT_NODE_ID`, `CREATIVE_LOCAL_IMAGE_PROMPT_INPUT`
+- Video: `CREATIVE_LOCAL_VIDEO_URL`, `CREATIVE_LOCAL_VIDEO_WORKFLOW_JSON`, `CREATIVE_LOCAL_VIDEO_PROMPT_NODE_ID`, `CREATIVE_LOCAL_VIDEO_PROMPT_INPUT`
+- Audio: `CREATIVE_LOCAL_AUDIO_URL`, `CREATIVE_LOCAL_AUDIO_WORKFLOW_JSON`, `CREATIVE_LOCAL_AUDIO_PROMPT_NODE_ID`, `CREATIVE_LOCAL_AUDIO_PROMPT_INPUT`
+- Private asset root: `CREATIVE_ASSET_ROOT`
+
+Each URL must remain loopback-only. No workflow or model is downloaded by the engine. Real generation stays unavailable until the corresponding local runtime, workflow, and compatible model are installed and verified.
+
 The engine never downloads a model. Model installation, storage requirements, hardware fit, and license review must be handled separately. The default endpoint is loopback-only; remote/private-LAN hosts are rejected by design.
 
 ## Planned modules
