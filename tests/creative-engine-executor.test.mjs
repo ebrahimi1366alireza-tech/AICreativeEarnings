@@ -68,3 +68,44 @@ test("local executor fails closed when runtime is unavailable or capability is u
     (error) => error.code === "creative_capability_unsupported"
   );
 });
+
+test("ComfyUI image job stores verified bytes in the private owner asset library", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-media-executor-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const imageBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const imageRuntime = {
+    config: {
+      ready: true,
+      baseUrl: "http://127.0.0.1:8188",
+      workflow: { "1": { inputs: { text: "" } } },
+      promptNodeId: "1",
+      promptInput: "text",
+      timeoutMs: 5000
+    },
+    fetchImpl: async (url, init = {}) => {
+      const target = String(url);
+      if (target.endsWith("/prompt")) return new Response(JSON.stringify({ prompt_id: "0123456789abcdef" }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+      if (target.includes("/history/")) return new Response(JSON.stringify({
+        "0123456789abcdef": { outputs: { "2": { images: [{ filename: "draft.png", subfolder: "", type: "output" }] } } }
+      }), { status: 200, headers: { "content-type": "application/json" } });
+      if (target.includes("/view")) return new Response(imageBytes, {
+        status: 200, headers: { "content-type": "image/png" }
+      });
+      throw new Error("unexpected_local_runtime_request");
+    }
+  };
+  const result = await executeCreativeJob({
+    ownerId: "owner-image", capability: "image", payload: { prompt: "A simple abstract shape" }
+  }, { imageRuntime, assetRoot: root });
+  assert.equal(result.outputType, "media_assets");
+  assert.equal(result.assets.length, 1);
+  assert.equal(result.assets[0].mimeType, "image/png");
+  const { readCreativeAsset } = await import("../lib/creative-engine/asset-store.mjs");
+  const saved = await readCreativeAsset({
+    ownerId: "owner-image", assetId: result.assets[0].assetId
+  }, { root });
+  assert.equal(saved.ok, true);
+  assert.deepEqual(Buffer.from(saved.bytes), imageBytes);
+});
