@@ -56,7 +56,8 @@ test("retention planner is owner-scoped and validates policy and clock", async (
   const root = await mkdtemp(path.join(os.tmpdir(), "creative-retention-"));
   try {
     const saved = await saveCreativeAsset({ ownerId: "owner-a", bytes: png }, { root, encryptionKey: KEY });
-    assert.equal(saved.ok, true);
+    const otherOwnerAsset = await saveCreativeAsset({ ownerId: "owner-b", bytes: png }, { root, encryptionKey: KEY });
+    assert.equal(saved.ok && otherOwnerAsset.ok, true);
     const denied = await planCreativeAssetRetention({ ownerId: "owner-b" }, {
       root, encryptionKey: KEY, now: "2026-12-31T00:00:00.000Z"
     });
