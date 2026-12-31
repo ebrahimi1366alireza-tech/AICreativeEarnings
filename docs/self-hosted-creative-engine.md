@@ -9,6 +9,7 @@ No paid service, external model API, automatic model download, cloud GPU, accoun
 ## Current implementation
 
 - A capability registry separates text, translation, image, video, audio, and deterministic quality review.
+- A framework-neutral creative job contract now validates owner, capability and bounded payloads, records a payload digest and optional idempotency key, and defines explicit queued/running/review-required/failed/cancelled transitions. Public job views omit payload content and are owner-scoped. This is the lifecycle contract only; durable queue storage, worker claiming/recovery and idempotency enforcement remain future work.
 - Text and translation have a local Ollama-compatible adapter. It only accepts HTTP loopback endpoints (localhost, 127.0.0.1, ::1) and requires an explicitly configured local model name.
 - Requests are non-streaming, bounded, timeout-controlled, and return review_required; no generated output is treated as approved or delivered.
 - Image generation now has a local ComfyUI adapter. It accepts only a loopback endpoint, requires an explicitly supplied workflow JSON and prompt-node mapping, bounds execution time and output size, validates image MIME signatures, rejects path-traversing output references (including unsafe filenames), and returns draft assets for human review. It does not download workflows or model weights.
@@ -43,7 +44,8 @@ The engine never downloads a model. Model installation, storage requirements, ha
 3. **Video:** local ComfyUI adapter implemented; add explicit VRAM, duration, resolution, frame-rate and storage preflight before enabling production workflows.
 4. **Audio:** local ComfyUI adapter implemented; add separate speech, transcription and sound-generation workflows, with voice/identity and rights restrictions.
 5. **Quality control:** file integrity, dimensions, duration, codec, audio peaks, OCR/spell checks, factual consistency review and human approval.
-6. **Asset lifecycle:** local owner-scoped storage, listing, verified deletion, integrity checks and per-owner count/byte quotas are implemented; automatic retention, encrypted-at-rest key management, backup/restore and export packaging remain planned.
+6. **Job orchestration:** validated job creation and state-transition contracts are implemented; persistent queue storage, atomic worker claiming, crash recovery, retry policy and enforced idempotency remain planned.
+7. **Asset lifecycle:** local owner-scoped storage, listing, verified deletion, integrity checks and per-owner count/byte quotas are implemented; automatic retention, encrypted-at-rest key management, backup/restore and export packaging remain planned.
 
 Each executor must be independently testable and must fail closed when its runtime, model, license, hardware, or storage prerequisites are missing.
 
