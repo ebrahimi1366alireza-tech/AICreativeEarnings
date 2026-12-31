@@ -11,12 +11,13 @@ import { saveCreativeAsset } from "../lib/creative-engine/asset-store.mjs";
 const SECRET = "worker-api-secret-".padEnd(40, "x");
 const KEY = "d".repeat(64);
 
-async function fixture(t) {
+async function fixture(t, ownerId) {
   const root = await mkdtemp(path.join(os.tmpdir(), "creative-worker-api-"));
   const assetRoot = path.join(root, "assets");
   const server = createCreativeWorkerApiServer({
     secret: SECRET,
     bind: "127.0.0.1",
+    ...(ownerId ? { ownerId } : {}),
     queueOptions: { root, encryptionKey: KEY },
     assetOptions: { root: assetRoot, maxBytes: 150 * 1024 * 1024 }
   });
@@ -112,4 +113,13 @@ test("worker API streams private binary assets only to their owner", async (t) =
 
   const hidden = await signedFetch(base, `/v1/assets/${saved.asset.assetId}?ownerId=other-owner`);
   assert.equal(hidden.status, 404);
+});
+
+test("worker API enforces the configured owner boundary even for valid HMAC requests", async (t) => {
+  const { base } = await fixture(t, "owner-allowed");
+  const response = await signedFetch(base, "/v1/jobs", {
+    method: "POST",
+    body: JSON.stringify({ ownerId: "owner-other", capability: "text", payload: { brief: "not allowed" } })
+  });
+  assert.equal(response.status, 404);
 });
