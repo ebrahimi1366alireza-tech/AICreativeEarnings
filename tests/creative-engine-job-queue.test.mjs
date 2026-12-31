@@ -161,3 +161,18 @@ test("owner-scoped idempotency returns the existing job and rejects payload conf
   assert.equal(otherOwner.ok, true);
   assert.notEqual(otherOwner.job.jobId, first.job.jobId);
 });
+
+test("concurrent duplicate submissions with one idempotency key create only one job", async (t) => {
+  const root = await fixture(t);
+  const options = { root, encryptionKey: KEY };
+  const input = {
+    ownerId: "owner-concurrent", capability: "text",
+    payload: { brief: "same concurrent request" }, idempotencyKey: "concurrent-key-01"
+  };
+  const results = await Promise.all(Array.from({ length: 12 }, () => enqueueCreativeJob(input, options)));
+  assert.equal(results.every(result => result.ok), true);
+  assert.equal(new Set(results.map(result => result.job.jobId)).size, 1);
+  assert.equal(results.filter(result => result.deduplicated === false).length, 1);
+  const listed = await listCreativeQueuedJobs({ ownerId: "owner-concurrent" }, options);
+  assert.equal(listed.total, 1);
+});
