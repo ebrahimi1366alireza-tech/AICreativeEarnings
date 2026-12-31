@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile, symlink, chmod } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, symlink, chmod, access } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { saveCreativeAsset, readCreativeAsset, listCreativeAssets, deleteCreativeAsset, getCreativeAssetUsage } from "../lib/creative-engine/asset-store.mjs";
@@ -368,8 +368,8 @@ test("rejects non-canonical asset identifiers and recovers incomplete asset pair
     const usage = await getCreativeAssetUsage({ ownerId: "recovery-owner" }, { root });
     assert.equal(usage.ok, true);
     assert.equal(usage.assetCount, 1);
-    assert.equal((await import("node:fs/promises")).access(path.join(ownerDir, orphanId)).then(() => true, () => false).then(Boolean), false);
-    assert.equal((await import("node:fs/promises")).access(path.join(ownerDir, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.json")).then(() => true, () => false).then(Boolean), false);
+    await assert.rejects(access(path.join(ownerDir, orphanId)));
+    await assert.rejects(access(path.join(ownerDir, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.json")));
   } finally {
     await rm(root, { recursive: true, force: true });
   }
