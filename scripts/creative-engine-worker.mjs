@@ -35,7 +35,7 @@ const server = createCreativeWorkerApiServer({
   secret: apiSecret,
   bind,
   queueOptions,
-  assetOptions: { root: assetRoot }
+  assetOptions: { root: assetRoot, maxBytes: 150 * 1024 * 1024 }
 });
 await new Promise((resolve, reject) => {
   server.once("error", reject);
