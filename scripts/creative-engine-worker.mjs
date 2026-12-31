@@ -1,3 +1,4 @@
+import { isValidCreativeEncryptionKey } from "../lib/creative-engine/worker-config.mjs";
 import { runCreativeEngineWorkerLoop, recoverExpiredCreativeJobs, createCreativeWorkerApiServer } from "../lib/creative-engine/index.mjs";
 
 const ownerId = String(process.env.CREATIVE_ENGINE_OWNER_ID || "").trim();
@@ -13,17 +14,9 @@ const workerId = String(process.env.CREATIVE_WORKER_ID || `creative-worker-${pro
 
 if (!/^[0-9a-f-]{36}$/i.test(ownerId)) throw new Error("CREATIVE_ENGINE_OWNER_ID_must_be_a_Supabase_user_UUID");
 if (!root || !assetRoot) throw new Error("CREATIVE_JOB_QUEUE_ROOT_and_CREATIVE_ASSET_ROOT_required");
-const decodedEncryptionKey = Buffer.from(encryptionKey, "base64");
-const validEncryptionKey = /^[0-9a-f]{64}$/i.test(encryptionKey) ||
-  (decodedEncryptionKey.length === 32 &&
-    decodedEncryptionKey.toString("base64").replace(/=+$/, "") === encryptionKey.replace(/=+$/, ""));
-if (!validEncryptionKey) throw new Error("CREATIVE_QUEUE_ENCRYPTION_KEY_must_be_32_bytes_hex_or_base64");
+if (!isValidCreativeEncryptionKey(encryptionKey)) throw new Error("CREATIVE_QUEUE_ENCRYPTION_KEY_must_be_32_bytes_hex_or_base64");
 const assetEncryptionKey = String(process.env.CREATIVE_ASSET_ENCRYPTION_KEY || "").trim();
-const decodedAssetKey = Buffer.from(assetEncryptionKey, "base64");
-const validAssetEncryptionKey = /^[0-9a-f]{64}$/i.test(assetEncryptionKey) ||
-  (decodedAssetKey.length === 32 &&
-    decodedAssetKey.toString("base64").replace(/=+$/, "") === assetEncryptionKey.replace(/=+$/, ""));
-if (!validAssetEncryptionKey) throw new Error("CREATIVE_ASSET_ENCRYPTION_KEY_must_be_32_bytes_hex_or_base64");
+if (!isValidCreativeEncryptionKey(assetEncryptionKey)) throw new Error("CREATIVE_ASSET_ENCRYPTION_KEY_must_be_32_bytes_hex_or_base64");
 if (Buffer.byteLength(apiSecret, "utf8") < 32) throw new Error("CREATIVE_WORKER_API_SECRET_must_be_at_least_32_bytes");
 if (!Number.isSafeInteger(port) || port < 1024 || port > 65535) throw new Error("CREATIVE_WORKER_API_PORT_invalid");
 
