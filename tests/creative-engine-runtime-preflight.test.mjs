@@ -125,3 +125,31 @@ test("preflight identifies workflow model selections missing from installed Comf
     configuredValue: "missing-checkpoint.safetensors"
   }]);
 });
+
+
+test("preflight enforces the response byte limit while streaming when content-length is absent", async () => {
+  let cancelled = false;
+  const oversized = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(1024 * 1024));
+      controller.enqueue(new Uint8Array(1024 * 1024 + 1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const result = await runCreativeRuntimePreflight({
+    env: { CREATIVE_LOCAL_TEXT_MODEL: "motor-local-test" },
+    fetchImpl: async () => new Response(oversized, { status: 200 })
+  });
+  assert.equal(result.checks.text.status, "unreachable");
+  assert.equal(result.checks.text.reason, "response_too_large");
+  assert.equal(cancelled, true);
+});
+
+test("preflight rejects malformed JSON from a local runtime", async () => {
+  const result = await runCreativeRuntimePreflight({
+    env: { CREATIVE_LOCAL_TEXT_MODEL: "motor-local-test" },
+    fetchImpl: async () => new Response("{not-json", { status: 200 })
+  });
+  assert.equal(result.checks.text.status, "unreachable");
+  assert.equal(result.checks.text.reason, "invalid_json");
+});
