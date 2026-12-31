@@ -63,7 +63,7 @@ test("preflight checks ComfyUI availability and every workflow node type", async
         CLIPTextEncode: { input: { required: { text: ["STRING", {}] } } }
       }), { status: 200, headers: { "content-type": "application/json" } });
       if (value.endsWith("/object_info/CheckpointLoaderSimple")) return new Response(JSON.stringify({
-        CheckpointLoaderSimple: { input: { required: { ckpt_name: [["local-checkpoint.safetensors"], {}] } }
+        CheckpointLoaderSimple: { input: { required: { ckpt_name: [["local-checkpoint.safetensors"], {}] } } }
       }), { status: 200, headers: { "content-type": "application/json" } });
       throw new Error("unexpected_preflight_url");
     }
