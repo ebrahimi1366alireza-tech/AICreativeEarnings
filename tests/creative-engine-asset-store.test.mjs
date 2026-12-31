@@ -277,3 +277,29 @@ test("stores and reads media larger than the former 25 MiB ceiling", async () =>
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("fails closed for invalid asset size limits on both write and read", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-invalid-limit-"));
+  try {
+    const invalidWrite = await saveCreativeAsset(
+      { ownerId: "limit-owner", bytes: png },
+      { root, maxBytes: 0 }
+    );
+    assert.equal(invalidWrite.ok, false);
+    assert.equal(invalidWrite.reason, "asset_size_invalid");
+
+    const saved = await saveCreativeAsset({ ownerId: "limit-owner", bytes: png }, { root });
+    assert.equal(saved.ok, true);
+    for (const maxBytes of [0, -1, "not-a-number", Number.NaN, Number.POSITIVE_INFINITY]) {
+      const loaded = await readCreativeAsset(
+        { ownerId: "limit-owner", assetId: saved.asset.assetId },
+        { root, maxBytes }
+      );
+      assert.equal(loaded.ok, false, String(maxBytes));
+      assert.equal(loaded.reason, "asset_size_limit_invalid", String(maxBytes));
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
