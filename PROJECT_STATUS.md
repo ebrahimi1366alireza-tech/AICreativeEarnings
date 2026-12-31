@@ -3248,3 +3248,44 @@ This section corrects the interpretation of the user's instruction. The items be
 - [RISK — WAKE WORKFLOW] Main's wake script still performs `sandbox.update(...retention...)` before checking `VERCEL_SANDBOX_RESUME_AFTER`; the scheduled workflow can mutate snapshot-retention metadata before its resume gate. Script and workflow hashes remain `51e2d77688815d96e7d1e17ff79b87a1e1e5dce5` and `48b657100631ead70a4bdaf2d54c5171a7064ac7`. No workflow was dispatched and no config changed.
 - [NOT VERIFIED — WAKE RUN] A fresh scheduled-workflow query returned no workflow runs; this is not evidence of successful wake or live browser recovery.
 - [BOUNDARY] All checks were read-only. No code/config/secrets changes, main-branch writes, PR merges, Supabase writes/migrations/queue mutations, storage writes, sandbox actions, provider calls, TinyFish paid features, payments, task execution, delivery or earnings actions were performed.
+
+
+## Daily infrastructure audit — 2026-12-31 (owner-only lifecycle and current runtime)
+
+> Read-only audit. The only write in this run is this status-file update on `automation/project-status`. No main-branch, application-code, configuration, secret, Supabase, Vercel, worker, queue, or deployment mutation was performed.
+
+### Owner access model — clarified against owner instruction
+- [VERIFIED] The intended product is owner-only, not multi-user. The owner explicitly clarified on 2026-12-31 that only the owner should see and access the app's private functions and data; other people must not gain access by receiving or installing the app.
+- [VERIFIED] Live authenticated RLS policies on `assistant_jobs`, `assistant_deliverable_reviews`, `assistant_manual_deliveries`, and `assistant_earnings_ledger` require both the configured owner UUID `39ff2a4a-5852-4a95-8313-984014098dd6` and `owner_id = auth.uid()`. The source migration `20261220000100_owner_only_assistant_job_queue.sql` explicitly describes this as owner-only defense in depth. Existing app API owner-email allowlist evidence remains recorded in the prior audit.
+- [DECISION] The earlier multi-user restriction is NOT a defect against the clarified product requirement. Keep the owner-only gate; do not remove or broaden it. The requirement is owner-exclusive access, including no private data or assistant lifecycle access for other app recipients.
+- [NOT_VERIFIED] A fresh adversarial test using a non-owner authenticated JWT was not run. Policy definitions were inspected only; no identities or user rows were accessed.
+
+### GitHub and CI
+- [VERIFIED] Latest main commit observed: `17d893c74ae9b91d3dc66c0ffd09426a858195fe`, adding the free official-evidence fetch fallback in PR #486. The two intervening browser-relay commits `6008cc8` and `2c2d322` were followed by revert commits `7525075` and `9f45d1d`; the latest main commit is the evidence-fetch change, not a deployed self-hosted browser host.
+- [VERIFIED] Main push CI for `17d893c`: App quality `52871658237`, Motor Test Engine `52871658220`, Opportunity triage `52871658749` and `52899299927`, Validate opportunity filters `52871658715`, and Build Android APK `52871658180` all completed SUCCESS. These results are CI evidence only; they do not prove live model execution, a production lifecycle transaction, APK installation, or physical-device validation.
+- [VERIFIED] Open draft PR #492 (authenticated self-hosted browser bridge protocol, head `e7bd91b03faa3663700fb152b45f7becb511c499`) has PR workflow run `52882208071` SUCCESS. Its container-recovery job exercised an authenticated HTTPS relay, Chromium through the relay, encrypted profile restore, and session survival across a test-container restart. The workflow explicitly used throwaway TLS/vault secrets and stopped/removed its test container and secrets. This proves an ephemeral CI test, not a persistent named host or a live user session.
+- [VERIFIED] PR #493 (Oracle Always Free host bootstrap, head `4f0b261aaca9122e863d2226502f05d4a825c53c`) remains draft and is based on PR #492's feature branch. No Oracle host was provisioned and no deployment occurred. PR #494 (self-hosted Creative Engine foundation) remains draft and is outside this audit's current lifecycle-only scope.
+- [VERIFIED] The existing `automation/project-status` branch was present. No PR was merged.
+- [NOT_VERIFIED] No direct live OpenHands or OpenCode connection/execution evidence was obtained.
+
+### Supabase production — read-only
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` remains `ACTIVE_HEALTHY`, region `eu-central-1`, Postgres `17.12.0.000`.
+- [VERIFIED] Live migration history contains 58 applied migrations. Protected migrations `20261217000100` and `20261217000200` are absent. The known bookkeeping mismatch remains: live version `20261220234316` is named `owner_only_assistant_job_queue`, while the repository source filename is `20261220000100_owner_only_assistant_job_queue.sql`. No statement-level reconciliation or migration action was attempted.
+- [VERIFIED] `assistant-jobs-worker` is ACTIVE at version 131.
+- [VERIFIED] `assistant-task-artifacts` exists and is private (`public=false`), with a 409600-byte limit and `text/markdown` MIME restriction. Live Storage RLS exposes an authenticated SELECT policy scoped to owner/job path; no authenticated INSERT/UPDATE policy was observed for this bucket. The worker's service-role persistence path is separate.
+- [NOT_VERIFIED] No live private-artifact upload/download/hash round-trip was run; service-role worker persistence remains unproven end-to-end.
+- [VERIFIED] Queue snapshot: 443 total jobs, 439 `review_required`, 4 `failed`, 0 `queued`, and 0 `running`. No queue mutation or worker invocation was performed.
+- [NOT_VERIFIED] No live model/provider call, synthetic worker execution, complete review-to-delivery-to-ledger lifecycle, or production payment verification was performed. Existing successful CI does not close these gates.
+
+### Vercel and self-hosted browser
+- [VERIFIED] Latest production deployment is READY: `dpl_6TpzdzSPXmjnNUH3SS9E8SnJZC4a`, serving main commit `17d893c74ae9b91d3dc66c0ffd09426a858195fe` with production aliases including `ai-creative-earnings.vercel.app`.
+- [VERIFIED] Scheduled workflow runs `52881262467` (Wake persistent cloud browser) and `52914339585` (Browser Use scheduled public check) completed SUCCESS.
+- [NOT_VERIFIED] A live named persistent browser sandbox, its current snapshot, expiry, and active relay/worker connection were not exposed by the available read-only project/deployment and workflow records. Scheduled workflow success and ephemeral PR container tests are not evidence that a persistent browser is currently running. Do not resume, extend, provision, or pay for any host/sandbox in this audit.
+- [SCOPE] No opportunity research, registration, client acquisition, task claim, paid task execution, external delivery, payment, KYC/OAuth/social action, paid provider call, paid infrastructure, or deployment was performed.
+
+### Current acceptance state
+- [IN_PROGRESS] Owner-only five-role in-app lifecycle remains the exclusive project priority.
+- [BLOCKED] End-to-end lifecycle proof is still missing: controlled synthetic task execution, durable private artifact round-trip, QC, human approval, delivery-manifest preparation, and user-attested ledger chain in an operational test environment.
+- [BLOCKED] Migration version discrepancy needs statement-level reconciliation before any future migration action.
+- [NOT_VERIFIED] Persistent browser host/snapshot and live session continuity.
+- [SAFETY] Keep the owner-only RLS/API restriction. Do not run paid/provider-backed tests without explicit opt-in, synthetic data, and approved cost. Do not apply the protected migrations or deploy a worker update.
