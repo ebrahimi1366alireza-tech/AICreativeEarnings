@@ -44,7 +44,8 @@ TLS_CERT_FILE="$(value SELF_HOSTED_BROWSER_TLS_CERT_FILE)"
 TLS_KEY_FILE="$(value SELF_HOSTED_BROWSER_TLS_KEY_FILE)"
 PUBLIC_URL="$(value BROWSER_RELAY_PUBLIC_URL)"
 
-[[ "$OWNER_IDS" =~ ^[0-9a-fA-F-]{36}(,[0-9a-fA-F-]{36})*$ ]] || fail "owner UUID allowlist is invalid"
+UUID_PATTERN='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}'
+[[ "$OWNER_IDS" =~ ^${UUID_PATTERN}(,${UUID_PATTERN})*$ ]] || fail "owner UUID allowlist is invalid"
 [[ "$ALLOWED_HOSTS" =~ ^[A-Za-z0-9.-]+(,[A-Za-z0-9.-]+)*$ ]] || fail "allowed-host list is invalid"
 [[ "$PUBLIC_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$ ]] || fail "BROWSER_RELAY_PUBLIC_URL must be an HTTPS origin with an optional port"
 HOSTPORT="${PUBLIC_URL#https://}"
@@ -53,7 +54,7 @@ HOSTNAME="${HOSTPORT%%:*}"
 
 require_file "relay secret" "$RELAY_SECRET_FILE"
 require_file "session encryption key" "$SESSION_KEY_FILE"
-require_file "TLS certificate" "$TLS_CERT_FILE"
+[[ -n "$TLS_CERT_FILE" && -f "$TLS_CERT_FILE" && ! -L "$TLS_CERT_FILE" ]] || fail "TLS certificate file is missing or is a symlink"
 require_file "TLS private key" "$TLS_KEY_FILE"
 
 (( $(wc -c < "$RELAY_SECRET_FILE") >= 32 )) || fail "relay secret must contain at least 32 bytes"
