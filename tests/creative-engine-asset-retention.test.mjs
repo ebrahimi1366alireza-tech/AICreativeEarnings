@@ -92,6 +92,11 @@ test("retention timestamps cannot be forged by editing plaintext metadata", asyn
     const tampered = await readCreativeAsset({ ownerId: "owner-a", assetId: saved.asset.assetId }, { root, encryptionKey: KEY });
     assert.equal(tampered.ok, false);
     assert.equal(tampered.reason, "asset_integrity_check_failed");
+    const plan = await planCreativeAssetRetention({ ownerId: "owner-a" }, { root, encryptionKey: KEY });
+    assert.equal(plan.ok, true);
+    assert.equal(plan.plan.candidateCount, 0);
+    assert.equal(plan.plan.complete, false);
+    assert.equal(plan.plan.scannedCount, 0);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
