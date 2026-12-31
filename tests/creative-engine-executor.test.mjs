@@ -29,6 +29,8 @@ test("local job executor runs text generation through the configured loopback ru
   }, { textRuntime });
   assert.equal(result.outputType, "text");
   assert.equal(result.draft, "A private local draft.");
+  assert.equal(result.qualityReport.status, "review_required");
+  assert.equal(result.qualityReport.ok, true);
   assert.equal(result.humanReviewRequired, true);
 });
 
@@ -195,4 +197,18 @@ test("ComfyUI audio job persists a verified WAV in private asset storage", async
   const saved = await readCreativeAsset({ ownerId: "owner-audio", assetId: result.assets[0].assetId }, { root });
   assert.equal(saved.ok, true);
   assert.deepEqual(Buffer.from(saved.bytes), bytes);
+});
+
+
+test("local text executor blocks drafts that appear to contain leaked credentials", async () => {
+  const unsafeRuntime = {
+    config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "test-local-model", timeoutMs: 5000 },
+    fetchImpl: async () => new Response(JSON.stringify({ message: { content: "Draft token=ghp_123456789012345678901234567890123456" } }), {
+      status: 200, headers: { "content-type": "application/json" }
+    })
+  };
+  await assert.rejects(
+    executeCreativeJob({ ownerId: "owner-a", capability: "text", payload: { brief: "Write a draft." } }, { textRuntime: unsafeRuntime }),
+    (error) => error.code === "creative_text_quality_rejected"
+  );
 });
