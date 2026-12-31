@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createCreativeDraft, listCreativeCapabilities, resolveLocalRuntimeConfig, buildCreativeMessages, generateLocalTextDraft } from "../lib/creative-engine/index.mjs";
 
-test("advertises modular capabilities without pretending media executors exist", () => {
+test("advertises modular capabilities and configuration-gated local media adapters", () => {
   const capabilities = listCreativeCapabilities();
   assert.deepEqual(capabilities.map((item) => item.id), ["text", "translation", "image", "video", "audio", "quality"]);
-  assert.equal(capabilities.find((item) => item.id === "image").status, "adapter_required");
+  for (const id of ["image", "video", "audio"]) assert.equal(capabilities.find((item) => item.id === id).status, "local_adapter_requires_config");
 });
 
 test("local runtime requires an explicitly configured model and loopback endpoint", () => {
@@ -58,11 +58,12 @@ test("fails closed when the local model is missing or unreachable", async () => 
   assert.equal(unreachable.reason, "local_runtime_unreachable");
 });
 
-test("does not claim image, video or audio generation before local executors exist", async () => {
-  for (const capability of ["video", "audio"]) {
+test("keeps local image, video and audio executors fail-closed when workflows are not configured", async () => {
+  for (const [capability, reason] of [["video", "local_video_workflow_missing_or_too_large"], ["audio", "local_audio_workflow_missing_or_too_large"]]) {
     const result = await createCreativeDraft({ capability });
     assert.equal(result.ok, false);
-    assert.equal(result.status, "executor_not_implemented");
+    assert.equal(result.status, "runtime_unavailable");
+    assert.equal(result.reason, reason);
   }
   const image = await createCreativeDraft({ capability: "image", prompt: "A mountain lake" }, { env: {} });
   assert.equal(image.ok, false);
