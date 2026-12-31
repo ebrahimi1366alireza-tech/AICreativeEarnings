@@ -100,6 +100,7 @@ export default function LocalCreativeEngine() {
     setError("");
     setJob(null);
     setJobId("");
+    setEditableDraft("");
     try {
       const payload = capability === "quality"
         ? { output: brief.trim() }
