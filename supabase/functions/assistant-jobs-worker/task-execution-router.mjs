@@ -334,7 +334,7 @@ async function runStandaloneEarningsAudit(input, { modelClient, persistTextArtif
 }
 
 export async function routeTaskExecution(input = {}, { modelClient, tinyFishClient, selfHostedBrowserClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, jobId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview } = {}) {
-  const capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia, tinyFishBrowserClient, selfHostedBrowserClient });
+  let capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia, tinyFishBrowserClient, selfHostedBrowserClient });
   if (!capability.found) {
     return { ok: false, status: "unsupported_task_type", error: "نوع تسک در فهرست قابلیت‌ها تعریف نشده است.", capability };
   }
@@ -399,6 +399,13 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   const draftCapable = draftCapableTypes.has(capability.id);
   const externalConsent = input.allowExternalProcessing === true;
   const browserExecutionConsent = externalConsent && input.browserAutomationApproved === true && input.meteredBrowserUsageApproved === true && input.budgetApproved === true;
+  if (capability.id === "browser_task" && browserExecutionConsent && !missingInputs.length &&
+      !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired &&
+      selfHostedBrowserClient?.configured === true && selfHostedBrowserClient.connectionVerified !== true &&
+      typeof selfHostedBrowserClient.verifyConnection === "function") {
+    await selfHostedBrowserClient.verifyConnection(ownerId);
+    capability = getTaskCapability(input.contentType || input.taskCategory || input.taskKind, { modelClient, imageExecutor, persistMedia, tinyFishBrowserClient, selfHostedBrowserClient });
+  }
   let providerStatus = modelClient?.status || "not_connected";
   let generatedDraft = null;
   let deterministicTextScreening = null;
@@ -414,7 +421,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     researchResult = await tinyFishClient.searchAndFetch(inputValues.question, researchLocale);
   }
   const researchReady = capability.id !== "research" || (researchResult?.ok === true && Array.isArray(researchResult.sources) && researchResult.sources.length > 0);
-  if (capability.id === "browser_task" && browserExecutionConsent && !missingInputs.length && !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired && selfHostedBrowserClient?.configured === true) {
+  if (capability.id === "browser_task" && browserExecutionConsent && !missingInputs.length && !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired && selfHostedBrowserClient?.configured === true && selfHostedBrowserClient?.connectionVerified === true) {
     browserResult = await selfHostedBrowserClient.runReadOnly({
       ownerId, jobId: jobId || input.id, url: input.browserUrl || input.sourceUrl || input.target,
       goal: inputValues.taskInstructions, allowExternalProcessing: externalConsent,
@@ -440,7 +447,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   else if (rightsReviewRequired) executionStatus = "awaiting_rights_review";
   else if (budgetApprovalRequired) executionStatus = "awaiting_budget_approval";
   else if (capability.id === "browser_task" && !browserExecutionConsent) executionStatus = "browser_consent_required";
-  else if (capability.id === "browser_task" && selfHostedBrowserClient?.configured !== true) executionStatus = "browser_provider_unavailable";
+  else if (capability.id === "browser_task" && (selfHostedBrowserClient?.configured !== true || selfHostedBrowserClient?.connectionVerified !== true)) executionStatus = "browser_provider_unavailable";
   else if (capability.id === "browser_task" && browserArtifact) executionStatus = "browser_inspection_saved_needs_review";
   else if (capability.id === "browser_task" && browserResult && browserResult.ok !== true) executionStatus = browserResult.status || "browser_run_failed";
   else if (imageCapable && input.mediaGenerationApproved !== true) executionStatus = "media_generation_consent_required";
@@ -806,7 +813,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
     },
     eventLog: stages.map((stage) => ({ event: generatedMedia && stage.id === "creative_production" ? "task_media_generated" : generatedDraft && stage.id === "creative_production" ? "task_draft_generated" : "task_stage_routed", stage: stage.id, status: stage.status })),
     researchEvidence: capability.id === "research" ? { provider: "TinyFish", status: researchResult?.status || "not_run", location: researchLocale.location || null, language: researchLocale.language || null, searchErrorCount: researchResult?.searchErrorCount || 0, sources: researchResult?.sources || [] } : null,
-    modelExecution: { status: generatedMedia ? (capability.id === "design" ? "design_generated" : "image_generated") : generatedDraft ? modelReviews.status : executionStatus, consentGranted: externalConsent, browserConsentGranted: browserExecutionConsent, mediaGenerationApproved: input.mediaGenerationApproved === true, providerStatus: capability.id === "browser_task" ? (tinyFishBrowserClient?.configured ? "ready_requires_per_job_approval" : "not_connected_or_authorized") : imageCapable ? imageExecutor?.status || "not_connected" : modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? (generatedMedia ? "The five role-scoped requests and one image-generation request received only the task type, sanitized brief, and generated prompt; account, identity, and wallet fields were excluded." : "five role-scoped requests received only the task type, target language, instructions, and sanitized brief; account, identity, and wallet fields were excluded") : browserResult?.ok === true ? "no external model processing; a separate per-job approval authorized read-only browser processing" : "no external model processing" },
+    modelExecution: { status: generatedMedia ? (capability.id === "design" ? "design_generated" : "image_generated") : generatedDraft ? modelReviews.status : executionStatus, consentGranted: externalConsent, browserConsentGranted: browserExecutionConsent, mediaGenerationApproved: input.mediaGenerationApproved === true, providerStatus: capability.id === "browser_task" ? (selfHostedBrowserClient?.connectionVerified === true ? "ready_requires_per_job_approval" : selfHostedBrowserClient?.configured === true ? "configured_unverified" : "not_connected") : imageCapable ? imageExecutor?.status || "not_connected" : modelClient?.status || "not_connected", externalCalls: providerInvocationCount, providerInvocationCount, privacy: externalConsent ? (generatedMedia ? "The five role-scoped requests and one image-generation request received only the task type, sanitized brief, and generated prompt; account, identity, and wallet fields were excluded." : "five role-scoped requests received only the task type, target language, instructions, and sanitized brief; account, identity, and wallet fields were excluded") : browserResult?.ok === true ? "no external model processing; a separate per-job approval authorized read-only browser processing" : "no external model processing" },
     limitations: [
       "این مسیر از ارزیابی فرصت درآمدی جداست و نوع تسک را به قابلیت متناظر هدایت می‌کند.",
       "برای تسک‌های متنی و طرح پیش‌تولید ویدئو/صدا، پنج نقش مدل به‌ترتیب ورودی را بررسی، پیش‌نویس را تولید، کیفیت را بازبینی، بسته تحویل را آماده و وضعیت درآمد را حسابرسی می‌کنند؛ فایل رسانه‌ای واقعی فقط با executor متصل و تأیید جداگانه ساخته می‌شود.",
