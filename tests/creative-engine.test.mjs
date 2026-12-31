@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createCreativeDraft, listCreativeCapabilities, resolveLocalRuntimeConfig, buildCreativeMessages, generateLocalTextDraft } from "../lib/creative-engine/index.mjs";
+
+test("advertises modular capabilities without pretending media executors exist", () => {
+  const capabilities = listCreativeCapabilities();
+  assert.deepEqual(capabilities.map((item) => item.id), ["text", "translation", "image", "video", "audio", "quality"]);
+  assert.equal(capabilities.find((item) => item.id === "image").status, "adapter_required");
+});
+
+test("local runtime requires an explicitly configured model and loopback endpoint", () => {
+  assert.equal(resolveLocalRuntimeConfig({}).reason, "local_model_not_configured");
+  assert.equal(resolveLocalRuntimeConfig({ CREATIVE_LOCAL_TEXT_MODEL: "qwen-local", CREATIVE_LOCAL_RUNTIME_URL: "https://example.com" }).reason, "runtime_must_be_http_loopback_only");
+  assert.equal(resolveLocalRuntimeConfig({ CREATIVE_LOCAL_TEXT_MODEL: "qwen-local", CREATIVE_LOCAL_RUNTIME_URL: "http://127.0.0.1:11434" }).ready, true);
+});
+
+test("rejects remote hosts, credentials, query strings and invalid timeouts", () => {
+  for (const url of ["http://192.168.1.5:11434", "http://user:pass@127.0.0.1:11434", "http://127.0.0.1:11434?token=secret", "https://localhost:11434"]) {
+    assert.equal(resolveLocalRuntimeConfig({ CREATIVE_LOCAL_TEXT_MODEL: "local-model", CREATIVE_LOCAL_RUNTIME_URL: url }).ready, false);
+  }
+  assert.equal(resolveLocalRuntimeConfig({ CREATIVE_LOCAL_TEXT_MODEL: "local-model", CREATIVE_LOCAL_TEXT_TIMEOUT_MS: "20" }).reason, "invalid_timeout");
+});
+
+test("builds a bounded prompt with explicit language and untrusted brief boundary", () => {
+  const messages = buildCreativeMessages({ sourceText: "Write a short product description", language: "English" });
+  assert.equal(messages.length, 2);
+  assert.match(messages[0].content, /untrusted content/);
+  assert.match(messages[0].content, /English/);
+  assert.equal(messages[1].content, "Write a short product description");
+  assert.throws(() => buildCreativeMessages({ sourceText: " " }), /creative_brief_required/);
+});
+
+test("generates a draft only through the configured loopback runtime", async () => {
+  let request;
+  const result = await generateLocalTextDraft({ sourceText: "Draft a caption", language: "English" }, {
+    config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "local-model", timeoutMs: 2000 },
+    fetchImpl: async (url, init) => {
+      request = { url, body: JSON.parse(init.body) };
+      return { ok: true, status: 200, headers: { get: () => "100" }, json: async () => ({ message: { content: "A locally generated caption." } }) };
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.status, "review_required");
+  assert.equal(result.paidProviderUsed, false);
+  assert.equal(result.externalProcessing, false);
+  assert.equal(request.url, "http://127.0.0.1:11434/api/chat");
+  assert.equal(request.body.model, "local-model");
+  assert.equal(request.body.stream, false);
+});
+
+test("fails closed when the local model is missing or unreachable", async () => {
+  const missing = await generateLocalTextDraft({ sourceText: "test" }, { env: {} });
+  assert.equal(missing.status, "runtime_unavailable");
+  const unreachable = await generateLocalTextDraft({ sourceText: "test" }, {
+    config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "local-model", timeoutMs: 1000 },
+    fetchImpl: async () => { throw new Error("offline"); }
+  });
+  assert.equal(unreachable.reason, "local_runtime_unreachable");
+});
+
+test("does not claim image, video or audio generation before local executors exist", async () => {
+  for (const capability of ["image", "video", "audio"]) {
+    const result = await createCreativeDraft({ capability });
+    assert.equal(result.ok, false);
+    assert.equal(result.status, "executor_not_implemented");
+  }
+});
+
+test("deterministic quality checks require human review", async () => {
+  const result = await createCreativeDraft({ capability: "quality", output: "A complete draft" });
+  assert.equal(result.ok, true);
+  assert.equal(result.status, "review_required");
+  assert.equal(result.humanReviewRequired, true);
+});
