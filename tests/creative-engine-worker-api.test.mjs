@@ -6,16 +6,19 @@ import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { createCreativeWorkerApiServer } from "../lib/creative-engine/worker-api.mjs";
 import { signCreativeWorkerRequest } from "../lib/creative-engine/worker-auth.mjs";
+import { saveCreativeAsset } from "../lib/creative-engine/asset-store.mjs";
 
 const SECRET = "worker-api-secret-".padEnd(40, "x");
 const KEY = "d".repeat(64);
 
 async function fixture(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), "creative-worker-api-"));
+  const assetRoot = path.join(root, "assets");
   const server = createCreativeWorkerApiServer({
     secret: SECRET,
     bind: "127.0.0.1",
-    queueOptions: { root, encryptionKey: KEY }
+    queueOptions: { root, encryptionKey: KEY },
+    assetOptions: { root: assetRoot, maxBytes: 150 * 1024 * 1024 }
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
@@ -23,7 +26,7 @@ async function fixture(t) {
     await new Promise((resolve) => server.close(resolve));
     await rm(root, { recursive: true, force: true });
   });
-  return { root, base: `http://127.0.0.1:${address.port}` };
+  return { root, assetRoot, base: `http://127.0.0.1:${address.port}` };
 }
 
 async function signedFetch(base, pathname, options = {}) {
@@ -90,4 +93,23 @@ test("worker API rejects oversized request bodies", async (t) => {
     body: JSON.stringify({ ownerId: "owner-a", capability: "text", payload: { brief: "x".repeat(80 * 1024) } })
   });
   assert.equal(response.status, 413);
+});
+
+test("worker API streams private binary assets only to their owner", async (t) => {
+  const { base, assetRoot } = await fixture(t);
+  const bytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const saved = await saveCreativeAsset({
+    ownerId: "owner-media", bytes, mimeType: "image/png"
+  }, { root: assetRoot });
+  assert.equal(saved.ok, true);
+
+  const pathForOwner = `/v1/assets/${saved.asset.assetId}?ownerId=owner-media`;
+  const response = await signedFetch(base, pathForOwner);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "image/png");
+  assert.equal(response.headers.get("x-creative-asset-sha256"), saved.asset.sha256);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+
+  const hidden = await signedFetch(base, `/v1/assets/${saved.asset.assetId}?ownerId=other-owner`);
+  assert.equal(hidden.status, 404);
 });
