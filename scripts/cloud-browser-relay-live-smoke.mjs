@@ -79,6 +79,6 @@ const second = await runOnce();
 assert.equal(second.ok, true, "second live browser navigation must succeed");
 assert.equal(second.readOnly, true, "second browser run must remain read-only");
 assert.equal(second.sessionRestored, true, "second run must restore the prior encrypted browser profile");
-assert.match(second.content || "", /Example Domain/i, "restored browser must still read the public page");
+assert.match(second.content || "", /domain is for use in documentation examples/i, "restored browser must still read the public documentation page");
 
 process.stdout.write("Live Chromium relay navigation and encrypted profile restore passed.\n");
