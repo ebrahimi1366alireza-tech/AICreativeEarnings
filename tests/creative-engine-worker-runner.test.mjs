@@ -38,6 +38,37 @@ test("worker executes one claimed job and leaves result in human review", async 
   assert.equal(JSON.stringify(diskRecord).includes("local draft"), false);
 });
 
+test("worker aborts and refuses to publish output after its lease is taken over", async (t) => {
+  const options = await fixture(t);
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-a", capability: "text", payload: { prompt: "lease loss" }
+  }, options);
+  let signalAborted = false;
+  const running = runCreativeWorkerOnce({
+    ownerId: "owner-a", workerId: "worker-original",
+    execute: async (_job, { signal }) => {
+      await new Promise(resolve => setTimeout(resolve, 1300));
+      signalAborted = signal.aborted;
+      return { draft: "must not publish" };
+    }
+  }, { ...options, leaseMs: 1000 });
+
+  await new Promise(resolve => setTimeout(resolve, 150));
+  const ownerHash = createHash("sha256").update("owner-a").digest("hex");
+  const runningPath = path.join(options.root, ownerHash, "running", created.job.jobId + ".json");
+  const record = JSON.parse(await readFile(runningPath, "utf8"));
+  record.workerId = "worker-takeover";
+  await (await import("node:fs/promises")).writeFile(runningPath, JSON.stringify(record), { mode: 0o600 });
+
+  const result = await running;
+  assert.equal(signalAborted, true);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "creative_worker_lease_lost");
+  const stored = await getCreativeQueuedJob({ ownerId: "owner-a", jobId: created.job.jobId }, options);
+  assert.equal(stored.job.state, "running");
+  assert.equal(stored.job.result, undefined);
+});
+
 test("worker records bounded failures without exposing thrown messages", async (t) => {
   const options = await fixture(t);
   const created = await enqueueCreativeJob({
