@@ -4,7 +4,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
-import { createCreativeWorkerApiServer, signCreativeWorkerRequest } from "../lib/creative-engine/worker-api.mjs";
+import { createCreativeWorkerApiServer } from "../lib/creative-engine/worker-api.mjs";
+import { signCreativeWorkerRequest } from "../lib/creative-engine/worker-auth.mjs";
 
 const SECRET = "worker-api-secret-".padEnd(40, "x");
 const KEY = "d".repeat(64);
