@@ -65,9 +65,12 @@ function cleanPayload(value: unknown) {
   return clean;
 }
 
-function workerError(result: { status: number; reason: string }) {
+function workerError(result: { status: number; reason?: string }) {
   const status = [400, 401, 404, 413, 429, 503].includes(result.status) ? result.status : 502;
-  return NextResponse.json({ ok: false, error: result.reason }, { status, headers: { "cache-control": "no-store" } });
+  return NextResponse.json({
+    ok: false,
+    error: result.reason || "creative_worker_api_request_failed"
+  }, { status, headers: { "cache-control": "no-store" } });
 }
 
 export async function POST(request: NextRequest) {
