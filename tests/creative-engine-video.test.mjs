@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { generateLocalVideo, readLocalVideoOutput, resolveLocalVideoRuntimeConfig } from "../lib/creative-engine/comfyui-video-runtime.mjs";
+import { createCreativeDraft } from "../lib/creative-engine/index.mjs";
 
 const env = {
   CREATIVE_LOCAL_VIDEO_URL: "http://127.0.0.1:8188",
@@ -70,4 +71,21 @@ test("reads bounded video bytes only from local ComfyUI and validates signatures
   const backslash = await readLocalVideoOutput({ filename: "clip.mp4", subfolder: "..\\\\private", type: "output" }, { config, fetchImpl: async () => { throw new Error("must not fetch"); } });
   assert.equal(backslash.ok, false);
   assert.equal(backslash.reason, "invalid_video_output_reference");
+});
+
+test("Creative Engine routes video requests to the local video executor", async () => {
+  const result = await createCreativeDraft({ capability: "video", prompt: "A short test clip" }, {
+    config: resolveLocalVideoRuntimeConfig(env),
+    fetchImpl: async url => {
+      if (String(url).endsWith("/prompt")) return { ok: true, json: async () => ({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }) };
+      return { ok: true, json: async () => ({
+        "12345678-abcd-1234-abcd-1234567890ab": {
+          status: { status_str: "success" },
+          outputs: { "9": { videos: [{ filename: "routed.mp4", subfolder: "", type: "output" }] } }
+        }
+      }) };
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.outputs[0].filename, "routed.mp4");
 });
