@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { buildCreativeProductionPlan } from "../../lib/creative-producer.mjs";
 import CreativeMediaGeneration from "./creative-media-generation";
+import LocalCreativeEngine from "./local-creative-engine";
 
 export default function CreativeProducer() {
   const [contentType, setContentType] = useState("image");
@@ -259,6 +260,7 @@ export default function CreativeProducer() {
         <strong>چک‌لیست کیفیت و تحویل</strong><ul>{plan.quality.map(item => <li key={item}>{item}</li>)}</ul>
         <small>مشخصات ثبت‌شده: {specifications || "هنوز تعیین نشده"} · دارایی‌های موجود: {existingAssets || "هنوز تعیین نشده"}</small>
       </div>}
+      <LocalCreativeEngine />
       <CreativeMediaGeneration />
       <div className="discovery-assessment" style={{ marginTop: 14 }}>
         <strong>تولید پیش‌نویس تخصصی با دستیار هوش مصنوعی</strong>
