@@ -212,3 +212,48 @@ test("local text executor blocks drafts that appear to contain leaked credential
     (error) => error.code === "creative_text_quality_rejected"
   );
 });
+
+
+test("rolls back earlier media assets when a later output fails validation", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-media-rollback-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const validPng = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0]);
+  const invalidPng = Buffer.from("not-a-png");
+  const imageRuntime = {
+    config: {
+      ready: true, baseUrl: "http://127.0.0.1:8188",
+      workflow: { "1": { inputs: { text: "" } } },
+      promptNodeId: "1", promptInput: "text", timeoutMs: 5000
+    },
+    fetchImpl: async (url) => {
+      const target = String(url);
+      if (target.endsWith("/prompt")) return new Response(JSON.stringify({ prompt_id: "0123456789abcdef" }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+      if (target.includes("/history/")) return new Response(JSON.stringify({
+        "0123456789abcdef": { outputs: { "2": { images: [
+          { filename: "first.png", subfolder: "", type: "output" },
+          { filename: "second.png", subfolder: "", type: "output" }
+        ] } } }
+      }), { status: 200, headers: { "content-type": "application/json" } });
+      if (target.includes("/view")) {
+        const filename = new URL(target).searchParams.get("filename");
+        return new Response(filename === "first.png" ? validPng : invalidPng, {
+          status: 200, headers: { "content-type": "image/png" }
+        });
+      }
+      throw new Error("unexpected_local_runtime_request");
+    }
+  };
+
+  await assert.rejects(
+    executeCreativeJob({
+      ownerId: "owner-rollback", capability: "image", payload: { prompt: "Two images" }
+    }, { imageRuntime, assetRoot: root }),
+    (error) => error.code === "local_image_output_size_or_signature_invalid"
+  );
+  const { listCreativeAssets } = await import("../lib/creative-engine/asset-store.mjs");
+  const listed = await listCreativeAssets({ ownerId: "owner-rollback" }, { root });
+  assert.equal(listed.ok, true);
+  assert.equal(listed.total, 0);
+});
