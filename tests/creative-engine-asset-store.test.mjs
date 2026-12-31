@@ -6,6 +6,8 @@ import path from "node:path";
 import { saveCreativeAsset, readCreativeAsset, listCreativeAssets, deleteCreativeAsset, getCreativeAssetUsage } from "../lib/creative-engine/asset-store.mjs";
 
 const png = Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]);
+const ASSET_KEY = "0123456789abcdef".repeat(4);
+process.env.CREATIVE_ASSET_ENCRYPTION_KEY = ASSET_KEY;
 
 test("stores a private asset with owner scope and verifies its digest", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-"));
@@ -205,6 +207,49 @@ test("fails closed instead of reporting an empty list when asset storage is unsa
     assert.equal(listed.reason, "asset_listing_unavailable");
     assert.deepEqual(listed.assets, []);
   } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test("stores ciphertext at rest and rejects missing or wrong asset keys", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-encrypted-"));
+  try {
+    const saved = await saveCreativeAsset({ ownerId: "encrypted-owner", bytes: png }, { root });
+    assert.equal(saved.ok, true);
+    const stored = await (await import("node:fs/promises")).readFile(path.join(root, saved.asset.ownerKey, saved.asset.assetId));
+    assert.equal(stored.subarray(0, 4).toString("ascii"), "MCA1");
+    assert.equal(stored.includes(png), false);
+
+    const originalKey = process.env.CREATIVE_ASSET_ENCRYPTION_KEY;
+    delete process.env.CREATIVE_ASSET_ENCRYPTION_KEY;
+    const noKey = await readCreativeAsset({ ownerId: "encrypted-owner", assetId: saved.asset.assetId }, { root });
+    assert.equal(noKey.ok, false);
+    assert.equal(noKey.reason, "asset_encryption_key_missing_or_invalid");
+    process.env.CREATIVE_ASSET_ENCRYPTION_KEY = "ffffffff".repeat(8);
+    const wrongKey = await readCreativeAsset({ ownerId: "encrypted-owner", assetId: saved.asset.assetId }, { root });
+    assert.equal(wrongKey.ok, false);
+    assert.equal(wrongKey.reason, "asset_integrity_check_failed");
+    process.env.CREATIVE_ASSET_ENCRYPTION_KEY = originalKey;
+
+    const restored = await readCreativeAsset({ ownerId: "encrypted-owner", assetId: saved.asset.assetId }, { root });
+    assert.equal(restored.ok, true);
+    assert.deepEqual(restored.bytes, png);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("refuses asset writes when the dedicated encryption key is missing", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-no-key-"));
+  const originalKey = process.env.CREATIVE_ASSET_ENCRYPTION_KEY;
+  try {
+    delete process.env.CREATIVE_ASSET_ENCRYPTION_KEY;
+    const saved = await saveCreativeAsset({ ownerId: "no-key-owner", bytes: png }, { root });
+    assert.equal(saved.ok, false);
+    assert.equal(saved.reason, "asset_encryption_key_missing_or_invalid");
+  } finally {
+    process.env.CREATIVE_ASSET_ENCRYPTION_KEY = originalKey;
     await rm(root, { recursive: true, force: true });
   }
 });
