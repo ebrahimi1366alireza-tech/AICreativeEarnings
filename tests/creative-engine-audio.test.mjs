@@ -24,8 +24,8 @@ test("generates a local audio draft and rejects unsafe output references", async
   const result = await generateLocalAudio({ prompt: "A calm instrumental ambient soundscape" }, {
     config,
     fetchImpl: async (url, init) => {
-      if (String(url).endsWith("/prompt")) { queueInit = init; return { ok: true, json: async () => ({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }) }; }
-      return { ok: true, json: async () => ({
+      if (String(url).endsWith("/prompt")) { queueInit = init; return new Response(JSON.stringify({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }), { status: 200, headers: { "content-type": "application/json" } }); }
+      return new Response(JSON.stringify({
         "12345678-abcd-1234-abcd-1234567890ab": {
           status: { status_str: "success" },
           outputs: { "9": { audio: [
@@ -33,7 +33,7 @@ test("generates a local audio draft and rejects unsafe output references", async
             { filename: "../private.wav", subfolder: "", type: "output" }
           ] } }
         }
-      }) };
+      }), { status: 200, headers: { "content-type": "application/json" } });
     }
   });
   assert.equal(result.ok, true);
@@ -52,7 +52,7 @@ test("reads local audio bytes only after MIME and signature validation", async (
     config,
     fetchImpl: async url => {
       requested = String(url);
-      return { ok: true, headers: { get: () => "audio/wav" }, arrayBuffer: async () => wav.buffer };
+      return new Response(wav, { status: 200, headers: { "content-type": "audio/wav" } });
     }
   });
   assert.equal(result.ok, true);
