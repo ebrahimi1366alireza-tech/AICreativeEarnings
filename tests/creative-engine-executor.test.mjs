@@ -10,6 +10,7 @@ import os from "node:os";
 import path from "node:path";
 
 const KEY = "c".repeat(64);
+process.env.CREATIVE_ASSET_ENCRYPTION_KEY = "e".repeat(64);
 const textRuntime = {
   config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "test-local-model", timeoutMs: 5000 },
   fetchImpl: async (_url, init) => {
