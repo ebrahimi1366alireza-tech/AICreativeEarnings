@@ -1288,6 +1288,18 @@
       "tests": [
         "tests/cloud-browser-runtime.test.mjs"
       ]
+    },
+    {
+      "pattern": "^deploy/cloud-browser/host-preflight\\\\.sh$",
+      "tests": [
+        "tests/cloud-browser-host-preflight.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/cloud-browser-host-preflight\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-host-preflight.test.mjs"
+      ]
     }
   ],
   "ignored": [
