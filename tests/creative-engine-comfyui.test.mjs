@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generateLocalImage, readLocalImageOutput, resolveLocalImageRuntimeConfig } from "../lib/creative-engine/comfyui-runtime.mjs";
+
+const env = {
+  CREATIVE_LOCAL_IMAGE_URL: "http://127.0.0.1:8188",
+  CREATIVE_LOCAL_IMAGE_WORKFLOW_JSON: JSON.stringify({ "6": { inputs: { text: "replace me" } } }),
+  CREATIVE_LOCAL_IMAGE_PROMPT_NODE_ID: "6",
+  CREATIVE_LOCAL_IMAGE_PROMPT_INPUT: "text",
+  CREATIVE_LOCAL_IMAGE_TIMEOUT_MS: "10000"
+};
+
+test("ComfyUI image runtime accepts only loopback and a valid configured workflow", () => {
+  assert.equal(resolveLocalImageRuntimeConfig(env).ready, true);
+  assert.equal(resolveLocalImageRuntimeConfig({ ...env, CREATIVE_LOCAL_IMAGE_URL: "https://example.com" }).reason, "image_runtime_must_be_loopback_only");
+  assert.equal(resolveLocalImageRuntimeConfig({ ...env, CREATIVE_LOCAL_IMAGE_WORKFLOW_JSON: "not-json" }).reason, "invalid_image_workflow_json");
+  assert.equal(resolveLocalImageRuntimeConfig({ ...env, CREATIVE_LOCAL_IMAGE_PROMPT_NODE_ID: "missing" }).reason, "image_prompt_node_not_found");
+});
+
+test("submits a cloned workflow and returns only safe image output references", async () => {
+  const config = resolveLocalImageRuntimeConfig(env);
+  const calls = [];
+  const result = await generateLocalImage({ prompt: "A red apple on a white table" }, {
+    config,
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      if (url.endsWith("/prompt")) return { ok: true, json: async () => ({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }) };
+      return { ok: true, json: async () => ({
+        "12345678-abcd-1234-abcd-1234567890ab": {
+          status: { status_str: "success" },
+          outputs: { "9": { images: [{ filename: "image.png", subfolder: "", type: "output" }, { filename: "../secret", subfolder: "", type: "output" }] } }
+        }
+      }) };
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.status, "review_required");
+  assert.equal(result.outputs.length, 1);
+  assert.equal(result.outputs[0].filename, "image.png");
+  assert.equal(JSON.parse(calls[0].init.body).prompt["6"].inputs.text, "A red apple on a white table");
+  assert.equal(config.workflow["6"].inputs.text, "replace me");
+});
+
+test("rejects invalid and path-traversing output references", async () => {
+  const config = resolveLocalImageRuntimeConfig(env);
+  const invalid = await readLocalImageOutput({ filename: "../private.png", type: "output" }, { config, fetchImpl: async () => { throw new Error("must not fetch"); } });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.reason, "invalid_image_output_reference");
+});
+
+test("reads bounded image bytes only from the local ComfyUI view endpoint", async () => {
+  const config = resolveLocalImageRuntimeConfig(env);
+  let requested;
+  const result = await readLocalImageOutput({ filename: "image.png", subfolder: "", type: "output" }, {
+    config,
+    fetchImpl: async url => {
+      requested = String(url);
+      return { ok: true, headers: { get: () => "image/png" }, arrayBuffer: async () => new Uint8Array([1,2,3,4]).buffer };
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.mimeType, "image/png");
+  assert.equal(result.byteLength, 4);
+  assert.match(requested, /^http:\/\/127\.0\.0\.1:8188\/view/);
+});
