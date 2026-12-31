@@ -11,13 +11,13 @@ import { saveCreativeAsset } from "../lib/creative-engine/asset-store.mjs";
 const SECRET = "worker-api-secret-".padEnd(40, "x");
 const KEY = "d".repeat(64);
 
-async function fixture(t, ownerId) {
+async function fixture(t, ownerId = "owner-a") {
   const root = await mkdtemp(path.join(os.tmpdir(), "creative-worker-api-"));
   const assetRoot = path.join(root, "assets");
   const server = createCreativeWorkerApiServer({
     secret: SECRET,
     bind: "127.0.0.1",
-    ...(ownerId ? { ownerId } : {}),
+    ownerId,
     queueOptions: { root, encryptionKey: KEY },
     assetOptions: { root: assetRoot, encryptionKey: KEY, maxBytes: 150 * 1024 * 1024 }
   });
@@ -82,6 +82,14 @@ test("worker API rejects unsigned requests and replayed nonces", async (t) => {
   assert.equal(replay.status, 401);
 });
 
+
+test("worker API refuses to start without an explicit owner scope", () => {
+  assert.throws(
+    () => createCreativeWorkerApiServer({ secret: SECRET, bind: "127.0.0.1" }),
+    /owner_id_required/
+  );
+});
+
 test("worker API rejects non-loopback binds and weak secrets", () => {
   assert.throws(() => createCreativeWorkerApiServer({ secret: SECRET, bind: "0.0.0.0" }), /loopback/);
   assert.throws(() => createCreativeWorkerApiServer({ secret: "weak", bind: "127.0.0.1" }), /secret/);
@@ -97,7 +105,7 @@ test("worker API rejects oversized request bodies", async (t) => {
 });
 
 test("worker API streams private binary assets only to their owner", async (t) => {
-  const { base, assetRoot } = await fixture(t);
+  const { base, assetRoot } = await fixture(t, "owner-media");
   const bytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   const saved = await saveCreativeAsset({
     ownerId: "owner-media", bytes, mimeType: "image/png"
