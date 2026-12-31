@@ -71,6 +71,9 @@ test("reads bounded video bytes only from local ComfyUI and validates signatures
   const backslash = await readLocalVideoOutput({ filename: "clip.mp4", subfolder: "..\\\\private", type: "output" }, { config, fetchImpl: async () => { throw new Error("must not fetch"); } });
   assert.equal(backslash.ok, false);
   assert.equal(backslash.reason, "invalid_video_output_reference");
+  const malformed = await readLocalVideoOutput({ filename: "clip.mp4", subfolder: 42 }, { config, fetchImpl: async () => { throw new Error("must not fetch"); } });
+  assert.equal(malformed.ok, false);
+  assert.equal(malformed.reason, "invalid_video_output_reference");
 });
 
 test("Creative Engine routes video requests to the local video executor", async () => {
