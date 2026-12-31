@@ -62,6 +62,16 @@ jobs:
           echo "RELAY_TEST_SECRET_DIR=$secret_dir" >> "$GITHUB_ENV"
           echo "RELAY_TEST_ENV_FILE=$secret_dir/compose.env" >> "$GITHUB_ENV"
 
+      - name: Validate persistent-host preflight script
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n deploy/cloud-browser/host-preflight.sh
+          if bash deploy/cloud-browser/host-preflight.sh --env-file /dev/null; then
+            echo "Preflight must reject an incomplete host configuration" >&2
+            exit 1
+          fi
+
       - name: Build and start authenticated HTTPS relay
         run: docker compose --env-file "$RELAY_TEST_ENV_FILE" -f deploy/cloud-browser/compose.yml up -d --build
 
