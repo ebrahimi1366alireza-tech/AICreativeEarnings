@@ -156,3 +156,20 @@ test("rejects invalid quota configuration", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("serializes concurrent writes so per-owner quotas cannot be exceeded", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-"));
+  try {
+    const results = await Promise.all([
+      saveCreativeAsset({ ownerId: "concurrent-owner", bytes: png }, { root, maxAssets: 1, maxTotalBytes: 1024 }),
+      saveCreativeAsset({ ownerId: "concurrent-owner", bytes: png }, { root, maxAssets: 1, maxTotalBytes: 1024 })
+    ]);
+    assert.equal(results.filter((result) => result.ok).length, 1);
+    assert.equal(results.filter((result) => result.reason === "asset_quota_exceeded").length, 1);
+    const listed = await listCreativeAssets({ ownerId: "concurrent-owner" }, { root });
+    assert.equal(listed.total, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
