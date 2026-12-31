@@ -20,10 +20,11 @@ test("audio runtime accepts only loopback and an explicit workflow", () => {
 
 test("generates a local audio draft and rejects unsafe output references", async () => {
   const config = resolveLocalAudioRuntimeConfig(env);
+  let queueInit;
   const result = await generateLocalAudio({ prompt: "A calm instrumental ambient soundscape" }, {
     config,
-    fetchImpl: async url => {
-      if (String(url).endsWith("/prompt")) return { ok: true, json: async () => ({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }) };
+    fetchImpl: async (url, init) => {
+      if (String(url).endsWith("/prompt")) { queueInit = init; return { ok: true, json: async () => ({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }) }; }
       return { ok: true, json: async () => ({
         "12345678-abcd-1234-abcd-1234567890ab": {
           status: { status_str: "success" },
@@ -39,6 +40,7 @@ test("generates a local audio draft and rejects unsafe output references", async
   assert.equal(result.status, "review_required");
   assert.equal(result.outputs.length, 1);
   assert.equal(result.outputs[0].filename, "sound.wav");
+  assert.equal(queueInit.redirect, "error");
 });
 
 test("reads local audio bytes only after MIME and signature validation", async () => {
