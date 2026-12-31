@@ -59,11 +59,15 @@ test("fails closed when the local model is missing or unreachable", async () => 
 });
 
 test("does not claim image, video or audio generation before local executors exist", async () => {
-  for (const capability of ["image", "video", "audio"]) {
+  for (const capability of ["video", "audio"]) {
     const result = await createCreativeDraft({ capability });
     assert.equal(result.ok, false);
     assert.equal(result.status, "executor_not_implemented");
   }
+  const image = await createCreativeDraft({ capability: "image", prompt: "A mountain lake" }, { env: {} });
+  assert.equal(image.ok, false);
+  assert.equal(image.status, "runtime_unavailable");
+  assert.equal(image.reason, "local_image_workflow_missing_or_too_large");
 });
 
 test("deterministic quality checks require human review", async () => {
