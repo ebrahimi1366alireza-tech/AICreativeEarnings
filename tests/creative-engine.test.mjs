@@ -200,3 +200,26 @@ test("rejects malformed local model JSON without exposing parser details", async
   assert.equal(result.ok, false);
   assert.equal(result.reason, "invalid_json");
 });
+
+
+test("does not let injected text runtime configuration bypass the loopback boundary", async () => {
+  let calls = 0;
+  const result = await generateLocalTextDraft({ sourceText: "Private prompt" }, {
+    config: { ready: true, baseUrl: "https://example.com", model: "remote-model", timeoutMs: 2000 },
+    fetchImpl: async () => { calls += 1; throw new Error("must not send prompt"); }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "runtime_must_be_http_loopback_only");
+  assert.equal(calls, 0);
+});
+
+test("rejects malformed injected text runtime configuration before network access", async () => {
+  let calls = 0;
+  const result = await generateLocalTextDraft({ sourceText: "Private prompt" }, {
+    config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "local-model", timeoutMs: 1 },
+    fetchImpl: async () => { calls += 1; throw new Error("must not run"); }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "invalid_timeout");
+  assert.equal(calls, 0);
+});
