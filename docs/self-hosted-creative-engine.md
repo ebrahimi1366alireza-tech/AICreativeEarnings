@@ -32,7 +32,7 @@ For ComfyUI-based media, configure each adapter independently on the local worke
 - Video: `CREATIVE_LOCAL_VIDEO_URL`, `CREATIVE_LOCAL_VIDEO_WORKFLOW_JSON`, `CREATIVE_LOCAL_VIDEO_PROMPT_NODE_ID`, `CREATIVE_LOCAL_VIDEO_PROMPT_INPUT`
 - Audio: `CREATIVE_LOCAL_AUDIO_URL`, `CREATIVE_LOCAL_AUDIO_WORKFLOW_JSON`, `CREATIVE_LOCAL_AUDIO_PROMPT_NODE_ID`, `CREATIVE_LOCAL_AUDIO_PROMPT_INPUT`
 - Private asset root: `CREATIVE_ASSET_ROOT`
-- Private asset encryption key: `CREATIVE_ASSET_ENCRYPTION_KEY` (32 random bytes as 64 hex characters or canonical base64; keep separate from the queue key and never commit or log it)
+- Private asset encryption key: `CREATIVE_ASSET_ENCRYPTION_KEY` (32 random bytes as 64 hex characters or canonical base64; keep separate from the queue key and never commit or log it) The worker validates this key at startup and refuses to bind the API if it is absent or malformed.
 - Persistent queue root: `CREATIVE_JOB_QUEUE_ROOT`
 - Queue encryption key: `CREATIVE_QUEUE_ENCRYPTION_KEY` (32 random bytes as 64 hex characters or canonical base64)
 - Worker API HMAC secret: `CREATIVE_WORKER_API_SECRET` (at least 32 random bytes; shared only between the authenticated app server and worker host)
