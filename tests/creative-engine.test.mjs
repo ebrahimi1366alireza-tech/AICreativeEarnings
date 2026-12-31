@@ -133,7 +133,7 @@ test("creates a local text draft directly from a completed template", async () =
   assert.equal(result.ok, true);
   assert.equal(result.templateId, "social-caption");
   assert.equal(result.status, "review_required");
-  assert.equal(result.output, "به جمع ما در افتتاح کافه بپیوندید.");
+  assert.equal(result.draft, "به جمع ما در افتتاح کافه بپیوندید.");
 });
 
 test("does not call the runtime when a template is incomplete", async () => {
