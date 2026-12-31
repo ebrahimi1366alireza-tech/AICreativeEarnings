@@ -349,3 +349,28 @@ test("serializes concurrent deletes for the same owner asset", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("rejects non-canonical asset identifiers and recovers incomplete asset pairs", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-recovery-"));
+  try {
+    const saved = await saveCreativeAsset({ ownerId: "recovery-owner", bytes: png }, { root });
+    assert.equal(saved.ok, true);
+    const ownerDir = path.join(root, saved.asset.ownerKey);
+    const orphanId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    await writeFile(path.join(ownerDir, orphanId), Buffer.from("orphan-ciphertext"));
+    await writeFile(path.join(ownerDir, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.json"), Buffer.from("{}"));
+    const invalid = await readCreativeAsset(
+      { ownerId: "recovery-owner", assetId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" },
+      { root }
+    );
+    assert.equal(invalid.ok, false);
+    const usage = await getCreativeAssetUsage({ ownerId: "recovery-owner" }, { root });
+    assert.equal(usage.ok, true);
+    assert.equal(usage.assetCount, 1);
+    assert.equal((await import("node:fs/promises")).access(path.join(ownerDir, orphanId)).then(() => true, () => false).then(Boolean), false);
+    assert.equal((await import("node:fs/promises")).access(path.join(ownerDir, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.json")).then(() => true, () => false).then(Boolean), false);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
