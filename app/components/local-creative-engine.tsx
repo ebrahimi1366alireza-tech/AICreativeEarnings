@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { buildCreativeStudioPrompt, listCreativeStudioTemplates } from "../../lib/creative-engine/studio-prompts.mjs";
 
 type CreativeAsset = {
   assetId: string;
@@ -46,6 +47,7 @@ const STATUS_LABELS: Record<string, string> = {
 export default function LocalCreativeEngine() {
   const [capability, setCapability] = useState("text");
   const [brief, setBrief] = useState("");
+  const [templateId, setTemplateId] = useState("free");
   const [language, setLanguage] = useState("فارسی");
   const [audience, setAudience] = useState("");
   const [platform, setPlatform] = useState("");
@@ -102,20 +104,38 @@ export default function LocalCreativeEngine() {
     setJobId("");
     setEditableDraft("");
     try {
+      const builtPrompt = capability === "quality"
+        ? null
+        : buildCreativeStudioPrompt({
+            templateId,
+            brief,
+            language,
+            audience,
+            platform,
+            style
+          });
+      if (builtPrompt && !builtPrompt.ok) {
+        throw new Error(builtPrompt.reason || "creative_studio_prompt_invalid");
+      }
+      const effectiveCapability = capability === "quality"
+        ? "quality"
+        : templateId === "translation" ? "translation" : capability;
       const payload = capability === "quality"
         ? { output: brief.trim() }
         : {
-            brief: brief.trim(),
+            brief: builtPrompt?.prompt || brief.trim(),
+            sourceText: builtPrompt?.prompt || brief.trim(),
             language,
             audience: audience.trim(),
             platform: platform.trim(),
-            style
+            style,
+            templateId
           };
       const response = await fetch("/api/creative-engine/jobs", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          capability,
+          capability: effectiveCapability,
           payload,
           idempotencyKey: crypto.randomUUID()
         })
@@ -192,6 +212,12 @@ export default function LocalCreativeEngine() {
         <select id="local-creative-capability" value={capability} onChange={event => setCapability(event.target.value)} disabled={busy || Boolean(jobId && !pollDone.current)}>
           {CAPABILITIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
+        {capability !== "quality" && <>
+          <label htmlFor="local-creative-template">قالب تولید محتوا</label>
+          <select id="local-creative-template" value={templateId} onChange={event => setTemplateId(event.target.value)} disabled={busy || Boolean(jobId && !pollDone.current)}>
+            {listCreativeStudioTemplates().map(template => <option key={template.id} value={template.id}>{template.label}</option>)}
+          </select>
+        </>}
         <label htmlFor="local-creative-brief">{capability === "quality" ? "متنی که باید بررسی شود" : "بریف یا دستور تولید"}</label>
         <textarea
           id="local-creative-brief"
