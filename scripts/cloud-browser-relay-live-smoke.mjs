@@ -72,7 +72,7 @@ const first = await runOnce();
 assert.equal(first.ok, true, "first live browser navigation must succeed");
 assert.equal(first.readOnly, true, "browser must remain read-only");
 assert.equal(new URL(first.finalUrl).hostname.toLowerCase(), targetHost, "final host must remain allowlisted");
-assert.match(first.content || "", /Example Domain/i, "real Chromium must return the example page text");
+assert.match(first.content || "", /domain is for use in documentation examples/i, "real Chromium must return the public documentation page text");
 assert.equal(first.sessionPersisted, true, "first run must persist an encrypted browser profile");
 
 const second = await runOnce();
