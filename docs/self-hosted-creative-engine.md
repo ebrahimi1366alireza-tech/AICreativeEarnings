@@ -1,0 +1,50 @@
+# Self-hosted Creative Engine
+
+## Decision
+
+Build the production engine inside AI Creative Earnings rather than making a hosted creative API, subscription, or metered connector a required dependency. The engine owns task contracts, routing, safety gates, execution, asset validation, private storage, and quality review. Model weights and runtime processes remain replaceable modules.
+
+No paid service, external model API, automatic model download, cloud GPU, account connection, or production secret is enabled by this foundation.
+
+## Current implementation
+
+- A capability registry separates text, translation, image, video, audio, and deterministic quality review.
+- Text and translation have a local Ollama-compatible adapter. It only accepts HTTP loopback endpoints (localhost, 127.0.0.1, ::1) and requires an explicitly configured local model name.
+- Requests are non-streaming, bounded, timeout-controlled, and return review_required; no generated output is treated as approved or delivered.
+- Image, video, and audio are deliberately reported as unavailable until their own local executors and tests exist.
+- The quality module currently performs basic deterministic checks. It is not a semantic verifier and cannot certify factual accuracy, licensing, or commercial rights.
+
+## Runtime configuration
+
+Set these variables only on a machine that runs the local inference service:
+
+- CREATIVE_LOCAL_RUNTIME_URL=http://127.0.0.1:11434
+- CREATIVE_LOCAL_TEXT_MODEL=<installed-local-model-name>
+- Optional: CREATIVE_LOCAL_TEXT_TIMEOUT_MS=90000
+
+The engine never downloads a model. Model installation, storage requirements, hardware fit, and license review must be handled separately. The default endpoint is loopback-only; remote/private-LAN hosts are rejected by design.
+
+## Planned modules
+
+1. **Text and translation:** local instruction model, prompt templates, language/style controls, structured outputs, deterministic lint and human review.
+2. **Image and design:** local image workflow adapter, initially compatible with a self-hosted ComfyUI endpoint; model/workflow files remain separately licensed and locally managed.
+3. **Video:** local video workflow adapter, with explicit VRAM, duration, resolution, frame-rate and storage preflight.
+4. **Audio:** local speech, transcription and sound-generation adapters, with voice/identity and rights restrictions.
+5. **Quality control:** file integrity, dimensions, duration, codec, audio peaks, OCR/spell checks, factual consistency review and human approval.
+6. **Asset lifecycle:** private owner-scoped storage, SHA-256, MIME sniffing, quotas, retention and export packaging.
+
+Each executor must be independently testable and must fail closed when its runtime, model, license, hardware, or storage prerequisites are missing.
+
+## Hard rules
+
+- No paid API fallback, credit purchase, subscription, metered generation or cloud GPU without separate explicit approval.
+- No external processing unless the specific job has its own consent.
+- Never automatically download large model weights or workflows.
+- Verify the exact model and code licenses before commercial use; open weights do not automatically mean unrestricted commercial rights.
+- Never claim a file was generated, inspected, uploaded, delivered, or sold unless that action actually completed.
+- Every generated asset starts as a private draft and requires human review before any delivery.
+- Do not weaken the existing per-job budget, rights, owner-isolation, or human-approval gates.
+
+## Verification boundary
+
+The current tests use a mocked local runtime. They prove request construction and fail-closed behavior, not that a local model is installed or that production generation works. The Next.js/Vercel app does not itself provide a persistent GPU runtime. A later self-hosted worker/host will be required for real inference without sending prompts to an external model API.
