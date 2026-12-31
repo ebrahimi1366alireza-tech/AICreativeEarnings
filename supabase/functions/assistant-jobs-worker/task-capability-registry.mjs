@@ -72,14 +72,15 @@ function readinessFor(capability, providers = {}) {
     };
   }
   if (capability.id === "browser_task") {
-    const configured = providers.selfHostedBrowserClient?.configured === true && providers.selfHostedBrowserClient?.status === "ready";
+    const configured = providers.selfHostedBrowserClient?.configured === true;
+    const verified = providers.selfHostedBrowserClient?.connectionVerified === true;
     return {
-      executionStatus: configured ? "provider_ready_requires_job_approval" : "disabled_by_policy",
+      executionStatus: verified ? "provider_ready_requires_job_approval" : configured ? "provider_configured_unverified" : "disabled_by_policy",
       providerConfigured: configured,
-      providerConnectionVerified: configured,
-      providerConnected: configured,
+      providerConnectionVerified: verified,
+      providerConnected: verified,
       canExecute: false,
-      outputMode: configured ? "read_only_browser_inspection" : "not_available"
+      outputMode: verified ? "read_only_browser_inspection" : "not_available"
     };
   }
   return {
