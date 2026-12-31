@@ -131,3 +131,31 @@ test("worker API enforces the configured owner boundary even for valid HMAC requ
   });
   assert.equal(response.status, 404);
 });
+
+test("worker API makes idempotent enqueue retries safe and reports payload conflicts", async (t) => {
+  const { base } = await fixture(t);
+  const idempotencyKey = "mobile-retry-2027-01-01";
+  const firstPayload = JSON.stringify({
+    ownerId: "owner-a", capability: "text", idempotencyKey,
+    payload: { brief: "Create a short product description." }
+  });
+  const firstResponse = await signedFetch(base, "/v1/jobs", { method: "POST", body: firstPayload });
+  assert.equal(firstResponse.status, 202);
+  const first = await firstResponse.json();
+
+  const retryResponse = await signedFetch(base, "/v1/jobs", { method: "POST", body: firstPayload });
+  assert.equal(retryResponse.status, 202);
+  const retry = await retryResponse.json();
+  assert.equal(retry.job.jobId, first.job.jobId);
+
+  const conflictingPayload = JSON.stringify({
+    ownerId: "owner-a", capability: "text", idempotencyKey,
+    payload: { brief: "A different brief must not overwrite the first job." }
+  });
+  const conflictResponse = await signedFetch(base, "/v1/jobs", {
+    method: "POST", body: conflictingPayload
+  });
+  assert.equal(conflictResponse.status, 409);
+  const conflict = await conflictResponse.json();
+  assert.equal(conflict.error, "creative_job_idempotency_conflict");
+});
