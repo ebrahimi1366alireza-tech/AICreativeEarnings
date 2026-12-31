@@ -34,6 +34,7 @@ if (!recovery.ok) throw new Error(recovery.reason);
 const server = createCreativeWorkerApiServer({
   secret: apiSecret,
   bind,
+  ownerId,
   queueOptions,
   assetOptions: { root: assetRoot, maxBytes: 150 * 1024 * 1024 }
 });
