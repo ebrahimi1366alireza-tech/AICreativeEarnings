@@ -63,6 +63,11 @@ test("worker API rejects unsigned requests and replayed nonces", async (t) => {
   const unsigned = await fetch(base + "/v1/jobs");
   assert.equal(unsigned.status, 401);
 
+  const seed = await signedFetch(base, "/v1/jobs", {
+    method: "POST",
+    body: JSON.stringify({ ownerId: "owner-a", capability: "text", payload: { brief: "seed" } })
+  });
+  assert.equal(seed.status, 202);
   const nonce = randomBytes(18).toString("hex");
   const pathname = "/v1/jobs?ownerId=owner-a";
   const headers = signCreativeWorkerRequest({ secret: SECRET, method: "GET", pathname, nonce });
