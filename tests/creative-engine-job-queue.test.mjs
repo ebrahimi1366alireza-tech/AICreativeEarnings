@@ -121,3 +121,16 @@ test("refuses to persist payloads without a valid encryption key", async (t) => 
   assert.equal(result.ok, false);
   assert.equal(result.reason, "creative_queue_encryption_key_missing");
 });
+
+test("new owner queue initializes safely for an idle worker", async (t) => {
+  const root = await fixture(t);
+  const options = { root, encryptionKey: KEY };
+  const claimed = await claimCreativeJob({ ownerId: "new-owner" }, options);
+  assert.equal(claimed.ok, true);
+  assert.equal(claimed.job, null);
+  const listed = await listCreativeQueuedJobs({ ownerId: "new-owner" }, options);
+  assert.equal(listed.ok, true);
+  assert.equal(listed.total, 0);
+  const recovered = await recoverExpiredCreativeJobs({ ownerId: "new-owner" }, options);
+  assert.deepEqual(recovered, { ok: true, recovered: 0 });
+});
