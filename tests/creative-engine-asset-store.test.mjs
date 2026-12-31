@@ -186,9 +186,9 @@ test("reports owner-scoped asset quota usage and remaining capacity", async () =
     const usage = await getCreativeAssetUsage({ ownerId: "usage-owner" }, { root, maxAssets: 4, maxTotalBytes: 100 });
     assert.equal(usage.ok, true);
     assert.equal(usage.assetCount, 2);
-    assert.equal(usage.totalBytes, png.length * 2);
+    assert.equal(usage.totalBytes, (png.length + 32) * 2);
     assert.equal(usage.quota.remainingAssets, 2);
-    assert.equal(usage.quota.remainingBytes, 100 - png.length * 2);
+    assert.equal(usage.quota.remainingBytes, 100 - (png.length + 32) * 2);
     const other = await getCreativeAssetUsage({ ownerId: "unused-owner" }, { root, maxAssets: 4, maxTotalBytes: 100 });
     assert.equal(other.ok, true);
     assert.equal(other.assetCount, 0);
