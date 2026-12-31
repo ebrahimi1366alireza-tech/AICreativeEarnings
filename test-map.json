@@ -1300,6 +1300,12 @@
       "tests": [
         "tests/cloud-browser-host-preflight.test.mjs"
       ]
+    },
+    {
+      "pattern": "^deploy/cloud-browser/README\\.md$",
+      "tests": [
+        "tests/cloud-browser-host-preflight.test.mjs"
+      ]
     }
   ],
   "ignored": [
