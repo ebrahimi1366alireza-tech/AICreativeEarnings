@@ -87,7 +87,8 @@ test("refuses a symlinked owner directory", async () => {
     const saved = await saveCreativeAsset({ ownerId: "owner-a", bytes: png }, { root });
     assert.equal(saved.ok, false);
     const listed = await listCreativeAssets({ ownerId: "owner-a" }, { root });
-    assert.equal(listed.ok, true);
+    assert.equal(listed.ok, false);
+    assert.equal(listed.reason, "asset_listing_unavailable");
     assert.equal(listed.total, 0);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -190,6 +191,19 @@ test("reports owner-scoped asset quota usage and remaining capacity", async () =
     assert.equal(other.ok, true);
     assert.equal(other.assetCount, 0);
     assert.equal(other.quota.remainingAssets, 4);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("fails closed instead of reporting an empty list when asset storage is unsafe", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-"));
+  try {
+    await chmod(root, 0o755);
+    const listed = await listCreativeAssets({ ownerId: "unsafe-list-owner" }, { root });
+    assert.equal(listed.ok, false);
+    assert.equal(listed.reason, "asset_listing_unavailable");
+    assert.deepEqual(listed.assets, []);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
