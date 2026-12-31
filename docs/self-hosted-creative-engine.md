@@ -11,7 +11,8 @@ No paid service, external model API, automatic model download, cloud GPU, accoun
 - A capability registry separates text, translation, image, video, audio, and deterministic quality review.
 - Text and translation have a local Ollama-compatible adapter. It only accepts HTTP loopback endpoints (localhost, 127.0.0.1, ::1) and requires an explicitly configured local model name.
 - Requests are non-streaming, bounded, timeout-controlled, and return review_required; no generated output is treated as approved or delivered.
-- Image, video, and audio are deliberately reported as unavailable until their own local executors and tests exist.
+- Image generation now has a local ComfyUI adapter. It accepts only a loopback endpoint, requires an explicitly supplied workflow JSON and prompt-node mapping, bounds execution time and output size, rejects path-traversing output references, and returns draft assets for human review. It does not download workflows or model weights.
+- Video and audio are deliberately reported as unavailable until their own local executors and tests exist.
 - The quality module currently performs basic deterministic checks. It is not a semantic verifier and cannot certify factual accuracy, licensing, or commercial rights.
 
 ## Runtime configuration
@@ -27,7 +28,7 @@ The engine never downloads a model. Model installation, storage requirements, ha
 ## Planned modules
 
 1. **Text and translation:** local instruction model, prompt templates, language/style controls, structured outputs, deterministic lint and human review.
-2. **Image and design:** local image workflow adapter, initially compatible with a self-hosted ComfyUI endpoint; model/workflow files remain separately licensed and locally managed.
+2. **Image and design:** local ComfyUI workflow adapter is implemented; model/workflow files remain separately licensed and locally managed.
 3. **Video:** local video workflow adapter, with explicit VRAM, duration, resolution, frame-rate and storage preflight.
 4. **Audio:** local speech, transcription and sound-generation adapters, with voice/identity and rights restrictions.
 5. **Quality control:** file integrity, dimensions, duration, codec, audio peaks, OCR/spell checks, factual consistency review and human approval.
