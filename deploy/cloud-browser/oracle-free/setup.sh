@@ -46,6 +46,9 @@ sudo sh -c "umask 027; openssl rand -hex 32 > '$SECRET_DIR/relay-secret'"
 sudo sh -c "umask 027; openssl rand -base64 32 > '$SECRET_DIR/session-key-v1'"
 sudo chown root:10001 "$SECRET_DIR/relay-secret" "$SECRET_DIR/session-key-v1"
 sudo chmod 0440 "$SECRET_DIR/relay-secret" "$SECRET_DIR/session-key-v1"
+LIVE_CERT_DIR="/etc/letsencrypt/live/$PUBLIC_IP"
+sudo install -m 0444 "$LIVE_CERT_DIR/fullchain.pem" "$SECRET_DIR/tls-cert.pem"
+sudo install -o root -g 10001 -m 0440 "$LIVE_CERT_DIR/privkey.pem" "$SECRET_DIR/tls-key.pem"
 
 sudo tee "$ENV_FILE" >/dev/null <<EOF
 BROWSER_RELAY_PUBLIC_URL=https://$PUBLIC_IP:8443
@@ -54,8 +57,8 @@ SELF_HOSTED_BROWSER_ALLOWED_HOSTS=$ALLOWED_HOSTS
 BROWSER_RELAY_BIND_ADDRESS=0.0.0.0
 SELF_HOSTED_BROWSER_RELAY_SECRET_FILE=$SECRET_DIR/relay-secret
 CLOUD_BROWSER_SESSION_KEY_FILE=$SECRET_DIR/session-key-v1
-SELF_HOSTED_BROWSER_TLS_CERT_FILE=/etc/letsencrypt/live/$PUBLIC_IP/fullchain.pem
-SELF_HOSTED_BROWSER_TLS_KEY_FILE=/etc/letsencrypt/live/$PUBLIC_IP/privkey.pem
+SELF_HOSTED_BROWSER_TLS_CERT_FILE=$SECRET_DIR/tls-cert.pem
+SELF_HOSTED_BROWSER_TLS_KEY_FILE=$SECRET_DIR/tls-key.pem
 SELF_HOSTED_BROWSER_SESSION_TTL_MS=2592000000
 EOF
 sudo chmod 0640 "$ENV_FILE"
@@ -66,6 +69,8 @@ sudo install -d -m 0755 "$(dirname "$HOOK")"
 sudo tee "$HOOK" >/dev/null <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
+install -m 0444 "/etc/letsencrypt/live/$PUBLIC_IP/fullchain.pem" "$SECRET_DIR/tls-cert.pem"
+install -o root -g 10001 -m 0440 "/etc/letsencrypt/live/$PUBLIC_IP/privkey.pem" "$SECRET_DIR/tls-key.pem"
 cd "$REPO_DIR"
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --force-recreate browser-relay
 EOF
