@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { callCreativeWorkerApi, resolveCreativeWorkerApiConfig } from "../lib/creative-engine/worker-client.mjs";
+
+const SECRET = "worker-client-secret-".padEnd(40, "y");
+
+test("worker client requires an HTTPS origin and a strong shared secret", () => {
+  assert.equal(resolveCreativeWorkerApiConfig({
+    CREATIVE_WORKER_API_URL: "http://worker.example.com",
+    CREATIVE_WORKER_API_SECRET: SECRET
+  }).reason, "creative_worker_api_requires_https_origin");
+  assert.equal(resolveCreativeWorkerApiConfig({
+    CREATIVE_WORKER_API_URL: "https://worker.example.com",
+    CREATIVE_WORKER_API_SECRET: "short"
+  }).reason, "creative_worker_api_secret_missing");
+  assert.equal(resolveCreativeWorkerApiConfig({
+    CREATIVE_WORKER_API_URL: "https://worker.example.com",
+    CREATIVE_WORKER_API_SECRET: SECRET
+  }).ready, true);
+});
+
+test("worker client signs the exact path and refuses redirects", async () => {
+  let captured;
+  const result = await callCreativeWorkerApi({
+    method: "POST",
+    path: "/v1/jobs",
+    body: { ownerId: "owner-a", capability: "text", payload: { brief: "private" } }
+  }, {
+    env: {
+      CREATIVE_WORKER_API_URL: "https://worker.example.com",
+      CREATIVE_WORKER_API_SECRET: SECRET
+    },
+    fetchImpl: async (url, init) => {
+      captured = { url: String(url), init };
+      return new Response(JSON.stringify({ ok: true, job: { jobId: "id" } }), {
+        status: 202, headers: { "content-type": "application/json" }
+      });
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(captured.url, "https://worker.example.com/v1/jobs");
+  assert.equal(captured.init.redirect, "error");
+  assert.equal(captured.init.headers["content-type"], "application/json");
+  assert.match(captured.init.headers["x-creative-signature"], /^[a-f0-9]{64}$/);
+  assert.equal(JSON.parse(Buffer.from(captured.init.body).toString("utf8")).ownerId, "owner-a");
+
+  const redirected = await callCreativeWorkerApi({
+    method: "GET", path: "/v1/jobs?ownerId=owner-a"
+  }, {
+    env: {
+      CREATIVE_WORKER_API_URL: "https://worker.example.com",
+      CREATIVE_WORKER_API_SECRET: SECRET
+    },
+    fetchImpl: async (_url, init) => {
+      assert.equal(init.redirect, "error");
+      throw Object.assign(new Error("redirect rejected"), { name: "TypeError" });
+    }
+  });
+  assert.equal(redirected.ok, false);
+  assert.equal(redirected.reason, "creative_worker_api_unreachable");
+});
+
+test("worker client rejects unsupported paths and oversized requests before network access", async () => {
+  const config = {
+    ready: true, origin: "https://worker.example.com", secret: SECRET
+  };
+  const invalid = await callCreativeWorkerApi({ method: "DELETE", path: "/v1/jobs" }, { config });
+  assert.equal(invalid.reason, "creative_worker_api_path_invalid");
+  const oversized = await callCreativeWorkerApi({
+    method: "POST", path: "/v1/jobs",
+    body: { ownerId: "owner-a", capability: "text", payload: { brief: "x".repeat(80 * 1024) } }
+  }, { config });
+  assert.equal(oversized.status, 413);
+});
