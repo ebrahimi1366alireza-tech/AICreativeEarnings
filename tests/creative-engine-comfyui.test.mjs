@@ -58,15 +58,21 @@ test("rejects invalid and path-traversing output references", async () => {
 test("reads bounded image bytes only from the local ComfyUI view endpoint", async () => {
   const config = resolveLocalImageRuntimeConfig(env);
   let requested;
+  const png = new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0]);
   const result = await readLocalImageOutput({ filename: "image.png", subfolder: "", type: "output" }, {
     config,
     fetchImpl: async url => {
       requested = String(url);
-      return { ok: true, headers: { get: () => "image/png" }, arrayBuffer: async () => new Uint8Array([1,2,3,4]).buffer };
+      return { ok: true, headers: { get: () => "image/png" }, arrayBuffer: async () => png.buffer };
     }
   });
   assert.equal(result.ok, true);
   assert.equal(result.mimeType, "image/png");
-  assert.equal(result.byteLength, 4);
+  assert.equal(result.byteLength, 12);
   assert.match(requested, /^http:\/\/127\.0\.0\.1:8188\/view/);
+  const spoofed = await readLocalImageOutput({ filename: "image.png", subfolder: "", type: "output" }, {
+    config, fetchImpl: async () => ({ ok: true, headers: { get: () => "image/png" }, arrayBuffer: async () => Uint8Array.from(Buffer.from("not png")).buffer })
+  });
+  assert.equal(spoofed.ok, false);
+  assert.equal(spoofed.reason, "local_image_output_size_or_signature_invalid");
 });
