@@ -36,7 +36,7 @@ test("generates a draft only through the configured loopback runtime", async () 
     config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "local-model", timeoutMs: 2000 },
     fetchImpl: async (url, init) => {
       request = { url, body: JSON.parse(init.body), redirect: init.redirect };
-      return { ok: true, status: 200, headers: { get: () => "100" }, json: async () => ({ message: { content: "A locally generated caption." } }) };
+      return new Response(JSON.stringify({ message: { content: "A locally generated caption." } }), { status: 200, headers: { "content-type": "application/json" } });
     }
   });
   assert.equal(result.ok, true);
@@ -125,10 +125,7 @@ test("creates a local text draft directly from a completed template", async () =
     topic: "افتتاح کافه", platform: "Instagram", audience: "مخاطبان محلی", tone: "گرم و صمیمی"
   }, {
     config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "local-model", timeoutMs: 2000 },
-    fetchImpl: async () => ({
-      ok: true, status: 200, headers: { get: () => "100" },
-      json: async () => ({ message: { content: "به جمع ما در افتتاح کافه بپیوندید." } })
-    })
+    fetchImpl: async () => new Response(JSON.stringify({ message: { content: "به جمع ما در افتتاح کافه بپیوندید." } }), { status: 200, headers: { "content-type": "application/json" } })
   });
   assert.equal(result.ok, true);
   assert.equal(result.templateId, "social-caption");
@@ -156,10 +153,7 @@ test("transforms an existing draft locally for revision, shortening, expansion a
       config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "local-model", timeoutMs: 2000 },
       fetchImpl: async (_url, init) => {
         requestBody = JSON.parse(init.body);
-        return {
-          ok: true, status: 200, headers: { get: () => "100" },
-          json: async () => ({ message: { content: "نسخه ویرایش‌شده." } })
-        };
+        return new Response(JSON.stringify({ message: { content: "نسخه ویرایش‌شده." } }), { status: 200, headers: { "content-type": "application/json" } });
       }
     });
     assert.equal(result.ok, true);
@@ -177,4 +171,32 @@ test("rejects unsupported, empty and oversized draft transformations before runt
   assert.equal((await transformCreativeDraft("revise", " ", options)).reason, "creative_draft_required");
   assert.equal((await transformCreativeDraft("revise", "x".repeat(20_001), options)).reason, "creative_draft_too_large");
   assert.equal(called, false);
+});
+
+
+test("bounds local model responses while streaming when content-length is absent", async () => {
+  let cancelled = false;
+  const oversized = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(1024 * 1024));
+      controller.enqueue(new Uint8Array(1024 * 1024 + 1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const result = await generateLocalTextDraft({ sourceText: "Draft a caption" }, {
+    config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "local-model", timeoutMs: 2000 },
+    fetchImpl: async () => new Response(oversized, { status: 200 })
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "response_too_large");
+  assert.equal(cancelled, true);
+});
+
+test("rejects malformed local model JSON without exposing parser details", async () => {
+  const result = await generateLocalTextDraft({ sourceText: "Draft a caption" }, {
+    config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "local-model", timeoutMs: 2000 },
+    fetchImpl: async () => new Response("{not-json", { status: 200 })
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "invalid_json");
 });
