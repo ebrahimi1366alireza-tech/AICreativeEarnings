@@ -154,6 +154,7 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
     let payload;
     try { payload = JSON.parse(rawBody); } catch { return json(400, { ok: false, reason: "invalid_json" }); }
     if (url.pathname === "/v1/health") {
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) return json(400, { ok: false, reason: "health_check_invalid" });
       const keys = Object.keys(payload).sort();
       if (keys.join(",") !== "action,ownerId,protocolVersion" ||
           payload.action !== "health_check" || payload.protocolVersion !== 1 || payload.ownerId !== ownerId) {
