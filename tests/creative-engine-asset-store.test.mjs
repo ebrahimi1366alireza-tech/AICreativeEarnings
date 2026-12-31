@@ -256,3 +256,24 @@ test("refuses asset writes when the dedicated encryption key is missing", async 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("stores and reads media larger than the former 25 MiB ceiling", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-large-media-"));
+  const largePng = Buffer.alloc(26 * 1024 * 1024);
+  Buffer.from([137,80,78,71,13,10,26,10]).copy(largePng);
+  try {
+    const saved = await saveCreativeAsset({ ownerId: "large-media-owner", bytes: largePng, mimeType: "image/png" }, { root });
+    assert.equal(saved.ok, true);
+    assert.equal(saved.asset.byteLength, largePng.length);
+    const loaded = await readCreativeAsset({ ownerId: "large-media-owner", assetId: saved.asset.assetId }, { root });
+    assert.equal(loaded.ok, true);
+    assert.equal(loaded.bytes.length, largePng.length);
+    const listed = await listCreativeAssets({ ownerId: "large-media-owner" }, { root });
+    assert.equal(listed.ok, true);
+    assert.equal(listed.total, 1);
+    assert.equal(listed.assets[0].assetId, saved.asset.assetId);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
