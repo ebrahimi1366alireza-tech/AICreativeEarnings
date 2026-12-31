@@ -13,7 +13,7 @@ No paid service, external model API, automatic model download, cloud GPU, accoun
 - Requests are non-streaming, bounded, timeout-controlled, and return review_required; no generated output is treated as approved or delivered.
 - Image generation now has a local ComfyUI adapter. It accepts only a loopback endpoint, requires an explicitly supplied workflow JSON and prompt-node mapping, bounds execution time and output size, rejects path-traversing output references (including unsafe filenames), and returns draft assets for human review. It does not download workflows or model weights.
 - A private local asset store now writes owner-scoped files with restrictive permissions, opaque UUID filenames, MIME signature checks, SHA-256 integrity metadata, and owner-bound reads. It does not expose public URLs or upload to cloud storage. Set `CREATIVE_ASSET_ROOT` only on the self-hosted worker that owns the private disk.
-- Video now has a loopback-only ComfyUI adapter with an explicit workflow/prompt-node configuration, bounded polling, safe MP4/WebM/GIF output references, MIME/signature checks and a 150 MiB output cap. Like image generation, it does not download workflows or model weights. Audio remains unavailable until its own local executor and tests exist.
+- Video now has a loopback-only ComfyUI adapter with an explicit workflow/prompt-node configuration, bounded polling, safe MP4/WebM/GIF output references, MIME/signature checks and a 150 MiB output cap. Like image generation, it does not download workflows or model weights. Audio now has a loopback-only ComfyUI adapter with explicit workflow/prompt-node configuration, bounded polling, safe WAV/MP3/FLAC/OGG references, MIME/signature checks and a 120 MiB output cap. It still requires a locally installed compatible audio workflow and model.
 - The quality module currently performs basic deterministic checks. It is not a semantic verifier and cannot certify factual accuracy, licensing, or commercial rights.
 
 ## Runtime configuration
@@ -31,7 +31,7 @@ The engine never downloads a model. Model installation, storage requirements, ha
 1. **Text and translation:** local instruction model, prompt templates, language/style controls, structured outputs, deterministic lint and human review.
 2. **Image and design:** local ComfyUI workflow adapter is implemented; model/workflow files remain separately licensed and locally managed.
 3. **Video:** local ComfyUI adapter implemented; add explicit VRAM, duration, resolution, frame-rate and storage preflight before enabling production workflows.
-4. **Audio:** local speech, transcription and sound-generation adapters, with voice/identity and rights restrictions.
+4. **Audio:** local ComfyUI adapter implemented; add separate speech, transcription and sound-generation workflows, with voice/identity and rights restrictions.
 5. **Quality control:** file integrity, dimensions, duration, codec, audio peaks, OCR/spell checks, factual consistency review and human approval.
 6. **Asset lifecycle:** local owner-scoped storage and integrity verification are implemented; quotas, retention, encrypted-at-rest key management, backup/restore and export packaging remain planned.
 
