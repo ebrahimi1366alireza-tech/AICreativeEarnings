@@ -71,13 +71,13 @@ test("Creative Engine routes audio requests to the local audio executor", async 
   const result = await createCreativeDraft({ capability: "audio", prompt: "A short spoken greeting" }, {
     config: resolveLocalAudioRuntimeConfig(env),
     fetchImpl: async url => {
-      if (String(url).endsWith("/prompt")) return { ok: true, json: async () => ({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }) };
-      return { ok: true, json: async () => ({
+      if (String(url).endsWith("/prompt")) return new Response(JSON.stringify({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({
         "12345678-abcd-1234-abcd-1234567890ab": {
           status: { status_str: "success" },
           outputs: { "9": { audio: [{ filename: "routed.wav", subfolder: "", type: "output" }] } }
         }
-      }) };
+      }), { status: 200, headers: { "content-type": "application/json" } });
     }
   });
   assert.equal(result.ok, true);
