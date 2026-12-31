@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCreativeDraft, listCreativeCapabilities, resolveLocalRuntimeConfig, buildCreativeMessages, generateLocalTextDraft, runCreativeQualityChecks } from "../lib/creative-engine/index.mjs";
+import { createCreativeDraft, listCreativeCapabilities, resolveLocalRuntimeConfig, buildCreativeMessages, generateLocalTextDraft, runCreativeQualityChecks, CREATIVE_PROMPT_TEMPLATES, getCreativePromptTemplate, renderCreativePromptTemplate } from "../lib/creative-engine/index.mjs";
 
 test("advertises modular capabilities and configuration-gated local media adapters", () => {
   const capabilities = listCreativeCapabilities();
@@ -95,4 +95,26 @@ test("quality checks detect placeholders, control characters and likely leaked s
   assert.equal(clean.ok, true);
   assert.equal(clean.status, "review_required");
   assert.equal(clean.humanReviewRequired, true);
+});
+
+
+test("ships practical Persian creative templates for text, translation and visual briefs", () => {
+  assert.ok(CREATIVE_PROMPT_TEMPLATES.length >= 8);
+  assert.equal(getCreativePromptTemplate("social-caption").capability, "text");
+  assert.equal(getCreativePromptTemplate("translation").capability, "translation");
+  assert.equal(getCreativePromptTemplate("image-brief").capability, "image");
+  assert.equal(getCreativePromptTemplate("unknown"), null);
+});
+
+test("renders template fields safely and reports missing fields without leaking placeholders", () => {
+  const missing = renderCreativePromptTemplate("social-caption", { topic: "قهوه" });
+  assert.equal(missing.ok, false);
+  assert.ok(missing.missing.includes("platform"));
+  const rendered = renderCreativePromptTemplate("social-caption", {
+    topic: "قهوه تخصصی", platform: "Instagram", audience: "علاقه‌مندان قهوه", tone: "صمیمی"
+  });
+  assert.equal(rendered.ok, true);
+  assert.match(rendered.prompt, /قهوه تخصصی/);
+  assert.match(rendered.prompt, /Instagram/);
+  assert.doesNotMatch(rendered.prompt, /\\{(?:topic|platform|audience|tone)\\}/);
 });
