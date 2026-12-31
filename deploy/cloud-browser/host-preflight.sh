@@ -87,7 +87,11 @@ CERT_PUB="$(openssl x509 -in "$TLS_CERT_FILE" -pubkey -noout | openssl pkey -pub
 KEY_PUB="$(openssl pkey -in "$TLS_KEY_FILE" -pubout -outform DER 2>/dev/null | sha256sum | cut -d' ' -f1)"
 [[ -n "$CERT_PUB" && "$CERT_PUB" == "$KEY_PUB" ]] || fail "TLS certificate and private key do not match"
 
-if (( IS_IPV4 )); then\n  : # IP-address certificates are validated directly against the public IPv4 SAN.\nelse\n  getent ahosts "$HOSTNAME" >/dev/null || fail "relay hostname does not resolve in public DNS"\nfi
+if (( IS_IPV4 )); then
+  : # IP-address certificates are validated directly against the public IPv4 SAN.
+else
+  getent ahosts "$HOSTNAME" >/dev/null || fail "relay hostname does not resolve in public DNS"
+fi
 command -v docker >/dev/null 2>&1 || fail "Docker Engine is not installed"
 docker info >/dev/null 2>&1 || fail "Docker daemon is not running or current user lacks permission"
 docker compose version >/dev/null 2>&1 || fail "Docker Compose plugin is not installed"
