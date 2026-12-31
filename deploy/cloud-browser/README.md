@@ -36,7 +36,7 @@ Copy this directory's `.env.example` to `.env`. Create the four referenced files
 - TLS certificate chain.
 - TLS private key.
 
-Keep the secret files mode `0600` or stricter and their parent directory private. Never put their contents in Git, CI logs, the app, or chat.
+The relay runs as container UID/GID `10001:10001`. Make secret files readable by that identity but not by other users (recommended: owner `root`, group `10001`, mode `0440`; alternatively owner UID `10001`, mode `0400`). Keep their parent directory private. Never put their contents in Git, CI logs, the app, or chat.
 
 Set `BROWSER_RELAY_PUBLIC_URL` to the HTTPS origin, including `:8443` if the relay is exposed directly on that port. Set the certificate to cover the URL hostname.
 
