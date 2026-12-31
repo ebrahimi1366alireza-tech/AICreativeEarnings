@@ -93,3 +93,35 @@ test("preflight reports missing ComfyUI custom nodes without installing them", a
   assert.equal(result.checks.image.status, "workflow_nodes_missing");
   assert.deepEqual(result.checks.image.missingNodeTypes, ["MissingCustomNode"]);
 });
+
+
+test("preflight identifies workflow model selections missing from installed ComfyUI choices", async () => {
+  const workflow = {
+    "1": { class_type: "CheckpointLoaderSimple", inputs: { ckpt_name: "missing-checkpoint.safetensors" } }
+  };
+  const result = await runCreativeRuntimePreflight({
+    env: {
+      CREATIVE_LOCAL_IMAGE_WORKFLOW_JSON: JSON.stringify(workflow),
+      CREATIVE_LOCAL_IMAGE_PROMPT_NODE_ID: "1",
+      CREATIVE_LOCAL_IMAGE_PROMPT_INPUT: "ckpt_name"
+    },
+    fetchImpl: async (url) => {
+      const value = String(url);
+      if (value.endsWith("/system_stats")) return new Response(JSON.stringify({ devices: [] }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+      return new Response(JSON.stringify({
+        CheckpointLoaderSimple: {
+          input: { required: { ckpt_name: [["installed-checkpoint.safetensors"], {}] } }
+        }
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+  });
+  assert.equal(result.checks.image.status, "models_missing");
+  assert.deepEqual(result.checks.image.missingModelSelections, [{
+    nodeId: "1",
+    nodeType: "CheckpointLoaderSimple",
+    input: "ckpt_name",
+    configuredValue: "missing-checkpoint.safetensors"
+  }]);
+});
