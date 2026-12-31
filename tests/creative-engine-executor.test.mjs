@@ -57,10 +57,12 @@ test("engine worker connects encrypted queue claims to local text executor", asy
 });
 
 test("local executor fails closed when runtime is unavailable or capability is unsupported", async () => {
-  const unavailable = await executeCreativeJob({
-    ownerId: "owner-a", capability: "text", payload: { brief: "Draft" }
-  }, { textRuntime: { config: { ready: false, reason: "local_model_not_configured" } } });
-  assert.equal(unavailable.ok, undefined);
+  await assert.rejects(
+    executeCreativeJob({
+      ownerId: "owner-a", capability: "text", payload: { brief: "Draft" }
+    }, { textRuntime: { config: { ready: false, reason: "local_model_not_configured" } } }),
+    (error) => error.code === "local_model_not_configured"
+  );
   await assert.rejects(
     executeCreativeJob({ ownerId: "owner-a", capability: "unknown", payload: {} }),
     (error) => error.code === "creative_capability_unsupported"
