@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCreativeDraft, listCreativeCapabilities, resolveLocalRuntimeConfig, buildCreativeMessages, generateLocalTextDraft, runCreativeQualityChecks, CREATIVE_PROMPT_TEMPLATES, getCreativePromptTemplate, renderCreativePromptTemplate } from "../lib/creative-engine/index.mjs";
+import { createCreativeDraft, listCreativeCapabilities, resolveLocalRuntimeConfig, buildCreativeMessages, generateLocalTextDraft, runCreativeQualityChecks, CREATIVE_PROMPT_TEMPLATES, getCreativePromptTemplate, renderCreativePromptTemplate, createCreativeDraftFromTemplate } from "../lib/creative-engine/index.mjs";
 
 test("advertises modular capabilities and configuration-gated local media adapters", () => {
   const capabilities = listCreativeCapabilities();
@@ -117,4 +117,31 @@ test("renders template fields safely and reports missing fields without leaking 
   assert.match(rendered.prompt, /قهوه تخصصی/);
   assert.match(rendered.prompt, /Instagram/);
   assert.doesNotMatch(rendered.prompt, /\\{(?:topic|platform|audience|tone)\\}/);
+});
+
+
+test("creates a local text draft directly from a completed template", async () => {
+  const result = await createCreativeDraftFromTemplate("social-caption", {
+    topic: "افتتاح کافه", platform: "Instagram", audience: "مخاطبان محلی", tone: "گرم و صمیمی"
+  }, {
+    config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "local-model", timeoutMs: 2000 },
+    fetchImpl: async () => ({
+      ok: true, status: 200, headers: { get: () => "100" },
+      json: async () => ({ message: { content: "به جمع ما در افتتاح کافه بپیوندید." } })
+    })
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.templateId, "social-caption");
+  assert.equal(result.status, "review_required");
+  assert.equal(result.output, "به جمع ما در افتتاح کافه بپیوندید.");
+});
+
+test("does not call the runtime when a template is incomplete", async () => {
+  let called = false;
+  const result = await createCreativeDraftFromTemplate("translation", { sourceText: "سلام" }, {
+    fetchImpl: async () => { called = true; throw new Error("must not run"); }
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "creative_template_fields_missing");
+  assert.equal(called, false);
 });
