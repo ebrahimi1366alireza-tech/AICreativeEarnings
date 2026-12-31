@@ -38,6 +38,7 @@ test("submits a cloned workflow and returns only safe image output references", 
   assert.equal(result.outputs.length, 1);
   assert.equal(result.outputs[0].filename, "image.png");
   assert.equal(JSON.parse(calls[0].init.body).prompt["6"].inputs.text, "A red apple on a white table");
+  assert.equal(calls[0].init.redirect, "error");
   assert.equal(config.workflow["6"].inputs.text, "replace me");
 });
 
