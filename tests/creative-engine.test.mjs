@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCreativeDraft, listCreativeCapabilities, resolveLocalRuntimeConfig, buildCreativeMessages, generateLocalTextDraft } from "../lib/creative-engine/index.mjs";
+import { createCreativeDraft, listCreativeCapabilities, resolveLocalRuntimeConfig, buildCreativeMessages, generateLocalTextDraft, runCreativeQualityChecks } from "../lib/creative-engine/index.mjs";
 
 test("advertises modular capabilities and configuration-gated local media adapters", () => {
   const capabilities = listCreativeCapabilities();
@@ -76,4 +76,22 @@ test("deterministic quality checks require human review", async () => {
   assert.equal(result.ok, true);
   assert.equal(result.status, "review_required");
   assert.equal(result.humanReviewRequired, true);
+});
+
+test("quality checks detect placeholders, control characters and likely leaked secrets", () => {
+  const unsafe = runCreativeQualityChecks({ output: "Draft: [TODO add copy] token=ghp_123456789012345678901234567890123456" });
+  assert.equal(unsafe.ok, false);
+  assert.equal(unsafe.status, "rejected");
+  assert.equal(unsafe.checks.find((item) => item.id === "possible_api_key").passed, false);
+  assert.equal(unsafe.checks.find((item) => item.id === "todo_placeholder").passed, false);
+
+  const warning = runCreativeQualityChecks({ output: "A finished draft with {{product_name}} still present." });
+  assert.equal(warning.ok, true);
+  assert.equal(warning.status, "review_required");
+  assert.ok(warning.warnings.includes("unfilled_template"));
+
+  const clean = runCreativeQualityChecks({ output: "A complete draft for editorial review." });
+  assert.equal(clean.ok, true);
+  assert.equal(clean.status, "review_required");
+  assert.equal(clean.humanReviewRequired, true);
 });
