@@ -13,9 +13,11 @@ const workerId = String(process.env.CREATIVE_WORKER_ID || `creative-worker-${pro
 
 if (!ownerId || ownerId.length > 256) throw new Error("CREATIVE_ENGINE_OWNER_ID_required");
 if (!root || !assetRoot) throw new Error("CREATIVE_JOB_QUEUE_ROOT_and_CREATIVE_ASSET_ROOT_required");
-if (!/^[0-9a-f]{64}$/i.test(encryptionKey) && Buffer.from(encryptionKey, "base64").length !== 32) {
-  throw new Error("CREATIVE_QUEUE_ENCRYPTION_KEY_must_be_32_bytes_hex_or_base64");
-}
+const decodedEncryptionKey = Buffer.from(encryptionKey, "base64");
+const validEncryptionKey = /^[0-9a-f]{64}$/i.test(encryptionKey) ||
+  (decodedEncryptionKey.length === 32 &&
+    decodedEncryptionKey.toString("base64").replace(/=+$/, "") === encryptionKey.replace(/=+$/, ""));
+if (!validEncryptionKey) throw new Error("CREATIVE_QUEUE_ENCRYPTION_KEY_must_be_32_bytes_hex_or_base64");
 if (Buffer.byteLength(apiSecret, "utf8") < 32) throw new Error("CREATIVE_WORKER_API_SECRET_must_be_at_least_32_bytes");
 if (!Number.isSafeInteger(port) || port < 1024 || port > 65535) throw new Error("CREATIVE_WORKER_API_PORT_invalid");
 
