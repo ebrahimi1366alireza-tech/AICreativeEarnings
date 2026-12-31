@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCreativeDraft, listCreativeCapabilities, resolveLocalRuntimeConfig, buildCreativeMessages, generateLocalTextDraft, runCreativeQualityChecks, CREATIVE_PROMPT_TEMPLATES, getCreativePromptTemplate, renderCreativePromptTemplate, createCreativeDraftFromTemplate } from "../lib/creative-engine/index.mjs";
+import { createCreativeDraft, listCreativeCapabilities, resolveLocalRuntimeConfig, buildCreativeMessages, generateLocalTextDraft, runCreativeQualityChecks, CREATIVE_PROMPT_TEMPLATES, getCreativePromptTemplate, renderCreativePromptTemplate, createCreativeDraftFromTemplate, transformCreativeDraft } from "../lib/creative-engine/index.mjs";
 
 test("advertises modular capabilities and configuration-gated local media adapters", () => {
   const capabilities = listCreativeCapabilities();
@@ -116,7 +116,7 @@ test("renders template fields safely and reports missing fields without leaking 
   assert.equal(rendered.ok, true);
   assert.match(rendered.prompt, /قهوه تخصصی/);
   assert.match(rendered.prompt, /Instagram/);
-  assert.doesNotMatch(rendered.prompt, /\\{(?:topic|platform|audience|tone)\\}/);
+  assert.doesNotMatch(rendered.prompt, /\{(?:topic|platform|audience|tone)\}/);
 });
 
 
