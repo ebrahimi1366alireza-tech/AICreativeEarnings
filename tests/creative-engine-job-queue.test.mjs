@@ -72,6 +72,27 @@ test("supports worker heartbeat and completion into human review", async (t) => 
   assert.equal((await listCreativeQueuedJobs({ ownerId: "owner-a" }, { root, encryptionKey: KEY })).jobs[0].state, "review_required");
 });
 
+test("fences heartbeat and completion to the worker that owns the active lease", async (t) => {
+  const root = await fixture(t);
+  const created = await enqueueCreativeJob({ ownerId: "owner-a", capability: "text", payload: { prompt: "lease" } }, { root, encryptionKey: KEY });
+  await claimCreativeJob({ ownerId: "owner-a", workerId: "worker-a" }, { root, encryptionKey: KEY });
+  const staleBeat = await heartbeatCreativeJob({ ownerId: "owner-a", jobId: created.job.jobId, workerId: "worker-b" }, { root, encryptionKey: KEY });
+  assert.equal(staleBeat.ok, false);
+  assert.equal(staleBeat.reason, "creative_worker_lease_lost");
+  const staleFinish = await finishCreativeJob({
+    ownerId: "owner-a", jobId: created.job.jobId, workerId: "worker-b",
+    state: "review_required", result: { draft: "stale result" }
+  }, { root, encryptionKey: KEY });
+  assert.equal(staleFinish.ok, false);
+  assert.equal(staleFinish.reason, "creative_worker_lease_lost");
+  const validFinish = await finishCreativeJob({
+    ownerId: "owner-a", jobId: created.job.jobId, workerId: "worker-a",
+    state: "review_required", result: { draft: "current result" }
+  }, { root, encryptionKey: KEY });
+  assert.equal(validFinish.ok, true);
+  assert.equal(validFinish.job.result.draft, "current result");
+});
+
 test("does not allow another owner to heartbeat or finish a job", async (t) => {
   const root = await fixture(t);
   const created = await enqueueCreativeJob({ ownerId: "owner-a", capability: "text", payload: { prompt: "private" } }, { root, encryptionKey: KEY });
