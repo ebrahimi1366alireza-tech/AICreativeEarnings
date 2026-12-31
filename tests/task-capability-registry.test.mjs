@@ -219,15 +219,28 @@ test("Browser capability remains disabled even when the provider is configured a
 });
 
 
-test("worker browser capability exposes self-hosted relay readiness without bypassing per-job approval", () => {
+test("configured self-hosted relay is not reported live until an explicit connection check succeeds", () => {
   const disconnected = getWorkerTaskCapability("browser_task");
   assert.equal(disconnected.executionStatus, "disabled_by_policy");
+  assert.equal(disconnected.providerConnected, false);
   assert.equal(disconnected.canExecute, false);
-  const connected = getWorkerTaskCapability("browser_task", {
+
+  const configured = getWorkerTaskCapability("browser_task", {
     selfHostedBrowserClient: { configured: true, status: "ready" }
   });
-  assert.equal(connected.executionStatus, "provider_ready_requires_job_approval");
-  assert.equal(connected.providerConnected, true);
-  assert.equal(connected.canExecute, false);
-  assert.equal(connected.outputMode, "read_only_browser_inspection");
+  assert.equal(configured.executionStatus, "provider_configured_unverified");
+  assert.equal(configured.providerConfigured, true);
+  assert.equal(configured.providerConnectionVerified, false);
+  assert.equal(configured.providerConnected, false);
+  assert.equal(configured.canExecute, false);
+  assert.equal(configured.outputMode, "not_available");
+
+  const verified = getWorkerTaskCapability("browser_task", {
+    selfHostedBrowserClient: { configured: true, connectionVerified: true }
+  });
+  assert.equal(verified.executionStatus, "provider_ready_requires_job_approval");
+  assert.equal(verified.providerConnectionVerified, true);
+  assert.equal(verified.providerConnected, true);
+  assert.equal(verified.canExecute, false);
+  assert.equal(verified.outputMode, "read_only_browser_inspection");
 });
