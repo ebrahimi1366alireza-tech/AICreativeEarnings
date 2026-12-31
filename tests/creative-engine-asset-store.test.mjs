@@ -332,3 +332,20 @@ test("enforces byte quota against encrypted on-disk size", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("serializes concurrent deletes for the same owner asset", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-delete-race-"));
+  try {
+    const saved = await saveCreativeAsset({ ownerId: "delete-race-owner", bytes: png }, { root });
+    assert.equal(saved.ok, true);
+    const results = await Promise.all([
+      deleteCreativeAsset({ ownerId: "delete-race-owner", assetId: saved.asset.assetId }, { root }),
+      deleteCreativeAsset({ ownerId: "delete-race-owner", assetId: saved.asset.assetId }, { root })
+    ]);
+    assert.equal(results.filter((result) => result.ok).length, 1);
+    assert.equal((await getCreativeAssetUsage({ ownerId: "delete-race-owner" }, { root })).assetCount, 0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
