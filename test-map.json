@@ -1306,6 +1306,18 @@
       "tests": [
         "tests/cloud-browser-host-preflight.test.mjs"
       ]
+    },
+    {
+      "pattern": "^deploy/cloud-browser/oracle-free/setup\\\\.sh$",
+      "tests": [
+        "tests/oracle-free-browser-host-setup.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/oracle-free-browser-host-setup\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/oracle-free-browser-host-setup.test.mjs"
+      ]
     }
   ],
   "ignored": [
