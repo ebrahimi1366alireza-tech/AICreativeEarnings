@@ -18,8 +18,40 @@ export function createSelfHostedBrowserRelayClient(env, fetchImpl = fetch) {
   const configured = Boolean(relayUrl && relayUrl.protocol === "https:" && !relayUrl.username && !relayUrl.password &&
     secret.length >= 32 && allowedHosts.length > 0);
   const client = {
-    status: configured ? "ready" : "disabled_not_configured",
+    status: configured ? "configured_unverified" : "disabled_not_configured",
     configured,
+    connectionVerified: false,
+    async verifyConnection(ownerId) {
+      if (!configured) return { ok: false, reason: "self_hosted_browser_relay_not_configured" };
+      if (!UUID.test(String(ownerId || ""))) return { ok: false, reason: "browser_owner_identity_invalid" };
+      const body = JSON.stringify({ protocolVersion: 1, action: "health_check", ownerId });
+      const path = "/v1/health";
+      try {
+        const headers = await signBrowserBridgeRequest({ secret, method: "POST", path, ownerId, body });
+        const response = await fetchImpl(new URL(path, relayUrl.origin), {
+          method: "POST",
+          headers: { ...headers, "content-type": "application/json", accept: "application/json" },
+          body,
+          signal: AbortSignal.timeout(8_000),
+          redirect: "error"
+        });
+        const raw = await response.text();
+        if (!response.ok || new TextEncoder().encode(raw).byteLength > 4096) {
+          client.connectionVerified = false;
+          client.status = "configured_unverified";
+          return { ok: false, reason: "browser_relay_health_check_failed" };
+        }
+        const result = JSON.parse(raw);
+        const ok = result?.ok === true && result.status === "healthy" && result.protocolVersion === 1;
+        client.connectionVerified = ok;
+        client.status = ok ? "ready" : "configured_unverified";
+        return ok ? { ok: true } : { ok: false, reason: "browser_relay_health_check_invalid" };
+      } catch {
+        client.connectionVerified = false;
+        client.status = "configured_unverified";
+        return { ok: false, reason: "browser_relay_unavailable" };
+      }
+    },
     async runReadOnly(input = {}) {
       if (!configured) return { ok: false, status: "disabled_not_configured", reason: "self_hosted_browser_relay_not_configured" };
       if (input.readOnly !== true || input.allowExternalProcessing !== true ||
