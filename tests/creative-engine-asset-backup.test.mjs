@@ -71,6 +71,24 @@ test("refuses to create a manifest when any source asset is invalid", async () =
   }
 });
 
+test("rejects a backup manifest readable by group or other users", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-backup-root-"));
+  const backupDir = await mkdtemp(path.join(os.tmpdir(), "creative-backup-manifest-"));
+  try {
+    await chmod(backupDir, 0o700);
+    assert.equal((await saveCreativeAsset({ ownerId: "owner-a", bytes: png }, { root, encryptionKey: KEY })).ok, true);
+    const manifestPath = path.join(backupDir, "manifest.json");
+    assert.equal((await createCreativeAssetBackupManifest({ ownerId: "owner-a", manifestPath }, { root, encryptionKey: KEY })).ok, true);
+    await chmod(manifestPath, 0o644);
+    const result = await verifyCreativeAssetBackup({ ownerId: "owner-a", manifestPath }, { root, encryptionKey: KEY });
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, "backup_verification_failed");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+    await rm(backupDir, { recursive: true, force: true });
+  }
+});
+
 test("refuses to overwrite an existing manifest", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "creative-backup-root-"));
   const backupDir = await mkdtemp(path.join(os.tmpdir(), "creative-backup-manifest-"));
