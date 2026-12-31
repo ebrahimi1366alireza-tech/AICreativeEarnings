@@ -35,13 +35,14 @@ For ComfyUI-based media, configure each adapter independently on the local worke
 - Persistent queue root: `CREATIVE_JOB_QUEUE_ROOT`
 - Queue encryption key: `CREATIVE_QUEUE_ENCRYPTION_KEY` (32 random bytes as 64 hex characters or canonical base64)
 - Worker API HMAC secret: `CREATIVE_WORKER_API_SECRET` (at least 32 random bytes; shared only between the authenticated app server and worker host)
+- App-server HTTPS origin: `CREATIVE_WORKER_API_URL` (for example `https://worker.example.com`; origin only, no path, query or credentials)
 - Worker owner identity: `CREATIVE_ENGINE_OWNER_ID`
 - Optional worker API listener: `CREATIVE_WORKER_API_BIND=127.0.0.1`, `CREATIVE_WORKER_API_PORT=8787`
 - Optional worker polling: `CREATIVE_WORKER_POLL_INTERVAL_MS=1500`, `CREATIVE_WORKER_RECOVERY_INTERVAL_MS=30000`
 
 Run the self-hosted process with `npm run creative:worker`. It performs an expired-lease recovery pass on startup, starts the HMAC-authenticated queue API, and runs the local executor loop. The API supports signed enqueue, owner-scoped status and owner-scoped listing. Signatures cover HTTP method, exact path/query, timestamp, nonce and SHA-256 body digest; stale timestamps, malformed signatures and replayed nonces are rejected. API requests are bounded and responses never include queued payloads.
 
-The API server deliberately binds only to loopback. For remote app-server access, place it behind a separately managed HTTPS reverse proxy that terminates TLS and forwards only to 127.0.0.1; never expose the plain HTTP listener directly to the public network. The proxy and host firewall must restrict access to the application server. The API secret must be provisioned independently in the worker host and app-server secret store; this code change does not alter production secrets or deploy the worker.
+The API server deliberately binds only to loopback. For remote app-server access, place it behind a separately managed HTTPS reverse proxy that terminates TLS and forwards only to 127.0.0.1; never expose the plain HTTP listener directly to the public network. The proxy and host firewall must restrict access to the application server. The API secret must be provisioned independently in the worker host and app-server secret store; set `CREATIVE_WORKER_API_URL` and the same `CREATIVE_WORKER_API_SECRET` in the app server only after the HTTPS relay is live. The owner-authenticated Next.js endpoint is `/api/creative-engine/jobs`; it derives owner identity from the Supabase session and does not accept a caller-supplied owner ID. This code change does not alter production secrets or deploy the worker.
 
 Each URL must remain loopback-only, and all local HTTP requests reject redirects so prompts and generated files cannot be forwarded to a different host. No workflow or model is downloaded by the engine. Real generation stays unavailable until the corresponding local runtime, workflow, and compatible model are installed and verified.
 
