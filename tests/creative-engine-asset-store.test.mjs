@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile, symlink } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, symlink, chmod } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { saveCreativeAsset, readCreativeAsset, listCreativeAssets, deleteCreativeAsset } from "../lib/creative-engine/asset-store.mjs";
@@ -92,5 +92,17 @@ test("refuses a symlinked owner directory", async () => {
   } finally {
     await rm(root, { recursive: true, force: true });
     await rm(outside, { recursive: true, force: true });
+  }
+});
+
+test("refuses an asset root with group or world permissions", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-"));
+  try {
+    await chmod(root, 0o755);
+    const saved = await saveCreativeAsset({ ownerId: "owner-a", bytes: png }, { root });
+    assert.equal(saved.ok, false);
+    assert.equal(saved.reason, "asset_storage_write_failed");
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });
