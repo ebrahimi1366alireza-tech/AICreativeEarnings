@@ -122,3 +122,29 @@ test("nonce store rejects symlinked storage roots and enforces private directory
     await rm(parent, { recursive: true, force: true });
   }
 });
+
+
+test("relay exposes a signed health endpoint without invoking the browser", async () => {
+  const consumed = new Set();
+  let browserCalls = 0;
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts,
+    consumeNonce: async (owner, nonce) => {
+      const key = owner + ":" + nonce;
+      if (consumed.has(key)) return false;
+      consumed.add(key);
+      return true;
+    },
+    now: () => now,
+    browserRunner: async () => { browserCalls++; throw new Error("health check must not launch browser"); }
+  });
+  const body = JSON.stringify({ protocolVersion: 1, action: "health_check", ownerId });
+  const headers = await signBrowserBridgeRequest({
+    secret, method: "POST", path: "/v1/health", ownerId, body,
+    timestamp: now, nonce: "abcdef0123456789abcdef0123456789"
+  });
+  const response = await handler(new Request("https://relay.example.net/v1/health", { method: "POST", headers, body }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, status: "healthy", protocolVersion: 1 });
+  assert.equal(browserCalls, 0);
+});
