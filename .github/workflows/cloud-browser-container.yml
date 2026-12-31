@@ -11,6 +11,7 @@ on:
       - "lib/cloud-browser-session-vault.mjs"
       - "supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs"
       - "tests/cloud-browser-runtime.test.mjs"
+      - "scripts/cloud-browser-relay-live-smoke.mjs"
       - ".github/workflows/cloud-browser-container.yml"
   pull_request:
     paths:
@@ -79,6 +80,14 @@ jobs:
           test "$(docker inspect --format '{{.State.Health.Status}}' "$service_id")" = healthy
           test -z "$(docker port "$service_id" 9222/tcp || true)"
           test "$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' https://127.0.0.1:8443/v1/execute)" = 405
+
+      - name: Exercise real Chromium through the authenticated relay and restore its encrypted profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          export RELAY_SMOKE_OWNER_ID="39ff2a4a-5852-4a95-8313-984014098dd6"
+          export RELAY_SMOKE_SECRET="$(cat "$RELAY_TEST_SECRET_DIR/relay-secret")"
+          node scripts/cloud-browser-relay-live-smoke.mjs
 
       - name: Verify encrypted session survives container restart
         shell: bash
