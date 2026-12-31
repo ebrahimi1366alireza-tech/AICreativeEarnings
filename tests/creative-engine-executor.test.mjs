@@ -109,3 +109,57 @@ test("ComfyUI image job stores verified bytes in the private owner asset library
   assert.equal(saved.ok, true);
   assert.deepEqual(Buffer.from(saved.bytes), imageBytes);
 });
+
+function mockedComfyRuntime(bytes, mimeType, outputCollection, filename) {
+  return {
+    config: {
+      ready: true, baseUrl: "http://127.0.0.1:8188",
+      workflow: { "1": { inputs: { text: "" } } },
+      promptNodeId: "1", promptInput: "text", timeoutMs: 5000
+    },
+    fetchImpl: async (url) => {
+      const target = String(url);
+      if (target.endsWith("/prompt")) return new Response(JSON.stringify({ prompt_id: "abcdef0123456789" }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+      if (target.includes("/history/")) return new Response(JSON.stringify({
+        "abcdef0123456789": { outputs: { "3": { [outputCollection]: [{ filename, subfolder: "", type: "output" }] } } }
+      }), { status: 200, headers: { "content-type": "application/json" } });
+      if (target.includes("/view")) return new Response(bytes, {
+        status: 200, headers: { "content-type": mimeType }
+      });
+      throw new Error("unexpected_local_runtime_request");
+    }
+  };
+}
+
+test("ComfyUI video job persists a verified MP4 in private asset storage", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-video-executor-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const bytes = Buffer.alloc(16);
+  bytes.write("ftyp", 4, "ascii");
+  const result = await executeCreativeJob({
+    ownerId: "owner-video", capability: "video", payload: { prompt: "A short abstract animation" }
+  }, { videoRuntime: mockedComfyRuntime(bytes, "video/mp4", "videos", "draft.mp4"), assetRoot: root });
+  assert.equal(result.assets[0].mimeType, "video/mp4");
+  const { readCreativeAsset } = await import("../lib/creative-engine/asset-store.mjs");
+  const saved = await readCreativeAsset({ ownerId: "owner-video", assetId: result.assets[0].assetId }, { root });
+  assert.equal(saved.ok, true);
+  assert.deepEqual(Buffer.from(saved.bytes), bytes);
+});
+
+test("ComfyUI audio job persists a verified WAV in private asset storage", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-audio-executor-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const bytes = Buffer.alloc(16);
+  bytes.write("RIFF", 0, "ascii");
+  bytes.write("WAVE", 8, "ascii");
+  const result = await executeCreativeJob({
+    ownerId: "owner-audio", capability: "audio", payload: { prompt: "A soft ambient sound" }
+  }, { audioRuntime: mockedComfyRuntime(bytes, "audio/wav", "audio", "draft.wav"), assetRoot: root });
+  assert.equal(result.assets[0].mimeType, "audio/wav");
+  const { readCreativeAsset } = await import("../lib/creative-engine/asset-store.mjs");
+  const saved = await readCreativeAsset({ ownerId: "owner-audio", assetId: result.assets[0].assetId }, { root });
+  assert.equal(saved.ok, true);
+  assert.deepEqual(Buffer.from(saved.bytes), bytes);
+});
