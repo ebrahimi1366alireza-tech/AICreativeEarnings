@@ -3,6 +3,22 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^lib/creative-engine/.*\\.mjs$",
+      "tests": [
+        "tests/creative-engine.test.mjs",
+        "tests/creative-engine-comfyui.test.mjs",
+        "tests/creative-engine-asset-store.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/creative-engine-.*\\.test\\.mjs$",
+      "tests": [
+        "tests/creative-engine.test.mjs",
+        "tests/creative-engine-comfyui.test.mjs",
+        "tests/creative-engine-asset-store.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/edge-runtime-smoke/main/index\\.ts$",
       "tests": [
         "tests/deno-pinned-https-fetch.test.mjs"
