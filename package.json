@@ -25,7 +25,10 @@
     "motor:test": "node scripts/motor-test-engine.mjs",
     "motor:test:ci": "node scripts/motor-test-engine.mjs --ci",
     "creative:worker": "node scripts/creative-engine-worker.mjs",
-    "creative:preflight": "node scripts/creative-engine-preflight.mjs"
+    "creative:preflight": "node scripts/creative-engine-preflight.mjs",
+    "creative:backup:export": "node scripts/creative-engine-backup.mjs export",
+    "creative:backup:verify": "node scripts/creative-engine-backup.mjs verify",
+    "creative:backup:restore": "node scripts/creative-engine-backup.mjs restore"
   },
   "dependencies": {
     "next": "15.5.29",
