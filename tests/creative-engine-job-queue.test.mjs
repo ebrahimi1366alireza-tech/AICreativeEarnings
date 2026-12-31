@@ -8,7 +8,9 @@ import {
   recoverExpiredCreativeJobs, getCreativeQueuedJob, listCreativeQueuedJobs, finishCreativeJob
 } from "../lib/creative-engine/job-queue.mjs";
 
-const KEY = "a".repeat(64);\n\nasync function fixture(t) {
+const KEY = "a".repeat(64);
+
+async function fixture(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), "creative-queue-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   return root;
