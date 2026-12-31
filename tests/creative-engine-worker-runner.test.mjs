@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { enqueueCreativeJob, getCreativeQueuedJob } from "../lib/creative-engine/job-queue.mjs";
+import { runCreativeWorkerOnce } from "../lib/creative-engine/worker-runner.mjs";
+
+const KEY = "b".repeat(64);
+async function fixture(t) {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-worker-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  return { root, encryptionKey: KEY };
+}
+
+test("worker executes one claimed job and leaves result in human review", async (t) => {
+  const options = await fixture(t);
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-a", capability: "text", payload: { prompt: "draft this" }
+  }, options);
+  const result = await runCreativeWorkerOnce({
+    ownerId: "owner-a", workerId: "worker-test",
+    execute: async (job) => ({ draft: "local draft", receivedPrompt: job.payload.prompt })
+  }, options);
+  assert.equal(result.ok, true);
+  assert.equal(result.job.jobId, created.job.jobId);
+  assert.equal(result.job.state, "review_required");
+  assert.equal(result.job.humanReviewRequired, true);
+  assert.equal("payload" in result.job, false);
+  const stored = await getCreativeQueuedJob({ ownerId: "owner-a", jobId: created.job.jobId }, options);
+  assert.equal(stored.job.state, "review_required");
+});
+
+test("worker records bounded failures without exposing thrown messages", async (t) => {
+  const options = await fixture(t);
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-a", capability: "text", payload: { prompt: "fail" }
+  }, options);
+  const result = await runCreativeWorkerOnce({
+    ownerId: "owner-a",
+    execute: async () => { const error = new Error("sensitive prompt leaked"); error.code = "local_runtime_unavailable"; throw error; }
+  }, options);
+  assert.equal(result.ok, false);
+  const stored = await getCreativeQueuedJob({ ownerId: "owner-a", jobId: created.job.jobId }, options);
+  assert.equal(stored.job.state, "failed");
+  assert.equal(stored.job.error, "local_runtime_unavailable");
+  assert.equal(JSON.stringify(stored).includes("sensitive prompt leaked"), false);
+});
+
+test("worker rejects oversized or non-serializable executor results", async (t) => {
+  const options = await fixture(t);
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-a", capability: "text", payload: { prompt: "large result" }
+  }, options);
+  const result = await runCreativeWorkerOnce({
+    ownerId: "owner-a", execute: async () => ({ output: "x".repeat(40 * 1024) })
+  }, options);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "creative_worker_result_invalid");
+  const stored = await getCreativeQueuedJob({ ownerId: "owner-a", jobId: created.job.jobId }, options);
+  assert.equal(stored.job.state, "failed");
+  assert.equal(stored.job.error, "creative_worker_result_invalid");
+});
+
+test("worker requires an executor and valid owner", async () => {
+  assert.equal((await runCreativeWorkerOnce({ ownerId: "owner-a" })).reason, "creative_worker_executor_required");
+  assert.equal((await runCreativeWorkerOnce({ execute: async () => ({}) })).reason, "creative_worker_owner_required");
+});
