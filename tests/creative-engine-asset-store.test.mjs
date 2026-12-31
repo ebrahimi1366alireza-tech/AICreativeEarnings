@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, symlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { saveCreativeAsset, readCreativeAsset } from "../lib/creative-engine/asset-store.mjs";
+import { saveCreativeAsset, readCreativeAsset, listCreativeAssets, deleteCreativeAsset } from "../lib/creative-engine/asset-store.mjs";
 
 const png = Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]);
 
@@ -50,5 +50,47 @@ test("detects modified asset bytes on read", async () => {
     assert.equal(read.reason, "asset_integrity_check_failed");
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("lists and deletes only the owner's verified private assets", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-"));
+  try {
+    const first = await saveCreativeAsset({ ownerId: "owner-a", bytes: png }, { root });
+    const second = await saveCreativeAsset({ ownerId: "owner-a", bytes: png }, { root });
+    const other = await saveCreativeAsset({ ownerId: "owner-b", bytes: png }, { root });
+    assert.equal(first.ok && second.ok && other.ok, true);
+
+    const listed = await listCreativeAssets({ ownerId: "owner-a" }, { root });
+    assert.equal(listed.ok, true);
+    assert.equal(listed.total, 2);
+    assert.deepEqual(new Set(listed.assets.map((item) => item.assetId)), new Set([first.asset.assetId, second.asset.assetId]));
+
+    const denied = await deleteCreativeAsset({ ownerId: "owner-b", assetId: first.asset.assetId }, { root });
+    assert.equal(denied.ok, false);
+    const removed = await deleteCreativeAsset({ ownerId: "owner-a", assetId: first.asset.assetId }, { root });
+    assert.equal(removed.ok, true);
+    assert.equal(removed.deleted, true);
+    assert.equal((await readCreativeAsset({ ownerId: "owner-a", assetId: first.asset.assetId }, { root })).ok, false);
+    assert.equal((await readCreativeAsset({ ownerId: "owner-b", assetId: other.asset.assetId }, { root })).ok, true);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("refuses a symlinked owner directory", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-"));
+  const outside = await mkdtemp(path.join(os.tmpdir(), "creative-assets-outside-"));
+  try {
+    const ownerHash = (await import("node:crypto")).createHash("sha256").update("owner-a").digest("hex");
+    await symlink(outside, path.join(root, ownerHash), "dir");
+    const saved = await saveCreativeAsset({ ownerId: "owner-a", bytes: png }, { root });
+    assert.equal(saved.ok, false);
+    const listed = await listCreativeAssets({ ownerId: "owner-a" }, { root });
+    assert.equal(listed.ok, true);
+    assert.equal(listed.total, 0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+    await rm(outside, { recursive: true, force: true });
   }
 });
