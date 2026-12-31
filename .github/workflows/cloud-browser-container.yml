@@ -11,6 +11,7 @@ on:
       - "lib/cloud-browser-session-vault.mjs"
       - "supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs"
       - "tests/cloud-browser-runtime.test.mjs"
+      - "tests/cloud-browser-host-preflight.test.mjs"
       - "scripts/cloud-browser-relay-live-smoke.mjs"
       - ".github/workflows/cloud-browser-container.yml"
   pull_request:
