@@ -32,6 +32,38 @@ test("local job executor runs text generation through the configured loopback ru
   assert.equal(result.humanReviewRequired, true);
 });
 
+test("worker cancellation signal reaches the local text runtime", async () => {
+  const controller = new AbortController();
+  let receivedSignal;
+  const runtime = {
+    config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "test-local-model", timeoutMs: 5000 },
+    fetchImpl: async (_url, init) => {
+      receivedSignal = init.signal;
+      return new Promise((_resolve, reject) => {
+        if (init.signal.aborted) {
+          const error = new Error("aborted");
+          error.name = "AbortError";
+          reject(error);
+        } else {
+          init.signal.addEventListener("abort", () => {
+            const error = new Error("aborted");
+            error.name = "AbortError";
+            reject(error);
+          }, { once: true });
+        }
+      });
+    }
+  };
+  controller.abort();
+  await assert.rejects(
+    executeCreativeJob({
+      ownerId: "owner-a", capability: "text", payload: { brief: "Cancel this generation." }
+    }, { textRuntime: runtime, signal: controller.signal }),
+    (error) => error.code === "local_runtime_timeout"
+  );
+  assert.equal(receivedSignal.aborted, true);
+});
+
 test("quality jobs return deterministic review reports", async () => {
   const result = await executeCreativeJob({
     ownerId: "owner-a", capability: "quality", payload: { output: "A clean original draft." }
