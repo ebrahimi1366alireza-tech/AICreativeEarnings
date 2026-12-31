@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { enqueueCreativeJob, getCreativeQueuedJob } from "../lib/creative-engine/job-queue.mjs";
@@ -29,6 +30,12 @@ test("worker executes one claimed job and leaves result in human review", async 
   assert.equal("payload" in result.job, false);
   const stored = await getCreativeQueuedJob({ ownerId: "owner-a", jobId: created.job.jobId }, options);
   assert.equal(stored.job.state, "review_required");
+  assert.equal(stored.job.result.draft, "local draft");
+  const ownerHash = createHash("sha256").update("owner-a").digest("hex");
+  const diskRecord = JSON.parse(await readFile(path.join(options.root, ownerHash, "review_required", created.job.jobId + ".json"), "utf8"));
+  assert.equal(Object.hasOwn(diskRecord, "result"), false);
+  assert.equal(diskRecord.resultEncrypted.version, 1);
+  assert.equal(JSON.stringify(diskRecord).includes("local draft"), false);
 });
 
 test("worker records bounded failures without exposing thrown messages", async (t) => {
