@@ -75,10 +75,25 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ ok: false, error: "دسترسی مالک لازم است." }, { status: 403 });
   if (limited(user.id)) return NextResponse.json({ ok: false, error: "تعداد درخواست‌ها بیش از حد مجاز است." }, { status: 429 });
 
-  const raw = await request.text();
-  if (Buffer.byteLength(raw, "utf8") > 72 * 1024) {
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 72 * 1024) {
     return NextResponse.json({ ok: false, error: "حجم درخواست بیش از حد مجاز است." }, { status: 413 });
   }
+  const reader = request.body?.getReader();
+  if (!reader) return NextResponse.json({ ok: false, error: "بدنه درخواست خالی است." }, { status: 400 });
+  const chunks: Uint8Array[] = [];
+  let receivedBytes = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    receivedBytes += part.value.byteLength;
+    if (receivedBytes > 72 * 1024) {
+      await reader.cancel().catch(() => {});
+      return NextResponse.json({ ok: false, error: "حجم درخواست بیش از حد مجاز است." }, { status: 413 });
+    }
+    chunks.push(part.value);
+  }
+  const raw = Buffer.concat(chunks.map(chunk => Buffer.from(chunk))).toString("utf8");
   let input: unknown;
   try { input = JSON.parse(raw); }
   catch { return NextResponse.json({ ok: false, error: "ساختار درخواست معتبر نیست." }, { status: 400 }); }
