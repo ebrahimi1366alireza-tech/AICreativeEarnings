@@ -13,9 +13,7 @@ test("Oracle Always Free host setup script has valid Bash syntax", () => {
 
 test("host setup refuses root execution and validates required local tools", () => {
   assert.match(setup, /\[\[ \$EUID -ne 0 \]\]/);
-  for (const command of ["sudo", "docker", "git", "curl", "openssl"]) {
-    assert.match(setup, new RegExp(`need "\\${command}"`));
-  }
+  assert.match(setup, /for c in sudo docker git curl openssl/);
 });
 
 test("host setup creates independent high-entropy relay and session secrets with restrictive permissions", () => {
