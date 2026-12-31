@@ -1483,3 +1483,31 @@ test("self-hosted browser relay is called only for fully approved read-only task
   assert.equal(persisted, 1);
   assert.equal(result.execution.performed, true);
 });
+
+
+test("self-hosted browser relay refuses execution without explicit external-processing consent", async () => {
+  let calls = 0;
+  const result = await routeTaskExecution({
+    id: "browser-external-consent-required",
+    taskType: "task_execution",
+    title: "Read public page",
+    contentType: "browser_task",
+    browserUrl: "https://example.com/public",
+    taskInstructions: "Read the public page only.",
+    rights: "owned",
+    allowExternalProcessing: false,
+    browserAutomationApproved: true,
+    meteredBrowserUsageApproved: true,
+    budgetApproved: true
+  }, {
+    ownerId: "39ff2a4a-5852-4a95-8313-984014098dd6",
+    jobId: "39ff2a4a-5852-4a95-8313-984014098dd7",
+    selfHostedBrowserClient: {
+      configured: true,
+      async runReadOnly() { calls++; return { ok: true }; }
+    }
+  });
+  assert.equal(calls, 0);
+  assert.equal(result.execution.performed, false);
+  assert.equal(result.execution.status, "browser_consent_required");
+});
