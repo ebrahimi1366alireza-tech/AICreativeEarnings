@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { callCreativeWorkerApi, resolveCreativeWorkerApiConfig } from "../lib/creative-engine/worker-client.mjs";
+import { callCreativeWorkerApi, resolveCreativeWorkerApiConfig, openCreativeWorkerAssetStream } from "../lib/creative-engine/worker-client.mjs";
 
 const SECRET = "worker-client-secret-".padEnd(40, "y");
 
@@ -71,4 +71,38 @@ test("worker client rejects unsupported paths and oversized requests before netw
     body: { ownerId: "owner-a", capability: "text", payload: { brief: "x".repeat(80 * 1024) } }
   }, { config });
   assert.equal(oversized.status, 413);
+});
+
+test("worker client streams only verified private asset response metadata", async () => {
+  const bytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const assetId = "123e4567-e89b-42d3-a456-426614174000";
+  const sha256 = "a".repeat(64);
+  const result = await openCreativeWorkerAssetStream({
+    path: `/v1/assets/${assetId}?ownerId=owner-a`
+  }, {
+    env: {
+      CREATIVE_WORKER_API_URL: "https://worker.example.com",
+      CREATIVE_WORKER_API_SECRET: SECRET
+    },
+    fetchImpl: async (_url, init) => {
+      assert.equal(init.redirect, "error");
+      return new Response(bytes, {
+        status: 200,
+        headers: {
+          "content-type": "image/png",
+          "content-length": String(bytes.length),
+          "x-creative-asset-id": assetId,
+          "x-creative-asset-sha256": sha256
+        }
+      });
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.mimeType, "image/png");
+  assert.equal(result.assetId, assetId);
+  assert.equal(result.sha256, sha256);
+  const reader = result.body.getReader();
+  const part = await reader.read();
+  assert.deepEqual(Buffer.from(part.value), bytes);
+  result.cleanup();
 });
