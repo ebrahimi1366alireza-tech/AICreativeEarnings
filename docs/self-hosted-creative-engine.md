@@ -81,3 +81,8 @@ Each executor must be independently testable and must fail closed when its runti
 ## Verification boundary
 
 The current tests use a mocked local runtime. They prove request construction and fail-closed behavior, not that a local model is installed or that production generation works. The Next.js/Vercel app does not itself provide a persistent GPU runtime. A later self-hosted worker/host will be required for real inference without sending prompts to an external model API.
+
+
+### Portable encrypted asset restore
+
+The restore operation accepts a private bundle directory containing `assets.manifest.json` and, for every manifest entry, the encrypted asset file named by its UUID plus its matching `.json` metadata sidecar. The bundle must be complete and private (directory mode 0700; files mode 0600). Restore checks the manifest HMAC, exact bundle file set, ciphertext hashes, metadata MACs, AES-GCM authentication, plaintext hashes and MIME signatures. It stages the full owner directory under the destination asset root and publishes it with one directory rename only after every asset verifies. The destination owner directory must not already exist; restore never merges or overwrites. The encryption key is supplied out-of-band and is never included in the bundle. This operation does not create or transport a bundle; operators must first copy the encrypted asset files and manifest through a separate secure process.
