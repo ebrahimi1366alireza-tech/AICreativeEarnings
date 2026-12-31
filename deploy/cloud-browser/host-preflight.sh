@@ -57,7 +57,7 @@ UUID_PATTERN='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA
 HOSTPORT="${PUBLIC_URL#https://}"
 HOSTNAME="${HOSTPORT%%:*}"
 IS_IPV4=0
-if [[ "$HOSTNAME" =~ ^[0-9]{1,3}(\\.[0-9]{1,3}){3}$ ]]; then
+if [[ "$HOSTNAME" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
   IFS=. read -r o1 o2 o3 o4 <<< "$HOSTNAME"
   for octet in "$o1" "$o2" "$o3" "$o4"; do
     (( 10#$octet <= 255 )) || fail "relay IPv4 address is invalid"
