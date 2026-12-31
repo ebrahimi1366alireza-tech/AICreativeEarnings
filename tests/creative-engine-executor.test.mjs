@@ -257,3 +257,60 @@ test("rolls back earlier media assets when a later output fails validation", asy
   assert.equal(listed.ok, true);
   assert.equal(listed.total, 0);
 });
+
+
+test("engine worker carries an image job from encrypted queue through private asset storage and review metadata", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-image-worker-e2e-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const imageBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 1, 2, 3]);
+  const imageRuntime = {
+    config: {
+      ready: true, baseUrl: "http://127.0.0.1:8188",
+      workflow: { "1": { inputs: { text: "" } } },
+      promptNodeId: "1", promptInput: "text", timeoutMs: 5000
+    },
+    fetchImpl: async (url) => {
+      const target = String(url);
+      if (target.endsWith("/prompt")) return new Response(JSON.stringify({ prompt_id: "fedcba9876543210" }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+      if (target.includes("/history/")) return new Response(JSON.stringify({
+        "fedcba9876543210": { outputs: { "2": { images: [{ filename: "worker-output.png", subfolder: "", type: "output" }] } } }
+      }), { status: 200, headers: { "content-type": "application/json" } });
+      if (target.includes("/view")) return new Response(imageBytes, {
+        status: 200, headers: { "content-type": "image/png" }
+      });
+      throw new Error("unexpected_local_runtime_request");
+    }
+  };
+  const options = {
+    root: path.join(root, "queue"),
+    encryptionKey: KEY,
+    imageRuntime,
+    assetStore: { root: path.join(root, "assets"), encryptionKey: process.env.CREATIVE_ASSET_ENCRYPTION_KEY }
+  };
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-image-worker", capability: "image", payload: { prompt: "A private test image" }
+  }, options);
+  assert.equal(created.ok, true);
+
+  const completed = await runCreativeEngineWorkerOnce({ ownerId: "owner-image-worker" }, options);
+  assert.equal(completed.ok, true);
+  assert.equal(completed.job.state, "review_required");
+  assert.equal(completed.job.humanReviewRequired, true);
+  assert.equal(completed.job.result.outputType, "media_assets");
+  assert.equal(completed.job.result.assets.length, 1);
+  assert.equal(completed.job.result.assets[0].mimeType, "image/png");
+
+  const { readCreativeAsset } = await import("../lib/creative-engine/asset-store.mjs");
+  const stored = await readCreativeAsset({
+    ownerId: "owner-image-worker", assetId: completed.job.result.assets[0].assetId
+  }, options.assetStore);
+  assert.equal(stored.ok, true);
+  assert.deepEqual(Buffer.from(stored.bytes), imageBytes);
+
+  const wrongOwner = await readCreativeAsset({
+    ownerId: "different-owner", assetId: completed.job.result.assets[0].assetId
+  }, options.assetStore);
+  assert.equal(wrongOwner.ok, false);
+});
