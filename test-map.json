@@ -3,6 +3,56 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/edge-runtime-smoke/main/index\\.ts$",
+      "tests": [
+        "tests/deno-pinned-https-fetch.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/edge-runtime-smoke/function/index\\.ts$",
+      "tests": [
+        "tests/deno-pinned-https-fetch.test.mjs",
+        "tests/opportunity-triage.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/deno-pinned-https-fetch\\.mjs$",
+      "tests": [
+        "tests/deno-pinned-https-fetch.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/deno-pinned-https-fetch\\.test\\.mjs$",
+      "tests": [
+        "tests/deno-pinned-https-fetch.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/official-evidence-verifier\\.mjs$",
+      "tests": [
+        "tests/opportunity-triage.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/pinned-https-fetch\\\\.mjs$",
+      "tests": [
+        "tests/pinned-https-fetch.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/official-evidence-fetcher\\.mjs$",
+      "tests": [
+        "tests/official-evidence-fetcher.test.mjs",
+        "tests/opportunity-triage.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/official-evidence-fetcher\\.test\\.mjs$",
+      "tests": [
+        "tests/official-evidence-fetcher.test.mjs"
+      ]
+    },
+    {
       "pattern": "^scripts/android-emulator-ci\\.sh$",
       "tests": [
         "e2e/app-smoke.spec.ts",
@@ -1140,6 +1190,18 @@
       "pattern": "^supabase/functions/assistant-jobs-worker/opportunity-evidence-audit\\.mjs$",
       "tests": [
         "tests/opportunity-evidence-audit.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/opportunity-triage-model-review\\.mjs$",
+      "tests": [
+        "tests/opportunity-triage-model-review.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/opportunity-triage-model-review\\.test\\.mjs$",
+      "tests": [
+        "tests/opportunity-triage-model-review.test.mjs"
       ]
     },
     {

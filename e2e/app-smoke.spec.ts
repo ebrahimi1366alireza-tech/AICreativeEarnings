@@ -651,9 +651,9 @@ test("owner-only manual opportunity triage appears and submits without model con
   const taskConsent = panel.locator("label").filter({ hasText: "رضایت می‌دهم نوع تسک" });
   await taskConsent.locator('input[type="checkbox"]').check();
   await panel.getByLabel("نوع گردش‌کار").selectOption("opportunity");
-  await expect(panel.getByText("پردازش مدل خارجی خاموش می‌ماند. تحقیق وب فقط با رضایت جداگانه همین کار و سهمیه رایگان مجاز است.")).toBeVisible();
+  await expect(panel.getByText("پردازش مدل خارجی خاموش می‌ماند. فقط URLهای رسمیِ واردشده و دامنه‌های دقیقاً مجاز با دریافت HTTPS امن بومی پروژه بررسی می‌شوند.")).toBeVisible();
   await expect(panel.getByText("مشاوره اختیاری مدل هوش مصنوعی")).toHaveCount(0);
-  const freeResearchConsent = panel.locator("label").filter({ hasText: "فقط در سهمیه رایگان بررسی شود" });
+  const freeResearchConsent = panel.locator("label").filter({ hasText: "دریافت HTTPS امنِ بومی پروژه" });
   await expect(freeResearchConsent).toBeVisible();
   await panel.getByLabel("عنوان پروژه").fill("[INTERNAL TEST] Manual opportunity triage UI");
   await panel.getByLabel("پلتفرم مقصد").fill("Internal QA only");

@@ -32,8 +32,10 @@ function isAllowedOfficialUrl(value) {
 
 async function readBoundedText(response, maxBytes) {
   const declared = Number(response.headers.get("content-length") || 0);
-  if (declared > maxBytes) return null;
-  if (!response.body) return null;
+  if (declared > maxBytes || !response.body) {
+    try { await response.body?.cancel(); } catch {}
+    return null;
+  }
   const reader = response.body.getReader();
   const chunks = [];
   let total = 0;
@@ -43,11 +45,14 @@ async function readBoundedText(response, maxBytes) {
       if (done) break;
       total += value.byteLength;
       if (total > maxBytes) {
-        await reader.cancel();
+        try { await reader.cancel(); } catch {}
         return null;
       }
       chunks.push(value);
     }
+  } catch (error) {
+    try { await reader.cancel(); } catch {}
+    throw error;
   } finally {
     try { reader.releaseLock(); } catch {}
   }
@@ -65,14 +70,26 @@ async function readBoundedText(response, maxBytes) {
  * This verifies source access and exact quote presence only; it never determines legal
  * applicability, sanctions scope, nationality eligibility, or an opportunity decision.
  */
-export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl = fetch } = {}) {
+export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl } = {}) {
   const url = String(input.url || "");
   const quote = String(input.quote || "").trim();
   if (!isAllowedOfficialUrl(url)) {
-    return { status: "rejected_source", independentlyFetched: false, quoteMatched: false, reason: "source_not_allowlisted" };
+    return { status: "rejected_source", independentlyFetched: false, quoteMatched: false, externalCalls: 0, reason: "source_not_allowlisted" };
   }
   if (quote.length < 24 || !/iran|iranian|ایران|ایرانی/i.test(quote)) {
-    return { status: "insufficient_quote", independentlyFetched: false, quoteMatched: false, reason: "quote_too_short_or_unscoped" };
+    return { status: "insufficient_quote", independentlyFetched: false, quoteMatched: false, externalCalls: 0, reason: "quote_too_short_or_unscoped" };
+  }
+  // Never fall back to the Edge runtime's ambient fetch: it cannot pin the
+  // validated DNS address to the TLS socket and therefore cannot safely
+  // protect this outbound request against DNS rebinding/SSRF.
+  if (typeof fetchImpl !== "function") {
+    return {
+      status: "native_transport_unavailable",
+      independentlyFetched: false,
+      quoteMatched: false,
+      externalCalls: 0,
+      reason: "connection_level_dns_pinning_transport_required"
+    };
   }
 
   const controller = new AbortController();
@@ -84,17 +101,18 @@ export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl = 
       signal: controller.signal,
       headers: { "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9", "User-Agent": "CreativeOps-Evidence-Checker/1.0" }
     });
-    if (response.status !== 200 || response.redirected || !response.url || !isAllowedOfficialUrl(response.url)) {
+    if (response.status !== 200 || response.redirected === true ||
+        (response.url && !isAllowedOfficialUrl(response.url))) {
       try { await response.body?.cancel(); } catch {}
-      return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, reason: "non_200_or_redirect" };
+      return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, externalCalls: 1, reason: "non_200_or_redirect" };
     }
-    const contentType = String(response.headers.get("content-type") || "").toLowerCase();
-    if (!/(text\/html|application\/xhtml\+xml|text\/plain)/.test(contentType)) {
+    const contentType = String(response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (!["text/html", "application/xhtml+xml", "text/plain"].includes(contentType)) {
       try { await response.body?.cancel(); } catch {}
-      return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, reason: "unsupported_content_type" };
+      return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, externalCalls: 1, reason: "unsupported_content_type" };
     }
     const body = await readBoundedText(response, MAX_RESPONSE_BYTES);
-    if (!body) return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, reason: "empty_or_oversized_body" };
+    if (!body) return { status: "fetch_rejected", independentlyFetched: false, quoteMatched: false, externalCalls: 1, reason: "empty_or_oversized_body" };
     const normalizedPage = normalizeText(body);
     const normalizedQuote = normalizeText(quote);
     const quoteMatched = normalizedQuote.length >= 24 && normalizedPage.includes(normalizedQuote);
@@ -102,6 +120,7 @@ export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl = 
       status: quoteMatched ? "official_page_quote_matched" : "official_page_quote_not_found",
       independentlyFetched: true,
       quoteMatched,
+      externalCalls: 1,
       sourceHost: "ofac.treasury.gov",
       reason: quoteMatched ? "exact_quote_found_in_server_fetched_page" : "caller_quote_not_present_in_fetched_page"
     };
@@ -110,6 +129,7 @@ export async function verifyOfficialSanctionsEvidence(input = {}, { fetchImpl = 
       status: "fetch_unavailable",
       independentlyFetched: false,
       quoteMatched: false,
+      externalCalls: 1,
       reason: error?.name === "AbortError" ? "fetch_timeout" : "fetch_failed"
     };
   } finally {

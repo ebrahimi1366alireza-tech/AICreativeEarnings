@@ -2,6 +2,7 @@ import { assessOpportunity, parseOpportunityEvidence } from "./opportunity-triag
 import { auditOpportunityEvidence } from "./opportunity-evidence-audit.mjs";
 import { reviewOpportunityEvidence } from "./opportunity-triage-model-review.mjs";
 import { verifyOfficialSanctionsEvidence } from "./official-evidence-verifier.mjs";
+import { fetchOfficialEvidence } from "./official-evidence-fetcher.mjs";
 import { buildCreativeProductionPlan } from "./creative-producer.mjs";
 import { buildProductionPrompt } from "./production-prompt.mjs";
 import { reviewCreativeDeliverable } from "./quality-reviewer.mjs";
@@ -37,13 +38,13 @@ function validateOpportunityIntake(input = {}) {
 }
 
 
-async function opportunityTriageOnlyResult(input, opportunity, modelClient = null, tinyFishClient = null) {
+async function opportunityTriageOnlyResult(input, opportunity, modelClient = null, tinyFishClient = null, nativeEvidenceFetchImpl = undefined) {
   const title = String(input.title || "").trim();
   const intakeValidation = validateOpportunityIntake(input);
   const hasConsent = input.allowExternalProcessing === true;
   // Public-web research is a separate, free-tier-only consent from external model processing.
-  // The adapter is configured only when TINYFISH_HOBBY_FREE_TIER_CONFIRMED=true.
-  const hasFreeWebResearchConsent = input.allowFreeWebResearch === true && tinyFishClient?.configured === true;
+  // Production passes no TinyFish client while the account wallet is blocked.
+  const hasFreeWebResearchConsent = input.allowFreeWebResearch === true;
   const officialEvidenceVerification = input.syntheticTest === true
     ? { status: "synthetic_test_skipped", independentlyFetched: false, quoteMatched: false, reason: "synthetic_test_skipped" }
     : !hasFreeWebResearchConsent
@@ -51,7 +52,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
       : await verifyOfficialSanctionsEvidence({
         url: input.evidenceByField?.sanctions,
         quote: input.sanctionsEvidenceQuote
-      });
+      }, { fetchImpl: nativeEvidenceFetchImpl });
 
   let webResearch = {
     status: input.syntheticTest === true ? "synthetic_test_skipped" : !hasFreeWebResearchConsent ? "consent_required" :
@@ -59,6 +60,32 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
     sources: [],
     independentVerificationPerformed: false
   };
+  const runNativeEvidenceFetch = async (fallbackReason = null) => {
+    const native = await fetchOfficialEvidence({
+      sourceUrl: input.sourceUrl,
+      evidenceByField: input.evidenceByField
+    }, { fetchImpl: nativeEvidenceFetchImpl });
+    const researchSources = Array.isArray(native.sources) ? native.sources.slice(0, 5) : [];
+    const evidenceAudit = auditOpportunityEvidence({ sourceUrl: input.sourceUrl, sources: researchSources });
+    webResearch = {
+      status: native.status,
+      provider: native.status === "native_transport_unavailable" ? "native_https_unavailable" : "native_https",
+      ...(native.reason ? { providerUnavailableReason: String(native.reason).slice(0, 100) } : {}),
+      externalCalls: native.externalCalls,
+      ...(fallbackReason ? { providerFallbackReason: String(fallbackReason).slice(0, 80) } : {}),
+      sources: researchSources.map(({ title, url, fetchStatus, evidenceField }) => ({
+        title, url, fetchStatus, ...(evidenceField ? { evidenceField } : {})
+      })),
+      evidenceAudit,
+      independentVerificationPerformed: false
+    };
+  };
+
+  if (input.syntheticTest !== true && hasFreeWebResearchConsent &&
+      !(tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function")) {
+    await runNativeEvidenceFetch("free_search_provider_unavailable");
+  }
+
   if (input.syntheticTest !== true && hasFreeWebResearchConsent &&
       tinyFishClient?.status === "ready" && typeof tinyFishClient.searchAndFetch === "function") {
     try {
@@ -99,11 +126,11 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
           independentVerificationPerformed: false
         };
       } else {
-        webResearch.status = research?.status || "research_unavailable";
+        await runNativeEvidenceFetch(research?.status || "research_unavailable");
       }
       }
     } catch {
-      webResearch.status = "research_unavailable";
+      await runNativeEvidenceFetch("free_search_provider_error");
     }
   }
 
@@ -169,7 +196,7 @@ async function opportunityTriageOnlyResult(input, opportunity, modelClient = nul
     limitations: [
       "این اجرا فقط دستیار Opportunity Triage را اجرا می‌کند؛ چهار دستیار بعدی شروع نشده‌اند.",
       "شواهد وب فقط از صفحات عمومی دریافت و به‌عنوان سرنخ مستنداتی دسته‌بندی می‌شوند؛ تأیید نهایی واجدشرایط‌بودن نیازمند بررسی انسانی است.",
-      "تحقیق عمومی TinyFish فقط با رضایت جداگانه همین کار و تأیید سهمیه رایگان فعال می‌شود؛ مدل خارجی همچنان به رضایت مستقل نیاز دارد.",
+      "تحقیق عمومی فقط از URLهای رسمیِ واردشده و با دریافت HTTPS امنِ متصل به IP تأییدشده انجام می‌شود؛ جست‌وجوی خودکار و سرویس‌های TinyFish اجرا نمی‌شوند. مدل خارجی همچنان به رضایت مستقل نیاز دارد.",
       "هیچ ثبت‌نام، هزینه، اتصال کیف پول، آپلود، ارسال پیام، پذیرش سفارش یا اقدام مالی انجام نمی‌شود."
     ]
   };
@@ -213,7 +240,7 @@ async function platformReviewOnlyResult(input) {
   };
 }
 
-export async function runAssistantPipeline(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview, opportunityWorkflowEnabled = false } = {}) {
+export async function runAssistantPipeline(input = {}, { modelClient, tinyFishClient, tinyFishBrowserClient, imageExecutor, persistMedia, persistTextArtifact, requireDurableArtifactPersistence = false, ownerId, resumeCheckpoint = null, onCheckpoint, onBrowserPreview, opportunityWorkflowEnabled = false, nativeEvidenceFetchImpl = undefined } = {}) {
   const taskType = typeof input.taskType === "string" ? input.taskType.trim() : "";
   const opportunityTypes = new Set(["opportunity", "client_opportunity", "platform_review", "opportunity_scan"]);
   const supportedTypes = new Set(["task_execution", "creative_task", "general_task", "project_ops", ...opportunityTypes]);
@@ -292,7 +319,7 @@ export async function runAssistantPipeline(input = {}, { modelClient, tinyFishCl
     input.taskType === "opportunity" || input.taskType === "client_opportunity" || input.taskType === "opportunity_scan"
   ) {
     if (input.taskType === "opportunity_scan" || opportunity.status !== "ready_for_user_approval" || input.userAcceptedOrder !== true) {
-      return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, modelClient, tinyFishClient);
+      return await opportunityTriageOnlyResult({ ...input, evidenceByField }, opportunity, modelClient, tinyFishClient, nativeEvidenceFetchImpl);
     }
   }
 

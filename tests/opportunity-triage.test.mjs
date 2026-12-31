@@ -5,7 +5,7 @@ import { assessOpportunity as assessWorkerOpportunity } from "../supabase/functi
 import { verifyOfficialSanctionsEvidence } from "../supabase/functions/assistant-jobs-worker/official-evidence-verifier.mjs";
 import { runAssistantPipeline } from "../supabase/functions/assistant-jobs-worker/assistant-pipeline.mjs";
 const evidence = Object.fromEntries(["country","citizenship","sanctions","kyc","phoneVerification","payout","asset","network","minimum","fee","entryCost","provider","withdrawalRoute"].map(field => [field,field === "sanctions" ? "https://ofac.treasury.gov/sanctions-programs-and-country-information" : `https://official.example/${field}`]));
-const eligibleForReview = {sourceUrl:"https://market.example/listing/123",countryCheck:"مجاز بودن کشور تأیید شده",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"No applicable sanctions restriction for Iranian nationals",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
+const eligibleForReview = {sourceUrl:"https://taskmarket.dev/listing/123",countryCheck:"مجاز بودن کشور تأیید شده",citizenshipAcceptance:"تابعیت ایرانی پذیرفته می‌شود",sanctionsStatus:"no applicable sanctions restriction",sanctionsScope:"iranian_nationality",sanctionsEvidenceOfficial:true,sanctionsEvidenceQuote:"No applicable sanctions restriction for Iranian nationals",payout:"کیف پول مستقیم رمزارز",deposit:"بدون هزینه ثبت‌نام/اشتراک، سپرده یا خرید اجباری",paymentAsset:"USDC",network:"Base",minimum:"بدون حداقل برداشت",fee:"۷.۵٪",kyc:"بدون KYC",phoneVerification:"شماره تلفن لازم است؛ شماره ارمنستان پذیرفته می‌شود",evidenceByField:evidence};
 
 test("complete crypto evidence remains subject to human verification", () => {
  const r=assessOpportunity(eligibleForReview); const worker=assessWorkerOpportunity(eligibleForReview); assert.equal(r.status,"review_required"); assert.equal(r.payoutType,"crypto"); assert.equal(r.decision,"نیازمند بررسی مستند"); assert.equal(r.score,79); assert.ok(r.missingEvidence.includes("sanctions")); assert.equal(r.evidenceVerification,"not_verified"); assert.equal(r.scoreBasis,"intake_completeness_only"); assert.deepEqual(r.unverifiedEvidenceFields,worker.unverifiedEvidenceFields); assert.deepEqual(r.unverifiedEvidenceFields.sort(),["asset","citizenship","country","entryCost","fee","kyc","minimum","network","payout","phoneVerification"]); assert.equal(worker.scoreBasis,"intake_completeness_only");
@@ -157,6 +157,7 @@ test("server verifier fetches the exact allowlisted OFAC page and matches its co
  assert.equal(result.status, "official_page_quote_matched");
  assert.equal(result.independentlyFetched, true);
  assert.equal(result.quoteMatched, true);
+ assert.equal(result.externalCalls, 1);
  assert.equal(result.sourceHost, "ofac.treasury.gov");
 });
 
@@ -175,6 +176,7 @@ test("server verifier rejects lookalike hosts, redirects, and caller-invented qu
   quote: "Iranian nationals are prohibited from participating in this program"
  }, { fetchImpl });
  assert.equal(lookalike.status, "rejected_source");
+ assert.equal(lookalike.externalCalls, 0);
  assert.equal(calls, 0);
  const redirect = await verifyOfficialSanctionsEvidence({
   url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
@@ -182,11 +184,13 @@ test("server verifier rejects lookalike hosts, redirects, and caller-invented qu
  }, { fetchImpl });
  assert.equal(redirect.status, "fetch_rejected");
  assert.equal(redirect.independentlyFetched, false);
+ assert.equal(redirect.externalCalls, 1);
  const shortQuote = await verifyOfficialSanctionsEvidence({
   url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
   quote: "Iran"
  }, { fetchImpl });
  assert.equal(shortQuote.status, "insufficient_quote");
+ assert.equal(shortQuote.externalCalls, 0);
  assert.equal(calls, 1);
 });
 
@@ -205,8 +209,64 @@ test("server verifier never marks a fetched page as matched when the caller quot
  assert.equal(result.status, "official_page_quote_not_found");
  assert.equal(result.independentlyFetched, true);
  assert.equal(result.quoteMatched, false);
+ assert.equal(result.externalCalls, 1);
 });
 
+
+test("official sanctions verifier cancels oversized and failed response streams", async () => {
+ const url = "https://ofac.treasury.gov/sanctions-programs-and-country-information";
+ const quote = "Iranian nationals are prohibited from participating in this program";
+ let oversizedCancelled = false;
+ const oversized = await verifyOfficialSanctionsEvidence({ url, quote }, {
+  fetchImpl: async () => ({
+   status: 200, redirected: false, url,
+   headers: new Headers({ "content-type": "text/html", "content-length": "1000001" }),
+   body: { cancel: async () => { oversizedCancelled = true; } }
+  })
+ });
+ assert.equal(oversized.status, "fetch_rejected");
+ assert.equal(oversized.externalCalls, 1);
+ assert.equal(oversizedCancelled, true);
+
+ let failedReadCancelled = false;
+ let released = false;
+ const failedRead = await verifyOfficialSanctionsEvidence({ url, quote }, {
+  fetchImpl: async () => ({
+   status: 200, redirected: false, url,
+   headers: new Headers({ "content-type": "text/html" }),
+   body: {
+    getReader: () => ({
+     read: async () => { throw new Error("synthetic stream failure"); },
+     cancel: async () => { failedReadCancelled = true; },
+     releaseLock: () => { released = true; }
+    })
+   }
+  })
+ });
+ assert.equal(failedRead.status, "fetch_unavailable");
+ assert.equal(failedRead.externalCalls, 1);
+ assert.equal(failedReadCancelled, true);
+ assert.equal(released, true);
+});
+
+test("official sanctions verifier rejects MIME lookalikes instead of accepting prefix matches", async () => {
+ const url = "https://ofac.treasury.gov/sanctions-programs-and-country-information";
+ let cancelled = false;
+ const result = await verifyOfficialSanctionsEvidence({
+  url,
+  quote: "Iranian nationals are prohibited from participating in this program"
+ }, {
+  fetchImpl: async () => ({
+   status: 200, redirected: false, url,
+   headers: new Headers({ "content-type": "text/htmlx; charset=utf-8" }),
+   body: { cancel: async () => { cancelled = true; } }
+  })
+ });
+ assert.equal(result.status, "fetch_rejected");
+ assert.equal(result.externalCalls, 1);
+ assert.equal(result.reason, "unsupported_content_type");
+ assert.equal(cancelled, true);
+});
 
 test("OFAC source matching is not misreported as independent verification of general web research", async () => {
  const previousFetch = globalThis.fetch;
@@ -222,7 +282,7 @@ test("OFAC source matching is not misreported as independent verification of gen
   const result = await runAssistantPipeline({
    taskType: "opportunity",
    title: "Synthetic opportunity provenance test",
-   sourceUrl: "https://market.example/listing/1",
+   sourceUrl: "https://taskmarket.dev/listing/1",
    allowExternalProcessing: false,
    allowFreeWebResearch: true,
    evidenceByField: { sanctions: "https://ofac.treasury.gov/sanctions-programs-and-country-information" },
@@ -242,6 +302,7 @@ test("OFAC source matching is not misreported as independent verification of gen
      context: "Unverified public research context."
     })
    },
+   nativeEvidenceFetchImpl: globalThis.fetch,
    opportunityWorkflowEnabled: true
   });
   assert.equal(result.ok, true);
@@ -264,7 +325,7 @@ test("Opportunity Triage runs alone and does not start downstream assistants", a
   taskType: "opportunity",
   id: "triage-only-no-consent",
   title: "Synthetic public creative listing",
-  sourceUrl: "https://market.example/listing/triage-only",
+  sourceUrl: "https://taskmarket.dev/listing/triage-only",
   allowExternalProcessing: false,
   syntheticTest: false,
   payout: "USDC",
@@ -285,13 +346,45 @@ test("Opportunity Triage runs alone and does not start downstream assistants", a
  assert.equal(result.project.externalActionsPerformed, false);
 });
 
+test("native evidence fetch never runs without separate free-web consent even when URLs are supplied", async () => {
+ const previousFetch = globalThis.fetch;
+ let networkCalls = 0;
+ globalThis.fetch = async () => {
+  networkCalls++;
+  throw new Error("native fetch must not run without consent");
+ };
+ try {
+  const result = await runAssistantPipeline({
+   taskType: "opportunity",
+   id: "triage-native-no-consent",
+   title: "Synthetic public creative listing",
+   sourceUrl: "https://taskmarket.dev/listing/no-consent",
+   allowExternalProcessing: false,
+   allowFreeWebResearch: false,
+   syntheticTest: false,
+   evidenceByField: { payout: "https://taskmarket.dev/help/payout" }
+  }, {
+   modelClient: null,
+   tinyFishClient: { status: "unavailable" },
+   opportunityWorkflowEnabled: true
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.webResearch.status, "consent_required");
+  assert.equal(result.stages[0].output.officialEvidenceVerification.status, "consent_required");
+  assert.equal(networkCalls, 0);
+  assert.equal(result.modelExecution.externalCalls, 0);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
+});
+
 test("consented Opportunity Triage uses TinyFish evidence audit but still runs no other assistant", async () => {
  let tinyFishCalls = 0;
  const result = await runAssistantPipeline({
   taskType: "opportunity",
   id: "triage-only-consented",
   title: "Synthetic public creative listing",
-  sourceUrl: "https://market.example/listing/triage-only",
+  sourceUrl: "https://taskmarket.dev/listing/triage-only",
   allowExternalProcessing: false,
   allowFreeWebResearch: true,
   syntheticTest: false,
@@ -309,7 +402,7 @@ test("consented Opportunity Triage uses TinyFish evidence audit but still runs n
      status: "completed",
      sources: [{
       title: "Official payment policy",
-      url: "https://market.example/help/payments",
+      url: "https://taskmarket.dev/help/payments",
       fetchStatus: "fetched",
       content: "Withdrawals are processed in USDC to an external wallet."
      }],
@@ -329,6 +422,101 @@ test("consented Opportunity Triage uses TinyFish evidence audit but still runs n
  assert.equal(result.project.externalActionsPerformed, false);
 });
 
+
+test("consented Opportunity Triage falls back to native HTTPS when free search is unavailable", async () => {
+ const previousFetch = globalThis.fetch;
+ let fetchCalls = 0;
+ let modelCalls = 0;
+ globalThis.fetch = async (url, options) => {
+  fetchCalls++;
+  assert.equal(options.redirect, "manual");
+  return new Response("<html><p>USDC withdrawals are supported.</p></html>", {
+   status: 200, headers: { "content-type": "text/html; charset=utf-8" }
+  });
+ };
+ try {
+  const result = await runAssistantPipeline({
+   taskType: "opportunity",
+   id: "triage-native-fallback",
+   title: "Synthetic public creative listing",
+   sourceUrl: "https://taskmarket.dev/listing/native-fallback",
+   allowExternalProcessing: false,
+   allowFreeWebResearch: true,
+   syntheticTest: false,
+   payout: "USDC",
+   evidenceByField: { payout: "https://taskmarket.dev/help/payout" }
+  }, {
+   modelClient: { status: "ready", complete: async () => { modelCalls++; return { ok: true, text: "{}" }; } },
+   tinyFishClient: { status: "unavailable", reason: "free_provider_unavailable" },
+   nativeEvidenceFetchImpl: globalThis.fetch,
+   opportunityWorkflowEnabled: true
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.stages.map(stage => stage.id), ["opportunity_triage"]);
+  assert.equal(result.stages[0].output.triageOnly, true);
+  assert.equal(result.webResearch.provider, "native_https");
+  assert.equal(result.webResearch.status, "completed");
+  assert.equal(result.webResearch.externalCalls, 1);
+  assert.equal(result.webResearch.independentVerificationPerformed, false);
+  assert.equal(result.webResearch.sources[0].fetchStatus, "fetched");
+  assert.equal(result.webResearch.sources[0].url, "https://taskmarket.dev/help/payout");
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.equal(modelCalls, 0);
+  assert.equal(fetchCalls, 1);
+  assert.equal(result.project.externalActionsPerformed, false);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
+});
+
+test("consented Opportunity Triage falls back to native HTTPS after a free-provider quota response", async () => {
+ const previousFetch = globalThis.fetch;
+ let fetchCalls = 0;
+ let tinyFishCalls = 0;
+ globalThis.fetch = async () => {
+  fetchCalls++;
+  return new Response("<p>USDC withdrawal policy.</p>", {
+   status: 200, headers: { "content-type": "text/plain" }
+  });
+ };
+ try {
+  const result = await runAssistantPipeline({
+   taskType: "opportunity",
+   id: "triage-quota-fallback",
+   title: "Synthetic public creative listing",
+   sourceUrl: "https://taskmarket.dev/listing/quota-fallback",
+   allowExternalProcessing: false,
+   allowFreeWebResearch: true,
+   syntheticTest: false,
+   payout: "USDC",
+   evidenceByField: { payout: "https://taskmarket.dev/help/payout" }
+  }, {
+   modelClient: null,
+   tinyFishClient: {
+    configured: true,
+    status: "ready",
+    searchAndFetch: async () => {
+     tinyFishCalls++;
+     return { ok: false, status: "http_402_free_provider_unavailable" };
+    }
+   },
+   nativeEvidenceFetchImpl: globalThis.fetch,
+   opportunityWorkflowEnabled: true
+  });
+  assert.equal(result.ok, true);
+  assert.equal(tinyFishCalls, 1);
+  assert.equal(fetchCalls, 1);
+  assert.equal(result.webResearch.provider, "native_https");
+  assert.equal(result.webResearch.status, "completed");
+  assert.equal(result.webResearch.providerFallbackReason, "http_402_free_provider_unavailable");
+  assert.equal(result.webResearch.externalCalls, 1);
+  assert.equal(result.webResearch.independentVerificationPerformed, false);
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.equal(result.project.externalActionsPerformed, false);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
+});
 
 test("unknown KYC and residence evidence are retained for human review, not discarded", () => {
  const input={...eligibleForReview,kyc:"نامشخص",countryCheck:"هنوز بررسی نشده"};
@@ -376,4 +564,129 @@ test("free-form residence text cannot satisfy the explicit country eligibility r
  assert.equal(r.status,"review_required");
  assert.ok(r.missingEvidence.includes("country"));
  assert.notEqual(r.status,"ready_for_user_approval");
+});
+
+
+test("free official evidence fetch is used when TinyFish is unavailable, only with separate web consent", async () => {
+ const previousFetch = globalThis.fetch;
+ let requests = 0;
+ let tinyFishCalls = 0;
+ try {
+  globalThis.fetch = async (url, options) => {
+   requests++;
+   assert.equal(options.redirect, "manual");
+   assert.equal(String(url), "https://taskmarket.dev/help/payments");
+   return new Response("<html><p>Withdrawals are processed in USDC to an external wallet.</p></html>", {
+    status: 200,
+    headers: { "content-type": "text/html", "content-length": "90" }
+   });
+  };
+  const result = await runAssistantPipeline({
+   taskType: "opportunity",
+   id: "triage-native-free-fetch",
+   title: "Public creative listing",
+   platform: "Market",
+   sourceUrl: "https://taskmarket.dev/listing/123",
+   allowFreeWebResearch: true,
+   allowExternalProcessing: false,
+   syntheticTest: false,
+   payout: "USDC",
+   deposit: "نامشخص",
+   evidenceByField: { payout: "https://taskmarket.dev/help/payments" }
+  }, {
+   tinyFishClient: {
+    configured: false,
+    status: "authorization_required",
+    searchAndFetch: async () => { tinyFishCalls++; throw new Error("TinyFish must not be called"); }
+   },
+   modelClient: { enabled: true, status: "ready", complete: async () => { throw new Error("model consent was not granted"); } },
+   nativeEvidenceFetchImpl: globalThis.fetch,
+   opportunityWorkflowEnabled: true
+  });
+  assert.equal(result.webResearch.provider, "native_https");
+  assert.equal(result.webResearch.status, "completed");
+  assert.equal(result.webResearch.externalCalls, 1);
+  assert.equal(result.webResearch.evidenceAudit.independentlyVerified, false);
+  assert.equal(result.webResearch.evidenceAudit.fields.find(field => field.field === "payout").status, "excerpt_found_needs_human_review");
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.equal(result.stages.length, 1);
+  assert.equal(result.project.externalActionsPerformed, false);
+  assert.equal(requests, 1);
+  assert.equal(tinyFishCalls, 0);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
+});
+
+
+test("native HTTPS evidence fallback performs zero requests without separate free-web consent", async () => {
+ const previousFetch = globalThis.fetch;
+ let fetchCalls = 0;
+ try {
+  globalThis.fetch = async () => { fetchCalls += 1; throw new Error("network access must remain disabled without consent"); };
+  const result = await runAssistantPipeline({
+   taskType: "opportunity",
+   id: "triage-no-web-consent-native-fallback",
+   title: "Synthetic public listing without web consent",
+   sourceUrl: "https://taskmarket.dev/listing/consent-check",
+   allowFreeWebResearch: false,
+   allowExternalProcessing: false,
+   syntheticTest: false,
+   evidenceByField: { payout: "https://taskmarket.dev/help/payout" }
+  }, {
+   tinyFishClient: { configured: false, status: "authorization_required", searchAndFetch: async () => { throw new Error("TinyFish must not run"); } },
+   modelClient: null,
+   opportunityWorkflowEnabled: true
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.webResearch.status, "consent_required");
+  assert.equal(result.officialEvidenceVerification.status, "consent_required");
+  assert.equal(result.modelExecution.externalCalls, 0);
+  assert.equal(fetchCalls, 0);
+  assert.equal(result.project.externalActionsPerformed, false);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
+});
+
+
+test("official sanctions verifier fails closed without an injected DNS-pinned transport", async () => {
+ const previousFetch = globalThis.fetch;
+ let ambientFetchCalls = 0;
+ globalThis.fetch = async () => {
+  ambientFetchCalls++;
+  throw new Error("ambient Edge fetch must never be used");
+ };
+ try {
+  const result = await verifyOfficialSanctionsEvidence({
+   url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
+   quote: "Iranian nationals are prohibited from participating in this program"
+  });
+  assert.equal(result.status, "native_transport_unavailable");
+  assert.equal(result.independentlyFetched, false);
+  assert.equal(result.quoteMatched, false);
+  assert.equal(result.externalCalls, 0);
+  assert.equal(result.reason, "connection_level_dns_pinning_transport_required");
+  assert.equal(ambientFetchCalls, 0);
+ } finally {
+  globalThis.fetch = previousFetch;
+ }
+});
+
+
+test("official verifier accepts a successful response from the pinned transport without ambient fetch metadata", async () => {
+ const quote = "Iranian nationals are prohibited from participating in this program";
+ const result = await verifyOfficialSanctionsEvidence({
+  url: "https://ofac.treasury.gov/sanctions-programs-and-country-information",
+  quote
+ }, {
+  fetchImpl: async () => new Response("<html><body>" + quote + "</body></html>", {
+   status: 200,
+   headers: { "content-type": "text/html; charset=utf-8" }
+  })
+ });
+ assert.equal(result.status, "official_page_quote_matched");
+ assert.equal(result.independentlyFetched, true);
+ assert.equal(result.quoteMatched, true);
+ assert.equal(result.externalCalls, 1);
 });

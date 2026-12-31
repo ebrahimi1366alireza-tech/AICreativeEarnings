@@ -104,6 +104,17 @@ test("scheduled opportunity discovery stays disabled while owner-only manual tri
   assert.match(discovery, /const OPPORTUNITY_DISCOVERY_ENABLED = false/);
 });
 
+test("production worker uses the Deno-pinned transport and keeps TinyFish research disconnected", () => {
+  const worker = readFileSync("supabase/functions/assistant-jobs-worker/index.ts", "utf8");
+  assert.match(worker, /import \{ pinnedDenoHttpsFetch \}/);
+  assert.match(worker, /const tinyFishResearchClient = null/);
+  assert.match(worker, /const tinyFishBrowserClient = null/);
+  assert.match(worker, /tinyFishClient: null/);
+  assert.match(worker, /tinyFishBrowserClient,/);
+  assert.match(worker, /nativeEvidenceFetchImpl: pinnedDenoHttpsFetch/);
+  assert.doesNotMatch(worker, /createTinyFishResearchClient|createTinyFishBrowserClient/);
+});
+
 test("worker normalizes task type before dispatch so whitespace cannot fall through to opportunity routing", async () => {
   const result = await runWorker({
     title: "Whitespace-safe task execution",
@@ -225,12 +236,14 @@ test("free-tier web consent runs public research without enabling any external m
 });
 
 test("manual opportunity triage remains safe when free TinyFish research is unavailable", async () => {
-  const result = await runWorker({ ...opportunity, allowExternalProcessing: false, allowFreeWebResearch: true }, {
+  const result = await runWorker({ ...opportunity, sourceUrl: "https://upwork.com/listing", allowExternalProcessing: false, allowFreeWebResearch: true }, {
     opportunityWorkflowEnabled: true,
     tinyFishClient: { configured: true, status: "ready", searchAndFetch: async () => ({ ok: false, status: "wallet_payment_required" }) }
   });
   assert.equal(result.ok, true);
-  assert.equal(result.webResearch.status, "wallet_payment_required");
+  assert.equal(result.webResearch.provider, "native_https");
+  assert.equal(result.webResearch.status, "no_official_urls_provided");
+  assert.equal(result.webResearch.providerFallbackReason, "wallet_payment_required");
   assert.equal(result.stages[0].output.status, "review_required");
   assert.equal(result.project.externalActionsPerformed, false);
 });
