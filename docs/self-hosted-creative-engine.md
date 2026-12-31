@@ -11,7 +11,7 @@ No paid service, external model API, automatic model download, cloud GPU, accoun
 - A capability registry separates text, translation, image, video, audio, and deterministic quality review.
 - Text and translation have a local Ollama-compatible adapter. It only accepts HTTP loopback endpoints (localhost, 127.0.0.1, ::1) and requires an explicitly configured local model name.
 - Requests are non-streaming, bounded, timeout-controlled, and return review_required; no generated output is treated as approved or delivered.
-- Image generation now has a local ComfyUI adapter. It accepts only a loopback endpoint, requires an explicitly supplied workflow JSON and prompt-node mapping, bounds execution time and output size, rejects path-traversing output references, and returns draft assets for human review. It does not download workflows or model weights.
+- Image generation now has a local ComfyUI adapter. It accepts only a loopback endpoint, requires an explicitly supplied workflow JSON and prompt-node mapping, bounds execution time and output size, rejects path-traversing output references (including unsafe filenames), and returns draft assets for human review. It does not download workflows or model weights.\n- A private local asset store now writes owner-scoped files with restrictive permissions, opaque UUID filenames, MIME signature checks, SHA-256 integrity metadata, and owner-bound reads. It does not expose public URLs or upload to cloud storage. Set `CREATIVE_ASSET_ROOT` only on the self-hosted worker that owns the private disk.
 - Video and audio are deliberately reported as unavailable until their own local executors and tests exist.
 - The quality module currently performs basic deterministic checks. It is not a semantic verifier and cannot certify factual accuracy, licensing, or commercial rights.
 
@@ -32,7 +32,7 @@ The engine never downloads a model. Model installation, storage requirements, ha
 3. **Video:** local video workflow adapter, with explicit VRAM, duration, resolution, frame-rate and storage preflight.
 4. **Audio:** local speech, transcription and sound-generation adapters, with voice/identity and rights restrictions.
 5. **Quality control:** file integrity, dimensions, duration, codec, audio peaks, OCR/spell checks, factual consistency review and human approval.
-6. **Asset lifecycle:** private owner-scoped storage, SHA-256, MIME sniffing, quotas, retention and export packaging.
+6. **Asset lifecycle:** local owner-scoped storage and integrity verification are implemented; quotas, retention, encrypted-at-rest key management, backup/restore and export packaging remain planned.
 
 Each executor must be independently testable and must fail closed when its runtime, model, license, hardware, or storage prerequisites are missing.
 
