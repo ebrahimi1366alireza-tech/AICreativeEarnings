@@ -43,6 +43,7 @@ test("submits a cloned workflow and exposes only safe video outputs", async () =
   assert.equal(result.outputs.length, 1);
   assert.equal(result.outputs[0].filename, "clip.mp4");
   assert.equal(JSON.parse(calls[0].init.body).prompt["6"].inputs.text, "A slow cinematic camera move across a mountain lake");
+  assert.equal(calls[0].init.redirect, "error");
   assert.equal(config.workflow["6"].inputs.text, "replace me");
 });
 
