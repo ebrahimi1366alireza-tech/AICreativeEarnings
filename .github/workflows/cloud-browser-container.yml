@@ -68,6 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           bash -n deploy/cloud-browser/host-preflight.sh
+          bash -n deploy/cloud-browser/oracle-free/setup.sh
           if bash deploy/cloud-browser/host-preflight.sh --env-file /dev/null; then
             echo "Preflight must reject an incomplete host configuration" >&2
             exit 1
