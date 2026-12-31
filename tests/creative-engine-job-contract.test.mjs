@@ -27,6 +27,8 @@ test("rejects missing owner, unknown capability, malformed payload and oversized
   assert.equal(createCreativeJob({ ownerId: "a", capability: "text", payload: [] }).reason, "job_payload_invalid");
   assert.equal(createCreativeJob({ ownerId: "a", capability: "text", payload: { prompt: "long" } }, { maxPayloadBytes: 2 }).reason, "job_payload_too_large");
   assert.equal(createCreativeJob({ ownerId: "a", capability: "text", payload: {}, idempotencyKey: "bad key" }).reason, "job_idempotency_key_invalid");
+  const circular = {}; circular.self = circular;
+  assert.equal(createCreativeJob({ ownerId: "a", capability: "text", payload: circular }).reason, "job_payload_invalid");
 });
 
 test("enforces owner isolation and the explicit job state machine", () => {
