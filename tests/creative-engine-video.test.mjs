@@ -25,8 +25,8 @@ test("submits a cloned workflow and exposes only safe video outputs", async () =
     config,
     fetchImpl: async (url, init) => {
       calls.push({ url, init });
-      if (url.endsWith("/prompt")) return { ok: true, json: async () => ({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }) };
-      return { ok: true, json: async () => ({
+      if (url.endsWith("/prompt")) return new Response(JSON.stringify({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({
         "12345678-abcd-1234-abcd-1234567890ab": {
           status: { status_str: "success" },
           outputs: { "9": { videos: [
@@ -35,7 +35,7 @@ test("submits a cloned workflow and exposes only safe video outputs", async () =
             { filename: "notes.txt", subfolder: "", type: "output" }
           ] } }
         }
-      }) };
+      }), { status: 200, headers: { "content-type": "application/json" } });
     }
   });
   assert.equal(result.ok, true);
@@ -56,7 +56,7 @@ test("reads bounded video bytes only from local ComfyUI and validates signatures
     config,
     fetchImpl: async url => {
       requested = String(url);
-      return { ok: true, headers: { get: () => "video/mp4" }, arrayBuffer: async () => mp4.buffer };
+      return new Response(mp4, { status: 200, headers: { "content-type": "video/mp4" } });
     }
   });
   assert.equal(result.ok, true);
@@ -81,13 +81,13 @@ test("Creative Engine routes video requests to the local video executor", async 
   const result = await createCreativeDraft({ capability: "video", prompt: "A short test clip" }, {
     config: resolveLocalVideoRuntimeConfig(env),
     fetchImpl: async url => {
-      if (String(url).endsWith("/prompt")) return { ok: true, json: async () => ({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }) };
-      return { ok: true, json: async () => ({
+      if (String(url).endsWith("/prompt")) return new Response(JSON.stringify({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({
         "12345678-abcd-1234-abcd-1234567890ab": {
           status: { status_str: "success" },
           outputs: { "9": { videos: [{ filename: "routed.mp4", subfolder: "", type: "output" }] } }
         }
-      }) };
+      }), { status: 200, headers: { "content-type": "application/json" } });
     }
   });
   assert.equal(result.ok, true);
