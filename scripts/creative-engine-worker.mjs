@@ -34,7 +34,8 @@ if (!recovery.ok) throw new Error(recovery.reason);
 const server = createCreativeWorkerApiServer({
   secret: apiSecret,
   bind,
-  queueOptions
+  queueOptions,
+  assetOptions: { root: assetRoot }
 });
 await new Promise((resolve, reject) => {
   server.once("error", reject);
