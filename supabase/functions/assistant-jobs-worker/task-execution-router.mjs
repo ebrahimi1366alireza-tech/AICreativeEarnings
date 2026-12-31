@@ -441,7 +441,6 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
       } else executionStatus = artifact.ok ? "browser_artifact_storage_unavailable" : artifact.reason;
     } else executionStatus = browserResult?.status || "browser_run_failed";
   }
-  if (capability.id === "browser_task" && selfHostedBrowserClient?.configured !== true) executionStatus = "browser_provider_unavailable";
   else if (missingInputs.length) executionStatus = "needs_input";
   else if (rightsBlocked) executionStatus = "blocked_rights";
   else if (rightsReviewRequired) executionStatus = "awaiting_rights_review";
