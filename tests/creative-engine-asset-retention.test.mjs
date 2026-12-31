@@ -9,21 +9,12 @@ import { planCreativeAssetRetention } from "../lib/creative-engine/asset-retenti
 const png = Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]);
 const KEY = "0123456789abcdef".repeat(4);
 
-async function ageAsset(root, asset) {
-  const file = path.join(root, asset.ownerKey, asset.assetId + ".json");
-  const metadata = JSON.parse(await readFile(file, "utf8"));
-  metadata.createdAt = "2020-01-01T00:00:00.000Z";
-  await writeFile(file, JSON.stringify(metadata), { mode: 0o600 });
-}
-
 test("retention planner identifies old owner assets without deleting anything", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "creative-retention-"));
   try {
-    const old = await saveCreativeAsset({ ownerId: "owner-a", bytes: png }, { root, encryptionKey: KEY });
+    const old = await saveCreativeAsset({ ownerId: "owner-a", bytes: png }, { root, encryptionKey: KEY, createdAt: "2020-01-01T00:00:00.000Z" });
     const recent = await saveCreativeAsset({ ownerId: "owner-a", bytes: png }, { root, encryptionKey: KEY });
     assert.equal(old.ok && recent.ok, true);
-    await ageAsset(root, old.asset);
-
     const plan = await planCreativeAssetRetention({ ownerId: "owner-a", retentionDays: 90 }, {
       root, encryptionKey: KEY, now: "2026-12-31T00:00:00.000Z"
     });
@@ -82,6 +73,25 @@ test("retention planner fails closed when encryption key or storage is unavailab
     const missingKey = await planCreativeAssetRetention({ ownerId: "owner-a" }, { root, encryptionKey: "" });
     assert.equal(missingKey.ok, false);
     assert.equal(missingKey.reason, "asset_encryption_key_missing_or_invalid");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("retention timestamps cannot be forged by editing plaintext metadata", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-retention-auth-"));
+  try {
+    const saved = await saveCreativeAsset({ ownerId: "owner-a", bytes: png }, { root, encryptionKey: KEY });
+    assert.equal(saved.ok, true);
+    const metadataPath = path.join(root, saved.asset.ownerKey, saved.asset.assetId + ".json");
+    const metadata = JSON.parse(await readFile(metadataPath, "utf8"));
+    metadata.createdAt = "2020-01-01T00:00:00.000Z";
+    await writeFile(metadataPath, JSON.stringify(metadata), { mode: 0o600 });
+
+    const { readCreativeAsset } = await import("../lib/creative-engine/asset-store.mjs");
+    const tampered = await readCreativeAsset({ ownerId: "owner-a", assetId: saved.asset.assetId }, { root, encryptionKey: KEY });
+    assert.equal(tampered.ok, false);
+    assert.equal(tampered.reason, "asset_integrity_check_failed");
   } finally {
     await rm(root, { recursive: true, force: true });
   }
