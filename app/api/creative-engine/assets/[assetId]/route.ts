@@ -41,37 +41,47 @@ export async function GET(
     return NextResponse.json({ ok: false, error: result.reason }, { status });
   }
 
-  const reader = result.body.getReader();
+  const assetBody = result.body;
+  const cleanup = result.cleanup;
+  const mimeType = result.mimeType;
+  const sha256 = result.sha256;
+  const byteLength = result.byteLength;
+  if (!assetBody || typeof cleanup !== "function" || typeof mimeType !== "string" ||
+      typeof sha256 !== "string" || typeof byteLength !== "number") {
+    cleanup?.();
+    return NextResponse.json({ ok: false, error: "creative_worker_asset_response_invalid" }, { status: 502 });
+  }
+  const reader = assetBody.getReader();
   const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
         const part = await reader.read();
         if (part.done) {
           controller.close();
-          result.cleanup();
+          cleanup();
         } else {
           controller.enqueue(part.value);
         }
       } catch {
         controller.error(new Error("creative_asset_stream_failed"));
-        result.cleanup();
+        cleanup();
       }
     },
     async cancel(reason) {
       await reader.cancel(reason).catch(() => {});
-      result.cleanup();
+      cleanup();
     }
   });
-  const extension = EXTENSIONS[result.mimeType] || "bin";
+  const extension = EXTENSIONS[mimeType] || "bin";
   return new NextResponse(stream, {
     status: 200,
     headers: {
-      "content-type": result.mimeType,
-      "content-length": String(result.byteLength),
+      "content-type": mimeType,
+      "content-length": String(byteLength),
       "content-disposition": `attachment; filename="creative-${assetId}.${extension}"`,
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
-      "x-content-sha256": result.sha256
+      "x-content-sha256": sha256
     }
   });
 }
