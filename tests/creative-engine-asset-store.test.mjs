@@ -106,3 +106,24 @@ test("refuses an asset root with group or world permissions", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("accepts validated WebM, GIF, FLAC and OGG media signatures", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-"));
+  const fixtures = [
+    ["video/webm", Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x00])],
+    ["image/gif", Buffer.from("GIF89a0000", "ascii")],
+    ["audio/flac", Buffer.from("fLaC0000", "ascii")],
+    ["audio/ogg", Buffer.from("OggS0000", "ascii")]
+  ];
+  try {
+    for (const [mimeType, bytes] of fixtures) {
+      const saved = await saveCreativeAsset({ ownerId: "media-owner", bytes, mimeType }, { root });
+      assert.equal(saved.ok, true, mimeType);
+      const loaded = await readCreativeAsset({ ownerId: "media-owner", assetId: saved.asset.assetId }, { root });
+      assert.equal(loaded.ok, true, mimeType);
+      assert.equal(loaded.asset.mimeType, mimeType);
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
