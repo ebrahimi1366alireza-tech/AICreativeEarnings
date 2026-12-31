@@ -22,7 +22,7 @@ export function createSelfHostedBrowserRelayClient(env, fetchImpl = fetch) {
     configured,
     async runReadOnly(input = {}) {
       if (!configured) return { ok: false, status: "disabled_not_configured", reason: "self_hosted_browser_relay_not_configured" };
-      if (input.readOnly !== true ||
+      if (input.readOnly !== true || input.allowExternalProcessing !== true ||
           input.browserAutomationApproved !== true || input.meteredBrowserUsageApproved !== true ||
           input.budgetApproved !== true) {
         return { ok: false, status: "consent_required", reason: "browser_read_only_approval_required" };
