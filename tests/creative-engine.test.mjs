@@ -145,3 +145,36 @@ test("does not call the runtime when a template is incomplete", async () => {
   assert.equal(result.reason, "creative_template_fields_missing");
   assert.equal(called, false);
 });
+
+
+test("transforms an existing draft locally for revision, shortening, expansion and proofreading", async () => {
+  const operations = ["revise", "shorten", "expand", "proofread"];
+  for (const operation of operations) {
+    let requestBody;
+    const result = await transformCreativeDraft(operation, "یک متن اولیه برای ویرایش.", {
+      language: "Persian",
+      config: { ready: true, baseUrl: "http://127.0.0.1:11434", model: "local-model", timeoutMs: 2000 },
+      fetchImpl: async (_url, init) => {
+        requestBody = JSON.parse(init.body);
+        return {
+          ok: true, status: 200, headers: { get: () => "100" },
+          json: async () => ({ message: { content: "نسخه ویرایش‌شده." } })
+        };
+      }
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.status, "review_required");
+    assert.equal(result.operation, operation);
+    assert.equal(result.draft, "نسخه ویرایش‌شده.");
+    assert.match(requestBody.messages[1].content, /یک متن اولیه برای ویرایش/);
+  }
+});
+
+test("rejects unsupported, empty and oversized draft transformations before runtime", async () => {
+  let called = false;
+  const options = { fetchImpl: async () => { called = true; throw new Error("must not run"); } };
+  assert.equal((await transformCreativeDraft("invent", "متن", options)).reason, "creative_draft_operation_unsupported");
+  assert.equal((await transformCreativeDraft("revise", " ", options)).reason, "creative_draft_required");
+  assert.equal((await transformCreativeDraft("revise", "x".repeat(20_001), options)).reason, "creative_draft_too_large");
+  assert.equal(called, false);
+});
