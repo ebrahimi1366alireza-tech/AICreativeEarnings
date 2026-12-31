@@ -11,7 +11,7 @@ const env = new Map([
 ]);
 const approvals = {
   ownerId, jobId, url: "https://example.com/public",
-  goal: "Read the public page", readOnly: true, allowExternalProcessing: false,
+  goal: "Read the public page", readOnly: true, allowExternalProcessing: true,
   browserAutomationApproved: true, meteredBrowserUsageApproved: true, budgetApproved: true,
   browserProfileUseApproved: true, sessionProvider: "chrome", sessionAccountId: "social-primary"
 };
@@ -72,4 +72,14 @@ test("relay surfaces human action handoff without attempting to solve it", async
     ok: false, status: "human_action_required"
   }), { status: 200 }));
   assert.equal((await client.runReadOnly(approvals)).status, "human_action_required");
+});
+
+
+test("relay adapter refuses to send any request without external-processing consent", async () => {
+  let calls = 0;
+  const client = createSelfHostedBrowserRelayClient(env, async () => { calls++; throw new Error("must not fetch"); });
+  const result = await client.runReadOnly({ ...approvals, allowExternalProcessing: false });
+  assert.equal(result.ok, false);
+  assert.equal(result.status, "consent_required");
+  assert.equal(calls, 0);
 });
