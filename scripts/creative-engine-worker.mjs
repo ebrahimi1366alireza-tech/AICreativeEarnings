@@ -9,9 +9,9 @@ const bind = String(process.env.CREATIVE_WORKER_API_BIND || "127.0.0.1");
 const port = Number(process.env.CREATIVE_WORKER_API_PORT || 8787);
 const pollIntervalMs = Number(process.env.CREATIVE_WORKER_POLL_INTERVAL_MS || 1500);
 const recoveryIntervalMs = Number(process.env.CREATIVE_WORKER_RECOVERY_INTERVAL_MS || 30_000);
-const workerId = String(process.env.CREATIVE_WORKER_ID || `creative-worker-${process.pid}`).slice(0, 128);
+const workerId = String(process.env.CREATIVE_WORKER_ID || `creative-worker-${process.pid}`).replace(/[^A-Za-z0-9._:-]/g, "_").slice(0, 128);
 
-if (!ownerId || ownerId.length > 256) throw new Error("CREATIVE_ENGINE_OWNER_ID_required");
+if (!/^[0-9a-f-]{36}$/i.test(ownerId)) throw new Error("CREATIVE_ENGINE_OWNER_ID_must_be_a_Supabase_user_UUID");
 if (!root || !assetRoot) throw new Error("CREATIVE_JOB_QUEUE_ROOT_and_CREATIVE_ASSET_ROOT_required");
 const decodedEncryptionKey = Buffer.from(encryptionKey, "base64");
 const validEncryptionKey = /^[0-9a-f]{64}$/i.test(encryptionKey) ||
