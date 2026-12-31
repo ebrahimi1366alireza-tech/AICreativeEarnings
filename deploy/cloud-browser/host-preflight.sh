@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+COMPOSE_FILE="$ROOT/deploy/cloud-browser/compose.yml"
+ENV_FILE="$ROOT/deploy/cloud-browser/.env"
+LIVE_CHECK=0
+
+while (($#)); do
+  case "$1" in
+    --env-file) ENV_FILE="${2:?missing path after --env-file}"; shift 2 ;;
+    --live) LIVE_CHECK=1; shift ;;
+    -h|--help)
+      echo "Usage: $0 [--env-file PATH] [--live]"
+      exit 0
+      ;;
+    *) echo "Unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
+
+fail() { echo "BLOCKED: $*" >&2; exit 1; }
+value() {
+  local key="$1" result
+  result="$(sed -n "s/^${key}=//p" "$ENV_FILE" | tail -n 1)"
+  result="${result%$'\r'}"
+  result="${result#\"}"; result="${result%\"}"
+  printf '%s' "$result"
+}
+require_file() {
+  local label="$1" path="$2" mode
+  [[ -n "$path" && -f "$path" && ! -L "$path" ]] || fail "$label file is missing or is a symlink"
+  mode="$(stat -c '%a' "$path")"
+  (( (8#$mode & 077) == 0 )) || fail "$label permissions must be 0600 or stricter"
+}
+
+[[ -r "$ENV_FILE" ]] || fail "environment file is not readable"
+[[ -f "$COMPOSE_FILE" ]] || fail "compose.yml is missing"
+
+OWNER_IDS="$(value SELF_HOSTED_BROWSER_ALLOWED_OWNER_IDS)"
+ALLOWED_HOSTS="$(value SELF_HOSTED_BROWSER_ALLOWED_HOSTS)"
+RELAY_SECRET_FILE="$(value SELF_HOSTED_BROWSER_RELAY_SECRET_FILE)"
+SESSION_KEY_FILE="$(value CLOUD_BROWSER_SESSION_KEY_FILE)"
+TLS_CERT_FILE="$(value SELF_HOSTED_BROWSER_TLS_CERT_FILE)"
+TLS_KEY_FILE="$(value SELF_HOSTED_BROWSER_TLS_KEY_FILE)"
+PUBLIC_URL="$(value BROWSER_RELAY_PUBLIC_URL)"
+
+[[ "$OWNER_IDS" =~ ^[0-9a-fA-F-]{36}(,[0-9a-fA-F-]{36})*$ ]] || fail "owner UUID allowlist is invalid"
+[[ "$ALLOWED_HOSTS" =~ ^[A-Za-z0-9.-]+(,[A-Za-z0-9.-]+)*$ ]] || fail "allowed-host list is invalid"
+[[ "$PUBLIC_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$ ]] || fail "BROWSER_RELAY_PUBLIC_URL must be an HTTPS origin with an optional port"
+HOSTPORT="${PUBLIC_URL#https://}"
+HOSTNAME="${HOSTPORT%%:*}"
+[[ "$HOSTNAME" == *.* ]] || fail "relay hostname must be a fully-qualified DNS name"
+
+require_file "relay secret" "$RELAY_SECRET_FILE"
+require_file "session encryption key" "$SESSION_KEY_FILE"
+require_file "TLS certificate" "$TLS_CERT_FILE"
+require_file "TLS private key" "$TLS_KEY_FILE"
+
+(( $(wc -c < "$RELAY_SECRET_FILE") >= 32 )) || fail "relay secret must contain at least 32 bytes"
+SESSION_KEY_BYTES="$(base64 -d < "$SESSION_KEY_FILE" 2>/dev/null | wc -c | tr -d ' ')"
+[[ "$SESSION_KEY_BYTES" == "32" ]] || fail "session key must be base64-encoded 32-byte material"
+
+openssl x509 -in "$TLS_CERT_FILE" -noout -checkhost "$HOSTNAME" >/dev/null 2>&1 || fail "TLS certificate does not cover relay hostname"
+openssl x509 -in "$TLS_CERT_FILE" -noout -checkend 604800 >/dev/null 2>&1 || fail "TLS certificate expires within seven days"
+CERT_PUB="$(openssl x509 -in "$TLS_CERT_FILE" -pubkey -noout | openssl pkey -pubin -outform DER 2>/dev/null | sha256sum | cut -d' ' -f1)"
+KEY_PUB="$(openssl pkey -in "$TLS_KEY_FILE" -pubout -outform DER 2>/dev/null | sha256sum | cut -d' ' -f1)"
+[[ -n "$CERT_PUB" && "$CERT_PUB" == "$KEY_PUB" ]] || fail "TLS certificate and private key do not match"
+
+getent ahosts "$HOSTNAME" >/dev/null || fail "relay hostname does not resolve in public DNS"
+command -v docker >/dev/null 2>&1 || fail "Docker Engine is not installed"
+docker info >/dev/null 2>&1 || fail "Docker daemon is not running or current user lacks permission"
+docker compose version >/dev/null 2>&1 || fail "Docker Compose plugin is not installed"
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" config --quiet || fail "Docker Compose configuration is invalid"
+
+MEM_KB="$(awk '/MemTotal:/ {print $2}' /proc/meminfo)"
+CPU_COUNT="$(getconf _NPROCESSORS_ONLN)"
+FREE_KB="$(df -Pk "$ROOT" | awk 'NR==2 {print $4}')"
+(( MEM_KB >= 8388608 )) || fail "host needs at least 8 GiB RAM for reliable Chromium operation"
+(( CPU_COUNT >= 2 )) || fail "host needs at least 2 logical CPUs"
+(( FREE_KB >= 15728640 )) || fail "host needs at least 15 GiB free disk space"
+
+echo "PASS: host resources, Docker Compose, DNS, TLS, and secret-file checks"
+echo "Relay URL: $PUBLIC_URL"
+echo "Worker configuration still requires owner-approved secret setup and a live signed health check."
+
+if (( LIVE_CHECK )); then
+  STATUS="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 10 "$PUBLIC_URL/v1/execute")" || fail "relay HTTPS endpoint is unreachable"
+  [[ "$STATUS" == "405" ]] || fail "relay endpoint returned HTTP $STATUS; expected 405 for unsigned health probe"
+  echo "PASS: public HTTPS relay endpoint is reachable"
+fi
