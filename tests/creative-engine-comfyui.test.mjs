@@ -24,13 +24,13 @@ test("submits a cloned workflow and returns only safe image output references", 
     config,
     fetchImpl: async (url, init) => {
       calls.push({ url, init });
-      if (url.endsWith("/prompt")) return { ok: true, json: async () => ({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }) };
-      return { ok: true, json: async () => ({
+      if (url.endsWith("/prompt")) return new Response(JSON.stringify({ prompt_id: "12345678-abcd-1234-abcd-1234567890ab" }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({
         "12345678-abcd-1234-abcd-1234567890ab": {
           status: { status_str: "success" },
           outputs: { "9": { images: [{ filename: "image.png", subfolder: "", type: "output" }, { filename: "../secret", subfolder: "", type: "output" }] } }
         }
-      }) };
+      }), { status: 200, headers: { "content-type": "application/json" } });
     }
   });
   assert.equal(result.ok, true);
@@ -63,7 +63,7 @@ test("reads bounded image bytes only from the local ComfyUI view endpoint", asyn
     config,
     fetchImpl: async url => {
       requested = String(url);
-      return { ok: true, headers: { get: () => "image/png" }, arrayBuffer: async () => png.buffer };
+      return new Response(png, { status: 200, headers: { "content-type": "image/png" } });
     }
   });
   assert.equal(result.ok, true);
@@ -71,7 +71,7 @@ test("reads bounded image bytes only from the local ComfyUI view endpoint", asyn
   assert.equal(result.byteLength, 12);
   assert.match(requested, /^http:\/\/127\.0\.0\.1:8188\/view/);
   const spoofed = await readLocalImageOutput({ filename: "image.png", subfolder: "", type: "output" }, {
-    config, fetchImpl: async () => ({ ok: true, headers: { get: () => "image/png" }, arrayBuffer: async () => Uint8Array.from(Buffer.from("not png")).buffer })
+    config, fetchImpl: async () => new Response("not png", { status: 200, headers: { "content-type": "image/png" } })
   });
   assert.equal(spoofed.ok, false);
   assert.equal(spoofed.reason, "local_image_output_size_or_signature_invalid");
