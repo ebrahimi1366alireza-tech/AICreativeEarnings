@@ -90,7 +90,10 @@ export async function POST(request: NextRequest) {
   const capability = typeof source.capability === "string" ? source.capability.trim() : "";
   const payload = cleanPayload(source.payload);
   const idempotencyKey = typeof source.idempotencyKey === "string" ? source.idempotencyKey.trim() : undefined;
-  if (!CAPABILITIES.has(capability) || !payload ||
+  const requiredText = capability === "quality"
+    ? payload?.output
+    : (payload?.brief || payload?.sourceText || payload?.prompt);
+  if (!CAPABILITIES.has(capability) || !payload || typeof requiredText !== "string" || !requiredText.trim() ||
       (idempotencyKey !== undefined && (!/^[A-Za-z0-9._:-]{1,128}$/.test(idempotencyKey)))) {
     return NextResponse.json({ ok: false, error: "نوع محتوا یا بریف معتبر نیست." }, { status: 400 });
   }
