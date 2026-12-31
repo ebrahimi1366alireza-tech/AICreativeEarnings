@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { saveCreativeAsset } from "../lib/creative-engine/asset-store.mjs";
 import { createCreativeAssetBackupManifest, verifyCreativeAssetBackup } from "../lib/creative-engine/asset-backup.mjs";
+import { restoreCreativeAssetBackup } from "../lib/creative-engine/asset-restore.mjs";
+import { createHash } from "node:crypto";
 
 const png = Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]);
 const KEY = "0123456789abcdef".repeat(4);
@@ -104,3 +106,78 @@ test("refuses to overwrite an existing manifest", async () => {
     await rm(backupDir, { recursive: true, force: true });
   }
 });
+
+import { copyFile, readdir } from "node:fs/promises";
+import { restoreCreativeAssetBackup } from "../lib/creative-engine/asset-restore.mjs";
+
+async function makePortableBundle(root, bundleDir, ownerId) {
+  await chmod(bundleDir, 0o700);
+  const saved = await saveCreativeAsset({ ownerId, bytes: png }, { root, encryptionKey: KEY });
+  assert.equal(saved.ok, true);
+  const manifestPath = path.join(bundleDir, "assets.manifest.json");
+  assert.equal((await createCreativeAssetBackupManifest({ ownerId, manifestPath }, { root, encryptionKey: KEY })).ok, true);
+  const ownerDir = path.join(root, saved.asset.ownerKey);
+  await copyFile(path.join(ownerDir, saved.asset.assetId), path.join(bundleDir, saved.asset.assetId));
+  await copyFile(path.join(ownerDir, saved.asset.assetId + ".json"), path.join(bundleDir, saved.asset.assetId + ".json"));
+  return saved.asset;
+}
+
+test("restores a portable encrypted bundle atomically and preserves asset identity", async () => {
+  const sourceRoot = await mkdtemp(path.join(os.tmpdir(), "creative-restore-source-"));
+  const targetRoot = await mkdtemp(path.join(os.tmpdir(), "creative-restore-target-"));
+  const bundleDir = await mkdtemp(path.join(os.tmpdir(), "creative-restore-bundle-"));
+  try {
+    const original = await makePortableBundle(sourceRoot, bundleDir, "owner-restore");
+    const restored = await restoreCreativeAssetBackup({ ownerId: "owner-restore", bundleDir }, { root: targetRoot, encryptionKey: KEY });
+    assert.equal(restored.ok, true);
+    assert.equal(restored.restoredAssetCount, 1);
+    const { readCreativeAsset } = await import("../lib/creative-engine/asset-store.mjs");
+    const asset = await readCreativeAsset({ ownerId: "owner-restore", assetId: original.assetId }, { root: targetRoot, encryptionKey: KEY });
+    assert.equal(asset.ok, true);
+    assert.deepEqual(asset.bytes, png);
+    assert.equal(asset.asset.assetId, original.assetId);
+  } finally {
+    await rm(sourceRoot, { recursive: true, force: true });
+    await rm(targetRoot, { recursive: true, force: true });
+    await rm(bundleDir, { recursive: true, force: true });
+  }
+});
+
+test("rejects a damaged portable bundle without publishing a partial owner directory", async () => {
+  const sourceRoot = await mkdtemp(path.join(os.tmpdir(), "creative-restore-source-"));
+  const targetRoot = await mkdtemp(path.join(os.tmpdir(), "creative-restore-target-"));
+  const bundleDir = await mkdtemp(path.join(os.tmpdir(), "creative-restore-bundle-"));
+  try {
+    const original = await makePortableBundle(sourceRoot, bundleDir, "owner-restore");
+    await writeFile(path.join(bundleDir, original.assetId), Buffer.from("damaged"), { mode: 0o600 });
+    const restored = await restoreCreativeAssetBackup({ ownerId: "owner-restore", bundleDir }, { root: targetRoot, encryptionKey: KEY });
+    assert.equal(restored.ok, false);
+    assert.equal((await readdir(targetRoot)).some((name) => /^[0-9a-f]{64}$/.test(name)), false);
+  } finally {
+    await rm(sourceRoot, { recursive: true, force: true });
+    await rm(targetRoot, { recursive: true, force: true });
+    await rm(bundleDir, { recursive: true, force: true });
+  }
+});
+
+test("refuses restore over an existing owner directory and rejects a bundle for another owner", async () => {
+  const sourceRoot = await mkdtemp(path.join(os.tmpdir(), "creative-restore-source-"));
+  const targetRoot = await mkdtemp(path.join(os.tmpdir(), "creative-restore-target-"));
+  const bundleDir = await mkdtemp(path.join(os.tmpdir(), "creative-restore-bundle-"));
+  try {
+    await makePortableBundle(sourceRoot, bundleDir, "owner-restore");
+    assert.equal((await restoreCreativeAssetBackup({ ownerId: "different-owner", bundleDir }, { root: targetRoot, encryptionKey: KEY })).reason,
+      "backup_manifest_integrity_failed");
+    await mkdir(path.join(targetRoot, createHashOwner("owner-restore")), { mode: 0o700 });
+    assert.equal((await restoreCreativeAssetBackup({ ownerId: "owner-restore", bundleDir }, { root: targetRoot, encryptionKey: KEY })).reason,
+      "restore_destination_already_exists");
+  } finally {
+    await rm(sourceRoot, { recursive: true, force: true });
+    await rm(targetRoot, { recursive: true, force: true });
+    await rm(bundleDir, { recursive: true, force: true });
+  }
+});
+
+function createHashOwner(value) {
+  return createHash("sha256").update(value).digest("hex");
+}
