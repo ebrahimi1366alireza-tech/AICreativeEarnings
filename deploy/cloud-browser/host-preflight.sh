@@ -27,10 +27,16 @@ value() {
   printf '%s' "$result"
 }
 require_file() {
-  local label="$1" path="$2" mode
+  local label="$1" path="$2" mode owner group
   [[ -n "$path" && -f "$path" && ! -L "$path" ]] || fail "$label file is missing or is a symlink"
-  mode="$(stat -c '%a' "$path")"
-  (( (8#$mode & 077) == 0 )) || fail "$label permissions must be 0600 or stricter"
+  read -r mode owner group < <(stat -c '%a %u %g' "$path")
+  if [[ "$owner" == "10001" ]] && (( (8#$mode & 077) == 0 )); then
+    return 0
+  fi
+  if [[ "$group" == "10001" ]] && (( (8#$mode & 027) == 0 )) && (( (8#$mode & 040) != 0 )); then
+    return 0
+  fi
+  fail "$label must be readable by container GID 10001 without access for other users (use root:10001 0440 or 10001:10001 0400)"
 }
 
 [[ -r "$ENV_FILE" ]] || fail "environment file is not readable"
