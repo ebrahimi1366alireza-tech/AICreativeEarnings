@@ -32,6 +32,9 @@ test("retention planner identifies old owner assets without deleting anything", 
     assert.equal(plan.plan.candidates[0].assetId, old.asset.assetId);
     assert.equal(plan.plan.destructive, false);
     assert.equal(plan.plan.requiresExplicitApproval, true);
+    assert.equal(plan.plan.requiresOperatorReview, true);
+    assert.equal(plan.plan.complete, true);
+    assert.equal(plan.plan.scannedCount, 2);
     assert.equal(plan.deleted, false);
     assert.equal(plan.plan.planHash.length, 64);
 
