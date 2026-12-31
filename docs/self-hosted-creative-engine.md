@@ -32,7 +32,7 @@ For ComfyUI-based media, configure each adapter independently on the local worke
 - Audio: `CREATIVE_LOCAL_AUDIO_URL`, `CREATIVE_LOCAL_AUDIO_WORKFLOW_JSON`, `CREATIVE_LOCAL_AUDIO_PROMPT_NODE_ID`, `CREATIVE_LOCAL_AUDIO_PROMPT_INPUT`
 - Private asset root: `CREATIVE_ASSET_ROOT`
 
-Each URL must remain loopback-only. No workflow or model is downloaded by the engine. Real generation stays unavailable until the corresponding local runtime, workflow, and compatible model are installed and verified.
+Each URL must remain loopback-only, and all local HTTP requests reject redirects so prompts and generated files cannot be forwarded to a different host. No workflow or model is downloaded by the engine. Real generation stays unavailable until the corresponding local runtime, workflow, and compatible model are installed and verified.
 
 The engine never downloads a model. Model installation, storage requirements, hardware fit, and license review must be handled separately. The default endpoint is loopback-only; remote/private-LAN hosts are rejected by design.
 
