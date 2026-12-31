@@ -14,6 +14,7 @@ type CreativeAsset = {
 type CreativeJob = {
   jobId: string;
   state: string;
+  createdAt?: string;
   capability: string;
   result?: {
     draft?: string;
@@ -54,10 +55,28 @@ export default function LocalCreativeEngine() {
   const [style, setStyle] = useState("شفاف، طبیعی و حرفه‌ای");
   const [jobId, setJobId] = useState("");
   const [job, setJob] = useState<CreativeJob | null>(null);
+  const [history, setHistory] = useState<CreativeJob[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [editableDraft, setEditableDraft] = useState("");
   const [transformOperation, setTransformOperation] = useState("revise");
+  useEffect(() => {
+    let active = true;
+    const loadHistory = async () => {
+      try {
+        const response = await fetch("/api/creative-engine/jobs?limit=10", { cache: "no-store" });
+        const data = await response.json().catch(() => ({}));
+        if (active && response.ok && data.ok === true && Array.isArray(data.jobs)) {
+          setHistory(data.jobs as CreativeJob[]);
+        }
+      } catch {
+        // History is optional; current job execution remains available.
+      }
+    };
+    void loadHistory();
+    return () => { active = false; };
+  }, []);
+
   const pollLock = useRef(false);
   const pollDone = useRef(false);
 
@@ -78,6 +97,7 @@ export default function LocalCreativeEngine() {
         }
         if (!active) return;
         setJob(data.job as CreativeJob);
+        setHistory(current => [data.job as CreativeJob, ...current.filter(item => item.jobId !== data.job.jobId)].slice(0, 10));
         if (["review_required", "failed", "cancelled"].includes(data.job.state)) {
           pollDone.current = true;
         }
@@ -145,6 +165,7 @@ export default function LocalCreativeEngine() {
         throw new Error(data.error || "ثبت کار در صف موتور محلی انجام نشد.");
       }
       setJob(data.job as CreativeJob);
+      setHistory(current => [data.job as CreativeJob, ...current.filter(item => item.jobId !== data.job.jobId)].slice(0, 10));
       setJobId(data.job.jobId);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "ثبت درخواست انجام نشد.");
@@ -191,6 +212,7 @@ export default function LocalCreativeEngine() {
         throw new Error(data.error || "ثبت درخواست ویرایش انجام نشد.");
       }
       setJob(data.job as CreativeJob);
+      setHistory(current => [data.job as CreativeJob, ...current.filter(item => item.jobId !== data.job.jobId)].slice(0, 10));
       setJobId(data.job.jobId);
       setEditableDraft("");
     } catch (reason) {
@@ -243,6 +265,16 @@ export default function LocalCreativeEngine() {
         </button>
       </form>
 
+      {history.length > 0 && <div style={{ marginTop: 12 }}>
+        <strong>کارهای اخیر موتور</strong>
+        <ul>{history.slice(0, 5).map(item => (
+          <li key={item.jobId}>
+            <button type="button" onClick={() => { setJob(item); setJobId(item.jobId); setError(""); }}>
+              {(STATUS_LABELS[item.state] || item.state)} · {item.capability} · {item.createdAt ? new Date(item.createdAt).toLocaleString() : item.jobId.slice(0, 8)}
+            </button>
+          </li>
+        ))}</ul>
+      </div>}
       {jobId && <p>شناسه وظیفه: <code>{jobId}</code></p>}
       {job && <p role="status">وضعیت: {STATUS_LABELS[job.state] || job.state}</p>}
       {job?.state === "failed" && <p role="alert">کد خطا: <code>{job.error || "creative_job_failed"}</code></p>}
