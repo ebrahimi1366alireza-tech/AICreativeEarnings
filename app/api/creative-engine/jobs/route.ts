@@ -119,7 +119,7 @@ export async function GET(request: NextRequest) {
     path = `/v1/jobs/${jobId}?ownerId=${encodeURIComponent(user.id)}`;
   } else {
     const requestedLimit = Number(request.nextUrl.searchParams.get("limit") || 50);
-    const limit = Number.isSafeInteger(requestedLimit) ? Math.max(1, Math.min(100, requestedLimit)) : 50;
+    const limit = Number.isSafeInteger(requestedLimit) ? Math.max(1, Math.min(20, requestedLimit)) : 50;
     path = `/v1/jobs?ownerId=${encodeURIComponent(user.id)}&limit=${limit}`;
   }
   const result = await callCreativeWorkerApi({ method: "GET", path });
