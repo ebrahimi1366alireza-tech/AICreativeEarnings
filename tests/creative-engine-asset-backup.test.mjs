@@ -108,7 +108,6 @@ test("refuses to overwrite an existing manifest", async () => {
 });
 
 import { copyFile, readdir } from "node:fs/promises";
-import { restoreCreativeAssetBackup } from "../lib/creative-engine/asset-restore.mjs";
 
 async function makePortableBundle(root, bundleDir, ownerId) {
   await chmod(bundleDir, 0o700);
