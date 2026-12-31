@@ -127,3 +127,32 @@ test("accepts validated WebM, GIF, FLAC and OGG media signatures", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("enforces per-owner asset-count and byte quotas without pruning existing assets", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-"));
+  try {
+    const first = await saveCreativeAsset({ ownerId: "quota-owner", bytes: png }, { root, maxAssets: 1, maxTotalBytes: 1024 });
+    assert.equal(first.ok, true);
+    const countBlocked = await saveCreativeAsset({ ownerId: "quota-owner", bytes: png }, { root, maxAssets: 1, maxTotalBytes: 1024 });
+    assert.equal(countBlocked.ok, false);
+    assert.equal(countBlocked.reason, "asset_quota_exceeded");
+    const bytesBlocked = await saveCreativeAsset({ ownerId: "quota-owner", bytes: png }, { root, maxAssets: 2, maxTotalBytes: png.length });
+    assert.equal(bytesBlocked.ok, false);
+    assert.equal(bytesBlocked.reason, "asset_quota_exceeded");
+    assert.equal((await readCreativeAsset({ ownerId: "quota-owner", assetId: first.asset.assetId }, { root })).ok, true);
+    assert.equal((await listCreativeAssets({ ownerId: "quota-owner" }, { root })).total, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("rejects invalid quota configuration", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-"));
+  try {
+    const saved = await saveCreativeAsset({ ownerId: "quota-owner", bytes: png }, { root, maxAssets: 0 });
+    assert.equal(saved.ok, false);
+    assert.equal(saved.reason, "asset_quota_config_invalid");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
