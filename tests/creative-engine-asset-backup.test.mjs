@@ -226,3 +226,36 @@ test("export refuses to overwrite an existing bundle and cleans failed partial e
     await rm(exportParent, { recursive: true, force: true });
   }
 });
+
+
+test("exports, verifies and restores a media asset larger than 25 MiB", async (t) => {
+  const sourceRoot = await mkdtemp(path.join(os.tmpdir(), "creative-large-backup-source-"));
+  const targetRoot = await mkdtemp(path.join(os.tmpdir(), "creative-large-backup-target-"));
+  const exportParent = await mkdtemp(path.join(os.tmpdir(), "creative-large-backup-export-"));
+  const manifestParent = await mkdtemp(path.join(os.tmpdir(), "creative-large-backup-manifest-"));
+  t.after(async () => {
+    await rm(sourceRoot, { recursive: true, force: true });
+    await rm(targetRoot, { recursive: true, force: true });
+    await rm(exportParent, { recursive: true, force: true });
+    await rm(manifestParent, { recursive: true, force: true });
+  });
+  await chmod(exportParent, 0o700);
+  await chmod(manifestParent, 0o700);
+  const largePng = Buffer.alloc(26 * 1024 * 1024);
+  Buffer.from([137,80,78,71,13,10,26,10]).copy(largePng);
+  const saved = await saveCreativeAsset({ ownerId: "large-backup-owner", bytes: largePng, mimeType: "image/png" }, { root: sourceRoot, encryptionKey: KEY });
+  assert.equal(saved.ok, true);
+  const manifestPath = path.join(manifestParent, "assets.manifest.json");
+  assert.equal((await createCreativeAssetBackupManifest({ ownerId: "large-backup-owner", manifestPath }, { root: sourceRoot, encryptionKey: KEY })).ok, true);
+  assert.equal((await verifyCreativeAssetBackup({ ownerId: "large-backup-owner", manifestPath }, { root: sourceRoot, encryptionKey: KEY })).ok, true);
+  const bundleDir = path.join(exportParent, "bundle");
+  assert.equal((await exportCreativeAssetBackup({ ownerId: "large-backup-owner", bundleDir }, { root: sourceRoot, encryptionKey: KEY })).ok, true);
+  const restored = await restoreCreativeAssetBackup({ ownerId: "large-backup-owner", bundleDir }, { root: targetRoot, encryptionKey: KEY });
+  assert.equal(restored.ok, true);
+  const loaded = await (await import("../lib/creative-engine/asset-store.mjs")).readCreativeAsset(
+    { ownerId: "large-backup-owner", assetId: saved.asset.assetId },
+    { root: targetRoot, encryptionKey: KEY }
+  );
+  assert.equal(loaded.ok, true);
+  assert.equal(loaded.bytes.length, largePng.length);
+});
