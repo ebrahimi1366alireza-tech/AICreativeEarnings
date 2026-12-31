@@ -46,6 +46,9 @@ test("rejects invalid and path-traversing output references", async () => {
   const invalid = await readLocalImageOutput({ filename: "../private.png", type: "output" }, { config, fetchImpl: async () => { throw new Error("must not fetch"); } });
   assert.equal(invalid.ok, false);
   assert.equal(invalid.reason, "invalid_image_output_reference");
+  const backslash = await readLocalImageOutput({ filename: "image.png", subfolder: "..\\\\private", type: "output" }, { config, fetchImpl: async () => { throw new Error("must not fetch"); } });
+  assert.equal(backslash.ok, false);
+  assert.equal(backslash.reason, "invalid_image_output_reference");
 });
 
 test("reads bounded image bytes only from the local ComfyUI view endpoint", async () => {
