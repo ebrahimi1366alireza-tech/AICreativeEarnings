@@ -101,7 +101,7 @@ test("worker API streams private binary assets only to their owner", async (t) =
   const bytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
   const saved = await saveCreativeAsset({
     ownerId: "owner-media", bytes, mimeType: "image/png"
-  }, { root: assetRoot });
+  }, { root: assetRoot, encryptionKey: KEY });
   assert.equal(saved.ok, true);
 
   const pathForOwner = `/v1/assets/${saved.asset.assetId}?ownerId=owner-media`;
