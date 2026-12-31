@@ -134,3 +134,30 @@ test("new owner queue initializes safely for an idle worker", async (t) => {
   const recovered = await recoverExpiredCreativeJobs({ ownerId: "new-owner" }, options);
   assert.deepEqual(recovered, { ok: true, recovered: 0 });
 });
+
+test("owner-scoped idempotency returns the existing job and rejects payload conflicts", async (t) => {
+  const root = await fixture(t);
+  const options = { root, encryptionKey: KEY };
+  const input = {
+    ownerId: "owner-a", capability: "text",
+    payload: { brief: "same request" }, idempotencyKey: "submission-001"
+  };
+  const first = await enqueueCreativeJob(input, options);
+  const duplicate = await enqueueCreativeJob(input, options);
+  assert.equal(first.ok, true);
+  assert.equal(duplicate.ok, true);
+  assert.equal(duplicate.deduplicated, true);
+  assert.equal(duplicate.job.jobId, first.job.jobId);
+
+  const conflict = await enqueueCreativeJob({
+    ...input, payload: { brief: "different request" }
+  }, options);
+  assert.equal(conflict.ok, false);
+  assert.equal(conflict.reason, "creative_job_idempotency_conflict");
+
+  const otherOwner = await enqueueCreativeJob({
+    ...input, ownerId: "owner-b"
+  }, options);
+  assert.equal(otherOwner.ok, true);
+  assert.notEqual(otherOwner.job.jobId, first.job.jobId);
+});
