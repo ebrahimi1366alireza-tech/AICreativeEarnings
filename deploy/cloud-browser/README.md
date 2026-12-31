@@ -10,7 +10,7 @@ The currently documented zero-recurring-cost candidate is Oracle Cloud Infrastru
 - Use an Always Free-eligible boot/block volume and keep total storage within the account's Always Free allowance.
 - Do not upgrade to Pay As You Go, create paid resources, or use trial credits for this deployment.
 - Oracle signup normally requires the account owner to complete mobile and card verification. A temporary card authorization may occur; this project must not initiate or approve any charge.
-- If A1 capacity is unavailable in the home region, stop and wait. Do not switch to a paid shape.
+- If A1 capacity is unavailable in the home region, stop and wait. Do not switch to a paid shape. Oracle may reclaim Always Free compute instances that remain below its CPU, network, and (for A1) memory activity thresholds over a seven-day period. Therefore this is a zero-cost candidate, not a guaranteed SLA-backed host; keep the relay in real use and maintain backups. Do not fake utilization to evade reclamation.
 
 The relay host should have at least 2 logical CPUs, 8 GiB RAM, and 15 GiB free disk. A1's 2 OCPU / 12 GB Always Free allocation is suitable for this container's Chromium workload.
 
@@ -22,8 +22,9 @@ The connected Vercel team is on Hobby. Hobby Sandbox includes only 5 Active CPU 
 
 - Ubuntu 24.04 LTS (ARM64/Ampere A1) or another supported Linux distribution.
 - Docker Engine and Docker Compose plugin.
-- A public DNS hostname pointing to the VM.
-- A publicly trusted TLS certificate whose SAN covers that hostname. The Worker uses normal TLS validation; self-signed certificates are not acceptable.
+- Either a public DNS hostname pointing to the VM, or the VM's public IPv4 address.
+- A publicly trusted TLS certificate whose SAN covers the hostname/IP. The Worker uses normal TLS validation; self-signed certificates are not acceptable.
+- For a DNS hostname, a normal Let's Encrypt certificate can be used. A DNS name is not strictly required: Let's Encrypt now issues IP-address certificates, but they are short-lived (160 hours) and require Certbot 5.4+ with the `shortlived` profile and automated renewal. Do not use an IP certificate unless renewal is automated and monitored.
 - Inbound TCP 8443 for the relay. Restrict SSH separately. If using HTTP-01 certificate issuance, temporarily allow TCP 80 during issuance/renewal.
 - The owner UUID allowlist and target-site hostname allowlist.
 
