@@ -303,3 +303,32 @@ test("fails closed for invalid asset size limits on both write and read", async 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("enforces byte quota against encrypted on-disk size", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-encrypted-quota-"));
+  try {
+    const exactLimit = png.length + 32;
+    const saved = await saveCreativeAsset(
+      { ownerId: "encrypted-quota-owner", bytes: png },
+      { root, maxTotalBytes: exactLimit }
+    );
+    assert.equal(saved.ok, true);
+    const usage = await getCreativeAssetUsage(
+      { ownerId: "encrypted-quota-owner" },
+      { root, maxTotalBytes: exactLimit }
+    );
+    assert.equal(usage.ok, true);
+    assert.equal(usage.totalBytes, exactLimit);
+    assert.equal(usage.quota.remainingBytes, 0);
+
+    const second = await saveCreativeAsset(
+      { ownerId: "encrypted-quota-owner", bytes: Buffer.from(png) },
+      { root, maxTotalBytes: exactLimit * 2 - 1 }
+    );
+    assert.equal(second.ok, false);
+    assert.equal(second.reason, "asset_quota_exceeded");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
