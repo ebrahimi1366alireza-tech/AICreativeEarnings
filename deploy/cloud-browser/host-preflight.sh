@@ -56,7 +56,16 @@ UUID_PATTERN='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA
 [[ "$PUBLIC_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$ ]] || fail "BROWSER_RELAY_PUBLIC_URL must be an HTTPS origin with an optional port"
 HOSTPORT="${PUBLIC_URL#https://}"
 HOSTNAME="${HOSTPORT%%:*}"
-[[ "$HOSTNAME" == *.* ]] || fail "relay hostname must be a fully-qualified DNS name"
+IS_IPV4=0
+if [[ "$HOSTNAME" =~ ^[0-9]{1,3}(\\.[0-9]{1,3}){3}$ ]]; then
+  IFS=. read -r o1 o2 o3 o4 <<< "$HOSTNAME"
+  for octet in "$o1" "$o2" "$o3" "$o4"; do
+    (( 10#$octet <= 255 )) || fail "relay IPv4 address is invalid"
+  done
+  IS_IPV4=1
+else
+  [[ "$HOSTNAME" == *.* ]] || fail "relay hostname must be a fully-qualified DNS name"
+fi
 
 require_file "relay secret" "$RELAY_SECRET_FILE"
 require_file "session encryption key" "$SESSION_KEY_FILE"
@@ -67,13 +76,18 @@ require_file "TLS private key" "$TLS_KEY_FILE"
 SESSION_KEY_BYTES="$(base64 -d < "$SESSION_KEY_FILE" 2>/dev/null | wc -c | tr -d ' ')"
 [[ "$SESSION_KEY_BYTES" == "32" ]] || fail "session key must be base64-encoded 32-byte material"
 
-openssl x509 -in "$TLS_CERT_FILE" -noout -checkhost "$HOSTNAME" >/dev/null 2>&1 || fail "TLS certificate does not cover relay hostname"
-openssl x509 -in "$TLS_CERT_FILE" -noout -checkend 604800 >/dev/null 2>&1 || fail "TLS certificate expires within seven days"
+if (( IS_IPV4 )); then
+  openssl x509 -in "$TLS_CERT_FILE" -noout -checkip "$HOSTNAME" >/dev/null 2>&1 || fail "TLS certificate does not cover relay IPv4 address"
+  openssl x509 -in "$TLS_CERT_FILE" -noout -checkend 86400 >/dev/null 2>&1 || fail "TLS IP certificate expires within 24 hours"
+else
+  openssl x509 -in "$TLS_CERT_FILE" -noout -checkhost "$HOSTNAME" >/dev/null 2>&1 || fail "TLS certificate does not cover relay hostname"
+  openssl x509 -in "$TLS_CERT_FILE" -noout -checkend 604800 >/dev/null 2>&1 || fail "TLS certificate expires within seven days"
+fi
 CERT_PUB="$(openssl x509 -in "$TLS_CERT_FILE" -pubkey -noout | openssl pkey -pubin -outform DER 2>/dev/null | sha256sum | cut -d' ' -f1)"
 KEY_PUB="$(openssl pkey -in "$TLS_KEY_FILE" -pubout -outform DER 2>/dev/null | sha256sum | cut -d' ' -f1)"
 [[ -n "$CERT_PUB" && "$CERT_PUB" == "$KEY_PUB" ]] || fail "TLS certificate and private key do not match"
 
-getent ahosts "$HOSTNAME" >/dev/null || fail "relay hostname does not resolve in public DNS"
+if (( IS_IPV4 )); then\n  : # IP-address certificates are validated directly against the public IPv4 SAN.\nelse\n  getent ahosts "$HOSTNAME" >/dev/null || fail "relay hostname does not resolve in public DNS"\nfi
 command -v docker >/dev/null 2>&1 || fail "Docker Engine is not installed"
 docker info >/dev/null 2>&1 || fail "Docker daemon is not running or current user lacks permission"
 docker compose version >/dev/null 2>&1 || fail "Docker Compose plugin is not installed"
