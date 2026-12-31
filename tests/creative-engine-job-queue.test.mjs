@@ -99,3 +99,10 @@ test("rejects unsafe queue root permissions and invalid queue configuration", as
   const invalid = await enqueueCreativeJob({ ownerId: "owner-b", capability: "text", payload: {} }, { root: path.join(root, "private"), maxPending: 0 });
   assert.equal(invalid.reason, "creative_queue_config_invalid");
 });
+
+test("returns not-found for an owner with no queue directory", async (t) => {
+  const root = await fixture(t);
+  const result = await getCreativeQueuedJob({ ownerId: "never-enqueued", jobId: "00000000-0000-4000-8000-000000000000" }, { root });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "creative_job_not_found");
+});
