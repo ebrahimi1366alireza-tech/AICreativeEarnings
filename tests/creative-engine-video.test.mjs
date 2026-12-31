@@ -67,4 +67,7 @@ test("reads bounded video bytes only from local ComfyUI and validates signatures
   });
   assert.equal(invalid.ok, false);
   assert.equal(invalid.reason, "invalid_video_output_reference");
+  const backslash = await readLocalVideoOutput({ filename: "clip.mp4", subfolder: "..\\\\private", type: "output" }, { config, fetchImpl: async () => { throw new Error("must not fetch"); } });
+  assert.equal(backslash.ok, false);
+  assert.equal(backslash.reason, "invalid_video_output_reference");
 });
