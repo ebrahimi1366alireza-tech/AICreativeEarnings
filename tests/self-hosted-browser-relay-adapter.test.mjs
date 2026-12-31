@@ -83,3 +83,30 @@ test("relay adapter refuses to send any request without external-processing cons
   assert.equal(result.status, "consent_required");
   assert.equal(calls, 0);
 });
+
+
+test("relay adapter verifies the signed health endpoint before reporting a live connection", async () => {
+  let sent;
+  const client = createSelfHostedBrowserRelayClient(env, async (url, options) => {
+    sent = { url: String(url), options };
+    return new Response(JSON.stringify({ ok: true, status: "healthy", protocolVersion: 1 }), { status: 200 });
+  });
+  assert.equal(client.configured, true);
+  assert.equal(client.connectionVerified, false);
+  assert.equal(client.status, "configured_unverified");
+  const result = await client.verifyConnection(ownerId);
+  assert.equal(result.ok, true);
+  assert.equal(client.connectionVerified, true);
+  assert.equal(client.status, "ready");
+  assert.equal(sent.url, "https://relay.example.net/v1/health");
+  assert.equal(sent.options.headers["x-browser-bridge-signature"].length, 64);
+  assert.deepEqual(JSON.parse(sent.options.body), { protocolVersion: 1, action: "health_check", ownerId });
+});
+
+test("relay adapter never marks a failed health check as connected", async () => {
+  const client = createSelfHostedBrowserRelayClient(env, async () => new Response("unavailable", { status: 503 }));
+  const result = await client.verifyConnection(ownerId);
+  assert.equal(result.ok, false);
+  assert.equal(client.connectionVerified, false);
+  assert.equal(client.status, "configured_unverified");
+});
