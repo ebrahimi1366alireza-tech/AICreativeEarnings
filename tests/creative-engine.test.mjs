@@ -46,6 +46,7 @@ test("generates a draft only through the configured loopback runtime", async () 
   assert.equal(request.url, "http://127.0.0.1:11434/api/chat");
   assert.equal(request.body.model, "local-model");
   assert.equal(request.body.stream, false);
+  assert.equal(request.redirect, "error");
 });
 
 test("fails closed when the local model is missing or unreachable", async () => {
