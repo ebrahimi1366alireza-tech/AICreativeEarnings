@@ -211,3 +211,26 @@ test("graceful relay shutdown checkpoints an active interactive session for rest
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("graceful Relay shutdown checkpoints active browser profiles for recovery", async () => {
+  const { root, env, manager } = await setup();
+  try {
+    const started = await manager.start({ ownerId, provider: "instagram", accountId: "main" });
+    assert.equal(manager.activeCount, 1);
+    assert.deepEqual(await manager.closeAll(), { closed: 1 });
+    assert.equal(manager.activeCount, 0);
+    const restoredManager = createInteractiveBrowserSessionManager({
+      env, chromium: fakeChromium(), hostResolver: async () => []
+    });
+    const restored = await restoredManager.start({ ownerId, provider: "instagram", accountId: "main" });
+    assert.equal(restored.restored, true);
+    await restoredManager.finish({ ownerId, sessionId: restored.sessionId, ticket: restored.ticket });
+    await assert.rejects(
+      () => manager.screenshot({ ownerId, sessionId: started.sessionId, ticket: started.ticket }),
+      /session_unauthorized/
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
