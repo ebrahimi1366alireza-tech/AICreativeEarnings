@@ -264,3 +264,86 @@ test("relay exposes a signed health endpoint without invoking the browser", asyn
   assert.deepEqual(await response.json(), { ok: true, status: "healthy", protocolVersion: 1 });
   assert.equal(browserCalls, 0);
 });
+
+
+test("relay starts an owner-bound interactive session from a one-time grant and proxies bounded controls", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "browser-relay-interactive-"));
+  const consumed = new Set();
+  const screenshot = { mimeType: "image/jpeg", imageBase64: Buffer.alloc(256, 4).toString("base64"), capturedAt: now };
+  const calls = [];
+  const interactiveBrowserManager = {
+    async start(input) {
+      calls.push(["start", input]);
+      return { sessionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ticket: "T".repeat(43), provider: input.provider, accountId: input.accountId, expiresAt: now + 600_000, restored: false, screenshot };
+    },
+    async screenshot(input) { calls.push(["screenshot", input]); return screenshot; },
+    async input(input) { calls.push(["input", input]); return screenshot; },
+    async finish(input) { calls.push(["finish", input]); return { saved: true, provider: "instagram", accountId: "main" }; }
+  };
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts, grantStoreDir: directory,
+    interactiveBrowserManager,
+    consumeNonce: async (owner, nonce) => {
+      const key = owner + ":" + nonce;
+      if (consumed.has(key)) return false;
+      consumed.add(key); return true;
+    },
+    now: () => now,
+    browserRunner: async () => { throw new Error("interactive routes must not invoke job runner"); }
+  });
+  async function signed(path, body, nonce) {
+    const raw = JSON.stringify(body);
+    const headers = await signBrowserBridgeRequest({ secret, method: "POST", path, ownerId, body: raw, timestamp: now, nonce });
+    return handler(new Request("https://relay.example.net" + path, { method: "POST", headers, body: raw }));
+  }
+  try {
+    const created = await signed("/v1/session/onboarding/grants", {
+      protocolVersion: 1, action: "create_grant", ownerId, provider: "instagram", accountId: "main", ttlMs: 300_000
+    }, "interactive-grant-create-00000001");
+    assert.equal(created.status, 201);
+    const token = (await created.json()).grant.token;
+
+    const started = await signed("/v1/session/onboarding/start", {
+      protocolVersion: 1, action: "start_session", ownerId, token
+    }, "interactive-session-start-000000001");
+    assert.equal(started.status, 200);
+    const session = (await started.json()).session;
+    assert.equal(session.provider, "instagram");
+    assert.equal(session.screenshot.mimeType, "image/jpeg");
+    assert.equal(calls[0][0], "start");
+    assert.deepEqual(calls[0][1], { ownerId, provider: "instagram", accountId: "main" });
+
+    const screenshotResponse = await signed("/v1/session/onboarding/screenshot", {
+      protocolVersion: 1, action: "capture_screenshot", ownerId, sessionId: session.sessionId, ticket: session.ticket
+    }, "interactive-screenshot-0000000001");
+    assert.equal(screenshotResponse.status, 200);
+    assert.equal((await screenshotResponse.json()).screenshot.imageBase64, screenshot.imageBase64);
+
+    const inputResponse = await signed("/v1/session/onboarding/input", {
+      protocolVersion: 1, action: "perform_input", ownerId, sessionId: session.sessionId, ticket: session.ticket,
+      inputAction: "type", text: "manual-login-secret"
+    }, "interactive-input-00000000000001");
+    assert.equal(inputResponse.status, 200);
+    assert.equal(calls[2][1].text, "manual-login-secret");
+
+    const invalidInput = await signed("/v1/session/onboarding/input", {
+      protocolVersion: 1, action: "perform_input", ownerId, sessionId: session.sessionId, ticket: session.ticket,
+      inputAction: "evaluate", script: "document.cookie"
+    }, "interactive-input-invalid-00000001");
+    assert.equal(invalidInput.status, 400);
+
+    const finished = await signed("/v1/session/onboarding/finish", {
+      protocolVersion: 1, action: "finish_session", ownerId, sessionId: session.sessionId, ticket: session.ticket
+    }, "interactive-session-finish-0000001");
+    assert.equal(finished.status, 200);
+    assert.equal((await finished.json()).result.saved, true);
+    assert.equal(calls.at(-1)[0], "finish");
+
+    const replay = await signed("/v1/session/onboarding/start", {
+      protocolVersion: 1, action: "start_session", ownerId, token
+    }, "interactive-session-replay-000000001");
+    assert.equal(replay.status, 401);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
