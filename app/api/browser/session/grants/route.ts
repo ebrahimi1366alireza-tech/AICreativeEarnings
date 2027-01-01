@@ -23,9 +23,31 @@ async function authenticatedOwner(request: NextRequest) {
 }
 
 async function readBody(request: NextRequest) {
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > 4096) return null;
-  try { return JSON.parse(raw); } catch { return null; }
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return null;
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 4096) return null;
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 4096) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try { return JSON.parse(new TextDecoder().decode(bytes)); } catch { return null; }
 }
 
 export async function POST(request: NextRequest) {
