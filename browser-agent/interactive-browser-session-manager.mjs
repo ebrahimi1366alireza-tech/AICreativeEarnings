@@ -13,6 +13,20 @@ const DEFAULT_TTL_MS = 10 * 60_000;
 const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
 const START_URLS = Object.freeze({ instagram: "https://www.instagram.com/" });
 const INPUT_KEYS = new Set(["Enter", "Tab", "Escape", "Backspace", "Delete", "Space", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "Shift", "Control", "Alt"]);
+const START_LOCKS = new Map();
+
+async function withScopeLock(key, operation) {
+  const previous = START_LOCKS.get(key) || Promise.resolve();
+  let release;
+  const current = new Promise(resolveRelease => { release = resolveRelease; });
+  START_LOCKS.set(key, current);
+  await previous;
+  try { return await operation(); }
+  finally {
+    release();
+    if (START_LOCKS.get(key) === current) START_LOCKS.delete(key);
+  }
+}
 
 function digest(value) {
   return createHash("sha256").update(value, "utf8").digest();
@@ -147,13 +161,14 @@ export function createInteractiveBrowserSessionManager({
     const safeAccount = scopePart(accountId, "account");
     const startUrl = START_URLS[safeProvider];
     if (!startUrl) throw new Error("interactive_browser_provider_unsupported");
-    if (!sessionKeyConfigured(vaultEnv)) throw new Error("browser_session_vault_key_not_configured");
+    if (!sessionKeyConfigured(vaultEnv)) throw new Error("interactive_browser_vault_key_not_configured");
 
     const hosts = allowedHostList(vaultEnv);
     const startHost = new URL(startUrl).hostname;
     if (!hosts.includes(startHost)) throw new Error("interactive_browser_start_host_not_allowed");
 
     const scopeKey = [ownerId, safeProvider, safeAccount].join(":");
+    return withScopeLock(scopeKey, async () => {
     if (scopes.has(scopeKey)) throw new Error("interactive_browser_session_already_active");
 
     const sessionId = randomUUID();
@@ -224,6 +239,7 @@ export function createInteractiveBrowserSessionManager({
       await rm(profileDir, { recursive: true, force: true }).catch(() => {});
       throw error;
     }
+    });
   }
 
   async function screenshot(input) {
