@@ -52,3 +52,11 @@ test("private media route supports owner-authenticated inline previews without c
 test("changing capability resets the prior content template to a compatible neutral default", () => {
   assert.match(component, /setTemplateId\(nextCapability === "translation" \? "translation" : "free"\)/);
 });
+
+test("editable text drafts can be downloaded locally without a server-side export or upload", () => {
+  assert.match(component, /function downloadDraft\(\)/);
+  assert.match(component, /new Blob\(\[content\], \{ type: "text\/plain;charset=utf-8" \}\)/);
+  assert.match(component, /link\.download = `creative-draft-/);
+  assert.match(component, /دانلود متن نهایی/);
+  assert.doesNotMatch(component, /fetch\([^\n]*downloadDraft/);
+});
