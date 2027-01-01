@@ -145,7 +145,7 @@ export default function InteractiveBrowserContinue() {
           <div style={{ color: "#ccbeff", fontSize: 11, letterSpacing: 1.5 }}>CREATIVEOPS · PRIVATE BROWSER</div>
           <h1 style={{ fontSize: 23, fontWeight: 800, margin: "8px 0" }}>ورود دستی به اینستاگرام</h1>
           <p style={{ margin: 0, lineHeight: 1.9, fontSize: 13, color: "#d5c9ee" }}>
-            این مرورگر فقط برای ورود دستی است. رمز، کد یک‌بارمصرف و اطلاعات ورود را خودت وارد کن؛ هیچ‌کدام در گزارش‌ها یا پاسخ صفحه ذخیره نمی‌شوند.
+            این مرورگر فقط برای ورود دستی است. متن و رمز را در کادر همین صفحه وارد می‌کنی؛ برای کنترل لحظه‌ای از سرور برنامه عبور می‌کنند، اما در گزارش‌ها یا مخزن ذخیره نمی‌شوند. اگر با این مسیر موافق نیستی، ادامه نده.
           </p>
           <p aria-live="polite" style={{ margin: "10px 0 0", color: saved ? "#b8f3d2" : "#e4b7f4", fontSize: 13 }}>{status}</p>
           {remainingSeconds !== null && !saved && <p style={{ margin: "6px 0 0", fontSize: 12, color: "#ccbeff" }}>مهلت این نشست: {Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, "0")}</p>}
