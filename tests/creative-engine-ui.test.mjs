@@ -92,3 +92,7 @@ test("private media responses isolate inline previews from active content and cr
   assert.match(assetsRoute, /x-content-type-options": "nosniff"/);
   assert.match(assetsRoute, /cache-control": "private, no-store"/);
 });
+
+test("switching recent jobs clears the previous job's locally edited draft and clipboard state", () => {
+  assert.match(component, /setJob\(item\); setJobId\(item\.jobId\); setEditableDraft\(""\); setCopied\(false\)/);
+});
