@@ -378,3 +378,36 @@ test("Relay keeps accepting requests until failed encrypted session checkpoints 
   assert.equal(listenerClosed, true);
   assert.deepEqual(exits, [0]);
 });
+
+
+test("Relay reports encrypted session persistence failures as retryable service errors", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "browser-relay-save-failure-"));
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts, grantStoreDir: directory,
+    consumeNonce: async () => true,
+    interactiveBrowserManager: {
+      async finish() { throw new Error("synthetic_encrypted_save_failure"); }
+    },
+    now: () => now
+  });
+  const path = "/v1/session/onboarding/finish";
+  const body = JSON.stringify({
+    protocolVersion: 1, action: "finish_session", ownerId,
+    sessionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ticket: "T".repeat(43)
+  });
+  const headers = await signBrowserBridgeRequest({
+    secret, method: "POST", path, ownerId, body,
+    timestamp: now, nonce: "savefailure0000000000000000000001"
+  });
+  try {
+    const response = await handler(new Request("https://relay.example.net" + path, {
+      method: "POST", headers, body
+    }));
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {
+      ok: false, reason: "session_onboarding_operation_failed"
+    });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
