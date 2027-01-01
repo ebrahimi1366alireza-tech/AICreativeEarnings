@@ -327,6 +327,16 @@ test("Worker reuses the encrypted Instagram session created by manual browser on
     const encrypted = await readFile(vault);
     assert.equal(encrypted.includes(Buffer.from("synthetic-instagram-session-cookie")), false);
 
+    // Simulate a Relay process restart: a fresh manager must restore the encrypted profile.
+    const restartedRelayManager = createInteractiveBrowserSessionManager({
+      env,
+      chromium: sharedInteractiveAndWorkerChromium(),
+      hostResolver: async () => []
+    });
+    const restarted = await restartedRelayManager.start({ ownerId, provider: "instagram", accountId: "primary" });
+    assert.equal(restarted.restored, true);
+    await restartedRelayManager.closeAll();
+
     const worker = createVaultBackedBrowserRunner({
       env,
       chromium: sharedInteractiveAndWorkerChromium()
