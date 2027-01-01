@@ -506,3 +506,56 @@ test("failed Worker profile encryption preserves the private runtime profile and
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("Worker never encrypts a browser profile until Chromium confirms context shutdown", async () => {
+  const { root, env } = await setup();
+  let closeAttempts = 0;
+  let encryptAttempts = 0;
+  try {
+    const base = fakeChromium();
+    const chromium = {
+      async launchPersistentContext(profileDir, options) {
+        const context = await base.launchPersistentContext(profileDir, options);
+        return {
+          ...context,
+          async close() {
+            closeAttempts += 1;
+            if (closeAttempts === 1) throw new Error("synthetic_chromium_close_failure");
+            await context.close();
+          }
+        };
+      },
+      async launch() { throw new Error("ephemeral_runner_not_expected"); }
+    };
+    const run = createVaultBackedBrowserRunner({
+      env,
+      chromium,
+      encryptProfile: async input => {
+        encryptAttempts += 1;
+        return encryptBrowserProfile(input);
+      }
+    });
+    const command = {
+      ownerId,
+      url: "https://example.com/account",
+      browserProfileUseApproved: true,
+      sessionProvider: "chrome",
+      sessionAccountId: "primary"
+    };
+
+    await assert.rejects(run(command, ["example.com"]), /browser_session_checkpoint_failed/);
+    assert.equal(encryptAttempts, 0, "encryption must not race a browser context that failed to close");
+    const runtimeRoot = path.join(env.SELF_HOSTED_BROWSER_RUNTIME_DIR, "ai-creative-browser-runtime");
+    const retained = await readdir(runtimeRoot);
+    assert.equal(retained.length, 1, "the only profile copy must remain private and intact");
+    assert.equal(await readFile(path.join(runtimeRoot, retained[0], "Cookies"), "utf8"), "session-cookie-survives-restart");
+
+    await run.flushPendingCheckpoints();
+    assert.equal(closeAttempts, 2, "shutdown retry must confirm Chromium closure before checkpointing");
+    assert.equal(encryptAttempts, 1);
+    assert.deepEqual(await readdir(runtimeRoot), []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
