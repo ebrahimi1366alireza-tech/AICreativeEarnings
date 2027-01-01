@@ -175,15 +175,27 @@ export function createInteractiveBrowserSessionManager({
     return withScopeLock(scopeKey, async () => {
     const activeSessionId = scopes.get(scopeKey);
     if (activeSessionId) {
-      const activeSession = sessions.get(activeSessionId);
-      if (activeSession && activeSession.expiresAt > now()) {
+      const resumed = await withScopeLock("session:" + activeSessionId, async () => {
+        const activeSession = sessions.get(activeSessionId);
+        if (!activeSession) {
+          scopes.delete(scopeKey);
+          return null;
+        }
+        if (activeSession.expiresAt <= now()) {
+          await persistAndClose(activeSession, false);
+          return null;
+        }
         const screenshot = await capture(activeSession);
         const replacementTicket = randomBytes(32).toString("base64url");
         activeSession.ticketDigest = digest(replacementTicket);
         activeSession.expiresAt = now() + ttlMs;
         clearTimeout(activeSession.expiryTimer);
         activeSession.expiryTimer = setTimeout(() => {
-          withScopeLock("session:" + activeSessionId, () => persistAndClose(activeSession, false)).catch(() => {});
+          withScopeLock("session:" + activeSessionId, async () => {
+            if (activeSession.expiresAt <= now() && sessions.has(activeSessionId)) {
+              await persistAndClose(activeSession, false);
+            }
+          }).catch(() => {});
         }, ttlMs);
         activeSession.expiryTimer.unref?.();
         return {
@@ -191,9 +203,8 @@ export function createInteractiveBrowserSessionManager({
           provider: activeSession.provider, accountId: activeSession.accountId,
           expiresAt: activeSession.expiresAt, restored: false, resumed: true, screenshot
         };
-      }
-      if (activeSession) await persistAndClose(activeSession, false);
-      else scopes.delete(scopeKey);
+      });
+      if (resumed) return resumed;
     }
 
     const sessionId = randomUUID();
@@ -253,7 +264,11 @@ export function createInteractiveBrowserSessionManager({
         expiresAt: now() + ttlMs, expiryTimer: null
       };
       const screenshot = await capture(session);
-      session.expiryTimer = setTimeout(() => { withScopeLock("session:" + sessionId, () => persistAndClose(session, false)).catch(() => {}); }, ttlMs);
+      session.expiryTimer = setTimeout(() => {
+        withScopeLock("session:" + sessionId, async () => {
+          if (session.expiresAt <= now() && sessions.has(sessionId)) await persistAndClose(session, false);
+        }).catch(() => {});
+      }, ttlMs);
       session.expiryTimer.unref?.();
       sessions.set(sessionId, session);
       scopes.set(scopeKey, sessionId);
