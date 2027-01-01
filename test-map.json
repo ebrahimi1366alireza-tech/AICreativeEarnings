@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/creative-studio-prompts\\.test\\.mjs$",
+      "tests": [
+        "tests/creative-studio-prompts.test.mjs"
+      ]
+    },
+    {
       "pattern": "^app/api/creative-engine/.*\\.ts$",
       "tests": [
         "tests/creative-engine-ui.test.mjs"
