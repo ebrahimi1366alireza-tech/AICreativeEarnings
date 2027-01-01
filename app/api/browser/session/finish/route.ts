@@ -33,6 +33,10 @@ export async function POST(request: NextRequest) {
   const relay = createSessionOnboardingRelayClient();
   if (!relay.configured) return NextResponse.json({ error: "میزبان مرورگر در دسترس نیست." }, { status: 503, headers: NO_STORE });
   const result = await relay.finishSession({ ownerId: owner.id, sessionId, ticket });
-  if (!result.ok) return NextResponse.json({ error: "نشست مرورگر منقضی شده یا ذخیره امن انجام نشد." }, { status: result.reason === "browser_relay_session_unauthorized" ? 410 : 503, headers: NO_STORE });
+  if (!result.ok) {
+    const expired = result.reason === "browser_relay_session_unauthorized";
+    const response = NextResponse.json({ error: expired ? "نشست مرورگر منقضی شده است." : "ذخیره امن نشست مرورگر انجام نشد." }, { status: expired ? 410 : 503, headers: NO_STORE });
+    return expired ? clearSessionCookies(response) : response;
+  }
   return clearSessionCookies(NextResponse.json({ saved: true }, { headers: NO_STORE }));
 }
