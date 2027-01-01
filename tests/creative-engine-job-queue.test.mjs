@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   enqueueCreativeJob, claimCreativeJob, heartbeatCreativeJob,
-  recoverExpiredCreativeJobs, getCreativeQueuedJob, listCreativeQueuedJobs, finishCreativeJob
+  recoverExpiredCreativeJobs, getCreativeQueuedJob, listCreativeQueuedJobs, finishCreativeJob, cancelCreativeJob
 } from "../lib/creative-engine/job-queue.mjs";
 
 const KEY = "a".repeat(64);
@@ -196,4 +196,43 @@ test("concurrent duplicate submissions with one idempotency key create only one 
   assert.equal(results.filter(result => result.deduplicated === false).length, 1);
   const listed = await listCreativeQueuedJobs({ ownerId: "owner-concurrent" }, options);
   assert.equal(listed.total, 1);
+});
+
+test("cancels queued and review-required jobs but never interrupts an active worker lease", async (t) => {
+  const root = await fixture(t);
+  const options = { root, encryptionKey: KEY };
+  const queued = await enqueueCreativeJob({
+    ownerId: "owner-a", capability: "text", payload: { prompt: "cancel before execution" }
+  }, options);
+  const cancelled = await cancelCreativeJob({
+    ownerId: "owner-a", jobId: queued.job.jobId
+  }, options);
+  assert.equal(cancelled.ok, true);
+  assert.equal(cancelled.job.state, "cancelled");
+  assert.equal(cancelled.job.result, null);
+
+  const active = await enqueueCreativeJob({
+    ownerId: "owner-a", capability: "text", payload: { prompt: "active work" }
+  }, options);
+  await claimCreativeJob({ ownerId: "owner-a", workerId: "worker-a" }, options);
+  const activeCancel = await cancelCreativeJob({
+    ownerId: "owner-a", jobId: active.job.jobId
+  }, options);
+  assert.equal(activeCancel.ok, false);
+  assert.equal(activeCancel.reason, "creative_job_already_running");
+
+  const reviewed = await enqueueCreativeJob({
+    ownerId: "owner-a", capability: "text", payload: { prompt: "reviewed draft" }
+  }, options);
+  await claimCreativeJob({ ownerId: "owner-a", workerId: "worker-a" }, options);
+  await finishCreativeJob({
+    ownerId: "owner-a", jobId: reviewed.job.jobId, workerId: "worker-a",
+    state: "review_required", result: { draft: "draft for review" }
+  }, options);
+  const reviewCancel = await cancelCreativeJob({
+    ownerId: "owner-a", jobId: reviewed.job.jobId
+  }, options);
+  assert.equal(reviewCancel.ok, true);
+  assert.equal(reviewCancel.job.state, "cancelled");
+  assert.equal(reviewCancel.job.result, null);
 });
