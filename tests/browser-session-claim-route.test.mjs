@@ -4,23 +4,26 @@ import { readFileSync } from "node:fs";
 
 const route = readFileSync(new URL("../app/api/browser/session/claim/route.ts", import.meta.url), "utf8");
 
-test("browser session claim authenticates the current owner and claims only the HttpOnly grant cookie", () => {
+test("browser session start authenticates the owner and consumes only the HttpOnly grant cookie", () => {
   assert.match(route, /getSupabaseUser\(access\)/);
   assert.match(route, /request\.cookies\.get\(GRANT_COOKIE\)/);
-  assert.match(route, /relay\.claimGrant\(\{ ownerId: owner\.id, token \}\)/);
+  assert.match(route, /relay\.startSession\(\{ ownerId: owner\.id, token \}\)/);
   assert.doesNotMatch(route, /request\.json\(\)|searchParams|get\("token"\)/);
 });
 
-test("browser session claim is same-origin and clears a consumed grant cookie", () => {
+test("browser session start is same-origin and stores session credentials only in HttpOnly cookies", () => {
   assert.match(route, /request\.headers\.get\("origin"\) === request\.nextUrl\.origin/);
   assert.match(route, /sameSite: "strict"/);
   assert.match(route, /httpOnly: true/);
+  assert.match(route, /SESSION_ID_COOKIE/);
+  assert.match(route, /SESSION_TICKET_COOKIE/);
   assert.match(route, /clearGrantCookie\(response\)/);
   assert.match(route, /Cache-Control.*no-store/);
 });
 
-test("browser session claim returns scope metadata but never returns the bearer token", () => {
-  assert.match(route, /provider: result\.grant\.provider/);
-  assert.match(route, /accountId: result\.grant\.accountId/);
-  assert.doesNotMatch(route, /token:\s*token/);
+test("browser session start returns screenshot metadata but never exposes the session ticket", () => {
+  assert.match(route, /provider: session\.provider/);
+  assert.match(route, /screenshot: session\.screenshot/);
+  assert.match(route, /response\.cookies\.set\(SESSION_TICKET_COOKIE, session\.ticket/);
+  assert.doesNotMatch(route, /ticket:\s*session\.ticket/);
 });
