@@ -102,7 +102,9 @@ export function createInteractiveBrowserSessionManager({
   chromium = playwrightChromium,
   now = () => Date.now(),
   hostResolver = createPinnedHostResolverArgs,
-  encryptProfile = encryptBrowserProfile
+  encryptProfile = encryptBrowserProfile,
+  setTimer = setTimeout,
+  clearTimer = clearTimeout
 } = {}) {
   const sessions = new Map();
   const scopes = new Map();
@@ -138,7 +140,7 @@ export function createInteractiveBrowserSessionManager({
 
   async function persistAndClose(session, save) {
     save = save || session.mustPersist === true;
-    clearTimeout(session.expiryTimer);
+    clearTimer(session.expiryTimer);
     let saved = false;
     try {
       if (session.context) {
@@ -171,10 +173,10 @@ export function createInteractiveBrowserSessionManager({
       // second save attempt. Never delete the only copy when encryption fails.
       session.mustPersist = true;
       session.expiresAt = Math.max(session.expiresAt, now() + ttlMs);
-      session.expiryTimer = setTimeout(() => {
+      session.expiryTimer = setTimer(() => {
         withScopeLock("session:" + session.sessionId, async () => {
           if (session.expiresAt <= now() && sessions.has(session.sessionId)) {
-            await persistAndClose(session, false);
+            await persistAndClose(session, true);
           }
         }).catch(() => {});
       }, ttlMs);
@@ -210,18 +212,18 @@ export function createInteractiveBrowserSessionManager({
           return null;
         }
         if (activeSession.expiresAt <= now()) {
-          await persistAndClose(activeSession, false);
+          await persistAndClose(activeSession, true);
           return null;
         }
         const screenshot = await capture(activeSession);
         const replacementTicket = randomBytes(32).toString("base64url");
         activeSession.ticketDigest = digest(replacementTicket);
         activeSession.expiresAt = now() + ttlMs;
-        clearTimeout(activeSession.expiryTimer);
-        activeSession.expiryTimer = setTimeout(() => {
+        clearTimer(activeSession.expiryTimer);
+        activeSession.expiryTimer = setTimer(() => {
           withScopeLock("session:" + activeSessionId, async () => {
             if (activeSession.expiresAt <= now() && sessions.has(activeSessionId)) {
-              await persistAndClose(activeSession, false);
+              await persistAndClose(activeSession, true);
             }
           }).catch(() => {});
         }, ttlMs);
@@ -292,9 +294,9 @@ export function createInteractiveBrowserSessionManager({
         expiresAt: now() + ttlMs, expiryTimer: null
       };
       const screenshot = await capture(session);
-      session.expiryTimer = setTimeout(() => {
+      session.expiryTimer = setTimer(() => {
         withScopeLock("session:" + sessionId, async () => {
-          if (session.expiresAt <= now() && sessions.has(sessionId)) await persistAndClose(session, false);
+          if (session.expiresAt <= now() && sessions.has(sessionId)) await persistAndClose(session, true);
         }).catch(() => {});
       }, ttlMs);
       session.expiryTimer.unref?.();
