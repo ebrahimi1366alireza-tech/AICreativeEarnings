@@ -42,7 +42,7 @@ From the repository root on the VM:
 
 ```bash
 bash deploy/cloud-browser/host-preflight.sh
-docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/compose.yml up -d --build
+docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/relay.compose.yml up -d --build
 bash deploy/cloud-browser/host-preflight.sh --live
 ```
 

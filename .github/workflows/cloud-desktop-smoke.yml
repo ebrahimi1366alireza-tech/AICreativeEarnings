@@ -1,6 +1,14 @@
 name: Cloud desktop smoke test
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/start-cloud-desktop.sh"
+      - "scripts/stop-cloud-desktop.sh"
+      - ".devcontainer/devcontainer.json"
+      - ".devcontainer/cloud-desktop/devcontainer.json"
+      - ".github/workflows/cloud-desktop-smoke.yml"
   push:
     branches: [main]
     paths:
@@ -20,45 +28,32 @@ concurrency:
 
 jobs:
   smoke:
-    name: Start and stop the browser desktop
+    name: Reject desktop outside authenticated Codespaces
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Start XFCE, VNC, noVNC and Chrome
+      - name: Verify passwordless desktop is refused outside Codespaces
         run: |
-          if ! WEB_HOST=cloudshell-smoke.invalid bash scripts/start-cloud-desktop.sh > "$RUNNER_TEMP/cloud-desktop.log" 2>&1; then
-            sed -E 's/noVNC password:.*/noVNC password: [redacted]/' "$RUNNER_TEMP/cloud-desktop.log"
+          if WEB_HOST=cloudshell-smoke.invalid bash scripts/start-cloud-desktop.sh > "$RUNNER_TEMP/cloud-desktop.log" 2>&1; then
+            echo "The desktop unexpectedly started outside authenticated Codespaces." >&2
             exit 1
           fi
-          if ! grep -q "^Cloud desktop started\\." "$RUNNER_TEMP/cloud-desktop.log"; then
-            sed -E 's/noVNC password:.*/noVNC password: [redacted]/' "$RUNNER_TEMP/cloud-desktop.log"
+          if ! grep -q "This passwordless desktop is supported only inside GitHub Codespaces." "$RUNNER_TEMP/cloud-desktop.log"; then
+            cat "$RUNNER_TEMP/cloud-desktop.log"
+            echo "The desktop was blocked for an unexpected reason." >&2
             exit 1
           fi
-          if ! grep -q "^Google Cloud Shell preview URL: https://6080-cloudshell-smoke.invalid$" "$RUNNER_TEMP/cloud-desktop.log"; then
-            sed -E 's/noVNC password:.*/noVNC password: [redacted]/' "$RUNNER_TEMP/cloud-desktop.log"
+          if ! grep -q "Refusing to expose noVNC without verified private-port authentication." "$RUNNER_TEMP/cloud-desktop.log"; then
+            cat "$RUNNER_TEMP/cloud-desktop.log"
+            echo "The expected private-port safety guard was not reported." >&2
             exit 1
           fi
+          echo "PASS: noVNC is not exposed outside authenticated private Codespaces."
 
-
-      - name: Verify private-desktop services on the runner
-        run: |
-          ss -lnt | grep -E ":(5901|6080)([[:space:]]|$)"
-          curl --connect-timeout 5 --max-time 15 --fail --silent --show-error http://127.0.0.1:6080/vnc.html -o "$RUNNER_TEMP/novnc.html"
-          grep -qi "noVNC" "$RUNNER_TEMP/novnc.html"
-          python3 - <<'PY'
-          import socket
-          with socket.create_connection(("127.0.0.1", 5901), timeout=5) as sock:
-              banner = sock.recv(12)
-          if not banner.startswith(b"RFB "):
-              raise SystemExit(f"Unexpected VNC banner: {banner!r}")
-          print("VNC protocol banner:", banner.decode("ascii", errors="replace").strip())
-          PY
-          google-chrome --version
-
-      - name: Stop desktop and remove temporary credentials
+      - name: Verify no desktop services or credentials were left behind
         if: always()
         run: |
           bash scripts/stop-cloud-desktop.sh
@@ -66,6 +61,6 @@ jobs:
           test ! -e "${TMPDIR:-/tmp}/ai-creative-cloud-desktop/vnc-password"
           test ! -e "${TMPDIR:-/tmp}/ai-creative-cloud-desktop/pids"
           if ss -lnt | grep -Eq ':(5901|6080)([[:space:]]|$)'; then
-            echo "A desktop service is still listening after shutdown." >&2
+            echo "A desktop service is still listening after refusal/shutdown." >&2
             exit 1
           fi

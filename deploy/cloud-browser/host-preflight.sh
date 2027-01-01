@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-COMPOSE_FILE="$ROOT/deploy/cloud-browser/compose.yml"
+COMPOSE_FILE="$ROOT/deploy/cloud-browser/relay.compose.yml"
 ENV_FILE="$ROOT/deploy/cloud-browser/.env"
 LIVE_CHECK=0
 
