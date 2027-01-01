@@ -86,7 +86,8 @@ test("interactive onboarding is owner-bound and returns only a bounded screensho
     );
     const resumed = await manager.start({ ownerId, provider: "instagram", accountId: "main" });
     assert.equal(resumed.sessionId, started.sessionId);
-    assert.equal(resumed.restored, true);
+    assert.equal(resumed.restored, false);
+    assert.equal(resumed.resumed, true);
     assert.notEqual(resumed.ticket, started.ticket);
     await assert.rejects(
       () => manager.screenshot({ ownerId, sessionId: started.sessionId, ticket: started.ticket }),
