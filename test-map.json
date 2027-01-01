@@ -1280,6 +1280,115 @@
       ]
     },
     {
+      "pattern": "^tests/cloud-browser-session-vault\\.test\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-session-vault.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/cloud-desktop-security\\.test\\.mjs$",
+      "tests": [
+        "tests/cloud-desktop-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/cloud-browser-session-autosave\\.test\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-session-autosave.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/cloud-browser-session-autosave\\.sh$",
+      "tests": [
+        "tests/cloud-browser-session-autosave.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/stop-cloud-desktop\\.sh$",
+      "tests": [
+        "tests/cloud-desktop-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/cloud-browser-session-vault\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-session-vault.test.mjs",
+        "e2e/cloud-browser-session-recovery.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^scripts/cloud-browser-session\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-session-vault.test.mjs",
+        "tests/cloud-browser-session-autosave.test.mjs",
+        "e2e/cloud-browser-session-recovery.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^scripts/start-cloud-desktop\\.sh$",
+      "tests": [
+        "tests/cloud-desktop-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/cloud-browser-process-identity\\.sh$",
+      "tests": [
+        "tests/cloud-browser-process-identity.test.mjs",
+        "tests/cloud-desktop-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/cloud-browser-process-identity\\.test\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-process-identity.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/cloud-browser-session-env\\.sh$",
+      "tests": [
+        "tests/cloud-browser-session-autosave.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/stop-cloud-desktop\\.sh$",
+      "tests": [
+        "tests/cloud-desktop-security.test.mjs",
+        "tests/cloud-browser-session-autosave.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/start-cloud-desktop\\.sh$",
+      "tests": [
+        "tests/cloud-desktop-security.test.mjs",
+        "tests/cloud-browser-session-autosave.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^browser-agent/self-hosted-relay-server\\.mjs$",
+      "tests": [
+        "tests/self-hosted-browser-relay-server.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^browser-agent/session-vault-browser-runner\\.mjs$",
+      "tests": [
+        "tests/session-vault-browser-runner.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^deploy/cloud-browser/(\\.env\\.example|Dockerfile\\.relay|host-preflight\\.sh)$",
+      "tests": [
+        "tests/cloud-browser-host-preflight.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/cloud-browser-relay-live-smoke\\.mjs$",
+      "tests": [
+        "tests/self-hosted-browser-relay-server.test.mjs",
+        "tests/session-vault-browser-runner.test.mjs"
+      ]
+    },
+    {
       "pattern": "^scripts/wake-cloud-browser\\.mjs$",
       "tests": [
         "tests/cloud-browser-wake.test.mjs"
@@ -1301,6 +1410,7 @@
     "^.*\\.(md|yml|yaml|json|svg|png|jpg|webp|css|scss)$",
     "^playwright\\.config\\.ts$",
     "^tsconfig\\.json$",
-    "^next-env\\.d\\.ts$"
+    "^next-env\\.d\\.ts$",
+    "^\\.gitignore$"
   ]
 }

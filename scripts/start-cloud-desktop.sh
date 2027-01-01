@@ -1,15 +1,35 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Optional browser-based Linux desktop for GitHub Codespaces or Google Cloud Shell on Android.
+# Browser-based Linux desktop for GitHub Codespaces on Android only.
 # The forwarded 6080 port must remain PRIVATE in Codespaces.
 # Never use this environment for passport/KYC, banking, wallet secrets, or other sensitive data.
 
 STATE_DIR="${TMPDIR:-/tmp}/ai-creative-cloud-desktop"
+source scripts/cloud-browser-session-env.sh
+source scripts/cloud-browser-process-identity.sh
+cloud_browser_capture_session_env
 DISPLAY_NUM=":1"
 VNC_PORT="5901"
 WEB_PORT="6080"
+
+# Passwordless VNC is safe only behind GitHub Codespaces private-port authentication.
+# Fail closed everywhere else; do not assume another provider has an equivalent auth proxy.
+if [[ "${CODESPACES:-}" != "true" ]]; then
+  echo "This passwordless desktop is supported only inside GitHub Codespaces." >&2
+  echo "Refusing to expose noVNC without verified private-port authentication." >&2
+  exit 1
+fi
+
+if [[ -L "$STATE_DIR" ]]; then
+  echo "Refusing a symlinked cloud desktop state directory." >&2
+  exit 1
+fi
 mkdir -p "$STATE_DIR"
+if [[ ! -d "$STATE_DIR" || -L "$STATE_DIR" ]]; then
+  echo "Cloud desktop state directory is not a safe directory." >&2
+  exit 1
+fi
 chmod 700 "$STATE_DIR"
 touch "$STATE_DIR/pids"
 chmod 600 "$STATE_DIR/pids"
@@ -17,17 +37,91 @@ chmod 600 "$STATE_DIR/pids"
 cleanup_partial_start() {
   local status=$?
   if [[ $status -ne 0 && -f "$STATE_DIR/pids" ]]; then
-    while read -r pid; do
-      [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
+    if [[ -s "$STATE_DIR/autosave.pid" ]]; then
+      read -r autosave_pid autosave_starttime < "$STATE_DIR/autosave.pid"
+      if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then
+        kill -TERM "$autosave_pid" 2>/dev/null || true
+        for attempt in {1..10}; do
+          cloud_browser_process_matches "$autosave_pid" "$autosave_starttime" || break
+          sleep 1
+        done
+        if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then
+          kill -KILL "$autosave_pid" 2>/dev/null || true
+        fi
+        for attempt in {1..10}; do
+          cloud_browser_process_matches "$autosave_pid" "$autosave_starttime" || break
+          sleep 1
+        done
+        if ! cloud_browser_process_matches "$autosave_pid" "$autosave_starttime"; then wait "$autosave_pid" 2>/dev/null || true; fi
+      fi
+    fi
+    if [[ -s "$STATE_DIR/chrome.pid" ]]; then
+      read -r chrome_pid chrome_starttime < "$STATE_DIR/chrome.pid"
+      if cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then
+        cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid" && kill -TERM -- "-$chrome_pid" 2>/dev/null || true
+        for attempt in {1..10}; do
+          kill -0 -- "-$chrome_pid" 2>/dev/null || break
+          sleep 1
+        done
+        if cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then
+          cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid" && kill -KILL -- "-$chrome_pid" 2>/dev/null || true
+        fi
+        for attempt in {1..10}; do
+          cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid" || break
+          sleep 1
+        done
+        if ! cloud_browser_process_group_matches "$chrome_pid" "$chrome_starttime" "$chrome_pid"; then wait "$chrome_pid" 2>/dev/null || true; fi
+      fi
+    fi
+    while read -r pid starttime extra; do
+      [[ -z "$extra" ]] || continue
+      if cloud_browser_process_matches "$pid" "$starttime"; then
+        kill "$pid" 2>/dev/null || true
+      fi
     done < "$STATE_DIR/pids"
-    rm -f "$STATE_DIR/pids" "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
-    rm -rf "$STATE_DIR"/chrome-profile.*
+    # Preserve a restored or partially initialized session on startup failure.
+    # Save encrypts and removes the plaintext profile; if encryption fails,
+    # the fallback below removes plaintext rather than leaving it on disk.
+    local can_snapshot=true
+    if [[ -s "$STATE_DIR/autosave.pid" ]]; then
+      read -r autosave_pid autosave_starttime < "$STATE_DIR/autosave.pid"
+      if cloud_browser_process_matches "$autosave_pid" "$autosave_starttime" || kill -0 "$autosave_pid" 2>/dev/null; then
+        can_snapshot=false
+      fi
+    fi
+    if [[ -s "$STATE_DIR/chrome.pid" ]]; then
+      read -r chrome_pid chrome_starttime < "$STATE_DIR/chrome.pid"
+      if kill -0 -- "-$chrome_pid" 2>/dev/null; then
+        can_snapshot=false
+      fi
+    fi
+    if [[ "$can_snapshot" == "true" && -d "$STATE_DIR/chrome-profile" ]]; then
+      (
+        cloud_browser_export_session_env
+        export CLOUD_BROWSER_PROFILE_DIR="$STATE_DIR/chrome-profile"
+        exec node scripts/cloud-browser-session.mjs save
+      ) || true
+      rm -rf "$STATE_DIR/chrome-profile" "$STATE_DIR"/chrome-profile.*
+    elif [[ -d "$STATE_DIR/chrome-profile" ]]; then
+      echo "A desktop process may still own the profile; leaving it private and refusing snapshot or deletion." >&2
+    fi
+    if [[ "$can_snapshot" == "true" ]]; then
+      rm -f "$STATE_DIR/pids" "$STATE_DIR/autosave.pid" "$STATE_DIR/chrome.pid"
+    else
+      echo "Retaining process identity records because a desktop process may still be active."
+    fi
+    rm -f "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
   fi
 }
 trap cleanup_partial_start EXIT
 
 track_pid() {
-  printf '%s\n' "$1" >> "$STATE_DIR/pids"
+  local pid="$1" starttime
+  starttime="$(cloud_browser_process_starttime "$pid")" || {
+    echo "Cannot establish process identity for PID $pid; refusing to track it." >&2
+    return 1
+  }
+  printf '%s %s\n' "$pid" "$starttime" >> "$STATE_DIR/pids"
 }
 
 if ! command -v sudo >/dev/null 2>&1; then
@@ -35,7 +129,7 @@ if ! command -v sudo >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! command -v Xvfb >/dev/null 2>&1 || ! command -v x11vnc >/dev/null 2>&1 || ! command -v websockify >/dev/null 2>&1 || ! command -v startxfce4 >/dev/null 2>&1 || ! command -v dbus-launch >/dev/null 2>&1 || ! command -v openssl >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || [[ ! -d /usr/share/novnc ]]; then
+if ! command -v Xvfb >/dev/null 2>&1 || ! command -v x11vnc >/dev/null 2>&1 || ! command -v websockify >/dev/null 2>&1 || ! command -v startxfce4 >/dev/null 2>&1 || ! command -v dbus-launch >/dev/null 2>&1 || ! command -v openssl >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || ! command -v setsid >/dev/null 2>&1 || [[ ! -d /usr/share/novnc ]]; then
   echo "Installing XFCE, Xvfb, VNC and noVNC packages..."
   timeout 300s sudo apt-get update -o Acquire::Retries=2
   timeout 600s sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -57,23 +151,91 @@ if ! command -v google-chrome >/dev/null 2>&1; then
 fi
 
 if [[ -f "$STATE_DIR/pids" ]]; then
-  while read -r pid; do
-    [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
+  if [[ -s "$STATE_DIR/autosave.pid" ]]; then
+    read -r stale_autosave_pid stale_autosave_starttime < "$STATE_DIR/autosave.pid"
+    if ! cloud_browser_process_matches "$stale_autosave_pid" "$stale_autosave_starttime" && kill -0 "$stale_autosave_pid" 2>/dev/null; then
+      echo "Prior autosave PID identity is missing or changed; refusing startup." >&2
+      exit 1
+    fi
+    if cloud_browser_process_matches "$stale_autosave_pid" "$stale_autosave_starttime"; then
+      kill -TERM "$stale_autosave_pid" 2>/dev/null || true
+      for attempt in {1..10}; do
+        cloud_browser_process_matches "$stale_autosave_pid" "$stale_autosave_starttime" || break
+        sleep 1
+      done
+      if cloud_browser_process_matches "$stale_autosave_pid" "$stale_autosave_starttime"; then
+        kill -KILL "$stale_autosave_pid" 2>/dev/null || true
+      fi
+      if ! cloud_browser_process_matches "$stale_autosave_pid" "$stale_autosave_starttime"; then wait "$stale_autosave_pid" 2>/dev/null || true; fi
+      if cloud_browser_process_matches "$stale_autosave_pid" "$stale_autosave_starttime"; then
+        echo "Prior autosave helper did not stop; refusing startup." >&2
+        exit 1
+      fi
+    fi
+  fi
+  if [[ -s "$STATE_DIR/chrome.pid" ]]; then
+    read -r stale_chrome_pid stale_chrome_starttime < "$STATE_DIR/chrome.pid"
+    if ! cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid" && kill -0 "$stale_chrome_pid" 2>/dev/null; then
+      echo "Prior Chrome process-group identity is missing or changed; refusing startup." >&2
+      exit 1
+    fi
+    if cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid"; then
+      cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid" && kill -TERM -- "-$stale_chrome_pid" 2>/dev/null || true
+      for attempt in {1..15}; do
+        kill -0 -- "-$stale_chrome_pid" 2>/dev/null || break
+        sleep 1
+      done
+      if cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid"; then
+        cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid" && kill -KILL -- "-$stale_chrome_pid" 2>/dev/null || true
+      fi
+      for attempt in {1..10}; do
+        cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid" || break
+        sleep 1
+      done
+      if ! cloud_browser_process_group_matches "$stale_chrome_pid" "$stale_chrome_starttime" "$stale_chrome_pid"; then wait "$stale_chrome_pid" 2>/dev/null || true; fi
+    fi
+    if kill -0 -- "-$stale_chrome_pid" 2>/dev/null; then
+      echo "Prior Chrome process group remains; refusing startup rather than risk a reused process-group ID." >&2
+      exit 1
+    fi
+  fi
+  while read -r pid starttime extra; do
+    [[ -n "$pid" ]] || continue
+    [[ -s "$STATE_DIR/chrome.pid" && "$pid" == "$(awk '{print $1}' "$STATE_DIR/chrome.pid")" ]] && continue
+    [[ -s "$STATE_DIR/autosave.pid" && "$pid" == "$(awk '{print $1}' "$STATE_DIR/autosave.pid")" ]] && continue
+    if [[ -n "$extra" || ! "$pid" =~ ^[1-9][0-9]*$ || ! "$starttime" =~ ^[0-9]+$ ]]; then
+      if [[ "$pid" =~ ^[1-9][0-9]*$ ]] && kill -0 "$pid" 2>/dev/null; then
+        echo "Legacy PID-only desktop state still references a live process; refusing startup rather than guessing its identity." >&2
+        exit 1
+      fi
+      continue
+    fi
+    if cloud_browser_process_matches "$pid" "$starttime"; then
+      kill -TERM "$pid" 2>/dev/null || true
+      for attempt in {1..10}; do
+        cloud_browser_process_matches "$pid" "$starttime" || break
+        sleep 1
+      done
+      if cloud_browser_process_matches "$pid" "$starttime"; then
+        kill -KILL "$pid" 2>/dev/null || true
+      fi
+      if ! cloud_browser_process_matches "$pid" "$starttime"; then wait "$pid" 2>/dev/null || true; fi
+      if cloud_browser_process_matches "$pid" "$starttime"; then
+        echo "A prior desktop process did not stop; refusing to start another desktop." >&2
+        exit 1
+      fi
+    elif kill -0 "$pid" 2>/dev/null; then
+      echo "A stored desktop PID now belongs to a different live process; refusing to signal it or start another desktop." >&2
+      exit 1
+    fi
   done < "$STATE_DIR/pids"
   rm -f "$STATE_DIR/pids"
 fi
 
-# Classic VNC authentication uses only the first 8 characters. Generate 8
-# alphanumeric characters; the forwarded port must also remain GitHub-private.
-VNC_PASSWORD="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | cut -c1-8)"
-printf "%s\\n" "$VNC_PASSWORD" > "$STATE_DIR/vnc-password"
-chmod 600 "$STATE_DIR/vnc-password"
-if [[ ${#VNC_PASSWORD} -ne 8 ]]; then
-  echo "Could not generate the temporary VNC password." >&2
-  exit 1
-fi
-x11vnc -storepasswd "$VNC_PASSWORD" "$STATE_DIR/x11vnc.pass" >/dev/null
-chmod 600 "$STATE_DIR/x11vnc.pass"
+# The noVNC endpoint is exposed only through a GitHub Codespaces PRIVATE
+# forwarded port (6080). GitHub authentication protects access to that port.
+# VNC itself therefore uses no second password prompt, which is difficult on
+# mobile touchscreens. Never change the Codespaces port visibility to public.
 
 echo "Starting virtual display and XFCE..."
 Xvfb "$DISPLAY_NUM" -screen 0 1440x900x24 -nolisten tcp >"$STATE_DIR/xvfb.log" 2>&1 &
@@ -83,9 +245,9 @@ sleep 2
 DISPLAY="$DISPLAY_NUM" dbus-launch --exit-with-session startxfce4 >"$STATE_DIR/xfce.log" 2>&1 &
 XFCE_PID=$!
 track_pid "$XFCE_PID"
-echo "Starting local VNC server and authenticated web proxy..."
+echo "Starting private VNC server and authenticated Codespaces tunnel..."
 x11vnc -display "$DISPLAY_NUM" -rfbport "$VNC_PORT" -localhost \
-  -forever -shared -rfbauth "$STATE_DIR/x11vnc.pass" >"$STATE_DIR/vnc.log" 2>&1 &
+  -forever -shared -nopw >"$STATE_DIR/vnc.log" 2>&1 &
 VNC_PID=$!
 track_pid "$VNC_PID"
 websockify --web=/usr/share/novnc "0.0.0.0:$WEB_PORT" "localhost:$VNC_PORT" \
@@ -102,11 +264,22 @@ for pid in "$XVFB_PID" "$XFCE_PID" "$VNC_PID" "$WEB_PID"; do
 done
 
 echo "Launching Google Chrome..."
-CHROME_PROFILE="$(mktemp -d "$STATE_DIR/chrome-profile.XXXXXX")"
-DISPLAY="$DISPLAY_NUM" google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
+CHROME_PROFILE="$STATE_DIR/chrome-profile"
+(
+  cloud_browser_export_session_env
+  export CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE"
+  exec node scripts/cloud-browser-session.mjs restore
+)
+DISPLAY="$DISPLAY_NUM" setsid google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run --restore-last-session \
   --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
+CHROME_STARTTIME="$(cloud_browser_process_starttime "$CHROME_PID")" || {
+  echo "Cannot establish Chrome process identity; refusing to persist its PID." >&2
+  exit 1
+}
+printf "%s %s\n" "$CHROME_PID" "$CHROME_STARTTIME" > "$STATE_DIR/chrome.pid"
+chmod 600 "$STATE_DIR/chrome.pid"
 track_pid "$CHROME_PID"
 sleep 2
 if ! kill -0 "$CHROME_PID" 2>/dev/null; then
@@ -117,12 +290,27 @@ fi
 
 echo
 echo "Cloud desktop started."
-if [[ -n "${WEB_HOST:-}" ]]; then
-  echo "Google Cloud Shell preview URL: https://${WEB_PORT}-${WEB_HOST}"
-else
-  echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel."
-fi
-echo "noVNC password: $VNC_PASSWORD"
+echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel, then choose Open in Browser."
 echo "Desktop: 1440x900; browser: Google Chrome"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
-echo "The browser profile is temporary. Do not enter sensitive identity, payment, or wallet data."
+echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PORT PRIVATE."
+echo "Session persistence is encrypted when the active versioned Codespaces vault key and account scope are configured; otherwise the profile is ephemeral."
+if [[ "$CLOUD_BROWSER_ACTIVE_KEY_CONFIGURED" == "true" && -n "${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" ]]; then
+  (
+    cloud_browser_export_session_env
+    export CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE"
+    exec bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID" "$CHROME_STARTTIME"
+  ) &
+  AUTOSAVE_PID=$!
+  AUTOSAVE_STARTTIME="$(cloud_browser_process_starttime "$AUTOSAVE_PID")" || {
+    echo "Cannot establish autosave process identity; refusing to persist its PID." >&2
+    exit 1
+  }
+  printf "%s %s\n" "$AUTOSAVE_PID" "$AUTOSAVE_STARTTIME" > "$STATE_DIR/autosave.pid"
+  chmod 600 "$STATE_DIR/autosave.pid"
+  track_pid "$AUTOSAVE_PID"
+  echo "Encrypted session checkpointing is enabled (60-second interval)."
+else
+  echo "Encrypted session checkpointing is disabled until Codespaces secret and account scope are configured."
+fi
+echo "Do not enter sensitive identity, payment, or wallet data."

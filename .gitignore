@@ -10,3 +10,5 @@ out
 __pycache__/
 *.pyc
 .env
+
+.cloud-browser-sessions/
