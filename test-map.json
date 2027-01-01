@@ -1450,6 +1450,30 @@
         "tests/browser-session-claim-route.test.mjs"
       ]
     }
+    {
+      "pattern": "^lib/android-anr-overlay\\.mjs$",
+      "tests": [
+        "tests/android-anr-overlay.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/android-anr-overlay-check\\.mjs$",
+      "tests": [
+        "tests/android-anr-overlay.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/android-emulator-smoke\\.sh$",
+      "tests": [
+        "tests/android-anr-overlay.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/android-anr-overlay\\.test\\.mjs$",
+      "tests": [
+        "tests/android-anr-overlay.test.mjs"
+      ]
+    }
   ],
   "ignored": [
     "^docs/",
