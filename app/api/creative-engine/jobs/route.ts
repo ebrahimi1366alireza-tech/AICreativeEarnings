@@ -105,6 +105,19 @@ export async function POST(request: NextRequest) {
   }
 
   const source = input as Record<string, unknown>;
+  if (typeof source.retryJobId === "string") {
+    const jobId = source.retryJobId.trim();
+    if (!/^[0-9a-f-]{36}$/i.test(jobId)) {
+      return NextResponse.json({ ok: false, error: "شناسه وظیفه معتبر نیست." }, { status: 400 });
+    }
+    const retry = await callCreativeWorkerApi({
+      method: "POST",
+      path: `/v1/jobs/${jobId}/retry?ownerId=${encodeURIComponent(user.id)}`,
+      body: { ownerId: user.id }
+    });
+    if (!retry.ok) return workerError(retry);
+    return NextResponse.json(retry.data, { status: retry.status, headers: { "cache-control": "no-store" } });
+  }
   const capability = typeof source.capability === "string" ? source.capability.trim() : "";
   const payload = cleanPayload(source.payload);
   const idempotencyKey = typeof source.idempotencyKey === "string" ? source.idempotencyKey.trim() : undefined;
