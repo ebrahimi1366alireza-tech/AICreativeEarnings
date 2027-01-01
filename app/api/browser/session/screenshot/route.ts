@@ -5,7 +5,6 @@ import { createSessionOnboardingRelayClient } from "@/lib/self-hosted-browser-re
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
-export const maxDuration = 30;
 
 const ACCESS_COOKIE = "creativeops_supabase_access";
 const SESSION_ID_COOKIE = "creativeops_browser_session_id";
@@ -28,10 +27,14 @@ export async function POST(request: NextRequest) {
   if (!owner?.id) return NextResponse.json({ error: "نشست کاربری معتبر نیست." }, { status: 401, headers: NO_STORE });
   const sessionId = request.cookies.get(SESSION_ID_COOKIE)?.value;
   const ticket = request.cookies.get(SESSION_TICKET_COOKIE)?.value;
-  if (!sessionId || !ticket) return NextResponse.json({ error: "نشست مرورگر منقضی شده است." }, { status: 410, headers: NO_STORE });
+  if (!sessionId || !ticket) return clearSessionCookies(NextResponse.json({ error: "نشست مرورگر منقضی شده است." }, { status: 410, headers: NO_STORE }));
   const relay = createSessionOnboardingRelayClient();
   if (!relay.configured) return NextResponse.json({ error: "میزبان مرورگر در دسترس نیست." }, { status: 503, headers: NO_STORE });
   const result = await relay.sessionScreenshot({ ownerId: owner.id, sessionId, ticket });
-  if (!result.ok) return NextResponse.json({ error: "نشست مرورگر منقضی شده یا تصویر در دسترس نیست." }, { status: result.reason === "browser_relay_session_unauthorized" ? 410 : 503, headers: NO_STORE });
+  if (!result.ok) {
+    const expired = result.reason === "browser_relay_session_unauthorized";
+    const response = NextResponse.json({ error: expired ? "نشست مرورگر منقضی شده است." : "تصویر مرورگر در دسترس نیست." }, { status: expired ? 410 : 503, headers: NO_STORE });
+    return expired ? clearSessionCookies(response) : response;
+  }
   return NextResponse.json({ screenshot: result.screenshot }, { headers: NO_STORE });
 }
