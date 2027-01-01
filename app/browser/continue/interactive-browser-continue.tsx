@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type WheelEvent } from "react";
 
 type Screenshot = { mimeType: "image/jpeg"; imageBase64: string; capturedAt?: number };
 type ApiResult = { screenshot?: Screenshot; error?: string; started?: boolean; saved?: boolean; provider?: string; accountId?: string; expiresAt?: number; restored?: boolean };
 
-const panel: React.CSSProperties = {
+const panel: CSSProperties = {
   background: "rgba(34, 17, 66, .92)", border: "1px solid rgba(204,190,255,.22)",
   borderRadius: 20, padding: 16, color: "#eadfff"
 };
@@ -113,14 +113,14 @@ export default function InteractiveBrowserContinue() {
     }
   }, [busy, readResponse, saved]);
 
-  const clickScreenshot = (event: React.MouseEvent<HTMLImageElement>) => {
+  const clickScreenshot = (event: MouseEvent<HTMLImageElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const x = Math.round((event.clientX - rect.left) * 1280 / rect.width);
     const y = Math.round((event.clientY - rect.top) * 800 / rect.height);
     void sendInput("click", { x, y });
   };
 
-  const wheelScreenshot = (event: React.WheelEvent<HTMLImageElement>) => {
+  const wheelScreenshot = (event: WheelEvent<HTMLImageElement>) => {
     event.preventDefault();
     void sendInput("scroll", { deltaY: Math.max(-1000, Math.min(1000, Math.round(event.deltaY))) });
   };
