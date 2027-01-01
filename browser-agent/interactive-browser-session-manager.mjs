@@ -137,6 +137,7 @@ export function createInteractiveBrowserSessionManager({
   }
 
   async function persistAndClose(session, save) {
+    save = save || session.mustPersist === true;
     clearTimeout(session.expiryTimer);
     let saved = false;
     try {
@@ -154,6 +155,7 @@ export function createInteractiveBrowserSessionManager({
           env: vaultEnv
         });
         saved = true;
+        session.mustPersist = false;
       }
       sessions.delete(session.sessionId);
       scopes.delete(session.scopeKey);
@@ -165,6 +167,7 @@ export function createInteractiveBrowserSessionManager({
       }
       // Keep the closed profile and its owner-bound ticket available for a
       // second save attempt. Never delete the only copy when encryption fails.
+      session.mustPersist = true;
       session.expiresAt = Math.max(session.expiresAt, now() + ttlMs);
       session.expiryTimer = setTimeout(() => {
         withScopeLock("session:" + session.sessionId, async () => {
