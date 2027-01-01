@@ -334,7 +334,7 @@ export default function LocalCreativeEngine() {
         <strong>کارهای اخیر موتور</strong>
         <ul>{history.slice(0, 5).map(item => (
           <li key={item.jobId}>
-            <button type="button" onClick={() => { setJob(item); setJobId(item.jobId); setError(""); }}>
+            <button type="button" onClick={() => { setJob(item); setJobId(item.jobId); setEditableDraft(""); setCopied(false); setError(""); }}>
               {(STATUS_LABELS[item.state] || item.state)} · {item.capability} · {item.createdAt ? new Date(item.createdAt).toLocaleString() : item.jobId.slice(0, 8)}
             </button>
           </li>
