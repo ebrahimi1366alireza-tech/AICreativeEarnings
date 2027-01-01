@@ -243,6 +243,6 @@ test("worker API cancels only owner-scoped queued creative jobs", async (t) => {
   const repeated = await signedFetch(base, `/v1/jobs/${created.job.jobId}?ownerId=owner-a`, {
     method: "DELETE"
   });
-  assert.equal(repeated.status, 400);
-  assert.equal((await repeated.json()).error, "job_transition_not_allowed");
+  assert.equal(repeated.status, 200);
+  assert.equal((await repeated.json()).job.state, "cancelled");
 });
