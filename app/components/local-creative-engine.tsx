@@ -308,6 +308,24 @@ export default function LocalCreativeEngine() {
         <strong>فایل‌های خصوصی تولیدشده</strong>
         <ul>{assets.map(asset => <li key={asset.assetId}>
           {asset.mimeType} · {(asset.byteLength / 1024 / 1024).toFixed(2)} MB · {asset.status}
+          {asset.mimeType.startsWith("image/") && <img
+            src={`/api/creative-engine/assets/${asset.assetId}?preview=1`}
+            alt="پیش‌نمایش تصویر تولیدشده"
+            loading="lazy"
+            style={{ display: "block", maxWidth: "100%", maxHeight: 420, objectFit: "contain", marginTop: 8, borderRadius: 12 }}
+          />}
+          {asset.mimeType.startsWith("video/") && <video
+            src={`/api/creative-engine/assets/${asset.assetId}?preview=1`}
+            controls
+            preload="metadata"
+            style={{ display: "block", width: "100%", maxHeight: 420, marginTop: 8, borderRadius: 12 }}
+          />}
+          {asset.mimeType.startsWith("audio/") && <audio
+            src={`/api/creative-engine/assets/${asset.assetId}?preview=1`}
+            controls
+            preload="metadata"
+            style={{ display: "block", width: "100%", marginTop: 8 }}
+          />}
           {" · "}<a href={`/api/creative-engine/assets/${asset.assetId}`} download>دریافت فایل</a>
           <small style={{ display: "block" }}>SHA-256: <code>{asset.sha256}</code></small>
         </li>)}</ul>
