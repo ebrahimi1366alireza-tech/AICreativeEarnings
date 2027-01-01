@@ -1437,3 +1437,36 @@ test("standalone Earnings Auditor refuses to call the model without a task conte
   assert.equal(result.status, "needs_input");
   assert.equal(calls, 0);
 });
+
+
+test("Instagram browser tasks reuse the Instagram encrypted session scope by default", async () => {
+  let received;
+  await routeTaskExecution({
+    id: "instagram-saved-posts-read",
+    taskType: "task_execution",
+    title: "Review saved Instagram posts",
+    contentType: "browser_task",
+    sourceUrl: "https://www.instagram.com/saved/",
+    taskInstructions: "Read the saved posts and prepare a private categorization draft.",
+    rights: "owned",
+    allowExternalProcessing: true,
+    browserAutomationApproved: true,
+    meteredBrowserUsageApproved: true,
+    budgetApproved: true,
+    browserProfileUseApproved: true
+  }, {
+    ownerId: "39ff2a4a-5852-4a95-8313-984014098dd6",
+    jobId: "39ff2a4a-5852-4a95-8313-984014098dd7",
+    selfHostedBrowserClient: {
+      configured: true,
+      connectionVerified: true,
+      async runReadOnly(input) {
+        received = input;
+        return { ok: false, status: "relay_unavailable", reason: "test_only" };
+      }
+    }
+  });
+  assert.equal(received.sessionProvider, "instagram");
+  assert.equal(received.sessionAccountId, "primary");
+  assert.equal(received.readOnly, true);
+});
