@@ -1352,6 +1352,7 @@
     "^.*\\.(md|yml|yaml|json|svg|png|jpg|webp|css|scss)$",
     "^playwright\\.config\\.ts$",
     "^tsconfig\\.json$",
-    "^next-env\\.d\\.ts$"
+    "^next-env\\.d\\.ts$",
+    "^\\.gitignore$"
   ]
 }
