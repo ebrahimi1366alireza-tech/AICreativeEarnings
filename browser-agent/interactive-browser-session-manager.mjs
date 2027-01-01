@@ -410,7 +410,7 @@ export function createInteractiveBrowserSessionManager({
 
   async function closeAll() {
     for (const [scopeKey, pending] of [...PENDING_STARTUP_CHECKPOINTS.entries()]) {
-      await withScopeLock("startup:" + scopeKey, async () => {
+      await withScopeLock(scopeKey, async () => {
         const current = PENDING_STARTUP_CHECKPOINTS.get(scopeKey);
         if (current) await checkpointPendingStartup(scopeKey, current);
       });
