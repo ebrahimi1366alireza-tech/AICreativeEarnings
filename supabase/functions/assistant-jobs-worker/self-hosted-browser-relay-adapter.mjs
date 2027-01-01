@@ -69,6 +69,9 @@ export function createSelfHostedBrowserRelayClient(env, fetchImpl = fetch) {
       if (target.protocol !== "https:" || target.username || target.password || !allowedHosts.includes(target.hostname.toLowerCase())) {
         return { ok: false, status: "blocked_host", reason: "browser_target_host_not_allowed" };
       }
+      const targetHost = target.hostname.toLowerCase();
+      const defaultSessionProvider = targetHost === "instagram.com" || targetHost.endsWith(".instagram.com")
+        ? "instagram" : "chrome";
       const body = JSON.stringify({
         protocolVersion: 1,
         commandId: crypto.randomUUID(),
@@ -79,7 +82,7 @@ export function createSelfHostedBrowserRelayClient(env, fetchImpl = fetch) {
         goal: String(input.goal || "").slice(0, 4000),
         readOnly: true,
         browserProfileUseApproved: input.browserProfileUseApproved === true,
-        sessionProvider: String(input.sessionProvider || "chrome"),
+        sessionProvider: String(input.sessionProvider || defaultSessionProvider),
         sessionAccountId: String(input.sessionAccountId || "primary"),
         expiresAt: new Date(Date.now() + 120_000).toISOString()
       });
