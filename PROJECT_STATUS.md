@@ -1,3 +1,9 @@
+## Additional persistent-host runbook drift — 2027-01-01
+
+- [OPEN] `docs/persistent-cloud-browser-host.md` also instructs `docker compose` to use `deploy/cloud-browser/compose.yml` and then expects a `browser-relay` service. On main, that compose file defines service `browser`; the actual `browser-relay` service is in `relay.compose.yml`. PR #500 does not update this runbook.
+- [OPEN] `docs/cloud-browser-runtime.md` and `docs/persistent-cloud-browser-host.md` need to be reconciled with the merged relay layout and current production Worker status. Avoid telling an operator to run the wrong Compose project or claiming the production worker is integrated merely because main contains the adapter.
+- [NEXT] A single canonical host runbook should name `relay.compose.yml`, `browser-relay`, the exact host preflight, and clearly separate main-source integration from deployed Supabase Worker integration. It must retain the zero-cost/no-billing gate and state that login enrollment is not implemented.
+
 ## Gmail evidence for the January Codespaces reset — 2027-01-01
 
 - [VERIFIED FROM CONNECTED PROJECT GMAIL] GitHub's 2026-12-05 notification for this repository account stated that Codespaces storage had reached 100% for that billing cycle and explicitly gave the reset date as **2027-01-01**. This confirms the storage allowance's scheduled reset date has arrived today.
