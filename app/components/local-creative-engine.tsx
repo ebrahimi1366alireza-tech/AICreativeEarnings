@@ -58,6 +58,7 @@ export default function LocalCreativeEngine() {
   const [history, setHistory] = useState<CreativeJob[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [engineHealth, setEngineHealth] = useState<"checking" | "ready" | "unavailable">("checking");
   const [editableDraft, setEditableDraft] = useState("");
   const [copied, setCopied] = useState(false);
   const [transformOperation, setTransformOperation] = useState("revise");
@@ -75,6 +76,23 @@ export default function LocalCreativeEngine() {
       }
     };
     void loadHistory();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/creative-engine/health", { cache: "no-store" })
+      .then(async response => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.ok !== true || data.status !== "ready" ||
+            data.queueStorageReady !== true || data.assetStorageReady !== true) {
+          throw new Error("creative_engine_unavailable");
+        }
+        if (active) setEngineHealth("ready");
+      })
+      .catch(() => {
+        if (active) setEngineHealth("unavailable");
+      });
     return () => { active = false; };
   }, []);
 
@@ -256,6 +274,11 @@ export default function LocalCreativeEngine() {
     <section className="discovery-assessment local-creative-engine" style={{ marginTop: 16 }}>
       <strong>موتور تولید محتوای اختصاصی · Self-hosted</strong>
       <p>این مسیر فقط از مدل‌ها و فایل‌های نصب‌شده روی میزبان اختصاصی استفاده می‌کند. هیچ سرویس خارجی یا مسیر پولی جایگزین نمی‌شود. تا آماده‌شدن میزبان و HTTPS Relay، درخواست با خطای روشن متوقف خواهد شد.</p>
+      <p role="status">
+        {engineHealth === "checking" && "در حال بررسی اتصال میزبان اختصاصی..."}
+        {engineHealth === "ready" && "میزبان اختصاصی متصل است و فضای صف و فایل آماده‌اند."}
+        {engineHealth === "unavailable" && "میزبان اختصاصی یا HTTPS Relay هنوز در دسترس نیست؛ اجرای کار تا برقراری اتصال متوقف می‌شود."}
+      </p>
       <form className="local-creative-form" onSubmit={submit}>
         <label htmlFor="local-creative-capability">نوع کار</label>
         <select id="local-creative-capability" value={capability} onChange={event => {
