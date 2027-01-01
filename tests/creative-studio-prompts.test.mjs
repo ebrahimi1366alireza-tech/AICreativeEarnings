@@ -4,7 +4,7 @@ import { buildCreativeStudioPrompt, listCreativeStudioTemplates } from "../lib/c
 
 test("lists all supported practical studio templates", () => {
   const templates = listCreativeStudioTemplates();
-  assert.deepEqual(templates.map(item => item.id), ["free", "caption", "product", "article", "ad", "translation", "rewrite", "video", "image", "seo", "carousel", "newsletter", "landing"]);
+  assert.deepEqual(templates.map(item => item.id), ["free", "caption", "product", "article", "ad", "translation", "rewrite", "video", "image", "seo", "carousel", "newsletter", "landing", "thread", "outreach", "caseStudy", "faq"]);
 });
 
 test("builds a localized caption prompt with audience, platform and style context", () => {
@@ -53,5 +53,26 @@ test("builds SEO, carousel, newsletter and landing-page production briefs", () =
     assert.equal(result.ok, true, templateId);
     assert.match(result.prompt, expected, templateId);
     assert.match(result.prompt, /معرفی یک سرویس مدیریت پروژه/);
+  }
+});
+
+test("builds social thread, outreach email, case study and FAQ production briefs", () => {
+  const cases = [
+    ["thread", /رشته/],
+    ["outreach", /ایمیل/],
+    ["caseStudy", /مطالعه موردی/],
+    ["faq", /پرسش‌های متداول/]
+  ];
+  for (const [templateId, expected] of cases) {
+    const result = buildCreativeStudioPrompt({
+      templateId,
+      brief: "معرفی خدمات تولید محتوای یک استودیوی کوچک",
+      language: "English",
+      audience: "small businesses",
+      platform: "web"
+    });
+    assert.equal(result.ok, true, templateId);
+    assert.match(result.prompt, expected, templateId);
+    assert.match(result.prompt, /معرفی خدمات تولید محتوای/);
   }
 });
