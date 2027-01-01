@@ -110,6 +110,10 @@ export function createInteractiveBrowserSessionManager({
   if (!Number.isSafeInteger(ttlMs) || ttlMs < 60_000 || ttlMs > 15 * 60_000) {
     throw new Error("interactive_browser_ttl_invalid");
   }
+  const vaultTtlMs = Number(env.SELF_HOSTED_BROWSER_SESSION_TTL_MS || 30 * 24 * 60 * 60 * 1000);
+  if (!Number.isSafeInteger(vaultTtlMs) || vaultTtlMs < 60_000 || vaultTtlMs > 365 * 24 * 60 * 60 * 1000) {
+    throw new Error("interactive_browser_vault_ttl_invalid");
+  }
 
   function authorize({ ownerId, sessionId, ticket }) {
     validateOwner(ownerId);
@@ -185,8 +189,7 @@ export function createInteractiveBrowserSessionManager({
     try {
       try {
         const info = await stat(vaultFile);
-        const existingTtl = Number(vaultEnv.SELF_HOSTED_BROWSER_SESSION_TTL_MS || 30 * 24 * 60 * 60 * 1000);
-        if (now() - info.mtimeMs > existingTtl) await rm(vaultFile, { force: true });
+        if (now() - info.mtimeMs > vaultTtlMs) await rm(vaultFile, { force: true });
         else {
           await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider: safeProvider, accountId: safeAccount, env: vaultEnv });
           restored = true;
