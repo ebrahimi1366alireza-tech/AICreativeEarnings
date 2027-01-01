@@ -1,3 +1,11 @@
+## Gmail evidence for the January Codespaces reset — 2027-01-01
+
+- [VERIFIED FROM CONNECTED PROJECT GMAIL] GitHub's 2026-12-05 notification for this repository account stated that Codespaces storage had reached 100% for that billing cycle and explicitly gave the reset date as **2027-01-01**. This confirms the storage allowance's scheduled reset date has arrived today.
+- [VERIFIED FROM CONNECTED PROJECT GMAIL] GitHub sent retention warnings on 2026-12-19 and 2026-12-24 for several old Codespaces, including repository Codespaces scheduled for automatic deletion on 2026-12-26, 2026-12-27, and 2026-12-31. The warnings do not confirm that deletion actually completed.
+- [NOT FOUND] The searched project Gmail account has no GitHub notification showing 100% Codespaces compute/core-hours usage; the 100% notifications found are storage-only.
+- [NOT VERIFIED] This evidence strongly suggests the December storage quota should have reset on January 1, but it does not expose the live remaining storage, confirm old Codespace deletion, or prove that create/resume is currently allowed. No Codespace was started because no connected action can read the account quota or perform a safe account-level create/start test.
+- [NEXT] Treat Codespaces as “reset date reached, live availability unverified.” Do not infer that a free quota reset equals a permanent browser host; a Codespace still has monthly compute/storage limits and automatic stop/retention behavior.
+
 ## Browser UI activation gap — 2027-01-01
 
 - [VERIFIED BY SOURCE] Main `app/components/assistant-pipeline.tsx` still disables the `browser_task` option with the label “مرورگر TinyFish · غیرفعال طبق سیاست بدون هزینه”, explicitly rejects submission for that content type, and displays a notice that no cloud browser executes. The UI has state fields for browser approvals, but the browser-task path renders only the disabled-policy notice rather than owner approval controls.
