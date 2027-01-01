@@ -108,6 +108,7 @@ export function createInteractiveBrowserSessionManager({
 } = {}) {
   const sessions = new Map();
   const scopes = new Map();
+  const PENDING_STARTUP_CHECKPOINTS = new Map();
   const vaultEnv = { ...env };
   const ttlMs = Number(env.SELF_HOSTED_BROWSER_ONBOARDING_TTL_MS || DEFAULT_TTL_MS);
   if (!Number.isSafeInteger(ttlMs) || ttlMs < 60_000 || ttlMs > 15 * 60_000) {
@@ -189,6 +190,23 @@ export function createInteractiveBrowserSessionManager({
     }
   }
 
+  async function checkpointPendingStartup(scopeKey, pending) {
+    if (pending.context) {
+      await pending.context.close();
+      pending.context = null;
+    }
+    await encryptProfile({
+      profileDir: pending.profileDir,
+      vaultFile: pending.vaultFile,
+      ownerId: pending.ownerId,
+      provider: pending.provider,
+      accountId: pending.accountId,
+      env: vaultEnv
+    });
+    await rm(pending.profileDir, { recursive: true, force: true });
+    PENDING_STARTUP_CHECKPOINTS.delete(scopeKey);
+  }
+
   async function start({ ownerId, provider, accountId = "primary" }) {
     validateOwner(ownerId);
     const safeProvider = scopePart(provider, "provider");
@@ -203,6 +221,11 @@ export function createInteractiveBrowserSessionManager({
 
     const scopeKey = [ownerId, safeProvider, safeAccount].join(":");
     return withScopeLock(scopeKey, async () => {
+    const pendingStartup = PENDING_STARTUP_CHECKPOINTS.get(scopeKey);
+    if (pendingStartup) {
+      try { await checkpointPendingStartup(scopeKey, pendingStartup); }
+      catch { throw new Error("interactive_browser_start_checkpoint_pending"); }
+    }
     const activeSessionId = scopes.get(scopeKey);
     if (activeSessionId) {
       const resumed = await withScopeLock("session:" + activeSessionId, async () => {
@@ -306,8 +329,21 @@ export function createInteractiveBrowserSessionManager({
       scopes.set(scopeKey, sessionId);
       return { sessionId, ticket, provider: safeProvider, accountId: safeAccount, expiresAt: session.expiresAt, restored, screenshot };
     } catch (error) {
-      await context?.close().catch(() => {});
-      await rm(profileDir, { recursive: true, force: true }).catch(() => {});
+      let closeFailed = false;
+      if (context) {
+        try { await context.close(); }
+        catch { closeFailed = true; }
+      }
+      if (closeFailed) {
+        // Startup failed after Chromium opened. Preserve the private profile and
+        // retry closing the live context before any encrypted checkpoint.
+        PENDING_STARTUP_CHECKPOINTS.set(scopeKey, {
+          profileDir, vaultFile, ownerId, provider: safeProvider,
+          accountId: safeAccount, context, env: vaultEnv
+        });
+      } else {
+        await rm(profileDir, { recursive: true, force: true }).catch(() => {});
+      }
       throw error;
     }
     });
@@ -373,6 +409,12 @@ export function createInteractiveBrowserSessionManager({
   }
 
   async function closeAll() {
+    for (const [scopeKey, pending] of [...PENDING_STARTUP_CHECKPOINTS.entries()]) {
+      await withScopeLock("startup:" + scopeKey, async () => {
+        const current = PENDING_STARTUP_CHECKPOINTS.get(scopeKey);
+        if (current) await checkpointPendingStartup(scopeKey, current);
+      });
+    }
     const active = [...sessions.values()];
     const results = await Promise.allSettled(active.map(session =>
       withScopeLock("session:" + session.sessionId, async () => {
