@@ -158,6 +158,11 @@ export function createInteractiveBrowserSessionManager({
       sessions.delete(session.sessionId);
       scopes.delete(session.scopeKey);
     } catch (error) {
+      if (!save) {
+        sessions.delete(session.sessionId);
+        scopes.delete(session.scopeKey);
+        throw error;
+      }
       // Keep the closed profile and its owner-bound ticket available for a
       // second save attempt. Never delete the only copy when encryption fails.
       session.expiresAt = Math.max(session.expiresAt, now() + ttlMs);
