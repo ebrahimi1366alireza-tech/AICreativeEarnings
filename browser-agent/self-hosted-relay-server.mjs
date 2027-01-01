@@ -218,8 +218,8 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
             return json(400, { ok: false, reason: "session_onboarding_screenshot_invalid" });
           }
           if (!interactiveBrowserManager) return json(503, { ok: false, reason: "interactive_browser_not_configured" });
-          const screenshot = await interactiveBrowserManager.screenshot({ ownerId, sessionId: payload.sessionId, ticket: payload.ticket });
-          return json(200, { ok: true, screenshot });
+          const snapshot = await interactiveBrowserManager.screenshot({ ownerId, sessionId: payload.sessionId, ticket: payload.ticket });
+          return json(200, { ok: true, screenshot: snapshot.screenshot, expiresAt: snapshot.expiresAt });
         }
         if (url.pathname === "/v1/session/onboarding/input") {
           const allowedKeys = new Set(["action", "ownerId", "protocolVersion", "sessionId", "ticket", "inputAction", "x", "y", "text", "key", "deltaX", "deltaY", "url"]);
