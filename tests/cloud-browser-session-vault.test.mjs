@@ -440,7 +440,7 @@ test("browser session vault rejects world-readable or executable key files", asy
     const keyFile = path.join(root, "session-key");
     await mkdir(profile);
     await writeFile(path.join(profile, "Cookies"), "synthetic-key-file-session");
-    await writeFile(keyFile, key, { mode: 0o600 });
+    await writeFile(keyFile, key, { mode: 0o400 });
 
     await chmod(keyFile, 0o644);
     await assert.rejects(
@@ -461,7 +461,7 @@ test("browser session vault rejects world-readable or executable key files", asy
       /unsafe_session_key_file/
     );
 
-    await chmod(keyFile, 0o600);
+    await chmod(keyFile, 0o400);
     await encryptBrowserProfile({
       profileDir: profile, vaultFile: vault, ownerId: "owner-1", provider: "chrome", accountId: "primary",
       env: { CLOUD_BROWSER_SESSION_KEY_FILE: keyFile }
