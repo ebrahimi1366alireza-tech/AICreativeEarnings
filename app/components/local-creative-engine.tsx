@@ -175,6 +175,20 @@ export default function LocalCreativeEngine() {
   }
 
 
+  function downloadDraft() {
+    const content = (editableDraft.trim() || job?.result?.draft || "").trim();
+    if (!content) return;
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `creative-draft-${job?.jobId.slice(0, 8) || "draft"}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   async function transformDraft(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const draft = editableDraft.trim() || job?.result?.draft || "";
@@ -291,6 +305,7 @@ export default function LocalCreativeEngine() {
           value={editableDraft || result.draft}
           onChange={event => setEditableDraft(event.target.value)}
         />
+        <button type="button" onClick={downloadDraft} disabled={busy || !(editableDraft || result.draft).trim()}>دانلود متن نهایی (.txt)</button>
         <form className="local-creative-form" onSubmit={transformDraft}>
           <label htmlFor="local-creative-transform">عملیات ویرایش</label>
           <select id="local-creative-transform" value={transformOperation} onChange={event => setTransformOperation(event.target.value)} disabled={busy}>
