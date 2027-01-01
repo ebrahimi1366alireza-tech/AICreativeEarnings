@@ -84,11 +84,15 @@ test("interactive onboarding is owner-bound and returns only a bounded screensho
       () => manager.screenshot({ ownerId, sessionId: started.sessionId, ticket: "A".repeat(43) }),
       /session_unauthorized/
     );
+    const resumed = await manager.start({ ownerId, provider: "instagram", accountId: "main" });
+    assert.equal(resumed.sessionId, started.sessionId);
+    assert.equal(resumed.restored, true);
+    assert.notEqual(resumed.ticket, started.ticket);
     await assert.rejects(
-      () => manager.start({ ownerId, provider: "instagram", accountId: "main" }),
-      /session_already_active/
+      () => manager.screenshot({ ownerId, sessionId: started.sessionId, ticket: started.ticket }),
+      /session_unauthorized/
     );
-    await manager.finish({ ownerId, sessionId: started.sessionId, ticket: started.ticket });
+    await manager.finish({ ownerId, sessionId: resumed.sessionId, ticket: resumed.ticket });
     assert.equal(manager.activeCount, 0);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -177,10 +181,15 @@ test("concurrent starts cannot create two interactive sessions for the same acco
       manager.start({ ownerId, provider: "instagram", accountId: "main" }),
       manager.start({ ownerId, provider: "instagram", accountId: "main" })
     ]);
-    assert.equal(results.filter(result => result.status === "fulfilled").length, 1);
-    assert.equal(results.filter(result => result.status === "rejected").length, 1);
-    const active = results.find(result => result.status === "fulfilled").value;
-    await manager.finish({ ownerId, sessionId: active.sessionId, ticket: active.ticket });
+    assert.equal(results.filter(result => result.status === "fulfilled").length, 2);
+    const [first, second] = results.map(result => result.value);
+    assert.equal(first.sessionId, second.sessionId);
+    assert.notEqual(first.ticket, second.ticket);
+    await assert.rejects(
+      () => manager.screenshot({ ownerId, sessionId: first.sessionId, ticket: first.ticket }),
+      /session_unauthorized/
+    );
+    await manager.finish({ ownerId, sessionId: second.sessionId, ticket: second.ticket });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
