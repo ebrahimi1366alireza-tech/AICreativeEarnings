@@ -493,8 +493,12 @@ test("failed Worker profile encryption preserves the private runtime profile and
     const retainedCookie = await readFile(path.join(runtimeRoot, retainedProfiles[0], "Cookies"), "utf8");
     assert.equal(retainedCookie, "session-cookie-survives-restart");
 
+    await run.flushPendingCheckpoints();
+    assert.equal(encryptAttempts, 2, "graceful shutdown must be able to flush a pending profile");
+    assert.deepEqual(await readdir(runtimeRoot), []);
+
     const resumed = await run(command, ["example.com"]);
-    assert.equal(resumed.sessionRestored, true, "next request must checkpoint the pending profile before restore");
+    assert.equal(resumed.sessionRestored, true, "next request must restore the checkpoint flushed during shutdown");
     assert.equal(resumed.content, "session-cookie-survives-restart");
     assert.equal(encryptAttempts, 3, "one failed checkpoint, one retry, and one new checkpoint");
     assert.deepEqual(await readdir(runtimeRoot), []);
