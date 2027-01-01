@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createVaultBackedBrowserRunner, revokeBrowserSession, createPinnedHostResolverArgs } from "../browser-agent/session-vault-browser-runner.mjs";
 import { createInteractiveBrowserSessionManager } from "../browser-agent/interactive-browser-session-manager.mjs";
+import { encryptBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
 
 const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
 const key = Buffer.alloc(32, 19).toString("base64");
@@ -405,6 +406,59 @@ test("onboarding TTL expiry checkpoints the encrypted profile for a later Relay 
     assert.equal(restored.restored, true);
     await restarted.closeAll();
     assert.ok(started.sessionId);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test("a failed onboarding expiry checkpoint is retried before a closed session can resume", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-onboarding-checkpoint-retry-"));
+  const env = {
+    CLOUD_BROWSER_SESSION_KEY: key,
+    SELF_HOSTED_BROWSER_ALLOWED_HOSTS: "www.instagram.com,instagram.com",
+    SELF_HOSTED_BROWSER_SESSION_DIR: path.join(root, "vault"),
+    SELF_HOSTED_BROWSER_RUNTIME_DIR: path.join(root, "runtime"),
+    SELF_HOSTED_BROWSER_ONBOARDING_TTL_MS: "60000",
+    SELF_HOSTED_BROWSER_SESSION_TTL_MS: String(30 * 24 * 60 * 60 * 1000)
+  };
+  const timers = [];
+  let currentTime = Date.now();
+  let encryptAttempts = 0;
+  try {
+    const manager = createInteractiveBrowserSessionManager({
+      env,
+      now: () => currentTime,
+      chromium: sharedInteractiveAndWorkerChromium(),
+      hostResolver: async () => [],
+      encryptProfile: async input => {
+        encryptAttempts += 1;
+        if (encryptAttempts === 1) throw new Error("synthetic_checkpoint_write_failure");
+        return encryptBrowserProfile(input);
+      },
+      setTimer(callback) {
+        const timer = { callback, unref() {} };
+        timers.push(timer);
+        return timer;
+      },
+      clearTimer(timer) { if (timer) timer.cleared = true; }
+    });
+    await manager.start({ ownerId, provider: "instagram", accountId: "primary" });
+    const expiry = timers.find(timer => !timer.cleared);
+    assert.ok(expiry);
+    currentTime += 60_001;
+    expiry.callback();
+
+    for (let attempt = 0; attempt < 50 && timers.length < 2; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    assert.equal(manager.activeCount, 1, "failed checkpoint must retain its retry state");
+    assert.equal(encryptAttempts, 1);
+
+    const resumed = await manager.start({ ownerId, provider: "instagram", accountId: "primary" });
+    assert.equal(resumed.restored, true, "retry must checkpoint then restore the encrypted profile");
+    assert.equal(encryptAttempts, 2);
+    await manager.closeAll();
   } finally {
     await rm(root, { recursive: true, force: true });
   }
