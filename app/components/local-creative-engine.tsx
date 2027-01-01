@@ -59,6 +59,7 @@ export default function LocalCreativeEngine() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [editableDraft, setEditableDraft] = useState("");
+  const [copied, setCopied] = useState(false);
   const [transformOperation, setTransformOperation] = useState("revise");
   useEffect(() => {
     let active = true;
@@ -189,6 +190,18 @@ export default function LocalCreativeEngine() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  async function copyDraft() {
+    const content = (editableDraft.trim() || job?.result?.draft || "").trim();
+    if (!content) return;
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setError("دسترسی به کلیپ‌بورد ممکن نیست؛ از دانلود فایل متنی استفاده کن.");
+    }
+  }
+
   async function transformDraft(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const draft = editableDraft.trim() || job?.result?.draft || "";
@@ -305,7 +318,10 @@ export default function LocalCreativeEngine() {
           value={editableDraft || result.draft}
           onChange={event => setEditableDraft(event.target.value)}
         />
-        <button type="button" onClick={downloadDraft} disabled={busy || !(editableDraft || result.draft).trim()}>دانلود متن نهایی (.txt)</button>
+        <div className="local-creative-actions">
+          <button type="button" onClick={copyDraft} disabled={busy || !(editableDraft || result.draft).trim()}>{copied ? "کپی شد" : "کپی متن"}</button>
+          <button type="button" onClick={downloadDraft} disabled={busy || !(editableDraft || result.draft).trim()}>دانلود متن نهایی (.txt)</button>
+        </div>
         <form className="local-creative-form" onSubmit={transformDraft}>
           <label htmlFor="local-creative-transform">عملیات ویرایش</label>
           <select id="local-creative-transform" value={transformOperation} onChange={event => setTransformOperation(event.target.value)} disabled={busy}>
