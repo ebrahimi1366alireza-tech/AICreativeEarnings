@@ -1,3 +1,9 @@
+## Browser policy documentation consistency — 2027-01-01
+
+- [VERIFIED] Main hard-disables TinyFish Browser/Agent in `tinyfish-browser-adapter.mjs`, constructs no TinyFish browser client in the current worker source, and has no Vercel Sandbox package reference. The Vercel browser wake workflow is also removed and covered by `tests/cloud-browser-wake.test.mjs`.
+- [OPEN] `docs/assistant-worker-operations.md` still says “TinyFish browser inspection is connected in read-only mode” and describes its per-job metered approvals. That is stale and conflicts with the current hard-disabled policy and the self-hosted relay work. Update it to state that TinyFish Browser/Agent is disabled permanently under current policy, while the self-hosted relay is only a source/CI implementation and is not configured in production.
+- [SCOPE] Do not re-enable TinyFish Browser/Agent, wallet-metered browser runs, or Vercel Sandbox as part of documentation cleanup.
+
 ## PR #498 versus current-main vault comparison — 2027-01-01
 
 - [VERIFIED] The current-main versions of `scripts/cloud-browser-process-identity.sh`, `scripts/cloud-browser-session-autosave.sh`, `scripts/start-cloud-desktop.sh`, `scripts/stop-cloud-desktop.sh`, and `tests/cloud-browser-session-malicious-archive.test.mjs` have identical Git blob SHAs to PR #498's exact head. These core desktop persistence/process-identity/archive-regression files are already present on main.
