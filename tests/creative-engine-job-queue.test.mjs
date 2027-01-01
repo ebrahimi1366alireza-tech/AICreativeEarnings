@@ -72,6 +72,25 @@ test("supports worker heartbeat and completion into human review", async (t) => 
   assert.equal((await listCreativeQueuedJobs({ ownerId: "owner-a" }, { root, encryptionKey: KEY })).jobs[0].state, "review_required");
 });
 
+test("heartbeat requires the encryption key and returns a safe public job", async (t) => {
+  const root = await fixture(t);
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-heartbeat", capability: "text", payload: { prompt: "private heartbeat input" }
+  }, { root, encryptionKey: KEY });
+  await claimCreativeJob({ ownerId: "owner-heartbeat", workerId: "worker-a" }, { root, encryptionKey: KEY });
+  const missingKey = await heartbeatCreativeJob({
+    ownerId: "owner-heartbeat", jobId: created.job.jobId
+  }, { root });
+  assert.equal(missingKey.ok, false);
+  assert.equal(missingKey.reason, "creative_queue_encryption_key_missing");
+  const beat = await heartbeatCreativeJob({
+    ownerId: "owner-heartbeat", jobId: created.job.jobId
+  }, { root, encryptionKey: KEY });
+  assert.equal(beat.ok, true);
+  assert.equal("payload" in beat.job, false);
+  assert.equal("payloadEncrypted" in beat.job, false);
+});
+
 test("fences heartbeat and completion to the worker that owns the active lease", async (t) => {
   const root = await fixture(t);
   const created = await enqueueCreativeJob({ ownerId: "owner-a", capability: "text", payload: { prompt: "lease" } }, { root, encryptionKey: KEY });
