@@ -45,7 +45,8 @@ jobs:
           openssl rand -hex 32 > "$secret_dir/relay-secret"
           openssl rand -base64 32 > "$secret_dir/session-key"
           openssl req -x509 -newkey rsa:2048 -nodes -keyout "$secret_dir/tls-key.pem" -out "$secret_dir/tls-cert.pem" -days 1 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
-          chmod 0444 "$secret_dir/relay-secret" "$secret_dir/session-key" "$secret_dir/tls-key.pem" "$secret_dir/tls-cert.pem"
+          chgrp 10001 "$secret_dir/relay-secret" "$secret_dir/session-key" "$secret_dir/tls-key.pem" "$secret_dir/tls-cert.pem"
+          chmod 0440 "$secret_dir/relay-secret" "$secret_dir/session-key" "$secret_dir/tls-key.pem" "$secret_dir/tls-cert.pem"
           echo "BROWSER_RELAY_CI_SECRET_DIR=$secret_dir" >> "$GITHUB_ENV"
           echo "BROWSER_RELAY_CI_SECRET=$(cat "$secret_dir/relay-secret")" >> "$GITHUB_ENV"
 
