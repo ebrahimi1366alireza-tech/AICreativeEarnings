@@ -27,3 +27,15 @@ test("social account panel provides a dedicated Instagram browser onboarding ent
   assert.match(entry, /\/api\/browser\/session\/grants/);
   assert.match(entry, /\/browser\/continue/);
 });
+
+
+test("manual browser session expiry countdown refreshes once per second and cleans up its timer", () => {
+  assert.match(ui, /setInterval\(\(\) => setClockNow\(Date\.now\(\)\), 1000\)/);
+  assert.match(ui, /clearInterval\(timer\)/);
+  assert.match(ui, /expiresAt - clockNow/);
+});
+
+
+test("reconnecting to an active browser session restores its expiry timestamp", () => {
+  assert.match(ui, /setExpiresAt\(existing\.expiresAt \|\| null\)/);
+});
