@@ -196,7 +196,28 @@ export function createVaultBackedBrowserRunner({
       if (/^CLOUD_BROWSER_SESSION_KEY(?:_VERSION|_V[0-9]+)?$/.test(name)) delete process.env[name];
     }
   }
-  return async function runBrowserCommand(command, allowedHosts) {
+  async function flushPendingCheckpoints() {
+    for (const [scopeKey] of [...PENDING_CHECKPOINTS.entries()]) {
+      await withSessionLock(scopeKey, async () => {
+        const pending = PENDING_CHECKPOINTS.get(scopeKey);
+        if (!pending) return;
+        await encryptProfile({
+          profileDir: pending.profileDir,
+          vaultFile: pending.vaultFile,
+          ownerId: pending.ownerId,
+          provider: pending.provider,
+          accountId: pending.accountId,
+          env: pending.env
+        });
+        await rm(pending.profileDir, { recursive: true, force: true });
+        PENDING_CHECKPOINTS.delete(scopeKey);
+      });
+    }
+    if (PENDING_CHECKPOINTS.size) throw new Error("browser_session_checkpoint_pending");
+    return { flushed: true };
+  }
+
+  async function runBrowserCommand(command, allowedHosts) {
     if (command.browserProfileUseApproved !== true) return runEphemeral(command, allowedHosts, chromium);
     const ownerId = safePart(command.ownerId, "owner");
     const provider = safePart(command.sessionProvider || "chrome", "provider");
@@ -275,7 +296,7 @@ export function createVaultBackedBrowserRunner({
           } catch (error) {
             // Never delete the only remaining copy of an authenticated profile.
             // Keep it in the private runtime tmpfs and retry on the next scoped run.
-            PENDING_CHECKPOINTS.set(scopeKey, { profileDir, vaultFile });
+            PENDING_CHECKPOINTS.set(scopeKey, { profileDir, vaultFile, ownerId, provider, accountId, env: vaultEnv });
             checkpointError = error;
           }
         }
@@ -283,6 +304,8 @@ export function createVaultBackedBrowserRunner({
       if (checkpointError) throw new Error("browser_session_checkpoint_failed");
       return output;
     });
+  }
 
-  };
+  runBrowserCommand.flushPendingCheckpoints = flushPendingCheckpoints;
+  return runBrowserCommand;
 }
