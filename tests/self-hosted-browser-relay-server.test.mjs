@@ -4,7 +4,7 @@ import { mkdtemp, rm, readFile, symlink, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { signBrowserBridgeRequest } from "../supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs";
-import { createBrowserRelayHandler, createPersistentNonceStore } from "../browser-agent/self-hosted-relay-server.mjs";
+import { createBrowserRelayHandler, createGracefulRelayShutdown, createPersistentNonceStore } from "../browser-agent/self-hosted-relay-server.mjs";
 
 const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
 const jobId = "39ff2a4a-5852-4a95-8313-984014098dd7";
@@ -343,6 +343,70 @@ test("relay starts an owner-bound interactive session from a one-time grant and 
       protocolVersion: 1, action: "start_session", ownerId, token
     }, "interactive-session-replay-000000001");
     assert.equal(replay.status, 401);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test("Relay keeps accepting requests until failed encrypted session checkpoints can be retried", async () => {
+  let attempts = 0;
+  let listenerClosed = false;
+  const exits = [];
+  const shutdown = createGracefulRelayShutdown({
+    server: {
+      close(callback) {
+        listenerClosed = true;
+        callback();
+      }
+    },
+    interactiveBrowserManager: {
+      async closeAll() {
+        attempts += 1;
+        if (attempts === 1) throw new Error("synthetic_encrypted_save_failure");
+      }
+    },
+    exit: code => exits.push(code),
+    retryDelayMs: 0,
+    sleep: async () => {
+      assert.equal(listenerClosed, false, "Relay must remain available during checkpoint retry");
+    }
+  });
+
+  await shutdown();
+  assert.equal(attempts, 2);
+  assert.equal(listenerClosed, true);
+  assert.deepEqual(exits, [0]);
+});
+
+
+test("Relay reports encrypted session persistence failures as retryable service errors", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "browser-relay-save-failure-"));
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts, grantStoreDir: directory,
+    consumeNonce: async () => true,
+    interactiveBrowserManager: {
+      async finish() { throw new Error("synthetic_encrypted_save_failure"); }
+    },
+    now: () => now
+  });
+  const path = "/v1/session/onboarding/finish";
+  const body = JSON.stringify({
+    protocolVersion: 1, action: "finish_session", ownerId,
+    sessionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ticket: "T".repeat(43)
+  });
+  const headers = await signBrowserBridgeRequest({
+    secret, method: "POST", path, ownerId, body,
+    timestamp: now, nonce: "savefailure0000000000000000000001"
+  });
+  try {
+    const response = await handler(new Request("https://relay.example.net" + path, {
+      method: "POST", headers, body
+    }));
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {
+      ok: false, reason: "session_onboarding_operation_failed"
+    });
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

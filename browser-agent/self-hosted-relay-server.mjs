@@ -268,7 +268,8 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
         }
         const reason = /^session_onboarding_[a-z_]+$/.test(message)
           ? message : "session_onboarding_operation_failed";
-        return json(400, { ok: false, reason });
+        const invalid = /_(invalid|unsupported|denied|not_allowed)$/.test(reason);
+        return json(invalid ? 400 : 503, { ok: false, reason });
       }
     }
     const checked = validateBrowserBridgeCommand(payload, { ownerId, allowedHosts: hosts, now: now() });
@@ -347,21 +348,52 @@ export async function startSelfHostedBrowserRelay(env = process.env) {
     server.once("error", reject);
     server.listen(port, host, resolveListen);
   });
-  let shuttingDown = false;
-  const shutdown = async () => {
-    if (shuttingDown) return;
-    shuttingDown = true;
-    try {
-      await new Promise(resolveClosed => server.close(resolveClosed));
-      await interactiveBrowserManager.closeAll();
-      process.exit(0);
-    } catch {
-      process.exit(1);
-    }
-  };
+  const shutdown = createGracefulRelayShutdown({
+    server,
+    interactiveBrowserManager,
+    exit: code => process.exit(code)
+  });
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);
   return server;
+}
+
+export function createGracefulRelayShutdown({
+  server,
+  interactiveBrowserManager,
+  exit = code => process.exit(code),
+  retryDelayMs = 1_000,
+  sleep = ms => new Promise(resolveSleep => setTimeout(resolveSleep, ms))
+} = {}) {
+  if (!server || typeof server.close !== "function" ||
+      !interactiveBrowserManager || typeof interactiveBrowserManager.closeAll !== "function" ||
+      typeof exit !== "function" || !Number.isSafeInteger(retryDelayMs) || retryDelayMs < 0 ||
+      typeof sleep !== "function") {
+    throw new Error("browser_relay_shutdown_configuration_invalid");
+  }
+  let shuttingDown = false;
+  return async function shutdown() {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    // Keep the HTTPS listener alive while a failed encrypted checkpoint is
+    // retried. This lets an owner retry a failed save instead of losing the
+    // only profile copy when the runtime directory is ephemeral.
+    let retryAttempt = 0;
+    while (true) {
+      try {
+        await interactiveBrowserManager.closeAll();
+        break;
+      } catch {
+        const delay = Math.min(retryDelayMs * (2 ** Math.min(retryAttempt, 4)), 15_000);
+        retryAttempt += 1;
+        await sleep(delay);
+      }
+    }
+    await new Promise((resolveClosed, rejectClose) => {
+      server.close(error => error ? rejectClose(error) : resolveClosed());
+    });
+    exit(0);
+  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

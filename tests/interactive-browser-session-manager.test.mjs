@@ -267,7 +267,7 @@ test("failed session encryption preserves the profile for a successful retry", a
     await assert.rejects(() => manager.finish(auth), /synthetic_vault_write_failure/);
     assert.equal(manager.activeCount, 1);
     assert.equal((await stat(path.join(profileDir, "Cookies"))).isFile(), true);
-    await manager.finish(auth);
+    await manager.closeAll();
     assert.equal(manager.activeCount, 0);
     assert.equal(attempts, 2);
     const vaultFile = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "instagram", "retry.session.enc");
@@ -275,6 +275,44 @@ test("failed session encryption preserves the profile for a successful retry", a
     assert.ok(encrypted.length > 64);
     assert.equal(encrypted.includes(Buffer.from("synthetic-authenticated-cookie")), false);
     await assert.rejects(() => stat(profileDir), { code: "ENOENT" });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test("failed Chromium close keeps the profile intact until a later encrypted checkpoint", async () => {
+  const { root, env } = await setup();
+  let closeAttempts = 0;
+  const chromium = fakeChromium();
+  const launch = chromium.launchPersistentContext;
+  chromium.launchPersistentContext = async (...args) => {
+    const context = await launch(...args);
+    const close = context.close;
+    context.close = async () => {
+      closeAttempts += 1;
+      if (closeAttempts === 1) throw new Error("synthetic_browser_close_failure");
+      return close();
+    };
+    return context;
+  };
+  const manager = createInteractiveBrowserSessionManager({
+    env, chromium, hostResolver: async () => []
+  });
+  try {
+    const started = await manager.start({ ownerId, provider: "instagram", accountId: "close-retry" });
+    const profileDir = path.join(env.SELF_HOSTED_BROWSER_RUNTIME_DIR, "ai-creative-browser-onboarding", started.sessionId);
+    await assert.rejects(
+      () => manager.finish({ ownerId, sessionId: started.sessionId, ticket: started.ticket }),
+      /synthetic_browser_close_failure/
+    );
+    assert.equal(manager.activeCount, 1);
+    assert.equal((await stat(path.join(profileDir, "Cookies"))).isFile(), true);
+    await manager.closeAll();
+    assert.equal(manager.activeCount, 0);
+    assert.equal(closeAttempts, 2);
+    const vaultFile = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "instagram", "close-retry.session.enc");
+    assert.ok((await stat(vaultFile)).isFile());
   } finally {
     await rm(root, { recursive: true, force: true });
   }

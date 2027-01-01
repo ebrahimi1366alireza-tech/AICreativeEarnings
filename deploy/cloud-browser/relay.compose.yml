@@ -5,6 +5,7 @@ services:
       dockerfile: deploy/cloud-browser/Dockerfile.relay
     image: ai-creative-browser-relay:local
     restart: unless-stopped
+    stop_grace_period: 2m
     init: true
     user: "10001:10001"
     read_only: true

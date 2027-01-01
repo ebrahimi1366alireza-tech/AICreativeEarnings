@@ -1485,8 +1485,7 @@
       "tests": [
         "tests/android-anr-overlay.test.mjs"
       ]
-    }
-,
+    },
     {
       "pattern": "^app/api/browser/session/(input|screenshot|finish)/route\\.ts$",
       "tests": [
@@ -1530,8 +1529,7 @@
       "tests": [
         "tests/interactive-browser-continue-ui.test.mjs"
       ]
-    }
-,
+    },
     {
       "pattern": "^supabase/functions/assistant-jobs-worker/self-hosted-browser-relay-adapter\\.mjs$",
       "tests": [
@@ -1542,6 +1540,13 @@
       "pattern": "^tests/self-hosted-browser-relay-adapter\\.test\\.mjs$",
       "tests": [
         "tests/self-hosted-browser-relay-adapter.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^deploy/cloud-browser/relay\\.compose\\.yml$",
+      "tests": [
+        "tests/cloud-browser-runtime.test.mjs",
+        "tests/cloud-browser-host-preflight.test.mjs"
       ]
     }
   ],
