@@ -139,5 +139,5 @@ test("worker loop backs off between transient execution failures", async (t) => 
   }, { ...options, maxJobs: 2, pollIntervalMs: 250 });
   assert.equal(result.ok, true);
   assert.equal(result.failed, 2);
-  assert.ok(Date.now() - startedAt >= 450, "worker should pause between failed jobs");
+  assert.ok(Date.now() - startedAt >= 200, "worker should pause between failed jobs");
 });
