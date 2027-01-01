@@ -19,3 +19,10 @@ test("image executor receives supported ratios and falls back safely for unknown
   assert.match(executor, /\["1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "4:5", "5:4"\]\.includes\(aspectRatio\)/);
   assert.match(executor, /aspectRatio = "1:1"/);
 });
+
+test("Creative Studio never exposes the metered external image-generation flow", () => {
+  assert.match(component, /سرویس خارجی غیرفعال است/);
+  assert.match(component, /هیچ درخواست خارجی ارسال نمی‌کند/);
+  assert.match(component, /هیچ پرداختی انجام نمی‌دهد/);
+  assert.doesNotMatch(component, /0\.07\s*USD|0\.067|budgetApproved|mediaGenerationApproved|fetch\(/);
+});
