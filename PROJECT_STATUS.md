@@ -1,3 +1,10 @@
+## Browser UI activation gap — 2027-01-01
+
+- [VERIFIED BY SOURCE] Main `app/components/assistant-pipeline.tsx` still disables the `browser_task` option with the label “مرورگر TinyFish · غیرفعال طبق سیاست بدون هزینه”, explicitly rejects submission for that content type, and displays a notice that no cloud browser executes. The UI has state fields for browser approvals, but the browser-task path renders only the disabled-policy notice rather than owner approval controls.
+- [VERIFIED BY SOURCE] Main's API/router can pass `browserAutomationApproved`, `meteredBrowserUsageApproved`, `browserProfileUseApproved`, and `budgetApproved` to the self-hosted adapter, but the current UI cannot authorize that path because it is hard-disabled.
+- [OPEN] The frontend therefore remains intentionally closed even though the relay adapter has been added to GitHub main. Before enabling it, replace the TinyFish-specific disabled label with a self-hosted relay state, show explicit per-task read-only consent and owner/account session consent, keep cost at zero, and fail closed until relay health is verified. Do not enable third-party TinyFish or any metered/paid fallback.
+- [BLOCKED] Production Supabase Worker v131 also lacks the adapter, so a UI-only change would still not enable production execution. No deployment or live task was attempted.
+
 ## Zero-cost host and Codespaces quota evidence — 2027-01-01
 
 - [OFFICIAL DOCS VERIFIED] GitHub personal Free accounts include 120 Codespaces core-hours and 15 GB-month storage. A 2-core Codespace consumes 2 core-hours per active hour, so the theoretical maximum is 60 active hours only if the full compute allowance is unused and storage is still within quota. Usage resets at the start of the account's monthly billing cycle, not necessarily on January 1. If included quota is exhausted and no payment method is on file, GitHub blocks create/resume until the next billing-cycle reset. Sources: https://docs.github.com/en/billing/concepts/product-billing/github-codespaces ; https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-included-usage
