@@ -4,7 +4,7 @@ import { buildCreativeStudioPrompt, listCreativeStudioTemplates } from "../lib/c
 
 test("lists all supported practical studio templates", () => {
   const templates = listCreativeStudioTemplates();
-  assert.deepEqual(templates.map(item => item.id), ["free", "caption", "product", "article", "ad", "translation", "rewrite", "video", "image", "seo", "carousel", "newsletter", "landing", "thread", "outreach", "caseStudy", "faq"]);
+  assert.deepEqual(templates.map(item => item.id), ["free", "caption", "product", "article", "ad", "translation", "rewrite", "video", "image", "seo", "carousel", "newsletter", "landing", "thread", "outreach", "caseStudy", "faq", "videoPrompt", "audioPrompt"]);
 });
 
 test("builds a localized caption prompt with audience, platform and style context", () => {
