@@ -1411,6 +1411,31 @@
       "tests": [
         "tests/session-onboarding-grants.test.mjs"
       ]
+    },
+    {
+      "pattern": "^lib/self-hosted-browser-relay\\\\.mjs$",
+      "tests": [
+        "tests/self-hosted-browser-relay-app-client.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/browser/session/grants/route\\\\.ts$",
+      "tests": [
+        "tests/browser-session-grant-route.test.mjs",
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^tests/self-hosted-browser-relay-app-client\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/self-hosted-browser-relay-app-client.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/browser-session-grant-route\\\\.test\\\\.mjs$",
+      "tests": [
+        "tests/browser-session-grant-route.test.mjs"
+      ]
     }
   ],
   "ignored": [
