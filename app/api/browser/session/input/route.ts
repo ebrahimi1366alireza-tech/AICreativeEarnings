@@ -58,6 +58,6 @@ export async function POST(request: NextRequest) {
     x: body.x, y: body.y, text: body.text, key: body.key,
     deltaX: body.deltaX, deltaY: body.deltaY, url: body.url
   });
-  if (!result.ok) return NextResponse.json({ error: "کنترل مرورگر انجام نشد." }, { status: 503, headers: NO_STORE });
+  if (!result.ok) return NextResponse.json({ error: "نشست مرورگر منقضی شده یا کنترل مرورگر در دسترس نیست." }, { status: result.reason === "browser_relay_session_unauthorized" ? 410 : 503, headers: NO_STORE });
   return NextResponse.json({ screenshot: result.screenshot }, { headers: NO_STORE });
 }
