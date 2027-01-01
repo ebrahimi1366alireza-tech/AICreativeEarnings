@@ -228,6 +228,32 @@ export default function LocalCreativeEngine() {
     }
   }
 
+  async function retryFailedJob() {
+    if (!job?.jobId || job.state !== "failed" || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/creative-engine/jobs", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ retryJobId: job.jobId })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok !== true || !data.job) {
+        throw new Error(data.error || "تلاش مجدد برای این وظیفه مجاز نیست.");
+      }
+      setJob(data.job as CreativeJob);
+      setHistory(current => [data.job as CreativeJob, ...current.filter(item => item.jobId !== data.job.jobId)].slice(0, 10));
+      pollDone.current = false;
+      setJobId("");
+      window.setTimeout(() => setJobId(data.job.jobId), 0);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "تلاش مجدد انجام نشد.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function downloadDraft() {
     const content = (editableDraft.trim() || job?.result?.draft || "").trim();
     if (!content) return;
@@ -367,6 +393,7 @@ export default function LocalCreativeEngine() {
       {job && <p role="status">وضعیت: {STATUS_LABELS[job.state] || job.state}</p>}
       {job && ["queued", "review_required"].includes(job.state) && <button type="button" onClick={cancelQueuedJob} disabled={busy}>{job.state === "queued" ? "لغو درخواست در صف" : "لغو و حذف پیش‌نویس"}</button>}
       {job?.state === "failed" && <p role="alert">کد خطا: <code>{job.error || "creative_job_failed"}</code></p>}
+      {job?.state === "failed" && <button type="button" onClick={retryFailedJob} disabled={busy}>تلاش مجدد امن (در صورت خطای موقت)</button>}
       {result?.draft && <div style={{ marginTop: 12 }}>
         <strong>پیش‌نویس تولیدشده · قابل ویرایش</strong>
         <textarea
