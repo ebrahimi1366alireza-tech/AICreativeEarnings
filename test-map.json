@@ -1445,6 +1445,18 @@
       ]
     },
     {
+      "pattern": "^browser-agent/interactive-browser-session-manager\\.mjs$",
+      "tests": [
+        "tests/interactive-browser-session-manager.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/interactive-browser-session-manager\\.test\\.mjs$",
+      "tests": [
+        "tests/interactive-browser-session-manager.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/browser-session-claim-route\\.test\\.mjs$",
       "tests": [
         "tests/browser-session-claim-route.test.mjs"
