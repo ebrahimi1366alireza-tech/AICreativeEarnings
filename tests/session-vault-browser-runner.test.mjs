@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, readFile, writeFile, rm, readdir, utimes, stat } from "
 import os from "node:os";
 import path from "node:path";
 import { createVaultBackedBrowserRunner, revokeBrowserSession, createPinnedHostResolverArgs } from "../browser-agent/session-vault-browser-runner.mjs";
+import { createInteractiveBrowserSessionManager } from "../browser-agent/interactive-browser-session-manager.mjs";
 
 const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
 const key = Buffer.alloc(32, 19).toString("base64");
@@ -247,6 +248,99 @@ test("relay loads the session encryption key from a mounted secret file", async 
     const command = { ownerId, url: "https://example.com/account", browserProfileUseApproved: true };
     assert.equal((await run(command, ["example.com"])).sessionPersisted, true);
     assert.equal((await run(command, ["example.com"])).sessionRestored, true);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+function sharedInteractiveAndWorkerChromium() {
+  return {
+    async launchPersistentContext(profileDir) {
+      await mkdir(profileDir, { recursive: true });
+      const cookiePath = path.join(profileDir, "Cookies");
+      const page = {
+        currentUrl: "about:blank",
+        closed: false,
+        mouse: {
+          async click() {},
+          async wheel() {}
+        },
+        keyboard: {
+          async insertText() {},
+          async press() {}
+        },
+        setDefaultNavigationTimeout() {},
+        setDefaultTimeout() {},
+        isClosed() { return page.closed; },
+        on() {},
+        async goto(url) {
+          page.currentUrl = url;
+          try { await stat(cookiePath); }
+          catch { await writeFile(cookiePath, "synthetic-instagram-session-cookie"); }
+        },
+        url() { return page.currentUrl; },
+        async screenshot() { return Buffer.alloc(256, 8); },
+        locator() {
+          return {
+            async innerText() {
+              try { return await readFile(cookiePath, "utf8"); }
+              catch { return "fresh-session"; }
+            }
+          };
+        },
+        async title() { return "Instagram"; }
+      };
+      return {
+        async route() {},
+        pages: () => [page],
+        async newPage() { return page; },
+        async close() { page.closed = true; }
+      };
+    },
+    async launch() {
+      throw new Error("ephemeral_runner_not_expected");
+    }
+  };
+}
+
+test("Worker reuses the encrypted Instagram session created by manual browser onboarding", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-onboarding-worker-reuse-"));
+  const env = {
+    CLOUD_BROWSER_SESSION_KEY: key,
+    SELF_HOSTED_BROWSER_ALLOWED_HOSTS: "www.instagram.com,instagram.com",
+    SELF_HOSTED_BROWSER_SESSION_DIR: path.join(root, "vault"),
+    SELF_HOSTED_BROWSER_RUNTIME_DIR: path.join(root, "runtime"),
+    SELF_HOSTED_BROWSER_ONBOARDING_TTL_MS: "60000",
+    SELF_HOSTED_BROWSER_SESSION_TTL_MS: String(30 * 24 * 60 * 60 * 1000)
+  };
+  try {
+    const onboarding = createInteractiveBrowserSessionManager({
+      env,
+      chromium: sharedInteractiveAndWorkerChromium(),
+      hostResolver: async () => []
+    });
+    const started = await onboarding.start({ ownerId, provider: "instagram", accountId: "primary" });
+    await onboarding.finish({ ownerId, sessionId: started.sessionId, ticket: started.ticket });
+
+    const vault = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "instagram", "primary.session.enc");
+    const encrypted = await readFile(vault);
+    assert.equal(encrypted.includes(Buffer.from("synthetic-instagram-session-cookie")), false);
+
+    const worker = createVaultBackedBrowserRunner({
+      env,
+      chromium: sharedInteractiveAndWorkerChromium()
+    });
+    const result = await worker({
+      ownerId,
+      url: "https://93.184.216.34/account",
+      browserProfileUseApproved: true,
+      sessionProvider: "instagram",
+      sessionAccountId: "primary"
+    }, ["93.184.216.34"]);
+
+    assert.equal(result.sessionRestored, true);
+    assert.equal(result.content, "synthetic-instagram-session-cookie");
   } finally {
     await rm(root, { recursive: true, force: true });
   }
