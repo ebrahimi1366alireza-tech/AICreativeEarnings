@@ -38,3 +38,13 @@ test("generated media downloads are owner-authenticated and streamed privately",
 test("translation template cannot silently change image, video or audio jobs into translation jobs", () => {
   assert.ok(component.includes('capability === "text" && templateId === "translation" ? "translation" : capability'));
 });
+
+test("private media route supports owner-authenticated inline previews without changing download default", () => {
+  assert.match(assetsRoute, /request\.nextUrl\.searchParams\.get\("preview"\) === "1"/);
+  assert.match(assetsRoute, /inlinePreview \? "inline" : "attachment"/);
+  assert.match(component, /asset\.mimeType\.startsWith\("image\/"\)/);
+  assert.match(component, /asset\.mimeType\.startsWith\("video\/"\)/);
+  assert.match(component, /asset\.mimeType\.startsWith\("audio\/"\)/);
+  assert.match(component, /controls/);
+  assert.match(component, /download>دریافت فایل/);
+});
