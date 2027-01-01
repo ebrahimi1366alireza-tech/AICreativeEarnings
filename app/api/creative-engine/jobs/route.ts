@@ -144,3 +144,18 @@ export async function GET(request: NextRequest) {
   if (!result.ok) return workerError(result);
   return NextResponse.json(result.data, { status: result.status, headers: { "cache-control": "no-store" } });
 }
+
+export async function DELETE(request: NextRequest) {
+  const user = await requireOwner(request);
+  if (!user) return NextResponse.json({ ok: false, error: "دسترسی مالک لازم است." }, { status: 403 });
+  const jobId = request.nextUrl.searchParams.get("jobId");
+  if (!jobId || !/^[0-9a-f-]{36}$/i.test(jobId)) {
+    return NextResponse.json({ ok: false, error: "شناسه وظیفه معتبر نیست." }, { status: 400 });
+  }
+  const result = await callCreativeWorkerApi({
+    method: "DELETE",
+    path: `/v1/jobs/${jobId}?ownerId=${encodeURIComponent(user.id)}`
+  });
+  if (!result.ok) return workerError(result);
+  return NextResponse.json(result.data, { status: result.status, headers: { "cache-control": "no-store" } });
+}
