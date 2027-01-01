@@ -17,7 +17,18 @@
         "tests/creative-engine-video.test.mjs",
         "tests/creative-engine-audio.test.mjs",
         "tests/creative-engine-bounded-response.test.mjs",
-        "tests/creative-engine-runtime-preflight.test.mjs"
+        "tests/creative-engine-runtime-preflight.test.mjs",
+        "tests/creative-engine-asset-backup.test.mjs",
+        "tests/creative-engine-asset-retention.test.mjs",
+        "tests/creative-engine-backup-cli.test.mjs",
+        "tests/creative-engine-deployment.test.mjs",
+        "tests/creative-engine-executor.test.mjs",
+        "tests/creative-engine-job-contract.test.mjs",
+        "tests/creative-engine-job-queue.test.mjs",
+        "tests/creative-engine-worker-api.test.mjs",
+        "tests/creative-engine-worker-client.test.mjs",
+        "tests/creative-engine-worker-config.test.mjs",
+        "tests/creative-engine-worker-runner.test.mjs"
       ]
     },
     {
@@ -30,7 +41,17 @@
         "tests/creative-engine-audio.test.mjs",
         "tests/creative-engine-bounded-response.test.mjs",
         "tests/creative-engine-runtime-preflight.test.mjs",
-        "tests/creative-engine-deployment.test.mjs"
+        "tests/creative-engine-asset-backup.test.mjs",
+        "tests/creative-engine-asset-retention.test.mjs",
+        "tests/creative-engine-backup-cli.test.mjs",
+        "tests/creative-engine-deployment.test.mjs",
+        "tests/creative-engine-executor.test.mjs",
+        "tests/creative-engine-job-contract.test.mjs",
+        "tests/creative-engine-job-queue.test.mjs",
+        "tests/creative-engine-worker-api.test.mjs",
+        "tests/creative-engine-worker-client.test.mjs",
+        "tests/creative-engine-worker-config.test.mjs",
+        "tests/creative-engine-worker-runner.test.mjs"
       ]
     },
     {
