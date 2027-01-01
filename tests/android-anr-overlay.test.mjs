@@ -33,3 +33,15 @@ test("does not invent an ANR when no system dialog is present", () => {
     status: "clear", anrPackages: []
   });
 });
+
+import { readFileSync } from "node:fs";
+
+test("emulator smoke recovers only the attributed launcher overlay and rechecks the UI", () => {
+  const script = readFileSync(new URL("../scripts/android-emulator-smoke.sh", import.meta.url), "utf8");
+  assert.match(script, /android-anr-overlay-check\.mjs/);
+  assert.match(script, /ANR_CHECK_STATUS.*-eq 2/);
+  assert.match(script, /input tap 540 1059/);
+  assert.match(script, /ui-hierarchy\.xml.*android-logcat\.txt/);
+  assert.match(script, /ANR_CHECK_STATUS.*-ne 0/);
+  assert.match(script, /app or unattributed ANR dialog/);
+});
