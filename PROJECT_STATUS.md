@@ -3382,3 +3382,34 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED — OPERATIONAL ACCEPTANCE] The required full synthetic task cycle remains unproven in production: controlled task enqueue → worker execution → private object persistence/read/hash → QC → human approval → delivery preparation → owner-attested earnings entry. Do not create or mutate a production task to close this gate under the current read-only authorization.
 - [SCOPE] Open PRs #497/#498/#500 concern the cloud-browser path and remain outside this run's exclusive assistant-lifecycle scope; no review, merge, or action was performed. PR #496 remains open and has failing PR-head checks; no merge was performed.
 - [SAFETY] No opportunity/platform research, browser game, registration, task acceptance/execution, external delivery, payment, wallet transaction, OAuth/KYC/social operation, paid API, paid sandbox, migration, deployment, secret change, worker invocation, or queue mutation was performed.
+
+
+## Daily infrastructure audit — 2027-01-01 (continuation 4; latest worker, CI, queue and sandbox recheck)
+
+> Scope remains the owner-only assistant/in-app lifecycle. This continuation performs read-only checks and updates only this status file on `automation/project-status`. No application code, main branch, Supabase schema/data, worker, queue, secrets, Vercel deployment, sandbox, or paid resource was changed.
+
+### GitHub and CI
+- [VERIFIED] Main remains at `40a988d2a6e4a3ad00edaacf44fdac90e72c190e`. Main `PROJECT_STATUS.md` blob remains `71693076466f66add515887529d49514b78f60ac`; this audit did not modify main.
+- [VERIFIED] Main-head Motor Test Engine run `53092151640` remains SUCCESS. Its single job completed all steps, including the test engine and report upload. The recorded suite result remains 1,128/1,128 unit/assistant tests passed, with TypeScript, production build and browser E2E passed. This is CI-only evidence.
+- [VERIFIED] Main-head workflow run `53092208090` (Opportunity triage) succeeded. Main-head App Quality `53092207999` and Android APK `53092207987` were cancelled; do not classify those two as passes. A separate App Quality run `53092151764` and Android build `53092151731` succeeded.
+- [OPEN / OUT OF CURRENT SCOPE] PR #500 remains open, unmerged, head `524f003bc1c6e55d25996e0efff0eea5982390a2`. It narrows the cloud-desktop smoke test to verifying that passwordless noVNC is refused outside authenticated private Codespaces. This is a security-guard CI check, not proof that Codespaces quota has reset or that a live browser host/relay is operational. No merge or PR action was taken.
+- [OPEN / FAILING] PR #496 remains unmerged. Its Motor Test Engine run `53078148262` failed in the test-engine step; Android APK build and emulator advisory passed on that PR, but the test suite failure remains unresolved. The PR's source disables metered external image generation, consistent with the no-paid-provider constraint. No code fix or merge was made because this audit permits only status-file updates.
+- [VERIFIED] Latest production deployment remains READY: `dpl_HF3GTGiTSEm34zJWsX7kH1UTEXjd`, serving main commit `40a988d2a6e4a3ad00edaacf44fdac90e72c190e`.
+
+### Supabase production — read-only
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` remains `ACTIVE_HEALTHY`, Postgres 17.12.0.000, region `eu-central-1`.
+- [VERIFIED] `assistant-jobs-worker` remains ACTIVE v131, bundle SHA-256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`.
+- [VERIFIED] Applied migration ledger still contains 58 entries. The three statement-level reconciliations recorded in continuation 3 remain the governing result. Do not reapply the protected SQL bodies or modify migration history.
+- [VERIFIED] Queue counts remain 439 `review_required` and 4 `failed`; manual deliveries = 0; earnings ledger = 0. No queue rows were written, retried, or claimed.
+- [VERIFIED] The two temporary diagnostic Edge Functions still exist as ACTIVE deployments, but their inspected source returns HTTP 410 with a closed/retired message. `temporary-storage-ownership-test` has JWT verification enabled; `temporary-tinyfish-profile-check` has JWT verification disabled but its source also returns only HTTP 410. They are inert retired endpoints by source inspection, not evidence of an active test or TinyFish session. Cleanup was not attempted because Supabase mutation is outside this audit's authorization.
+- [NOT VERIFIED] No production object write/read/hash round-trip or controlled synthetic task lifecycle was executed. Worker service-role upload path and owner-scoped read policy remain source-verified only; runtime artifact persistence and the complete enqueue → execution → QC → approval → delivery preparation → earnings record chain remain unproven.
+
+### Vercel and browser — read-only
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` remains STOPPED with snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX`; last session `sbx_1DriW00jtdPHRjbjZt8p1oXzU86M` stopped by timeout. No current expiry timestamp was returned.
+- [NOT VERIFIED] Codespaces quota/reset status, active self-hosted browser host, relay health, live session, and OpenCode/OpenHands process are not evidenced by these read-only results.
+- [SAFETY] No sandbox was resumed/created/extended; no deployment, migration, worker invocation, queue mutation, model call, paid API, external delivery, payment, registration, or task execution was performed.
+
+### Current acceptance state
+- [IN_PROGRESS] Owner-only assistant lifecycle remains the exclusive priority.
+- [BLOCKED / NOT VERIFIED] End-to-end controlled synthetic lifecycle and private artifact runtime round-trip remain unproven. Passing CI and an ACTIVE worker do not establish operational task completion.
+- [NEXT] Continue read-only code/test and infrastructure evidence review; preserve no-paid/no-production-write constraints and keep all audit updates confined to `automation/project-status`.
