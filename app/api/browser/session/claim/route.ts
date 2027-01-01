@@ -53,6 +53,7 @@ export async function POST(request: NextRequest) {
     accountId: session.accountId,
     expiresAt: session.expiresAt,
     restored: session.restored,
+    resumed: session.resumed === true,
     screenshot: session.screenshot
   }, { headers: NO_STORE });
   clearGrantCookie(response);
