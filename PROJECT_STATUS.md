@@ -3659,3 +3659,10 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED / OFFICIAL DOCS] A 2-core Codespace consumes 2 core-hours per active hour; a 4-core consumes 4, and an 8-core consumes 8. Under the Free allowance, the theoretical maximum active time is 60 hours on 2-core, 30 on 4-core, or 15 on 8-core, assuming storage is also within quota. Source: https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-included-usage
 - [VERIFIED / OFFICIAL DOCS] GitHub's smallest Codespaces machine is 2 cores / 8 GB RAM / 32 GB storage, matching the relay preflight's minimum RAM/CPU floor. Source: https://docs.github.com/en/codespaces/about-codespaces/what-are-codespaces
 - [NOT VERIFIED FOR THIS ACCOUNT] These are published plan allowances only. The connected GitHub tools still expose no Codespaces account-usage meter or create/resume action, so the user's current remaining core-hours/storage and exact billing-cycle reset timestamp cannot be read here. No Codespace has been started, and no quota test is claimed.
+
+
+### Replay-nonce storage growth review — 2027-01-01
+
+- [VERIFIED / HARDENING] `createPersistentNonceStore` writes one SHA-256-named file per accepted signed request and rejects replays atomically. The current implementation checks expiry only when the same nonce filename is encountered again; it has no periodic pruning or bounded-store policy for expired nonce files.
+- [RISK] On a long-lived relay, accepted requests accumulate expired nonce files indefinitely. This is not an immediate authentication bypass, but it can consume persistent volume space and eventually interfere with session checkpoints or relay availability.
+- [NEXT] Add a safe, bounded cleanup strategy that deletes only expired regular nonce files, refuses symlink entries, limits work per pass, and preserves atomic create/replay semantics. Add tests for expired-entry cleanup, concurrent nonce consumption, symlink resistance, and a configured maximum store size before deploying a permanent relay.
