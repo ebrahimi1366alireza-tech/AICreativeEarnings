@@ -1,3 +1,9 @@
+## Relay capability boundary — 2027-01-01
+
+- [VERIFIED BY SOURCE] The protocol validator's action set lists `navigate`, `read_page`, and `screenshot`, but the actual relay handler accepts only `action: "navigate"`. The runner returns bounded page text/title/final URL; it does not implement screenshot capture, user-visible desktop control, click/type, form entry, or file transfer.
+- [NOT IMPLEMENTED] Consequently, the current relay is a signed read-only page reader with an encrypted profile archive, not a general interactive browser agent. This is separate from the missing interactive login handoff.
+- [NEXT] Keep unsupported actions rejected. If additional actions are later implemented, add action-specific schemas, URL/domain checks, per-action consent, human-only action exclusions, and exact tests before exposing them in the app. Do not widen the protocol merely by adding an enum value.
+
 ## Safe interactive-session architecture requirement — 2027-01-01
 
 - [DESIGN REQUIRED] To let the owner sign in without copying local Chrome cookies, the interactive desktop and Worker relay must control the **same remote Chrome process and same profile**. A viable design is a private, authenticated noVNC desktop for the owner plus a separate public HTTPS/HMAC relay endpoint for Worker commands; Chrome CDP must remain loopback-only, and the relay attaches to that existing Chrome process rather than launching a second isolated profile.
