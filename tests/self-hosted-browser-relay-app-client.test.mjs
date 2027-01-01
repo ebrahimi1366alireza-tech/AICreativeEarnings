@@ -135,7 +135,7 @@ test("interactive browser relay client signs screenshot, input and finish reques
     const payload = JSON.parse(options.body);
     if (url.pathname.endsWith("/screenshot")) {
       assert.equal(payload.action, "capture_screenshot");
-      return new Response(JSON.stringify({ ok: true, screenshot }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, screenshot, expiresAt: Date.now() + 300_000 }), { status: 200 });
     }
     if (url.pathname.endsWith("/input")) {
       assert.equal(payload.action, "perform_input");
