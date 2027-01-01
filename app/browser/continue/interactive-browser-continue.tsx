@@ -51,9 +51,20 @@ export default function InteractiveBrowserContinue() {
         return;
       }
       if (existingResponse.status !== 410) await readResponse(existingResponse);
-      const data = await readResponse(await fetch("/api/browser/session/claim", {
+      let claimResponse = await fetch("/api/browser/session/claim", {
         method: "POST", credentials: "same-origin", cache: "no-store"
-      }));
+      });
+      if (claimResponse.status === 410) {
+        await readResponse(await fetch("/api/browser/session/grants", {
+          method: "POST", credentials: "same-origin", cache: "no-store",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ provider: "instagram", accountId: "primary" })
+        }));
+        claimResponse = await fetch("/api/browser/session/claim", {
+          method: "POST", credentials: "same-origin", cache: "no-store"
+        });
+      }
+      const data = await readResponse(claimResponse);
       if (!data.screenshot) throw new Error("تصویر مرورگر دریافت نشد.");
       setScreenshot(data.screenshot);
       setExpiresAt(data.expiresAt || null);
