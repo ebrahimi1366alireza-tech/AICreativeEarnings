@@ -206,7 +206,7 @@ export default function LocalCreativeEngine() {
 
 
   async function cancelQueuedJob() {
-    if (!job?.jobId || job.state !== "queued" || busy) return;
+    if (!job?.jobId || !["queued", "review_required"].includes(job.state) || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -365,7 +365,7 @@ export default function LocalCreativeEngine() {
       </div>}
       {jobId && <p>شناسه وظیفه: <code>{jobId}</code></p>}
       {job && <p role="status">وضعیت: {STATUS_LABELS[job.state] || job.state}</p>}
-      {job?.state === "queued" && <button type="button" onClick={cancelQueuedJob} disabled={busy}>لغو درخواست در صف</button>}
+      {job && ["queued", "review_required"].includes(job.state) && <button type="button" onClick={cancelQueuedJob} disabled={busy}>{job.state === "queued" ? "لغو درخواست در صف" : "لغو و حذف پیش‌نویس"}</button>}
       {job?.state === "failed" && <p role="alert">کد خطا: <code>{job.error || "creative_job_failed"}</code></p>}
       {result?.draft && <div style={{ marginTop: 12 }}>
         <strong>پیش‌نویس تولیدشده · قابل ویرایش</strong>
