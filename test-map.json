@@ -1399,6 +1399,18 @@
       "tests": [
         "tests/cloud-browser-wake.test.mjs"
       ]
+    },
+    {
+      "pattern": "^browser-agent/session-onboarding-grants\\.mjs$",
+      "tests": [
+        "tests/session-onboarding-grants.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/session-onboarding-grants\\.test\\.mjs$",
+      "tests": [
+        "tests/session-onboarding-grants.test.mjs"
+      ]
     }
   ],
   "ignored": [
