@@ -69,6 +69,24 @@ test("worker aborts and refuses to publish output after its lease is taken over"
   assert.equal(stored.job.result, undefined);
 });
 
+test("short worker leases renew frequently enough to finish longer local tasks", async (t) => {
+  const options = await fixture(t);
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-short-lease", capability: "text", payload: { prompt: "keep lease alive" }
+  }, options);
+  const result = await runCreativeWorkerOnce({
+    ownerId: "owner-short-lease", workerId: "worker-short-lease",
+    execute: async () => {
+      await new Promise(resolve => setTimeout(resolve, 1600));
+      return { draft: "completed under renewed lease" };
+    }
+  }, { ...options, leaseMs: 1000 });
+  assert.equal(result.ok, true);
+  assert.equal(result.job.jobId, created.job.jobId);
+  assert.equal(result.job.state, "review_required");
+  assert.equal(result.job.result.draft, "completed under renewed lease");
+});
+
 test("worker records bounded failures without exposing thrown messages", async (t) => {
   const options = await fixture(t);
   const created = await enqueueCreativeJob({
