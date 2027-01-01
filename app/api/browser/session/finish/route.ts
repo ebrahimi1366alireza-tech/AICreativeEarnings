@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   if (!owner?.id) return NextResponse.json({ error: "نشست کاربری معتبر نیست." }, { status: 401, headers: NO_STORE });
   const sessionId = request.cookies.get(SESSION_ID_COOKIE)?.value;
   const ticket = request.cookies.get(SESSION_TICKET_COOKIE)?.value;
-  if (!sessionId || !ticket) return NextResponse.json({ error: "نشست مرورگر منقضی شده است." }, { status: 410, headers: NO_STORE });
+  if (!sessionId || !ticket) return clearSessionCookies(NextResponse.json({ error: "نشست مرورگر منقضی شده است." }, { status: 410, headers: NO_STORE }));
   const relay = createSessionOnboardingRelayClient();
   if (!relay.configured) return NextResponse.json({ error: "میزبان مرورگر در دسترس نیست." }, { status: 503, headers: NO_STORE });
   const result = await relay.finishSession({ ownerId: owner.id, sessionId, ticket });
