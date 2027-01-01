@@ -7,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 const COOKIE = "creativeops_supabase_access";
 const GRANT_COOKIE = "creativeops_browser_onboarding_grant";
+const SESSION_ID_COOKIE = "creativeops_browser_session_id";
+const SESSION_TICKET_COOKIE = "creativeops_browser_session_ticket";
 const NO_STORE = { "Cache-Control": "no-store, private", "Referrer-Policy": "no-referrer" };
 
 function sameOrigin(request: NextRequest) {
@@ -36,17 +38,29 @@ export async function POST(request: NextRequest) {
 
   const relay = createSessionOnboardingRelayClient();
   if (!relay.configured) return NextResponse.json({ error: "مرورگر اختصاصی هنوز به میزبان امن متصل نشده است." }, { status: 503, headers: NO_STORE });
-  const result = await relay.claimGrant({ ownerId: owner.id, token });
+  const result = await relay.startSession({ ownerId: owner.id, token });
   if (!result.ok) {
-    const response = NextResponse.json({ error: "مجوز ورود قابل استفاده نیست یا قبلاً مصرف شده است." }, { status: 410, headers: NO_STORE });
+    const status = result.reason === "browser_relay_unavailable" ? 503 : 410;
+    const response = NextResponse.json({ error: "شروع مرورگر تعاملی انجام نشد؛ مجوز ممکن است مصرف شده باشد." }, { status, headers: NO_STORE });
     return result.reason === "browser_relay_unavailable" ? response : clearGrantCookie(response);
   }
 
+  const session = result.session;
   const response = NextResponse.json({
-    claimed: true,
-    provider: result.grant.provider,
-    accountId: result.grant.accountId,
-    expiresAt: result.grant.expiresAt
+    started: true,
+    provider: session.provider,
+    accountId: session.accountId,
+    expiresAt: session.expiresAt,
+    restored: session.restored,
+    screenshot: session.screenshot
   }, { headers: NO_STORE });
-  return clearGrantCookie(response);
+  clearGrantCookie(response);
+  const maxAge = Math.max(1, Math.min(600, Math.floor((session.expiresAt - Date.now()) / 1000)));
+  response.cookies.set(SESSION_ID_COOKIE, session.sessionId, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/api/browser/session", maxAge
+  });
+  response.cookies.set(SESSION_TICKET_COOKIE, session.ticket, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/api/browser/session", maxAge
+  });
+  return response;
 }
