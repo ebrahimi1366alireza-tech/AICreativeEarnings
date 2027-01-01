@@ -311,7 +311,10 @@ export function createInteractiveBrowserSessionManager({
 
   async function screenshot(input) {
     authorize(input);
-    return withScopeLock("session:" + input.sessionId, async () => capture(authorize(input)));
+    return withScopeLock("session:" + input.sessionId, async () => {
+      const session = authorize(input);
+      return { screenshot: await capture(session), expiresAt: session.expiresAt };
+    });
   }
 
   async function input({ ...inputArgs }) {
