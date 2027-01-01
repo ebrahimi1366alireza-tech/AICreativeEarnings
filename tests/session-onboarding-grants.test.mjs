@@ -52,6 +52,13 @@ test("revocation removes a grant and makes its token unusable", async () => fixt
   assert.deepEqual(await revokeSessionOnboardingGrant({ storeDir, token: grant.token }), { revoked: false });
 }));
 
+test("grant storage requires an explicit absolute non-root directory", async () => {
+  await assert.rejects(() => createSessionOnboardingGrant({ ownerId }), /store_directory_invalid/);
+  await assert.rejects(() => createSessionOnboardingGrant({ storeDir: "", ownerId }), /store_directory_invalid/);
+  await assert.rejects(() => createSessionOnboardingGrant({ storeDir: "relative/path", ownerId }), /store_directory_invalid/);
+  await assert.rejects(() => createSessionOnboardingGrant({ storeDir: path.parse(process.cwd()).root, ownerId }), /store_directory_invalid/);
+});
+
 test("grant storage refuses a symlinked root", async () => fixture(async storeDir => {
   const real = path.join(storeDir, "real");
   const link = path.join(storeDir, "linked");
