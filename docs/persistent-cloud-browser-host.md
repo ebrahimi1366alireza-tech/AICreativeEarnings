@@ -32,9 +32,9 @@ Copy `deploy/cloud-browser/.env.example` to `deploy/cloud-browser/.env`, replace
 From the repository root:
 
 ```sh
-docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/compose.yml up -d --build
-docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/compose.yml ps
-docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/compose.yml logs --tail=100 browser-relay
+docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/relay.compose.yml up -d --build
+docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/relay.compose.yml ps
+docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/relay.compose.yml logs --tail=100 browser-relay
 ```
 
 The service listens on HTTPS port 8443. The relay uses a signed request protocol, exact owner/host allowlists, DNS-pinned public destinations, replay-resistant nonces, and read-only GET/HEAD page traffic. It does not expose Chrome DevTools Protocol (CDP) or a remote desktop port.
@@ -43,7 +43,7 @@ The container runs as UID 10001 with a read-only root filesystem, dropped Linux 
 
 ## Worker integration status
 
-The worker-side adapter and relay receiver are implemented and covered by automated tests. The receiver still needs to be installed on an actual host. The matching relay URL and HMAC secret on the worker are not configured. No Supabase migration, Production secret, Production deployment, or PR merge was performed.
+The worker-side adapter and relay receiver are implemented and covered by automated tests. The receiver still needs to be installed on an actual host. The matching relay URL and HMAC secret on the worker are not configured. No Supabase migration, Production secret, or Production deployment was performed as part of the interactive onboarding merge.
 
 Before connecting the worker, verify the host's TLS endpoint, restart recovery, persistent volume, DNS/SSRF protections, owner isolation, and session restore with a synthetic test account. Only then consider a separately approved Production configuration change.
 
