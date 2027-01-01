@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-The interactive browser onboarding, retry-safe shutdown, and automatic encrypted checkpoint on onboarding expiry are implemented and merged. The latest expiry-checkpoint change is [PR #517](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/517) (merge commit `8a103369b504f18a7d5fb61ca38b9f436fcff60b`). A follow-up hardens retry behavior when an encryption checkpoint temporarily fails:
+The interactive browser onboarding, automatic encrypted checkpoint on onboarding expiry, retry-safe Worker checkpointing, and shutdown flush are implemented and merged. [PR #519](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/519) preserves private Worker profiles when an encrypted checkpoint temporarily fails. [PR #520](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/520) flushes pending encrypted Worker sessions before the Relay closes its HTTPS listener:
 
 - `browser-agent/self-hosted-relay-server.mjs`: authenticated HTTPS Relay, HMAC request verification, owner allowlist, durable nonce replay protection, and onboarding routes.
 - `browser-agent/interactive-browser-session-manager.mjs`: isolated Playwright Chromium session, one active session per owner/provider/account, short-lived ticket authentication, bounded human input, allowlisted HTTPS navigation, and encrypted checkpoint on onboarding TTL expiry. If a checkpoint fails after Chromium closes, a later resume retries the save before attempting to use the closed context.
@@ -17,7 +17,7 @@ The interactive login surface is human-operated. The separate Worker task path r
 
 ## Verification boundary
 
-The merged implementation includes route, UI, manager, Relay client/server, Motor Test Engine, Android, and container tests. For PR #517 head `aac81442c4d56594b661022c6229ce7ed77ad3b2`, App quality, Motor Test Engine, APK build, opportunity triage, Relay container validation, container recovery, and Android emulator smoke workflows all passed. The container workflow exercised real Chromium, encrypted session persistence, and recovery after a Relay container restart using synthetic sessions and disposable secrets. The isolated Relay workflow exercised real Chromium, encrypted session persistence, and recovery after a container restart using synthetic sessions and disposable secrets. It does not prove a real Instagram login or recovery after a permanent host/power restart.
+The merged implementation includes route, UI, manager, Relay client/server, Motor Test Engine, Android, and container tests. For PR #520 head `4326459cd5ee82ed17872717f7a63551dfc09e11`, all eight associated workflows passed: App quality, Motor Test Engine, APK build, opportunity triage, Relay container validation, container recovery, Android emulator smoke, and PR validation. The container workflow exercised real Chromium, encrypted session persistence, and recovery after a Relay container restart using synthetic sessions and disposable secrets. The isolated Relay workflow exercised real Chromium, encrypted session persistence, and recovery after a container restart using synthetic sessions and disposable secrets. It does not prove a real Instagram login or recovery after a permanent host/power restart.
 
 The production `/browser/continue` route returns HTTP 200. Until a permanent Relay host and its approved secrets are configured, the page remains in its preparation state and cannot start a real login session.
 
@@ -49,4 +49,4 @@ Before production use:
 - Complete manual login and confirm encrypted session restore after container and host restart.
 - Verify owner isolation, nonce replay rejection, session expiry, and revocation.
 
-Merges of PR #508, PR #511, and PR #517 did not provision an external host or change production Worker secrets/configuration. Production connection remains a separate, owner-approved step.
+Merges of PR #508, PR #511, PR #517, PR #519, and PR #520 did not provision an external host or change production Worker secrets/configuration. Production connection remains a separate, owner-approved step.
