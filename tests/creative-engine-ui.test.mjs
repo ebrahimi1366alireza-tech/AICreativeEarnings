@@ -117,6 +117,7 @@ test("failed transient creative jobs expose an owner-authenticated bounded retry
   assert.match(component, /async function retryFailedJob\(\)/);
   assert.match(component, /retryJobId:\s*job\.jobId/);
   assert.match(component, /تلاش مجدد امن/);
+  assert.match(component, /RETRYABLE_ERRORS\.has\(job\.error \|\| ""\)/);
   assert.match(jobsRoute, /source\.retryJobId/);
   assert.match(jobsRoute, /\/retry\?ownerId=/);
 });
