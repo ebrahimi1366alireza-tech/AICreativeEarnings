@@ -115,7 +115,7 @@
       ]
     },
     {
-      "pattern": "^scripts/pinned-https-fetch\\\\.mjs$",
+      "pattern": "^scripts/pinned-https-fetch\\.mjs$",
       "tests": [
         "tests/pinned-https-fetch.test.mjs"
       ]
@@ -226,32 +226,32 @@
       ]
     },
     {
-      "pattern": "^tests/delivery-assistant\\\\.test\\\\.mjs$",
+      "pattern": "^tests/delivery-assistant\\.test\\.mjs$",
       "tests": [
         "tests/delivery-assistant.test.mjs"
       ]
     },
     {
-      "pattern": "^app/components/delivery-assistant\\\\.tsx$",
+      "pattern": "^app/components/delivery-assistant\\.tsx$",
       "tests": [
         "tests/delivery-assistant.test.mjs",
         "e2e/app-smoke.spec.ts"
       ]
     },
     {
-      "pattern": "^supabase/functions/assistant-jobs-worker/delivery-assistant\\\\.mjs$",
+      "pattern": "^supabase/functions/assistant-jobs-worker/delivery-assistant\\.mjs$",
       "tests": [
         "tests/delivery-assistant.test.mjs"
       ]
     },
     {
-      "pattern": "^lib/delivery-assistant\\\\.d\\\\.mts$",
+      "pattern": "^lib/delivery-assistant\\.d\\.mts$",
       "tests": [
         "tests/delivery-assistant.test.mjs"
       ]
     },
     {
-      "pattern": "^lib/delivery-assistant\\\\.mjs$",
+      "pattern": "^lib/delivery-assistant\\.mjs$",
       "tests": [
         "tests/delivery-assistant.test.mjs"
       ]
@@ -463,13 +463,13 @@
       ]
     },
     {
-      "pattern": "^tests/assistant-image-aspect-ratio\\\\.test\\\\.mjs$",
+      "pattern": "^tests/assistant-image-aspect-ratio\\.test\\.mjs$",
       "tests": [
         "tests/assistant-image-aspect-ratio.test.mjs"
       ]
     },
     {
-      "pattern": "^app/(api/assistants/run/route\\\\.ts|components/creative-media-generation\\\\.tsx)$",
+      "pattern": "^app/(api/assistants/run/route\\.ts|components/creative-media-generation\\.tsx)$",
       "tests": [
         "tests/assistant-image-aspect-ratio.test.mjs",
         "tests/task-execution-integration.test.mjs",
@@ -660,13 +660,13 @@
       ]
     },
     {
-      "pattern": "^supabase/functions/assistant-jobs-worker/task-source-text\\\\.mjs$",
+      "pattern": "^supabase/functions/assistant-jobs-worker/task-source-text\\.mjs$",
       "tests": [
         "tests/task-source-text.test.mjs"
       ]
     },
     {
-      "pattern": "^tests/task-source-text\\\\.test\\\\.mjs$",
+      "pattern": "^tests/task-source-text\\.test\\.mjs$",
       "tests": [
         "tests/task-source-text.test.mjs"
       ]
@@ -750,13 +750,13 @@
       ]
     },
     {
-      "pattern": "^deploy/cloud-browser/always-on\\\\.compose\\\\.yml$",
+      "pattern": "^deploy/cloud-browser/always-on\\.compose\\.yml$",
       "tests": [
         "tests/cloud-browser-runtime.test.mjs"
       ]
     },
     {
-      "pattern": "^tests/cloud-browser-runtime\\\\.test\\\\.mjs$",
+      "pattern": "^tests/cloud-browser-runtime\\.test\\.mjs$",
       "tests": [
         "tests/cloud-browser-runtime.test.mjs"
       ]
@@ -878,7 +878,7 @@
       ]
     },
     {
-      "pattern": "^lib/asset-upload-policy\\\\.mjs$",
+      "pattern": "^lib/asset-upload-policy\\.mjs$",
       "tests": [
         "tests/asset-upload-policy.test.mjs"
       ]
@@ -1082,7 +1082,7 @@
       ]
     },
     {
-      "pattern": "^supabase/functions/assistant-jobs-worker/assistant-consent\\\\.mjs$",
+      "pattern": "^supabase/functions/assistant-jobs-worker/assistant-consent\\.mjs$",
       "tests": [
         "tests/assistant-consent.test.mjs"
       ]
@@ -1413,26 +1413,26 @@
       ]
     },
     {
-      "pattern": "^lib/self-hosted-browser-relay\\\\.mjs$",
+      "pattern": "^lib/self-hosted-browser-relay\\.mjs$",
       "tests": [
         "tests/self-hosted-browser-relay-app-client.test.mjs"
       ]
     },
     {
-      "pattern": "^app/api/browser/session/grants/route\\\\.ts$",
+      "pattern": "^app/api/browser/session/grants/route\\.ts$",
       "tests": [
         "tests/browser-session-grant-route.test.mjs",
         "e2e/app-smoke.spec.ts"
       ]
     },
     {
-      "pattern": "^tests/self-hosted-browser-relay-app-client\\\\.test\\\\.mjs$",
+      "pattern": "^tests/self-hosted-browser-relay-app-client\\.test\\.mjs$",
       "tests": [
         "tests/self-hosted-browser-relay-app-client.test.mjs"
       ]
     },
     {
-      "pattern": "^tests/browser-session-grant-route\\\\.test\\\\.mjs$",
+      "pattern": "^tests/browser-session-grant-route\\.test\\.mjs$",
       "tests": [
         "tests/browser-session-grant-route.test.mjs"
       ]
