@@ -7,7 +7,7 @@ const jobId = "39ff2a4a-5852-4a95-8313-984014098dd7";
 const env = new Map([
   ["SELF_HOSTED_BROWSER_RELAY_URL", "https://relay.example.net"],
   ["SELF_HOSTED_BROWSER_RELAY_SECRET", "self-hosted-relay-test-secret-long-enough-32-bytes"],
-  ["SELF_HOSTED_BROWSER_ALLOWED_HOSTS", "example.com, docs.example.org "]
+  ["SELF_HOSTED_BROWSER_ALLOWED_HOSTS", "example.com, docs.example.org, instagram.com, www.instagram.com "]
 ]);
 const approvals = {
   ownerId, jobId, url: "https://example.com/public",
