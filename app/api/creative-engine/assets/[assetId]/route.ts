@@ -73,12 +73,13 @@ export async function GET(
     }
   });
   const extension = EXTENSIONS[mimeType] || "bin";
+  const inlinePreview = request.nextUrl.searchParams.get("preview") === "1";
   return new NextResponse(stream, {
     status: 200,
     headers: {
       "content-type": mimeType,
       "content-length": String(byteLength),
-      "content-disposition": `attachment; filename="creative-${assetId}.${extension}"`,
+      "content-disposition": `${inlinePreview ? "inline" : "attachment"}; filename="creative-${assetId}.${extension}"`,
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
       "x-content-sha256": sha256
