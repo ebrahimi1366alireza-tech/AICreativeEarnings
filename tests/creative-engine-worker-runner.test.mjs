@@ -126,3 +126,18 @@ test("worker loop validates polling configuration", async () => {
   assert.equal(result.ok, false);
   assert.equal(result.reason, "creative_worker_loop_config_invalid");
 });
+
+
+test("worker loop backs off between transient execution failures", async (t) => {
+  const options = await fixture(t);
+  await enqueueCreativeJob({ ownerId: "owner-a", capability: "text", payload: { prompt: "first" } }, options);
+  await enqueueCreativeJob({ ownerId: "owner-a", capability: "text", payload: { prompt: "second" } }, options);
+  const startedAt = Date.now();
+  const result = await runCreativeWorkerLoop({
+    ownerId: "owner-a",
+    execute: async () => { throw Object.assign(new Error("temporary local runtime issue"), { code: "local_runtime_unavailable" }); }
+  }, { ...options, maxJobs: 2, pollIntervalMs: 250 });
+  assert.equal(result.ok, true);
+  assert.equal(result.failed, 2);
+  assert.ok(Date.now() - startedAt >= 450, "worker should pause between failed jobs");
+});
