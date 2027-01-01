@@ -1,3 +1,9 @@
+## PR #500 regression-test review — 2027-01-01
+
+- [VERIFIED] The existing `tests/cloud-browser-host-preflight.test.mjs` covers help output and rejects an incomplete environment before Docker is touched. It does not assert that `host-preflight.sh` selects `relay.compose.yml`, nor that the README start command references the same file.
+- [OPEN] PR #500 fixes the README/preflight mismatch, but its exact-head CI does not appear to contain a dedicated regression assertion for this particular mismatch. Add a source-level assertion that both paths point to `relay.compose.yml` and that the compose file contains the `browser-relay` service before considering the docs fix fully regression-protected.
+- [SCOPE] No code or test file was changed; this is a review finding only.
+
 ## Production Worker bridge check — 2027-01-01
 
 - [VERIFIED] Supabase production `assistant-jobs-worker` is ACTIVE at version 131, bundle SHA256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`.
