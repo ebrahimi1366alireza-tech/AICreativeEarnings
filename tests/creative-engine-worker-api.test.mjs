@@ -214,3 +214,35 @@ test("worker health fails closed when the configured private asset root is missi
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error, "worker_storage_unavailable");
 });
+
+test("worker API cancels only owner-scoped queued creative jobs", async (t) => {
+  const { base } = await fixture(t);
+  const createdResponse = await signedFetch(base, "/v1/jobs", {
+    method: "POST",
+    body: JSON.stringify({
+      ownerId: "owner-a", capability: "text", payload: { brief: "cancel this job" }
+    })
+  });
+  assert.equal(createdResponse.status, 202);
+  const created = await createdResponse.json();
+
+  const hidden = await signedFetch(base, `/v1/jobs/${created.job.jobId}?ownerId=owner-b`, {
+    method: "DELETE"
+  });
+  assert.equal(hidden.status, 404);
+
+  const cancelled = await signedFetch(base, `/v1/jobs/${created.job.jobId}?ownerId=owner-a`, {
+    method: "DELETE"
+  });
+  assert.equal(cancelled.status, 200);
+  const result = await cancelled.json();
+  assert.equal(result.ok, true);
+  assert.equal(result.job.state, "cancelled");
+  assert.equal("payload" in result.job, false);
+
+  const repeated = await signedFetch(base, `/v1/jobs/${created.job.jobId}?ownerId=owner-a`, {
+    method: "DELETE"
+  });
+  assert.equal(repeated.status, 400);
+  assert.equal((await repeated.json()).error, "job_transition_not_allowed");
+});
