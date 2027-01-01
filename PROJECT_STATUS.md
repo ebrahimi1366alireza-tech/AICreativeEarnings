@@ -3626,3 +3626,11 @@ This section corrects the interpretation of the user's instruction. The items be
 - [NOT IMPLEMENTED] The owner still cannot sign in through a supported interactive relay login handoff. The Codespaces desktop and headless relay launch separate Chrome processes with separate profile paths; no shared-process attachment or authenticated enrollment path exists. Do not import personal Android Chrome cookies or credentials.
 - [HOST BLOCKER] No permanent eligible zero-cost host has been provisioned. Oracle is excluded, Google Cloud e2-micro is not a viable browser host, and Vercel Sandbox / paid TinyFish / paid compute remain prohibited.
 - [SCOPE] No main-branch code, production secrets, Supabase Worker, Vercel configuration, paid resource, or live account was changed.
+
+
+## Existing Chrome CDP attachment primitive — 2027-01-01
+
+- [VERIFIED BY SOURCE] Main already contains `scripts/cloud-browser-smoke.mjs`, which attaches Playwright to an existing Chrome instance through `chromium.connectOverCDP()` using a loopback-only endpoint (default `127.0.0.1:9222`). It performs a synthetic data-page load, typing, and click smoke test.
+- [DESIGN OPPORTUNITY] This is a reusable technical primitive for the same-process login handoff: a future relay runner could attach to the owner-authenticated remote desktop's existing Chrome process rather than launching a separate `launchPersistentContext()`. The current relay runner does not use this primitive and launches its own headless persistent context.
+- [SECURITY REQUIREMENTS] Any attachment must stay on loopback or a private container network, never publish CDP, enforce a single profile lock and explicit owner/account scope, avoid closing the owner's browser when the Worker disconnects, checkpoint only after the browser is safely quiesced, and encrypt the profile before host shutdown/restart.
+- [NOT IMPLEMENTED] No authenticated session enrollment, desktop-to-relay attachment, profile-lock handoff, or shared-vault test currently exists. The smoke script only validates a synthetic local page and does not prove authenticated account reuse.
