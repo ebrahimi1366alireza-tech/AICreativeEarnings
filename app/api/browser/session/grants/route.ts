@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 const COOKIE = "creativeops_supabase_access";
 const ALLOWED_PROVIDERS = new Set(["instagram"]);
 const NO_STORE = { "Cache-Control": "no-store, private", "Referrer-Policy": "no-referrer" };
+const GRANT_COOKIE = "creativeops_browser_onboarding_grant";
 
 function sameOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
@@ -70,25 +71,34 @@ export async function POST(request: NextRequest) {
   const result = await relay.createGrant({ ownerId: owner.id, provider, accountId });
   if (!result.ok) return NextResponse.json({ error: "ساخت مجوز ورود موقت انجام نشد." }, { status: 503, headers: NO_STORE });
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     created: true,
-    grant: result.grant
+    provider: result.grant.provider,
+    accountId: result.grant.accountId,
+    expiresAt: result.grant.expiresAt
   }, { status: 201, headers: NO_STORE });
+  response.cookies.set(GRANT_COOKIE, result.grant.token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/",
+    maxAge: Math.max(1, Math.min(300, Math.floor((result.grant.expiresAt - Date.now()) / 1000)))
+  });
+  return response;
 }
 
 export async function DELETE(request: NextRequest) {
   if (!sameOrigin(request)) return NextResponse.json({ error: "درخواست از مبدأ نامعتبر پذیرفته نمی‌شود." }, { status: 403, headers: NO_STORE });
   const owner = await authenticatedOwner(request);
   if (!owner) return NextResponse.json({ error: "برای لغو مجوز ابتدا وارد حساب شو." }, { status: 401, headers: NO_STORE });
-  const body = await readBody(request);
-  if (!body || typeof body !== "object" || Array.isArray(body) ||
-      Object.keys(body).length !== 1 || typeof body.token !== "string") {
-    return NextResponse.json({ error: "توکن لغو معتبر نیست." }, { status: 400, headers: NO_STORE });
-  }
+  const token = request.cookies.get(GRANT_COOKIE)?.value;
+  if (!token) return NextResponse.json({ revoked: false }, { headers: NO_STORE });
 
   const relay = createSessionOnboardingRelayClient();
   if (!relay.configured) return NextResponse.json({ error: "مرورگر اختصاصی هنوز به میزبان امن متصل نشده است." }, { status: 503, headers: NO_STORE });
-  const result = await relay.revokeGrant({ ownerId: owner.id, token: body.token });
+  const result = await relay.revokeGrant({ ownerId: owner.id, token });
   if (!result.ok) return NextResponse.json({ error: "لغو مجوز ورود انجام نشد." }, { status: 503, headers: NO_STORE });
-  return NextResponse.json({ revoked: result.revoked }, { headers: NO_STORE });
+  const response = NextResponse.json({ revoked: result.revoked }, { headers: NO_STORE });
+  response.cookies.set(GRANT_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: 0 });
+  return response;
 }
