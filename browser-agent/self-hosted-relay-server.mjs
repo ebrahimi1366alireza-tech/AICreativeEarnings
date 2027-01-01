@@ -378,12 +378,15 @@ export function createGracefulRelayShutdown({
     // Keep the HTTPS listener alive while a failed encrypted checkpoint is
     // retried. This lets an owner retry a failed save instead of losing the
     // only profile copy when the runtime directory is ephemeral.
+    let retryAttempt = 0;
     while (true) {
       try {
         await interactiveBrowserManager.closeAll();
         break;
       } catch {
-        await sleep(retryDelayMs);
+        const delay = Math.min(retryDelayMs * (2 ** Math.min(retryAttempt, 4)), 15_000);
+        retryAttempt += 1;
+        await sleep(delay);
       }
     }
     await new Promise((resolveClosed, rejectClose) => {
