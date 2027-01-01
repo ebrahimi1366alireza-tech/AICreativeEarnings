@@ -174,7 +174,7 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
       try {
         if (url.pathname === "/v1/session/onboarding/grants") {
           const keys = Object.keys(payload).sort().join(",");
-          if (keys !== "accountId,action,ownerId,protocolVersion,provider,ttlMs" ||
+          if ((keys !== "accountId,action,ownerId,protocolVersion,provider" && keys !== "accountId,action,ownerId,protocolVersion,provider,ttlMs") ||
               payload.action !== "create_grant" ||
               typeof payload.provider !== "string" || typeof payload.accountId !== "string" ||
               (payload.ttlMs !== undefined && !Number.isSafeInteger(payload.ttlMs))) {
