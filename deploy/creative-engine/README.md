@@ -14,11 +14,11 @@ These examples prepare a Linux host for the existing single-owner worker. They d
 Create a dedicated account and private data directories:
 
 ```sh
-sudo useradd --system --home-dir /nonexistent --shell /usr/sbin/nologin creative-engine
+sudo useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin creative-engine
 sudo install -d -o creative-engine -g creative-engine -m 0700 /var/lib/creative-engine/queue
 sudo install -d -o creative-engine -g creative-engine -m 0700 /var/lib/creative-engine/assets
 sudo install -d -o root -g root -m 0700 /etc/creative-engine
-sudo install -o root -g root -m 0600 worker.env.example /etc/creative-engine/worker.env
+sudo install -o root -g root -m 0600 /opt/ai-creative-earnings/deploy/creative-engine/worker.env.example /etc/creative-engine/worker.env
 ```
 
 Edit the environment file on the host. Set the Supabase owner UUID, and generate three independent 32-byte secrets with a secure random generator, for example:
