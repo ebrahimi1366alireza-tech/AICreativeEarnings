@@ -1449,7 +1449,7 @@
       "tests": [
         "tests/browser-session-claim-route.test.mjs"
       ]
-    }
+    },
     {
       "pattern": "^lib/android-anr-overlay\\.mjs$",
       "tests": [
