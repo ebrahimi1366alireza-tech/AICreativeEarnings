@@ -27,6 +27,7 @@ export default function InteractiveBrowserContinue() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("در حال آماده‌سازی مرورگر امن...");
   const [expiresAt, setExpiresAt] = useState<number | null>(null);
+  const [clockNow, setClockNow] = useState(() => Date.now());
   const [saved, setSaved] = useState(false);
   const started = useRef(false);
 
@@ -76,6 +77,11 @@ export default function InteractiveBrowserContinue() {
       setBusy(false);
     }
   }, [readResponse]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (started.current) return;
@@ -158,7 +164,7 @@ export default function InteractiveBrowserContinue() {
     void sendInput("navigate", { url });
   };
 
-  const remainingSeconds = expiresAt ? Math.max(0, Math.floor((expiresAt - Date.now()) / 1000)) : null;
+  const remainingSeconds = expiresAt ? Math.max(0, Math.floor((expiresAt - clockNow) / 1000)) : null;
 
   return (
     <main dir="rtl" style={{ minHeight: "100vh", background: "#19083a", color: "#eadfff", padding: "18px 14px 36px", fontFamily: "Vazirmatn, sans-serif" }}>
