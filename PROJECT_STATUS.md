@@ -1,3 +1,11 @@
+## Production Worker bridge check — 2027-01-01
+
+- [VERIFIED] Supabase production `assistant-jobs-worker` is ACTIVE at version 131, bundle SHA256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`.
+- [VERIFIED] Read-only retrieval of the deployed Edge Function source shows 33 files and only the TinyFish browser/research adapters among browser integrations. The deployed bundle does **not** include `self-hosted-browser-relay-adapter.mjs` or `browser-bridge-protocol.mjs`, and `index.ts` does not import/create the self-hosted relay client.
+- [VERIFIED BY SOURCE] Current GitHub main does include `createSelfHostedBrowserRelayClient` in `assistant-jobs-worker/index.ts`, passes it into the pipeline, and checks relay readiness in the capability registry. Therefore GitHub main and the deployed Supabase Worker are not aligned for the new relay integration.
+- [BLOCKED BY APPROVAL GATE] Do not deploy the Worker, change production secrets, or modify Supabase configuration as part of this continuation. A live relay cannot be used by production tasks until the owner explicitly approves a separately reviewed Worker deployment and matching secret configuration.
+- [NEXT] Keep the relay unconfigured and browser capability unavailable in production until an eligible host exists, the interactive login/session-enrollment gap is resolved, and the Worker source/configuration is deployed under a separate explicit approval.
+
 ## Browser branch reconciliation check — 2027-01-01
 
 - [VERIFIED] PR #497 head `2bdc6e06b20199c1a23a819d1a9e76f68b12071d` and PR #498 head `06ffcf655060e0e51a462855f89d07a02b6165f1` are both Draft/open and diverged from current main `40a988d`. GitHub compare reports #497 is 2 commits ahead / 6 behind and #498 is 3 ahead / 6 behind. Their bases still point at the older `9ba4831` main ancestor.
