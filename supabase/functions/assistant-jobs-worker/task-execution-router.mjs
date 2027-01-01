@@ -424,13 +424,24 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   if (capability.id === "browser_task" && browserExecutionConsent && !missingInputs.length &&
       !rightsBlocked && !rightsReviewRequired && !budgetApprovalRequired &&
       selfHostedBrowserClient?.configured === true && selfHostedBrowserClient.connectionVerified === true) {
+    const browserTargetUrl = input.browserUrl || input.sourceUrl || input.target;
+    let inferredSessionProvider = input.sessionProvider;
+    if (!inferredSessionProvider) {
+      try {
+        const targetHost = new URL(String(browserTargetUrl || "")).hostname.toLowerCase();
+        inferredSessionProvider = targetHost === "instagram.com" || targetHost.endsWith(".instagram.com")
+          ? "instagram" : "chrome";
+      } catch {
+        inferredSessionProvider = "chrome";
+      }
+    }
     browserResult = await selfHostedBrowserClient.runReadOnly({
-      ownerId, jobId: jobId || input.id, url: input.browserUrl || input.sourceUrl || input.target,
+      ownerId, jobId: jobId || input.id, url: browserTargetUrl,
       goal: inputValues.taskInstructions, allowExternalProcessing: externalConsent,
       browserAutomationApproved: input.browserAutomationApproved === true,
       meteredBrowserUsageApproved: input.meteredBrowserUsageApproved === true,
       budgetApproved: input.budgetApproved === true, browserProfileUseApproved: input.browserProfileUseApproved === true,
-      sessionProvider: input.sessionProvider || "chrome", sessionAccountId: input.sessionAccountId || "primary", readOnly: true,
+      sessionProvider: inferredSessionProvider, sessionAccountId: input.sessionAccountId || "primary", readOnly: true,
       onStreamingUrl: onBrowserPreview
     });
     if (browserResult?.ok === true) {
