@@ -205,6 +205,29 @@ export default function LocalCreativeEngine() {
   }
 
 
+  async function cancelQueuedJob() {
+    if (!job?.jobId || job.state !== "queued" || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/creative-engine/jobs?jobId=${encodeURIComponent(job.jobId)}`, {
+        method: "DELETE",
+        cache: "no-store"
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok !== true || !data.job) {
+        throw new Error(data.error || "لغو وظیفه انجام نشد.");
+      }
+      setJob(data.job as CreativeJob);
+      setHistory(current => [data.job as CreativeJob, ...current.filter(item => item.jobId !== data.job.jobId)].slice(0, 10));
+      pollDone.current = true;
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "لغو وظیفه انجام نشد.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function downloadDraft() {
     const content = (editableDraft.trim() || job?.result?.draft || "").trim();
     if (!content) return;
@@ -342,6 +365,7 @@ export default function LocalCreativeEngine() {
       </div>}
       {jobId && <p>شناسه وظیفه: <code>{jobId}</code></p>}
       {job && <p role="status">وضعیت: {STATUS_LABELS[job.state] || job.state}</p>}
+      {job?.state === "queued" && <button type="button" onClick={cancelQueuedJob} disabled={busy}>لغو درخواست در صف</button>}
       {job?.state === "failed" && <p role="alert">کد خطا: <code>{job.error || "creative_job_failed"}</code></p>}
       {result?.draft && <div style={{ marginTop: 12 }}>
         <strong>پیش‌نویس تولیدشده · قابل ویرایش</strong>
