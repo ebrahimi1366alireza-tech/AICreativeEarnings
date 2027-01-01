@@ -7,6 +7,7 @@ const entry = readFileSync(new URL("../app/components/social-account-connections
 
 test("manual browser page starts the owner-bound session and routes user input through same-origin APIs", () => {
   assert.match(ui, /\/api\/browser\/session\/claim/);
+  assert.match(ui, /\/api\/browser\/session\/grants/);
   assert.match(ui, /\/api\/browser\/session\/input/);
   assert.match(ui, /\/api\/browser\/session\/screenshot/);
   assert.match(ui, /\/api\/browser\/session\/finish/);
