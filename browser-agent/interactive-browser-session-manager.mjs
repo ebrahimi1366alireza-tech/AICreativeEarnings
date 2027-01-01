@@ -173,7 +173,28 @@ export function createInteractiveBrowserSessionManager({
 
     const scopeKey = [ownerId, safeProvider, safeAccount].join(":");
     return withScopeLock(scopeKey, async () => {
-    if (scopes.has(scopeKey)) throw new Error("interactive_browser_session_already_active");
+    const activeSessionId = scopes.get(scopeKey);
+    if (activeSessionId) {
+      const activeSession = sessions.get(activeSessionId);
+      if (activeSession && activeSession.expiresAt > now()) {
+        const screenshot = await capture(activeSession);
+        const replacementTicket = randomBytes(32).toString("base64url");
+        activeSession.ticketDigest = digest(replacementTicket);
+        activeSession.expiresAt = now() + ttlMs;
+        clearTimeout(activeSession.expiryTimer);
+        activeSession.expiryTimer = setTimeout(() => {
+          withScopeLock("session:" + activeSessionId, () => persistAndClose(activeSession, false)).catch(() => {});
+        }, ttlMs);
+        activeSession.expiryTimer.unref?.();
+        return {
+          sessionId: activeSession.sessionId, ticket: replacementTicket,
+          provider: activeSession.provider, accountId: activeSession.accountId,
+          expiresAt: activeSession.expiresAt, restored: true, screenshot
+        };
+      }
+      if (activeSession) await persistAndClose(activeSession, false);
+      else scopes.delete(scopeKey);
+    }
 
     const sessionId = randomUUID();
     const ticket = randomBytes(32).toString("base64url");
