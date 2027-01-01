@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-The interactive browser onboarding is implemented and merged in [PR #508](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/508) (merge commit `d13e753f20507c5946ec89db46c3d7c5fdfd7197`):
+The interactive browser onboarding is implemented and merged in [PR #508](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/508) (merge commit `d13e753f20507c5946ec89db46c3d7c5fdfd7197`). Retry-safe shutdown and checkpoint handling were added in [PR #511](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/511) (merge commit `d3371e4146a81923f678c015efc40b3f5c6649f8):
 
 - `browser-agent/self-hosted-relay-server.mjs`: authenticated HTTPS Relay, HMAC request verification, owner allowlist, durable nonce replay protection, and onboarding routes.
 - `browser-agent/interactive-browser-session-manager.mjs`: isolated Playwright Chromium session, one active session per owner/provider/account, short-lived ticket authentication, bounded human input, and allowlisted HTTPS navigation.
@@ -17,18 +17,19 @@ The interactive login surface is human-operated. The separate Worker task path r
 
 ## Verification boundary
 
-The merged implementation includes route, UI, manager, Relay client/server, Motor Test Engine, Android, and container tests. The container recovery workflow exercises real Chromium in an isolated CI container with synthetic sessions and disposable secrets. It verifies encrypted profile persistence and recovery across a container restart, but does not prove a real Instagram login or recovery after a permanent host/power restart.
+The merged implementation includes route, UI, manager, Relay client/server, Motor Test Engine, Android, and container tests. For commit `d3371e4146a81923f678c015efc40b3f5c6649f8`, the App quality, Motor Test Engine, APK build, opportunity triage, Relay container validation, container recovery, and Android emulator smoke workflows all passed. The isolated Relay workflow exercised real Chromium, encrypted session persistence, and recovery after a container restart using synthetic sessions and disposable secrets. It does not prove a real Instagram login or recovery after a permanent host/power restart.
 
-The Android emulator smoke test passed for the merged production commit. The App quality workflow's Playwright browser E2E stage must complete before that workflow can be called fully green. A CI runner is temporary and is not a permanent Relay host.
+The production `/browser/continue` route returns HTTP 200. Until a permanent Relay host and its approved secrets are configured, the page remains in its preparation state and cannot start a real login session.
 
-The Relay has a graceful SIGTERM/SIGINT shutdown path that closes active browser contexts and encrypts their profiles before process exit. Abrupt power loss cannot be treated as proven recovery until the live host acceptance test passes.
+On SIGTERM/SIGINT, the Relay now attempts encrypted checkpoints before closing the HTTPS listener. If a checkpoint fails, it keeps the listener available for authenticated retries, backs off between retries, and uses a two-minute Docker stop grace period. This protects a failed checkpoint from immediate cleanup, but a forced host shutdown or power loss is not considered proven recovery until the live host acceptance test passes.
 
 ## Hosting and cost boundary
 
 - No permanent zero-cost host has been approved or provisioned.
 - Oracle Cloud is excluded by the project's compliance review. Do not provision it or route around restrictions.
-- Google Cloud eligibility and the suitability of its small free tier remain unverified. Do not create an account, attach a payment method, enable billing, or provision resources.
-- GitHub Actions runners are temporary. Codespaces quota and availability are not verified; Codespaces is not a permanent 24/7 host.
+- Google Cloud's published Always Free Compute Engine offer is an `e2-micro` with 1 GiB RAM and 0.25 sustained vCPU, limited to three US regions, plus 30 GB-months disk and 1 GB/month outbound transfer. It is far below this Relay's 8 GiB / 2 CPU preflight and requires a Cloud Billing account; usage above limits can be billed. It is therefore not an eligible host under the current no-billing rule. See [Google Cloud Free Tier limits](https://docs.cloud.google.com/free/docs/free-cloud-features) and [E2 machine specifications](https://docs.cloud.google.com/compute/docs/general-purpose-machines).
+- GitHub Free personal accounts include 120 Codespaces core-hours and 15 GB-months storage per month. A 2-core Codespace consumes two core-hours per active hour, so that quota covers at most 60 active hours/month; Codespaces also stop after the idle timeout. This is useful for development/testing, not a permanent 24/7 Relay host. See [Codespaces billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) and [included-usage guidance](https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-included-usage).
+- GitHub Actions runners are temporary. A Codespace is not a permanent 24/7 host.
 - Vercel Sandbox and paid TinyFish browser products are not approved fallbacks.
 - Do not enable paid compute, subscriptions, trial-credit resources, or recurring charges.
 
