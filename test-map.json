@@ -1436,6 +1436,19 @@
       "tests": [
         "tests/browser-session-grant-route.test.mjs"
       ]
+    },
+    {
+      "pattern": "^app/api/browser/session/claim/route\\.ts$",
+      "tests": [
+        "tests/browser-session-claim-route.test.mjs",
+        "e2e/app-smoke.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^tests/browser-session-claim-route\\.test\\.mjs$",
+      "tests": [
+        "tests/browser-session-claim-route.test.mjs"
+      ]
     }
   ],
   "ignored": [
