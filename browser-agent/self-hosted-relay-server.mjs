@@ -191,16 +191,15 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
           if (keys !== "action,ownerId,protocolVersion,token" || payload.action !== "claim_grant" || typeof payload.token !== "string") {
             return json(400, { ok: false, reason: "session_onboarding_claim_invalid" });
           }
-          const result = await claimSessionOnboardingGrant({ storeDir: grantStoreDir, token: payload.token, now: now() });
+          const result = await claimSessionOnboardingGrant({ storeDir: grantStoreDir, token: payload.token, expectedOwnerId: ownerId, now: now() });
           if (!result.ok) return json(401, { ok: false, reason: result.reason });
-          if (result.ownerId !== ownerId) return json(403, { ok: false, reason: "session_onboarding_owner_mismatch" });
           return json(200, { ok: true, grant: { ownerId: result.ownerId, provider: result.provider, accountId: result.accountId, expiresAt: result.expiresAt } });
         }
         const keys = Object.keys(payload).sort().join(",");
         if (keys !== "action,ownerId,protocolVersion,token" || payload.action !== "revoke_grant" || typeof payload.token !== "string") {
           return json(400, { ok: false, reason: "session_onboarding_revoke_invalid" });
         }
-        const result = await revokeSessionOnboardingGrant({ storeDir: grantStoreDir, token: payload.token });
+        const result = await revokeSessionOnboardingGrant({ storeDir: grantStoreDir, token: payload.token, expectedOwnerId: ownerId });
         return json(200, { ok: true, revoked: result.revoked });
       } catch (error) {
         const reason = error instanceof Error && /^session_onboarding_[a-z_]+$/.test(error.message)
