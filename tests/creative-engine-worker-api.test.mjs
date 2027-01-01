@@ -194,3 +194,14 @@ test("worker API rejects compressed request bodies before JSON parsing", async (
   assert.equal(response.status, 415);
   assert.equal((await response.json()).error, "content_encoding_unsupported");
 });
+
+test("worker API reports storage readiness only to its configured owner", async (t) => {
+  const { base } = await fixture(t, "owner-health");
+  const healthy = await signedFetch(base, "/v1/health?ownerId=owner-health");
+  assert.equal(healthy.status, 200);
+  assert.deepEqual(await healthy.json(), {
+    ok: true, status: "ready", queueStorageReady: true, assetStorageReady: true
+  });
+  const hidden = await signedFetch(base, "/v1/health?ownerId=other-owner");
+  assert.equal(hidden.status, 404);
+});
