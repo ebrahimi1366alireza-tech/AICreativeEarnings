@@ -54,7 +54,7 @@ The authenticated app creates a one-use owner-bound grant and keeps its bearer t
 
 The phone-friendly page shows a live browser screenshot. The owner manually taps, types, scrolls, and navigates only among exact HTTPS hostnames in `SELF_HOSTED_BROWSER_ALLOWED_HOSTS`. The relay accepts no arbitrary script execution, browser evaluation, file downloads, or unapproved destinations. User-entered text is forwarded transiently to the browser and is not written to logs or returned to the page.
 
-After login, the owner must select **Save secure session**. The Relay closes Chromium and encrypts the complete profile into the persistent `relay_state` volume using the versioned session key. The plaintext runtime profile is then removed. The next session or approved Worker browser task restores that encrypted profile. A manual onboarding session that expires without being saved is discarded.
+After login, the owner should select **Save secure session**. The Relay closes Chromium and encrypts the complete profile into the persistent `relay_state` volume using the versioned session key. The plaintext runtime profile is then removed. A graceful SIGTERM/SIGINT also checkpoints any active profile before process exit. The next session or approved Worker browser task restores that encrypted profile. A manual onboarding session that expires without an explicit finish or graceful shutdown is discarded.
 
 Signed Relay endpoints:
 
