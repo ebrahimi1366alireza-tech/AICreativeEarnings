@@ -55,6 +55,9 @@ UUID_PATTERN='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbB][0-9a-fA
 [[ "$ALLOWED_HOSTS" =~ ^[A-Za-z0-9.-]+(,[A-Za-z0-9.-]+)*$ ]] || fail "allowed-host list is invalid"
 [[ "$PUBLIC_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$ ]] || fail "BROWSER_RELAY_PUBLIC_URL must be an HTTPS origin with an optional port"
 HOSTPORT="${PUBLIC_URL#https://}"
+if [[ "$HOSTPORT" == *:* && "${HOSTPORT##*:}" != "8443" ]]; then
+  fail "BROWSER_RELAY_PUBLIC_URL must use the published relay port 8443"
+fi
 HOSTNAME="${HOSTPORT%%:*}"
 IS_IPV4=0
 if [[ "$HOSTNAME" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
