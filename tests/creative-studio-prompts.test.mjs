@@ -90,3 +90,20 @@ test("Creative Studio template registry exposes unique stable IDs and non-empty 
     assert.ok(item.label.trim().length > 0);
   }
 });
+
+test("creative templates are capability-specific and expose dedicated media-generation briefs", () => {
+  const ids = capability => listCreativeStudioTemplates(capability).map(item => item.id);
+  assert.deepEqual(ids("translation"), ["free", "translation"]);
+  assert.deepEqual(ids("image"), ["free", "image"]);
+  assert.deepEqual(ids("video"), ["free", "videoPrompt"]);
+  assert.deepEqual(ids("audio"), ["free", "audioPrompt"]);
+  assert.ok(ids("text").includes("thread"));
+  assert.ok(!ids("text").includes("videoPrompt"));
+  assert.ok(!ids("text").includes("audioPrompt"));
+  assert.match(buildCreativeStudioPrompt({
+    templateId: "videoPrompt", brief: "یک صحنه طبیعت در باران"
+  }).prompt, /حرکت دوربین/);
+  assert.match(buildCreativeStudioPrompt({
+    templateId: "audioPrompt", brief: "صدای باران و محیط جنگل"
+  }).prompt, /صوت اصیل/);
+});
