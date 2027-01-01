@@ -77,6 +77,9 @@ test("interactive onboarding is owner-bound and returns only a bounded screensho
     assert.equal(started.screenshot.mimeType, "image/jpeg");
     assert.equal(Buffer.from(started.screenshot.imageBase64, "base64").length, 256);
     assert.equal(manager.activeCount, 1);
+    const snapshot = await manager.screenshot({ ownerId, sessionId: started.sessionId, ticket: started.ticket });
+    assert.equal(snapshot.screenshot.mimeType, "image/jpeg");
+    assert.equal(snapshot.expiresAt, started.expiresAt);
     await assert.rejects(
       () => manager.screenshot({ ownerId: otherOwner, sessionId: started.sessionId, ticket: started.ticket }),
       /session_unauthorized/

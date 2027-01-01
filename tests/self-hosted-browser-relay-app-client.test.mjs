@@ -135,7 +135,7 @@ test("interactive browser relay client signs screenshot, input and finish reques
     const payload = JSON.parse(options.body);
     if (url.pathname.endsWith("/screenshot")) {
       assert.equal(payload.action, "capture_screenshot");
-      return new Response(JSON.stringify({ ok: true, screenshot }), { status: 200 });
+      return new Response(JSON.stringify({ ok: true, screenshot, expiresAt: Date.now() + 300_000 }), { status: 200 });
     }
     if (url.pathname.endsWith("/input")) {
       assert.equal(payload.action, "perform_input");
@@ -145,7 +145,9 @@ test("interactive browser relay client signs screenshot, input and finish reques
     assert.equal(payload.action, "finish_session");
     return new Response(JSON.stringify({ ok: true, result: { saved: true } }), { status: 200 });
   });
-  assert.equal((await client.sessionScreenshot({ ownerId, sessionId, ticket })).ok, true);
+  const captured = await client.sessionScreenshot({ ownerId, sessionId, ticket });
+  assert.equal(captured.ok, true);
+  assert.equal(captured.expiresAt > Date.now(), true);
   assert.equal((await client.sessionInput({ ownerId, sessionId, ticket, action: "type", text: "private" })).ok, true);
   assert.deepEqual(await client.finishSession({ ownerId, sessionId, ticket }), { ok: true, result: { saved: true } });
   assert.deepEqual(paths, [

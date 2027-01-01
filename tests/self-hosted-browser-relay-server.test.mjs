@@ -276,7 +276,7 @@ test("relay starts an owner-bound interactive session from a one-time grant and 
       calls.push(["start", input]);
       return { sessionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ticket: "T".repeat(43), provider: input.provider, accountId: input.accountId, expiresAt: now + 600_000, restored: false, screenshot };
     },
-    async screenshot(input) { calls.push(["screenshot", input]); return screenshot; },
+    async screenshot(input) { calls.push(["screenshot", input]); return { screenshot, expiresAt: now + 600_000 }; },
     async input(input) { calls.push(["input", input]); return screenshot; },
     async finish(input) { calls.push(["finish", input]); return { saved: true, provider: "instagram", accountId: "main" }; }
   };
@@ -317,7 +317,9 @@ test("relay starts an owner-bound interactive session from a one-time grant and 
       protocolVersion: 1, action: "capture_screenshot", ownerId, sessionId: session.sessionId, ticket: session.ticket
     }, "interactive-screenshot-0000000001");
     assert.equal(screenshotResponse.status, 200);
-    assert.equal((await screenshotResponse.json()).screenshot.imageBase64, screenshot.imageBase64);
+    const screenshotPayload = await screenshotResponse.json();
+    assert.equal(screenshotPayload.screenshot.imageBase64, screenshot.imageBase64);
+    assert.equal(screenshotPayload.expiresAt, now + 600_000);
 
     const inputResponse = await signed("/v1/session/onboarding/input", {
       protocolVersion: 1, action: "perform_input", ownerId, sessionId: session.sessionId, ticket: session.ticket,
