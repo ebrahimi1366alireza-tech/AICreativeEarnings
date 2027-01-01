@@ -15,6 +15,7 @@ RUN npm install --omit=dev --no-audit --no-fund
 
 COPY --chown=browser:browser browser-agent/self-hosted-relay-server.mjs ./browser-agent/self-hosted-relay-server.mjs
 COPY --chown=browser:browser browser-agent/session-vault-browser-runner.mjs ./browser-agent/session-vault-browser-runner.mjs
+COPY --chown=browser:browser browser-agent/session-onboarding-grants.mjs ./browser-agent/session-onboarding-grants.mjs
 COPY --chown=browser:browser lib/cloud-browser-session-vault.mjs ./lib/cloud-browser-session-vault.mjs
 COPY --chown=browser:browser supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs ./supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs
 
