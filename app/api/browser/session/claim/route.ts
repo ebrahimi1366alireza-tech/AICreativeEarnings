@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
   if (!result.ok) {
     const status = result.reason === "browser_relay_unavailable" ? 503 : 410;
     const response = NextResponse.json({ error: "شروع مرورگر تعاملی انجام نشد؛ مجوز ممکن است مصرف شده باشد." }, { status, headers: NO_STORE });
-    return result.reason === "browser_relay_unavailable" ? response : clearGrantCookie(response);
+    return clearGrantCookie(response);
   }
 
   const session = result.session;
