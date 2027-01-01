@@ -23,6 +23,7 @@ test("browser session start is same-origin and stores session credentials only i
 
 test("browser session start returns screenshot metadata but never exposes the session ticket", () => {
   assert.match(route, /provider: session\.provider/);
+  assert.match(route, /resumed: session\.resumed === true/);
   assert.match(route, /screenshot: session\.screenshot/);
   assert.match(route, /response\.cookies\.set\(SESSION_TICKET_COOKIE, session\.ticket/);
   assert.doesNotMatch(route, /ticket:\s*session\.ticket/);
