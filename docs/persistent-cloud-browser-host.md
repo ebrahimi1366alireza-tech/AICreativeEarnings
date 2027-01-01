@@ -4,7 +4,7 @@ This deployment target is separate from Vercel and Supabase Edge Functions. It i
 
 ## Requirements
 
-- A Linux host you control with Docker Engine and the Docker Compose plugin.
+- A Linux host you control with Docker Engine and the Docker Compose plugin. The current preflight requires at least 2 CPU, 8 GiB RAM, and 15 GiB free disk.
 - A DNS hostname and trusted TLS certificate for the relay.
 - A stable persistent private disk for the encrypted session vault and replay nonce store.
 - A 32-byte random relay HMAC secret and a separate 32-byte AES session key.
@@ -39,7 +39,7 @@ docker compose --env-file deploy/cloud-browser/.env -f deploy/cloud-browser/rela
 
 The service listens on HTTPS port 8443. The relay uses a signed request protocol, exact owner/host allowlists, DNS-pinned public destinations, replay-resistant nonces, and read-only GET/HEAD page traffic. It does not expose Chrome DevTools Protocol (CDP) or a remote desktop port.
 
-The container runs as UID 10001 with a read-only root filesystem, dropped Linux capabilities, no-new-privileges, a bounded process count, a tmpfs runtime profile, and a persistent named volume for encrypted session archives and replay nonces. The relay and session encryption keys are mounted as secrets, not environment values. Chromium receives only a minimal environment allowlist.
+The container runs as UID 10001 with a read-only root filesystem, dropped Linux capabilities, no-new-privileges, a bounded process count, a tmpfs runtime profile, and a persistent named volume for encrypted session archives and replay nonces. The relay and session encryption keys are mounted as secrets, not environment values. Chromium receives only a minimal environment allowlist. On SIGTERM/SIGINT, the relay checkpoints encrypted sessions before closing HTTPS; failed checkpoints are retried with backoff while the listener remains available. Compose grants a two-minute stop grace period.
 
 ## Worker integration status
 
@@ -51,4 +51,4 @@ Before connecting the worker, verify the host's TLS endpoint, restart recovery, 
 
 The relay is read-only. It does not click, submit forms, upload/download files, solve CAPTCHA/OTP, perform KYC, accept terms, pay, connect wallets, or deliver work externally. Human-only authentication and approval boundaries remain in force.
 
-No paid host, plan upgrade, domain purchase, paid browser, or recurring expense may be activated without the owner's explicit approval. A GitHub Actions container test is not an always-on host and does not establish 24/7 uptime. If no eligible zero-cost host exists, keep the relay unconfigured rather than silently switching to paid infrastructure.
+No paid host, plan upgrade, domain purchase, paid browser, or recurring expense may be activated without the owner's explicit approval. Google Cloud's Always Free `e2-micro` provides 1 GiB RAM and 0.25 sustained vCPU in supported US regions, which fails this host's 8 GiB / 2 CPU preflight; its Free Tier also requires a Cloud Billing account. GitHub Free personal accounts include 120 Codespaces core-hours and 15 GB-months storage per month, so a 2-core Codespace can run for at most 60 active hours in that monthly allowance and is not a permanent 24/7 host. See [Google Cloud Free Tier](https://docs.cloud.google.com/free/docs/free-cloud-features), [E2 machine specifications](https://docs.cloud.google.com/compute/docs/general-purpose-machines), and [Codespaces billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces). A GitHub Actions container test is not an always-on host and does not establish 24/7 uptime. If no eligible zero-cost host exists, keep the relay unconfigured rather than silently switching to paid infrastructure.
