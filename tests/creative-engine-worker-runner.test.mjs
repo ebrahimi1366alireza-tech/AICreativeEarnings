@@ -149,10 +149,10 @@ test("worker loop wakes immediately when shutdown is requested during idle polli
   const startedAt = Date.now();
   const running = runCreativeWorkerLoop({
     ownerId: "owner-a", signal: controller.signal, execute: async () => ({})
-  }, { ...options, pollIntervalMs: 30_000 });
+  }, { ...options, pollIntervalMs: 2000 });
   setTimeout(() => controller.abort(), 50);
   const result = await running;
   assert.equal(result.ok, true);
   assert.equal(result.stopped, true);
-  assert.ok(Date.now() - startedAt < 1500, "shutdown should not wait for the full polling interval");
+  assert.ok(Date.now() - startedAt < 1000, "shutdown should not wait for the full polling interval");
 });
