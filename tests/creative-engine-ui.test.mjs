@@ -60,3 +60,10 @@ test("editable text drafts can be downloaded locally without a server-side expor
   assert.match(component, /دانلود متن نهایی/);
   assert.doesNotMatch(component, /fetch\([^\n]*downloadDraft/);
 });
+
+test("editable text drafts can be copied locally through the browser clipboard", () => {
+  assert.match(component, /async function copyDraft\(\)/);
+  assert.match(component, /navigator\.clipboard\.writeText\(content\)/);
+  assert.match(component, /کپی متن/);
+  assert.match(component, /کپی شد/);
+});
