@@ -355,3 +355,52 @@ test("Worker reuses the encrypted Instagram session created by manual browser on
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("onboarding TTL expiry checkpoints the encrypted profile for a later Relay restart", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-onboarding-ttl-checkpoint-"));
+  const env = {
+    CLOUD_BROWSER_SESSION_KEY: key,
+    SELF_HOSTED_BROWSER_ALLOWED_HOSTS: "www.instagram.com,instagram.com",
+    SELF_HOSTED_BROWSER_SESSION_DIR: path.join(root, "vault"),
+    SELF_HOSTED_BROWSER_RUNTIME_DIR: path.join(root, "runtime"),
+    SELF_HOSTED_BROWSER_ONBOARDING_TTL_MS: "60000",
+    SELF_HOSTED_BROWSER_SESSION_TTL_MS: String(30 * 24 * 60 * 60 * 1000)
+  };
+  const timers = [];
+  try {
+    const manager = createInteractiveBrowserSessionManager({
+      env,
+      chromium: sharedInteractiveAndWorkerChromium(),
+      hostResolver: async () => [],
+      setTimer(callback) {
+        const timer = { callback, unref() {} };
+        timers.push(timer);
+        return timer;
+      },
+      clearTimer(timer) { if (timer) timer.cleared = true; }
+    });
+    const started = await manager.start({ ownerId, provider: "instagram", accountId: "primary" });
+    const expiry = timers.find(timer => !timer.cleared);
+    assert.ok(expiry, "onboarding expiry timer should be registered");
+    expiry.callback();
+    await new Promise(resolve => setTimeout(resolve, 25));
+
+    assert.equal(manager.activeCount, 0);
+    const vault = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "instagram", "primary.session.enc");
+    const encrypted = await readFile(vault);
+    assert.equal(encrypted.includes(Buffer.from("synthetic-instagram-session-cookie")), false);
+
+    const restarted = createInteractiveBrowserSessionManager({
+      env,
+      chromium: sharedInteractiveAndWorkerChromium(),
+      hostResolver: async () => []
+    });
+    const restored = await restarted.start({ ownerId, provider: "instagram", accountId: "primary" });
+    assert.equal(restored.restored, true);
+    await restarted.closeAll();
+    assert.ok(started.sessionId);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
