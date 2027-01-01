@@ -104,9 +104,9 @@ test("Production Studio filters templates by selected media capability and reset
 
 test("queued creative jobs can be cancelled from Studio through the owner-authenticated DELETE route", () => {
   assert.match(component, /async function cancelQueuedJob\(\)/);
-  assert.match(component, /job\?\.state === "queued"/);
+  assert.match(component, /\["queued", "review_required"\]\.includes\(job\.state\)/);
   assert.match(component, /method: "DELETE"/);
-  assert.match(component, /لغو درخواست در صف/);
+  assert.match(component, /لغو درخواست در صف/);\n  assert.match(component, /لغو و حذف پیش‌نویس/);
   assert.match(jobsRoute, /export async function DELETE\(request: NextRequest\)/);
   assert.match(jobsRoute, /method: "DELETE"/);
 });
