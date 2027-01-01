@@ -81,19 +81,30 @@ export default function LocalCreativeEngine() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/creative-engine/health", { cache: "no-store" })
-      .then(async response => {
+    let checking = false;
+    const checkHealth = async () => {
+      if (!active || checking) return;
+      checking = true;
+      try {
+        const response = await fetch("/api/creative-engine/health", { cache: "no-store" });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || data.ok !== true || data.status !== "ready" ||
             data.queueStorageReady !== true || data.assetStorageReady !== true) {
           throw new Error("creative_engine_unavailable");
         }
         if (active) setEngineHealth("ready");
-      })
-      .catch(() => {
+      } catch {
         if (active) setEngineHealth("unavailable");
-      });
-    return () => { active = false; };
+      } finally {
+        checking = false;
+      }
+    };
+    void checkHealth();
+    const timer = window.setInterval(() => { void checkHealth(); }, 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, []);
 
   const pollLock = useRef(false);
