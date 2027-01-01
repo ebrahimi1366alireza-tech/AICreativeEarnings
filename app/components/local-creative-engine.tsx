@@ -37,6 +37,8 @@ const CAPABILITIES = [
   ["quality", "کنترل کیفیت متن"]
 ];
 
+const RETRYABLE_ERRORS = new Set(["local_runtime_unavailable", "worker_lease_expired", "creative_worker_heartbeat_failed", "creative_worker_api_unreachable", "creative_worker_api_timeout"]);
+
 const STATUS_LABELS: Record<string, string> = {
   queued: "در صف میزبان اختصاصی",
   running: "در حال اجرا روی میزبان اختصاصی",
@@ -393,7 +395,7 @@ export default function LocalCreativeEngine() {
       {job && <p role="status">وضعیت: {STATUS_LABELS[job.state] || job.state}</p>}
       {job && ["queued", "review_required"].includes(job.state) && <button type="button" onClick={cancelQueuedJob} disabled={busy}>{job.state === "queued" ? "لغو درخواست در صف" : "لغو و حذف پیش‌نویس"}</button>}
       {job?.state === "failed" && <p role="alert">کد خطا: <code>{job.error || "creative_job_failed"}</code></p>}
-      {job?.state === "failed" && <button type="button" onClick={retryFailedJob} disabled={busy}>تلاش مجدد امن (در صورت خطای موقت)</button>}
+      {job?.state === "failed" && RETRYABLE_ERRORS.has(job.error || "") && <button type="button" onClick={retryFailedJob} disabled={busy}>تلاش مجدد امن (در صورت خطای موقت)</button>}
       {result?.draft && <div style={{ marginTop: 12 }}>
         <strong>پیش‌نویس تولیدشده · قابل ویرایش</strong>
         <textarea
