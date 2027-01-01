@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-The interactive browser onboarding is implemented in the open Draft PR [#508](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/508):
+The interactive browser onboarding is implemented and merged in [PR #508](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/508) (merge commit `d13e753f20507c5946ec89db46c3d7c5fdfd7197`):
 
 - `browser-agent/self-hosted-relay-server.mjs`: authenticated HTTPS Relay, HMAC request verification, owner allowlist, durable nonce replay protection, and onboarding routes.
 - `browser-agent/interactive-browser-session-manager.mjs`: isolated Playwright Chromium session, one active session per owner/provider/account, short-lived ticket authentication, bounded human input, and allowlisted HTTPS navigation.
@@ -17,7 +17,9 @@ The interactive login surface is human-operated. The separate Worker task path r
 
 ## Verification boundary
 
-PR #508 adds route, UI, manager, Relay client/server, Motor Test Engine, Android, and container tests. Container recovery tests use synthetic sessions and disposable secrets on temporary CI runners. They do not prove a real Instagram login or a production host restart.
+The merged implementation includes route, UI, manager, Relay client/server, Motor Test Engine, Android, and container tests. The container recovery workflow exercises real Chromium in an isolated CI container with synthetic sessions and disposable secrets. It verifies encrypted profile persistence and recovery across a container restart, but does not prove a real Instagram login or recovery after a permanent host/power restart.
+
+The Android emulator smoke test passed for the merged production commit. The App quality workflow's Playwright browser E2E stage must complete before that workflow can be called fully green. A CI runner is temporary and is not a permanent Relay host.
 
 The Relay has a graceful SIGTERM/SIGINT shutdown path that closes active browser contexts and encrypts their profiles before process exit. Abrupt power loss cannot be treated as proven recovery until the live host acceptance test passes.
 
@@ -46,4 +48,4 @@ Before production use:
 - Complete manual login and confirm encrypted session restore after container and host restart.
 - Verify owner isolation, nonce replay rejection, session expiry, and revocation.
 
-No production Worker secrets, deployment, external host provisioning, or paid infrastructure are changed by PR #508. Keep it Draft/unmerged until exact-head checks and the live host acceptance criteria pass.
+The merge of PR #508 did not provision an external host or change production Worker secrets/configuration. Production connection remains a separate, owner-approved step.
