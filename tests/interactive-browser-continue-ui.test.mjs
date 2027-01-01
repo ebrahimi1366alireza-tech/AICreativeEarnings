@@ -11,6 +11,7 @@ test("manual browser page starts the owner-bound session and routes user input t
   assert.match(ui, /\/api\/browser\/session\/screenshot/);
   assert.match(ui, /\/api\/browser\/session\/finish/);
   assert.match(ui, /onClick=\{clickScreenshot\}/);
+  assert.ok(ui.indexOf("/api/browser/session/screenshot") < ui.indexOf("/api/browser/session/claim"));
   assert.match(ui, /onWheel=\{wheelScreenshot\}/);
 });
 
