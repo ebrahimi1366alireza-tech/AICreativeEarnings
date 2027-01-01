@@ -2,10 +2,10 @@
 
 ## Current implementation
 
-The interactive browser onboarding is implemented and merged in [PR #508](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/508) (merge commit `d13e753f20507c5946ec89db46c3d7c5fdfd7197`). Retry-safe shutdown and checkpoint handling were added in [PR #511](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/511) (merge commit `d3371e4146a81923f678c015efc40b3f5c6649f8`):
+The interactive browser onboarding, retry-safe shutdown, and automatic encrypted checkpoint on onboarding expiry are implemented and merged. The latest expiry-checkpoint change is [PR #517](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/517) (merge commit `8a103369b504f18a7d5fb61ca38b9f436fcff60b`). A follow-up hardens retry behavior when an encryption checkpoint temporarily fails:
 
 - `browser-agent/self-hosted-relay-server.mjs`: authenticated HTTPS Relay, HMAC request verification, owner allowlist, durable nonce replay protection, and onboarding routes.
-- `browser-agent/interactive-browser-session-manager.mjs`: isolated Playwright Chromium session, one active session per owner/provider/account, short-lived ticket authentication, bounded human input, and allowlisted HTTPS navigation.
+- `browser-agent/interactive-browser-session-manager.mjs`: isolated Playwright Chromium session, one active session per owner/provider/account, short-lived ticket authentication, bounded human input, allowlisted HTTPS navigation, and encrypted checkpoint on onboarding TTL expiry. If a checkpoint fails after Chromium closes, a later resume retries the save before attempting to use the closed context.
 - `browser-agent/session-onboarding-grants.mjs`: short-lived, single-use grants; only token digests and claim markers are persisted.
 - `lib/cloud-browser-session-vault.mjs`: AES-256-GCM encrypted owner/provider/account browser profiles with strict archive validation and versioned keys.
 - `app/browser/continue`: mobile-friendly Continue page. The user enters credentials, OTPs, and CAPTCHA manually on the official website. Personal Android Chrome cookies are never imported.
@@ -17,11 +17,11 @@ The interactive login surface is human-operated. The separate Worker task path r
 
 ## Verification boundary
 
-The merged implementation includes route, UI, manager, Relay client/server, Motor Test Engine, Android, and container tests. For commit `d3371e4146a81923f678c015efc40b3f5c6649f8`, the App quality, Motor Test Engine, APK build, opportunity triage, Relay container validation, container recovery, and Android emulator smoke workflows all passed. The isolated Relay workflow exercised real Chromium, encrypted session persistence, and recovery after a container restart using synthetic sessions and disposable secrets. It does not prove a real Instagram login or recovery after a permanent host/power restart.
+The merged implementation includes route, UI, manager, Relay client/server, Motor Test Engine, Android, and container tests. For PR #517 head `aac81442c4d56594b661022c6229ce7ed77ad3b2`, App quality, Motor Test Engine, APK build, opportunity triage, Relay container validation, container recovery, and Android emulator smoke workflows all passed. The container workflow exercised real Chromium, encrypted session persistence, and recovery after a Relay container restart using synthetic sessions and disposable secrets. The isolated Relay workflow exercised real Chromium, encrypted session persistence, and recovery after a container restart using synthetic sessions and disposable secrets. It does not prove a real Instagram login or recovery after a permanent host/power restart.
 
 The production `/browser/continue` route returns HTTP 200. Until a permanent Relay host and its approved secrets are configured, the page remains in its preparation state and cannot start a real login session.
 
-On SIGTERM/SIGINT, the Relay now attempts encrypted checkpoints before closing the HTTPS listener. If a checkpoint fails, it keeps the listener available for authenticated retries, backs off between retries, and uses a two-minute Docker stop grace period. This protects a failed checkpoint from immediate cleanup, but a forced host shutdown or power loss is not considered proven recovery until the live host acceptance test passes.
+On onboarding TTL expiry, the Relay now attempts an encrypted checkpoint automatically, even when the owner has not selected Save secure session. If that encryption attempt fails, the closed profile is retained privately and a retry timer is scheduled; a new start request retries the checkpoint before resuming. On SIGTERM/SIGINT, the Relay also attempts encrypted checkpoints before closing the HTTPS listener. If a checkpoint fails, it keeps the listener available for authenticated retries, backs off between retries, and uses a two-minute Docker stop grace period. This protects a failed checkpoint from immediate cleanup, but a forced host shutdown or power loss is not considered proven recovery until the live host acceptance test passes.
 
 ## Hosting and cost boundary
 
@@ -49,4 +49,4 @@ Before production use:
 - Complete manual login and confirm encrypted session restore after container and host restart.
 - Verify owner isolation, nonce replay rejection, session expiry, and revocation.
 
-Merges of PR #508 and PR #511 did not provision an external host or change production Worker secrets/configuration. Production connection remains a separate, owner-approved step.
+Merges of PR #508, PR #511, and PR #517 did not provision an external host or change production Worker secrets/configuration. Production connection remains a separate, owner-approved step.
