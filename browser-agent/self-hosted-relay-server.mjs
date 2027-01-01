@@ -303,11 +303,12 @@ export async function startSelfHostedBrowserRelay(env = process.env) {
   if (secret.length < 32 || !allowedOwnerIds.length || !allowedHosts.length || !certPath || !keyPath) {
     throw new Error("self_hosted_browser_relay_configuration_incomplete");
   }
+  const interactiveBrowserManager = createInteractiveBrowserSessionManager({ env });
   const handler = createBrowserRelayHandler({
     secret, allowedOwnerIds, allowedHosts,
     consumeNonce: createPersistentNonceStore(env.SELF_HOSTED_BROWSER_NONCE_DIR || "./.browser-relay-nonces"),
     grantStoreDir: env.SELF_HOSTED_BROWSER_GRANT_DIR || "/var/lib/ai-creative-browser/grants",
-    interactiveBrowserManager: createInteractiveBrowserSessionManager({ env })
+    interactiveBrowserManager
   });
   const server = createServer({ cert: await readFile(certPath), key: await readFile(keyPath) }, async (req, res) => {
     try {
@@ -335,6 +336,20 @@ export async function startSelfHostedBrowserRelay(env = process.env) {
     server.once("error", reject);
     server.listen(port, host, resolveListen);
   });
+  let shuttingDown = false;
+  const shutdown = async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    try {
+      await new Promise(resolveClosed => server.close(resolveClosed));
+      await interactiveBrowserManager.closeAll();
+      process.exit(0);
+    } catch {
+      process.exit(1);
+    }
+  };
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
   return server;
 }
 
