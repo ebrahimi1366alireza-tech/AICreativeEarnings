@@ -1,6 +1,14 @@
 name: Cloud desktop smoke test
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/start-cloud-desktop.sh"
+      - "scripts/stop-cloud-desktop.sh"
+      - ".devcontainer/devcontainer.json"
+      - ".devcontainer/cloud-desktop/devcontainer.json"
+      - ".github/workflows/cloud-desktop-smoke.yml"
   push:
     branches: [main]
     paths:
