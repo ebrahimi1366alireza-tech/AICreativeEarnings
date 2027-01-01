@@ -128,3 +128,27 @@ test("worker client accepts only the owner-scoped health path", async () => {
   }, { config, fetchImpl: async () => { throw new Error("must not fetch"); } });
   assert.equal(invalid.reason, "creative_worker_api_path_invalid");
 });
+
+test("worker client signs owner-scoped DELETE requests for job cancellation", async () => {
+  let captured;
+  const jobId = "123e4567-e89b-42d3-a456-426614174000";
+  const result = await callCreativeWorkerApi({
+    method: "DELETE",
+    path: `/v1/jobs/${jobId}?ownerId=owner-a`
+  }, {
+    env: {
+      CREATIVE_WORKER_API_URL: "https://worker.example.com",
+      CREATIVE_WORKER_API_SECRET: SECRET
+    },
+    fetchImpl: async (url, init) => {
+      captured = { url: String(url), init };
+      return new Response(JSON.stringify({ ok: true, job: { jobId, state: "cancelled" } }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(captured.url, `https://worker.example.com/v1/jobs/${jobId}?ownerId=owner-a`);
+  assert.equal(captured.init.method, "DELETE");
+  assert.match(captured.init.headers["x-creative-signature"], /^[a-f0-9]{64}$/);
+});
