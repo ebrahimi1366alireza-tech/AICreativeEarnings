@@ -26,17 +26,20 @@ The repository's GitHub Actions runner installs Browser Use 1.0.9 and its own lo
 
 This proves that a temporary headless browser works inside GitHub Actions. It does **not** provide a persistent interactive browser for the owner's phone, a 24/7 browser, or an interactive game session. Each CI runner is temporary.
 
-## Secure session-onboarding grant foundation
+## Interactive self-hosted Relay onboarding
 
-`session-onboarding-grants.mjs` adds a small server-side primitive for a future owner-controlled Continue flow:
-- Generates a cryptographically random, short-lived bearer token (five minutes by default; ten-minute hard maximum).
-- Persists only the SHA-256 token digest, with owner/provider/account scope and restrictive file permissions.
-- Atomically allows one claim, rejects expired/replayed tokens, and supports revocation.
-- Refuses symlinked storage roots and unsafe scope values.
+The owner-controlled Continue flow is implemented across the app and the separate self-hosted HTTPS Relay:
 
-The self-hosted relay now exposes signed, owner-bound create/claim/revoke API operations for these grants, backed by its persistent state volume. This is still **not a working login/Continue experience**: it does not create a browser page, expose a URL, start an interactive browser, accept cookies, or connect a user to the relay. The future HTTPS onboarding route must authenticate/bind the owner, keep tokens out of logs, use a one-time claim, and let the owner complete login/OTP/CAPTCHA directly with the provider. No credentials, cookies, or session exports belong in the app or repository.
+- The authenticated app creates a short-lived, single-use, owner/provider/account-bound grant.
+- The owner opens `/browser/continue` in their own phone browser and completes provider login, OTP, or CAPTCHA manually on the official site.
+- The Relay streams bounded screenshots and accepts only bounded human input and allowlisted HTTPS navigation. It does not expose CDP or arbitrary script execution.
+- Session tickets and grant tokens remain in HttpOnly, SameSite cookies; the Relay does not log request bodies, credentials, or screenshots.
+- The owner can save the browser profile into the AES-256-GCM encrypted persistent session vault. Onboarding expiry and graceful Relay shutdown also attempt encrypted checkpoints.
+- The assistant Worker uses a separate signed, read-only adapter. Profile reuse requires explicit per-job approval and exact owner/provider/account scope.
 
-Focused tests: `node --test tests/session-onboarding-grants.test.mjs`.
+The code and synthetic container recovery tests are merged, but this is not yet a live service: no permanent eligible zero-cost host, public DNS/TLS endpoint, or production Relay secrets have been provisioned. A real provider login and host/power-loss recovery have not been verified. See [the deployment guide](../deploy/cloud-browser/README.md) and [host readiness record](../docs/persistent-cloud-browser-host.md).
+
+Focused validation runs include `node --test tests/interactive-browser-session-manager.test.mjs tests/session-vault-browser-runner.test.mjs tests/self-hosted-browser-relay-server.test.mjs`.
 
 ## Supervised Freelancer profile fill
 

@@ -2,7 +2,7 @@
 
 ## Current implementation
 
-The interactive browser onboarding, automatic encrypted checkpoint on onboarding expiry, retry-safe Worker checkpointing, and shutdown flush are implemented and merged. [PR #519](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/519) preserves private Worker profiles when an encrypted checkpoint temporarily fails. [PR #520](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/520) flushes pending encrypted Worker sessions before the Relay closes its HTTPS listener:
+The interactive browser onboarding, automatic encrypted checkpoint on onboarding expiry, retry-safe Worker checkpointing, shutdown flush, and deployment-documentation sync are implemented and merged. [PR #521](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/521) synchronizes the deployment and runtime documentation. [PR #519](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/519) preserves private Worker profiles when an encrypted checkpoint temporarily fails. [PR #520](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/520) flushes pending encrypted Worker sessions before the Relay closes its HTTPS listener:
 
 - `browser-agent/self-hosted-relay-server.mjs`: authenticated HTTPS Relay, HMAC request verification, owner allowlist, durable nonce replay protection, and onboarding routes.
 - `browser-agent/interactive-browser-session-manager.mjs`: isolated Playwright Chromium session, one active session per owner/provider/account, short-lived ticket authentication, bounded human input, allowlisted HTTPS navigation, and encrypted checkpoint on onboarding TTL expiry. If a checkpoint fails after Chromium closes, a later resume retries the save before attempting to use the closed context.
@@ -49,4 +49,4 @@ Before production use:
 - Complete manual login and confirm encrypted session restore after container and host restart.
 - Verify owner isolation, nonce replay rejection, session expiry, and revocation.
 
-Merges of PR #508, PR #511, PR #517, PR #519, and PR #520 did not provision an external host or change production Worker secrets/configuration. Production connection remains a separate, owner-approved step.
+Merges of PR #508, PR #511, PR #517, PR #519, PR #520, and PR #521 did not provision an external host or change production Worker secrets/configuration. Production connection remains a separate, owner-approved step.
