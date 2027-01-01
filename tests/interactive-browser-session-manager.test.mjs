@@ -182,3 +182,29 @@ test("concurrent starts cannot create two interactive sessions for the same acco
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("graceful relay shutdown checkpoints an active interactive session for restart recovery", async () => {
+  const { root, env, manager } = await setup();
+  try {
+    const started = await manager.start({ ownerId, provider: "instagram", accountId: "shutdown" });
+    assert.equal(manager.activeCount, 1);
+    const result = await manager.closeAll();
+    assert.deepEqual(result, { closed: 1 });
+    assert.equal(manager.activeCount, 0);
+    const vaultFile = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "instagram", "shutdown.session.enc");
+    const encrypted = await readFile(vaultFile);
+    assert.ok(encrypted.length > 64);
+    assert.equal(encrypted.includes(Buffer.from("synthetic-authenticated-cookie")), false);
+    const restoredManager = createInteractiveBrowserSessionManager({
+      env,
+      chromium: fakeChromium(),
+      hostResolver: async () => []
+    });
+    const restored = await restoredManager.start({ ownerId, provider: "instagram", accountId: "shutdown" });
+    assert.equal(restored.restored, true);
+    await restoredManager.finish({ ownerId, sessionId: restored.sessionId, ticket: restored.ticket });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
