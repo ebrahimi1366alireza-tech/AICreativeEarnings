@@ -50,6 +50,7 @@ export default function InteractiveBrowserContinue() {
         setStatus("نشست مرورگر فعال دوباره متصل شد.");
         return;
       }
+      if (existingResponse.status !== 410) await readResponse(existingResponse);
       const data = await readResponse(await fetch("/api/browser/session/claim", {
         method: "POST", credentials: "same-origin", cache: "no-store"
       }));
