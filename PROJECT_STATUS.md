@@ -1,3 +1,11 @@
+## Safe interactive-session architecture requirement — 2027-01-01
+
+- [DESIGN REQUIRED] To let the owner sign in without copying local Chrome cookies, the interactive desktop and Worker relay must control the **same remote Chrome process and same profile**. A viable design is a private, authenticated noVNC desktop for the owner plus a separate public HTTPS/HMAC relay endpoint for Worker commands; Chrome CDP must remain loopback-only, and the relay attaches to that existing Chrome process rather than launching a second isolated profile.
+- [NOT IMPLEMENTED] Current `start-cloud-desktop.sh` launches a desktop Chrome profile, while `self-hosted-relay-server.mjs` uses a separate headless Playwright context and its own encrypted profile vault. No shared profile/process or desktop-to-relay attachment exists. The current mobile Custom Tab handoff cannot expose Chrome cookies to the app.
+- [SECURITY GATES] Keep noVNC private and authenticated; keep CDP loopback-only; use short-lived owner-bound relay commands; encrypt profile checkpoints at rest; never snapshot a live profile; provide explicit per-account consent and revocation; never transfer cookie databases or passwords through the app, logs, or Worker.
+- [HOST GATE] A Codespaces private port can protect the owner's desktop, but a Codespaces session is temporary and the private port is not the Worker-facing relay. Any public Worker relay must have its own TLS/HMAC/owner allowlist. Do not expose noVNC or CDP publicly.
+- [NEXT] Implement this only after a persistent eligible host and a safe same-process attachment design are established. First prove owner login in the remote desktop, then encrypted checkpoint/restart restore, then Worker read-only attachment to that exact session. Do not claim generic local-phone Chrome session reuse.
+
 ## Relay nonce-store retention review — 2027-01-01
 
 - [OPEN / SOURCE REVIEW] `createPersistentNonceStore` writes one file per owner+nonce and checks/removes an expired file only if that exact nonce is submitted again. There is no periodic or startup sweep of expired nonce files; the imported `readdir` is unused. The persistent nonce volume can therefore grow indefinitely under normal unique requests.
