@@ -384,7 +384,9 @@ test("onboarding TTL expiry checkpoints the encrypted profile for a later Relay 
     const expiry = timers.find(timer => !timer.cleared);
     assert.ok(expiry, "onboarding expiry timer should be registered");
     expiry.callback();
-    await new Promise(resolve => setTimeout(resolve, 25));
+    for (let attempt = 0; attempt < 50 && manager.activeCount !== 0; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
 
     assert.equal(manager.activeCount, 0);
     const vault = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "instagram", "primary.session.enc");
