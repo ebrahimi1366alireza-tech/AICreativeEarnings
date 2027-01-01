@@ -65,6 +65,28 @@ test("session grant client rejects invalid owner, provider and relay response", 
   assert.equal((await client.createGrant({ ownerId, provider: "instagram" })).reason, "browser_relay_grant_invalid");
 });
 
+test("session grant client claims a one-time token and returns only its owner-bound scope", async () => {
+  const token = "C".repeat(43);
+  const client = createSessionOnboardingRelayClient(env, async (url, options) => {
+    assert.equal(url.pathname, "/v1/session/onboarding/claim");
+    const payload = JSON.parse(options.body);
+    assert.equal(payload.token, token);
+    const verified = await verifyBrowserBridgeRequest({
+      secret, request: { method: options.method, path: url.pathname, headers: new Headers(options.headers) },
+      body: options.body, allowedOwnerId: ownerId, consumeNonce: async () => true
+    });
+    assert.equal(verified.ok, true);
+    return new Response(JSON.stringify({ ok: true, grant: {
+      ownerId, provider: "instagram", accountId: "primary", expiresAt: Date.now() + 240_000
+    }}), { status: 200 });
+  });
+  const result = await client.claimGrant({ ownerId, token });
+  assert.equal(result.ok, true);
+  assert.equal(result.grant.ownerId, ownerId);
+  assert.equal(result.grant.provider, "instagram");
+  assert.equal(result.grant.accountId, "primary");
+});
+
 test("session grant client rejects malformed revoke tokens before network access", async () => {
   const client = createSessionOnboardingRelayClient(env, async () => { throw new Error("fetch_must_not_run"); });
   assert.equal((await client.revokeGrant({ ownerId, token: "bad" })).reason, "browser_session_token_invalid");
