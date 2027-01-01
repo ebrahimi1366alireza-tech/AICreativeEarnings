@@ -77,3 +77,9 @@ test("Studio checks the owner-authenticated self-hosted worker before showing re
   assert.match(component, /میزبان اختصاصی متصل است/);
   assert.match(component, /HTTPS Relay هنوز در دسترس نیست/);
 });
+
+test("worker readiness is refreshed periodically without overlapping health requests", () => {
+  assert.match(component, /let checking = false/);
+  assert.match(component, /window\.setInterval\(\(\) => \{ void checkHealth\(\); \}, 30_000\)/);
+  assert.match(component, /window\.clearInterval\(timer\)/);
+});
