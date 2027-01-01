@@ -7,6 +7,7 @@ import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { verifyBrowserBridgeRequest, validateBrowserBridgeCommand } from "../supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs";
 import { createVaultBackedBrowserRunner } from "./session-vault-browser-runner.mjs";
+import { claimSessionOnboardingGrant, createSessionOnboardingGrant, revokeSessionOnboardingGrant } from "./session-onboarding-grants.mjs";
 
 const MAX_REQUEST_BYTES = 64 * 1024;
 const MAX_PAGE_TEXT = 80_000;
@@ -135,13 +136,13 @@ async function runPublicReadOnlyPage(command, allowedHosts) {
   }
 }
 
-export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHosts, consumeNonce, browserRunner = createVaultBackedBrowserRunner(), now = () => Date.now() }) {
+export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHosts, consumeNonce, grantStoreDir = process.env.SELF_HOSTED_BROWSER_GRANT_DIR, browserRunner = createVaultBackedBrowserRunner(), now = () => Date.now() }) {
   const owners = new Set((allowedOwnerIds || []).filter(value => UUID.test(String(value))));
   const hosts = [...new Set((allowedHosts || []).map(value => String(value).toLowerCase()).filter(value => /^[a-z0-9.-]{1,253}$/.test(value)))];
   return async request => {
     if (request.method !== "POST") return json(405, { ok: false, reason: "method_not_allowed" });
     const url = new URL(request.url);
-    if (!["/v1/execute", "/v1/health"].includes(url.pathname) || url.search) return json(404, { ok: false, reason: "route_not_found" });
+    if (!["/v1/execute", "/v1/health", "/v1/session/onboarding/grants", "/v1/session/onboarding/claim", "/v1/session/onboarding/revoke"].includes(url.pathname) || url.search) return json(404, { ok: false, reason: "route_not_found" });
     const rawBody = await request.text();
     if (new TextEncoder().encode(rawBody).byteLength > MAX_REQUEST_BYTES) return json(413, { ok: false, reason: "request_too_large" });
     const ownerId = request.headers.get("x-browser-bridge-owner") || "";
@@ -161,6 +162,51 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
         return json(400, { ok: false, reason: "health_check_invalid" });
       }
       return json(200, { ok: true, status: "healthy", protocolVersion: 1 });
+    }
+    if (url.pathname.startsWith("/v1/session/onboarding/")) {
+      if (typeof grantStoreDir !== "string" || !grantStoreDir.startsWith("/")) {
+        return json(503, { ok: false, reason: "session_onboarding_store_unavailable" });
+      }
+      if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+          payload.protocolVersion !== 1 || payload.ownerId !== ownerId) {
+        return json(400, { ok: false, reason: "session_onboarding_request_invalid" });
+      }
+      try {
+        if (url.pathname === "/v1/session/onboarding/grants") {
+          const keys = Object.keys(payload).sort().join(",");
+          if (keys !== "accountId,action,ownerId,protocolVersion,provider,ttlMs" ||
+              payload.action !== "create_grant" ||
+              typeof payload.provider !== "string" || typeof payload.accountId !== "string" ||
+              (payload.ttlMs !== undefined && !Number.isSafeInteger(payload.ttlMs))) {
+            return json(400, { ok: false, reason: "session_onboarding_create_invalid" });
+          }
+          const grant = await createSessionOnboardingGrant({
+            storeDir: grantStoreDir, ownerId, provider: payload.provider,
+            accountId: payload.accountId, ttlMs: payload.ttlMs ?? 300_000, now: now()
+          });
+          return json(201, { ok: true, grant });
+        }
+        if (url.pathname === "/v1/session/onboarding/claim") {
+          const keys = Object.keys(payload).sort().join(",");
+          if (keys !== "action,ownerId,protocolVersion,token" || payload.action !== "claim_grant" || typeof payload.token !== "string") {
+            return json(400, { ok: false, reason: "session_onboarding_claim_invalid" });
+          }
+          const result = await claimSessionOnboardingGrant({ storeDir: grantStoreDir, token: payload.token, now: now() });
+          if (!result.ok) return json(401, { ok: false, reason: result.reason });
+          if (result.ownerId !== ownerId) return json(403, { ok: false, reason: "session_onboarding_owner_mismatch" });
+          return json(200, { ok: true, grant: { ownerId: result.ownerId, provider: result.provider, accountId: result.accountId, expiresAt: result.expiresAt } });
+        }
+        const keys = Object.keys(payload).sort().join(",");
+        if (keys !== "action,ownerId,protocolVersion,token" || payload.action !== "revoke_grant" || typeof payload.token !== "string") {
+          return json(400, { ok: false, reason: "session_onboarding_revoke_invalid" });
+        }
+        const result = await revokeSessionOnboardingGrant({ storeDir: grantStoreDir, token: payload.token });
+        return json(200, { ok: true, revoked: result.revoked });
+      } catch (error) {
+        const reason = error instanceof Error && /^session_onboarding_[a-z_]+$/.test(error.message)
+          ? error.message : "session_onboarding_operation_failed";
+        return json(400, { ok: false, reason });
+      }
     }
     const checked = validateBrowserBridgeCommand(payload, { ownerId, allowedHosts: hosts, now: now() });
     if (!checked.ok || payload.readOnly !== true || payload.protocolVersion !== 1 || payload.action !== "navigate") {
@@ -207,7 +253,8 @@ export async function startSelfHostedBrowserRelay(env = process.env) {
   }
   const handler = createBrowserRelayHandler({
     secret, allowedOwnerIds, allowedHosts,
-    consumeNonce: createPersistentNonceStore(env.SELF_HOSTED_BROWSER_NONCE_DIR || "./.browser-relay-nonces")
+    consumeNonce: createPersistentNonceStore(env.SELF_HOSTED_BROWSER_NONCE_DIR || "./.browser-relay-nonces"),
+    grantStoreDir: env.SELF_HOSTED_BROWSER_GRANT_DIR || "/var/lib/ai-creative-browser/grants"
   });
   const server = createServer({ cert: await readFile(certPath), key: await readFile(keyPath) }, async (req, res) => {
     try {
