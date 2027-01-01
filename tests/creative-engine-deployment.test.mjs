@@ -13,6 +13,12 @@ test("systemd worker runs unprivileged with narrowly scoped persistent writes", 
   assert.match(service, /NoNewPrivileges=true/);
   assert.match(service, /ProtectSystem=strict/);
   assert.match(service, /ProtectHome=true/);
+  assert.match(service, /ProtectProc=invisible/);
+  assert.match(service, /ProcSubset=pid/);
+  assert.match(service, /RestrictSUIDSGID=true/);
+  assert.match(service, /RestrictRealtime=true/);
+  assert.match(service, /TasksMax=128/);
+  assert.match(service, /LimitNOFILE=4096/);
   assert.match(service, /UMask=0077/);
   assert.match(service, /ReadWritePaths=\/var\/lib\/creative-engine\/queue \/var\/lib\/creative-engine\/assets/);
   assert.doesNotMatch(service, /PrivateNetwork=true|0\.0\.0\.0/);
