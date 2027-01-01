@@ -215,6 +215,31 @@ test("relay creates, claims once, and revokes owner-bound onboarding grants", as
   }
 });
 
+test("relay applies the default grant lifetime when ttlMs is omitted", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "browser-relay-grants-default-"));
+  const consumed = new Set();
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts, grantStoreDir: directory,
+    consumeNonce: async (owner, nonce) => {
+      const key = owner + ":" + nonce;
+      if (consumed.has(key)) return false;
+      consumed.add(key); return true;
+    },
+    now: () => now
+  });
+  const path = "/v1/session/onboarding/grants";
+  const body = JSON.stringify({ protocolVersion: 1, action: "create_grant", ownerId, provider: "instagram", accountId: "main" });
+  const headers = await signBrowserBridgeRequest({ secret, method: "POST", path, ownerId, body, timestamp: now, nonce: "grantdefault0123456789012345678901" });
+  try {
+    const response = await handler(new Request("https://relay.example.net" + path, { method: "POST", headers, body }));
+    assert.equal(response.status, 201);
+    const payload = await response.json();
+    assert.equal(payload.grant.expiresAt, now + 300_000);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("relay exposes a signed health endpoint without invoking the browser", async () => {
   const consumed = new Set();
   let browserCalls = 0;
