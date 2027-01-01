@@ -10,6 +10,13 @@ const SESSION_ID_COOKIE = "creativeops_browser_session_id";
 const SESSION_TICKET_COOKIE = "creativeops_browser_session_ticket";
 const NO_STORE = { "Cache-Control": "no-store, private", "Referrer-Policy": "no-referrer" };
 
+function clearSessionCookies(response: NextResponse) {
+  for (const name of [SESSION_ID_COOKIE, SESSION_TICKET_COOKIE]) {
+    response.cookies.set(name, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/api/browser/session", maxAge: 0 });
+  }
+  return response;
+}
+
 export async function POST(request: NextRequest) {
   if (request.headers.get("origin") !== request.nextUrl.origin || request.headers.get("sec-fetch-site") === "cross-site") {
     return NextResponse.json({ error: "درخواست از مبدأ نامعتبر پذیرفته نمی‌شود." }, { status: 403, headers: NO_STORE });
