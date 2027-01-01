@@ -3445,3 +3445,22 @@ This section corrects the interpretation of the user's instruction. The items be
 ### Current disposition
 - [BLOCKED / NOT VERIFIED] Full operational lifecycle remains unaccepted pending explicitly authorized, controlled synthetic runtime validation. Mock-based CI is not a substitute for production object persistence or the complete lifecycle.
 - [NEXT] Continue evidence-only inspection of worker transitions, review/approval and delivery ledger constraints. Keep all production writes, task execution, paid providers, sandbox changes and PR merges disabled unless separately authorized.
+
+
+## Cloud-browser continuation audit — 2027-01-01 (read-only)
+
+### Main and deployment
+- [VERIFIED] Main remains at `40a988d2a6e4a3ad00edaacf44fdac90e72c190e`; the latest Vercel production deployment observed for this commit is READY. This verifies the relay code deployment as part of the web app, not a running browser host.
+- [VERIFIED] Main contains `browser-agent/self-hosted-relay-server.mjs`, `browser-agent/session-vault-browser-runner.mjs`, and `deploy/cloud-browser/compose.yml`. Relay requests use signed HTTPS/HMAC, owner allowlisting, replay-resistant nonces, public-host allowlisting, and read-only navigation. Browser profile persistence uses the encrypted vault runner.
+- [BLOCKED] `deploy/cloud-browser/README.md` explicitly confirms no permanent host is approved or provisioned. The Compose template is not running anywhere; no DNS/TLS certificate, relay host, or production Worker endpoint is configured. Do not call this an always-on browser.
+
+### Interactive login and session recovery gap
+- [VERIFIED] Main `docs/cloud-browser-runtime.md` explicitly states that the user's local Android Chrome cookies/passwords/authenticated tabs cannot be read or imported, and that an interactive remote-login handoff is not yet provided.
+- [VERIFIED] Draft PR #497 adds the Codespaces private-port desktop handoff and encrypted session-vault/autosave implementation. Draft PR #498 adds further hardening: versioned key handling/rotation, malicious archive validation, bounded shutdown, PID start-time identity checks, autosave safeguards, and additional tests. Both PRs remain open drafts, based on stale main base SHA `9ba4831f7ef20b48620a562ecf8462ac6d3e4c5e`, and GitHub currently reports them non-mergeable. Their exact-head CI checks were green at the observed commits: #497 head `2bdc6e06b20199c1a23a819d1a9e76f68b12071d` (12 checks, with superseded/cancelled checks alongside successful runs); #498 head `06ffcf655060e0e51a462855f89d07a02b6165f1` (9 checks, all successful). These are synthetic CI tests, not a live Codespaces login or real user-session test.
+- [VERIFIED] PR #498's E2E recovery test uses a synthetic local login/cookie/localStorage marker, encrypts the profile, restarts the browser, and verifies restored authenticated state. It does not sign into Instagram, WhatsApp, X, or any real account.
+- [BLOCKED] The Codespaces desktop is intentionally fail-closed outside authenticated GitHub Codespaces. The desktop smoke workflow's successful result verifies refusal on a generic GitHub Actions runner, not Codespaces availability or remaining quota. No Codespace was created or started in this audit; the available GitHub connector exposes no Codespaces create/start/account-quota action. Therefore quota status remains [NOT_VERIFIED], not confirmed exhausted or restored.
+
+### PR and safety state
+- [VERIFIED] PR #500 (`Fix cloud desktop smoke test for private Codespaces guard`) has successful exact-head CI checks, including container recovery, relay container, and expected refusal outside authenticated Codespaces. GitHub metadata still reports it open; do not treat it as merged based only on its non-null merge commit field.
+- [SAFETY] No Codespace was created/resumed, no paid host or fallback was used, no secrets or production Worker settings were changed, no PR was merged, and no deployment or live login was attempted.
+- [NEXT] Rebase #497/#498 against current main and rerun exact-head checks only when code-write authority is available; retain the draft state until the live Codespaces private-port start/login/checkpoint/stop/restart acceptance test can actually run. Then implement a first-party one-time, owner-bound login handoff if the Codespaces desktop path does not satisfy the mobile Continue-link UX. Do not import local Chrome credentials or expose CDP. Permanent zero-cost host selection remains separately blocked on verified eligibility and no-billing terms.
