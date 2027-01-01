@@ -29,6 +29,7 @@ services:
       SELF_HOSTED_BROWSER_TLS_CERT: /run/secrets/tls_cert
       SELF_HOSTED_BROWSER_TLS_KEY: /run/secrets/tls_key
       SELF_HOSTED_BROWSER_NONCE_DIR: /var/lib/ai-creative-browser/nonces
+      SELF_HOSTED_BROWSER_GRANT_DIR: /var/lib/ai-creative-browser/grants
       SELF_HOSTED_BROWSER_SESSION_DIR: /var/lib/ai-creative-browser/sessions
       CLOUD_BROWSER_SESSION_KEY_VERSION: "1"
       CLOUD_BROWSER_SESSION_KEY_FILE: /run/secrets/session_key

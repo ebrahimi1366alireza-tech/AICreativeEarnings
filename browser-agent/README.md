@@ -34,7 +34,7 @@ This proves that a temporary headless browser works inside GitHub Actions. It do
 - Atomically allows one claim, rejects expired/replayed tokens, and supports revocation.
 - Refuses symlinked storage roots and unsafe scope values.
 
-This is **not yet a working login/Continue experience**. It does not create a browser page, expose a URL, accept cookies, or connect a user to the relay. The future HTTPS onboarding route must authenticate/bind the owner, keep tokens out of logs, use a one-time claim, and let the owner complete login/OTP/CAPTCHA directly with the provider. No credentials, cookies, or session exports belong in the app or repository.
+The self-hosted relay now exposes signed, owner-bound create/claim/revoke API operations for these grants, backed by its persistent state volume. This is still **not a working login/Continue experience**: it does not create a browser page, expose a URL, start an interactive browser, accept cookies, or connect a user to the relay. The future HTTPS onboarding route must authenticate/bind the owner, keep tokens out of logs, use a one-time claim, and let the owner complete login/OTP/CAPTCHA directly with the provider. No credentials, cookies, or session exports belong in the app or repository.
 
 Focused tests: `node --test tests/session-onboarding-grants.test.mjs`.
 

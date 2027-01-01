@@ -45,6 +45,14 @@ test("creation rejects invalid owner, scope and excessive lifetime", async () =>
   await assert.rejects(() => createSessionOnboardingGrant({ storeDir, ownerId, ttlMs: 3600000 }), /ttl_invalid/);
 }));
 
+test("grant claim and revocation reject a different expected owner", async () => fixture(async storeDir => {
+  const grant = await createSessionOnboardingGrant({ storeDir, ownerId });
+  const otherOwner = "39ff2a4a-5852-4a95-8313-984014098dd9";
+  assert.deepEqual(await claimSessionOnboardingGrant({ storeDir, token: grant.token, expectedOwnerId: otherOwner }), { ok: false, reason: "grant_owner_mismatch" });
+  assert.deepEqual(await revokeSessionOnboardingGrant({ storeDir, token: grant.token, expectedOwnerId: otherOwner }), { revoked: false, reason: "grant_owner_mismatch" });
+  assert.equal((await claimSessionOnboardingGrant({ storeDir, token: grant.token, expectedOwnerId: ownerId })).ok, true);
+}));
+
 test("revocation removes a grant and makes its token unusable", async () => fixture(async storeDir => {
   const grant = await createSessionOnboardingGrant({ storeDir, ownerId });
   assert.deepEqual(await revokeSessionOnboardingGrant({ storeDir, token: grant.token }), { revoked: true });

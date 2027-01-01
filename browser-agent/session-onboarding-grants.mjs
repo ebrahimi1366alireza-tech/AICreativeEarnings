@@ -62,7 +62,7 @@ export async function createSessionOnboardingGrant({ storeDir, ownerId, provider
 }
 
 /** Atomically claims a bearer grant once. The caller must keep the token out of logs and bind it to an owner-controlled HTTPS flow. */
-export async function claimSessionOnboardingGrant({ storeDir, token, now = Date.now() }) {
+export async function claimSessionOnboardingGrant({ storeDir, token, expectedOwnerId, now = Date.now() }) {
   if (typeof token !== "string" || !TOKEN.test(token)) return { ok: false, reason: "grant_invalid" };
   if (!Number.isSafeInteger(now) || now < 1) return { ok: false, reason: "grant_clock_invalid" };
   const root = await ensurePrivateDirectory(storeDir);
@@ -79,6 +79,7 @@ export async function claimSessionOnboardingGrant({ storeDir, token, now = Date.
   }
   if (record?.version !== 1 || !OWNER.test(String(record.ownerId || "")) || !PART.test(String(record.provider || "")) ||
       !PART.test(String(record.accountId || "")) || !Number.isSafeInteger(record.expiresAt)) return { ok: false, reason: "grant_invalid" };
+  if (expectedOwnerId !== undefined && record.ownerId !== expectedOwnerId) return { ok: false, reason: "grant_owner_mismatch" };
   if (record.expiresAt <= now) {
     await rm(grantFile, { force: true });
     return { ok: false, reason: "grant_expired" };
@@ -92,10 +93,23 @@ export async function claimSessionOnboardingGrant({ storeDir, token, now = Date.
   return { ok: true, ownerId: record.ownerId, provider: record.provider, accountId: record.accountId, expiresAt: record.expiresAt };
 }
 
-export async function revokeSessionOnboardingGrant({ storeDir, token }) {
+export async function revokeSessionOnboardingGrant({ storeDir, token, expectedOwnerId }) {
   if (typeof token !== "string" || !TOKEN.test(token)) return { revoked: false, reason: "grant_invalid" };
   const root = await ensurePrivateDirectory(storeDir);
   const tokenHash = digest(token);
+  if (expectedOwnerId !== undefined) {
+    const grantFile = path.join(root, tokenHash + ".grant");
+    try {
+      const info = await lstat(grantFile);
+      if (!info.isFile() || info.isSymbolicLink()) throw new Error("session_onboarding_unsafe_record");
+      const record = JSON.parse(await readFile(grantFile, "utf8"));
+      if (record?.ownerId !== expectedOwnerId) return { revoked: false, reason: "grant_owner_mismatch" };
+    } catch (error) {
+      if (error?.code === "ENOENT") return { revoked: false };
+      if (error instanceof SyntaxError) return { revoked: false };
+      throw error;
+    }
+  }
   let existed = false;
   for (const suffix of [".grant", ".claimed"]) {
     const file = path.join(root, tokenHash + suffix);
