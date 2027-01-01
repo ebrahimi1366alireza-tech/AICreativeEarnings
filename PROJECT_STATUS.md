@@ -1,3 +1,10 @@
+## Follow-up verification — browser deployment docs fix available in PR #500 (2027-01-01)
+
+- [VERIFIED] PR #500 head `524f003bc1c6e55d25996e0efff0eea5982390a2` has successful exact-head CI, including Cloud desktop smoke, Self-hosted browser relay validation, and Cloud browser container recovery.
+- [VERIFIED] PR #500 corrects the relay deployment command to use `relay.compose.yml` and changes `host-preflight.sh` to validate that same relay compose file. It also changes the generic-runner desktop smoke to assert the intended refusal outside authenticated Codespaces.
+- [OPEN / NOT MERGED] PR #500 is still open. The fixes are not in main and have not been deployed. No merge was performed.
+- [NEXT] Re-run the relay host preflight and compose configuration tests against the exact PR head; then review the remaining interactive session-enrollment gap separately. A passing generic-runner refusal test still cannot establish Codespaces quota or create a Codespace.
+
 ## Browser continuation audit — 2027-01-01 (main `40a988d`)
 
 - [VERIFIED] Main is `40a988d2a6e4a3ad00edaacf44fdac90e72c190e`; Vercel reports the matching production deployment READY. This confirms the web app deployment only, not a live browser host.
