@@ -988,14 +988,14 @@ test("research rejects malformed country codes even when a valid language was su
   assert.equal(researchCalls, 0);
 });
 
-test("TinyFish browser task does not run when deployment adapter is disabled", async () => {
+test("browser task stays blocked until self-hosted relay and explicit consent are available", async () => {
   let calls = 0;
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Inspect public page", contentType: "browser_task", sourceUrl: "https://example.com",
     taskInstructions: "Read the public page", rights: "owned", allowExternalProcessing: false, browserAutomationApproved: true,
     meteredBrowserUsageApproved: true, budgetApproved: true
   }, { tinyFishBrowserClient: { configured: false, async runReadOnly() { calls += 1; } } });
-  assert.equal(result.project.status, "disabled_by_policy");
+  assert.equal(result.project.status, "browser_consent_required");
   assert.equal(calls, 0);
 });
 

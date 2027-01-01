@@ -1,0 +1,249 @@
+import { createServer } from "node:https";
+import { readFile, mkdir, open, readdir, unlink, lstat, chmod } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+import { resolve, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { verifyBrowserBridgeRequest, validateBrowserBridgeCommand } from "../supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs";
+import { createVaultBackedBrowserRunner } from "./session-vault-browser-runner.mjs";
+
+const MAX_REQUEST_BYTES = 64 * 1024;
+const MAX_PAGE_TEXT = 80_000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function json(status, value) {
+  return new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+}
+
+function isPrivateIPv4(address) {
+  const parts = address.split(".").map(Number);
+  if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  const [a,b] = parts;
+  return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) || (a === 192 && (b === 0 || b === 168 || (b === 2 && address.split(".")[2] === "0") || (b === 88 && address.split(".")[2] === "99"))) ||
+    (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19 || (b === 51 && address.split(".")[2] === "100"))) ||
+    (a === 203 && b === 0 && address.split(".")[2] === "113") || a >= 224;
+}
+
+function isPrivateIPv6(address) {
+  const value = address.toLowerCase().split("%")[0];
+  const first = Number.parseInt(value.split(":")[0] || "0", 16);
+  return value === "::" || value === "::1" || value.startsWith("fc") ||
+    value.startsWith("fd") || /^fe[89ab]/.test(value) || value.startsWith("ff") ||
+    value.startsWith("::ffff:") || value.startsWith("64:ff9b:") ||
+    first < 0x2000 || first > 0x3fff || value.startsWith("2001:db8:") ||
+    value.startsWith("2001:0000:") || value.startsWith("2001:2:") ||
+    value.startsWith("2001:10:") || value.startsWith("2001:20:") ||
+    value.startsWith("2002:");
+}
+
+async function assertPublicHost(hostname) {
+  const host = String(hostname || "").toLowerCase();
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+    throw new Error("browser_target_host_not_public");
+  }
+  const literalType = isIP(host);
+  const addresses = literalType ? [{ address: host }] : await lookup(host, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(item => literalType === 4 || isIP(item.address) === 4
+    ? isPrivateIPv4(item.address)
+    : isPrivateIPv6(item.address))) throw new Error("browser_target_host_not_public");
+}
+
+async function ensurePrivateDirectory(directory) {
+  const root = resolve(directory);
+  const parsed = resolve(root).slice(0, 1) === "/" ? "/" : "";
+  const segments = root.slice(parsed.length).split("/").filter(Boolean);
+  let current = parsed || ".";
+  for (const segment of segments) {
+    current = join(current, segment);
+    try {
+      const info = await lstat(current);
+      if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("unsafe_nonce_directory");
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
+      try { await mkdir(current, { mode: 0o700 }); }
+      catch (createError) { if (createError?.code !== "EEXIST") throw createError; }
+      const info = await lstat(current);
+      if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("unsafe_nonce_directory");
+    }
+  }
+  await chmod(root, 0o700);
+  return root;
+}
+
+export function createPersistentNonceStore(directory, now = () => Date.now()) {
+  const root = resolve(directory);
+  let rootReady;
+  return async (ownerId, nonce, expiresAt) => {
+    if (!UUID.test(String(ownerId)) || !/^[A-Za-z0-9_-]{22,96}$/.test(String(nonce))) return false;
+    rootReady ||= ensurePrivateDirectory(root);
+    await rootReady;
+    const name = createHash("sha256").update(ownerId + ":" + nonce).digest("hex") + ".nonce";
+    const file = join(root, name);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const handle = await open(file, "wx", 0o600);
+        try { await handle.writeFile(String(expiresAt)); await handle.sync(); } finally { await handle.close(); }
+        return true;
+      } catch (error) {
+        if (error?.code !== "EEXIST") throw error;
+        let storedExpiry = 0;
+        try { storedExpiry = Number(await readFile(file, "utf8")); } catch {}
+        if (!Number.isFinite(storedExpiry) || storedExpiry >= now()) return false;
+        try { await unlink(file); } catch {}
+      }
+    }
+    return false;
+  };
+}
+
+async function runPublicReadOnlyPage(command, allowedHosts) {
+  const { chromium } = await import("playwright");
+  const allowed = new Set(allowedHosts);
+  await assertPublicHost(new URL(command.url).hostname);
+  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+  let context;
+  try {
+    context = await browser.newContext({ acceptDownloads: false, serviceWorkers: "block" });
+    await context.route("**/*", async route => {
+      try {
+        const url = new URL(route.request().url());
+        if (url.protocol !== "https:" || !allowed.has(url.hostname.toLowerCase()) || !["GET", "HEAD"].includes(route.request().method())) return await route.abort("blockedbyclient");
+        await assertPublicHost(url.hostname);
+        return await route.continue();
+      } catch {
+        return await route.abort("blockedbyclient");
+      }
+    });
+    const page = await context.newPage();
+    page.setDefaultNavigationTimeout(20_000);
+    page.setDefaultTimeout(7_500);
+    page.on("dialog", dialog => dialog.dismiss().catch(() => {}));
+    page.on("popup", popup => popup.close().catch(() => {}));
+    await page.goto(command.url, { waitUntil: "domcontentloaded" });
+    const finalUrl = new URL(page.url());
+    if (finalUrl.protocol !== "https:" || !allowed.has(finalUrl.hostname.toLowerCase())) {
+      throw new Error("browser_final_host_not_allowed");
+    }
+    const title = (await page.title()).slice(0, 300);
+    const content = (await page.locator("body").innerText()).slice(0, MAX_PAGE_TEXT);
+    return { ok: true, readOnly: true, content, finalUrl: finalUrl.toString(), title, steps: 1, runId: randomUUID() };
+  } finally {
+    if (context) await context.close().catch(() => {});
+    await browser.close().catch(() => {});
+  }
+}
+
+export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHosts, consumeNonce, browserRunner = createVaultBackedBrowserRunner(), now = () => Date.now() }) {
+  const owners = new Set((allowedOwnerIds || []).filter(value => UUID.test(String(value))));
+  const hosts = [...new Set((allowedHosts || []).map(value => String(value).toLowerCase()).filter(value => /^[a-z0-9.-]{1,253}$/.test(value)))];
+  return async request => {
+    if (request.method !== "POST") return json(405, { ok: false, reason: "method_not_allowed" });
+    const url = new URL(request.url);
+    if (!["/v1/execute", "/v1/health"].includes(url.pathname) || url.search) return json(404, { ok: false, reason: "route_not_found" });
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_REQUEST_BYTES) return json(413, { ok: false, reason: "request_too_large" });
+    const ownerId = request.headers.get("x-browser-bridge-owner") || "";
+    if (!owners.has(ownerId)) return json(403, { ok: false, reason: "owner_not_allowed" });
+    const verified = await verifyBrowserBridgeRequest({
+      secret, request: { method: request.method, path: url.pathname, headers: request.headers },
+      body: rawBody, allowedOwnerId: ownerId, now: now(), consumeNonce
+    });
+    if (!verified.ok) return json(401, { ok: false, reason: verified.reason });
+    let payload;
+    try { payload = JSON.parse(rawBody); } catch { return json(400, { ok: false, reason: "invalid_json" }); }
+    if (url.pathname === "/v1/health") {
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) return json(400, { ok: false, reason: "health_check_invalid" });
+      const keys = Object.keys(payload).sort();
+      if (keys.join(",") !== "action,ownerId,protocolVersion" ||
+          payload.action !== "health_check" || payload.protocolVersion !== 1 || payload.ownerId !== ownerId) {
+        return json(400, { ok: false, reason: "health_check_invalid" });
+      }
+      return json(200, { ok: true, status: "healthy", protocolVersion: 1 });
+    }
+    const checked = validateBrowserBridgeCommand(payload, { ownerId, allowedHosts: hosts, now: now() });
+    if (!checked.ok || payload.readOnly !== true || payload.protocolVersion !== 1 || payload.action !== "navigate") {
+      return json(400, { ok: false, reason: checked.reason || "read_only_navigation_required" });
+    }
+    try {
+      const result = await browserRunner(checked.command, hosts);
+      if (result?.ok !== true || result.readOnly !== true || typeof result.content !== "string" ||
+          result.content.length > MAX_PAGE_TEXT || !hosts.includes(new URL(result.finalUrl).hostname.toLowerCase())) {
+        return json(502, { ok: false, reason: "browser_result_validation_failed" });
+      }
+      return json(200, result);
+    } catch (error) {
+      const reason = error instanceof Error && error.message === "browser_target_host_not_public"
+        ? "browser_target_host_not_public"
+        : "browser_execution_failed";
+      return json(502, { ok: false, reason });
+    }
+  };
+}
+
+async function readNodeRequest(request, maxBytes) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > maxBytes) throw new Error("request_too_large");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+export async function startSelfHostedBrowserRelay(env = process.env) {
+  if (env.SELF_HOSTED_BROWSER_RELAY_ENABLED !== "true") throw new Error("self_hosted_browser_relay_disabled");
+  const secretFile = String(env.SELF_HOSTED_BROWSER_RELAY_SECRET_FILE || "");
+  const secret = String(env.SELF_HOSTED_BROWSER_RELAY_SECRET || (secretFile ? await readFile(secretFile, "utf8") : "")).trim();
+  if (env === process.env) delete process.env.SELF_HOSTED_BROWSER_RELAY_SECRET;
+  const allowedOwnerIds = String(env.SELF_HOSTED_BROWSER_ALLOWED_OWNER_IDS || "").split(",").map(v => v.trim()).filter(Boolean);
+  const allowedHosts = String(env.SELF_HOSTED_BROWSER_ALLOWED_HOSTS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
+  const certPath = String(env.SELF_HOSTED_BROWSER_TLS_CERT || "");
+  const keyPath = String(env.SELF_HOSTED_BROWSER_TLS_KEY || "");
+  if (secret.length < 32 || !allowedOwnerIds.length || !allowedHosts.length || !certPath || !keyPath) {
+    throw new Error("self_hosted_browser_relay_configuration_incomplete");
+  }
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds, allowedHosts,
+    consumeNonce: createPersistentNonceStore(env.SELF_HOSTED_BROWSER_NONCE_DIR || "./.browser-relay-nonces")
+  });
+  const server = createServer({ cert: await readFile(certPath), key: await readFile(keyPath) }, async (req, res) => {
+    try {
+      const body = await readNodeRequest(req, MAX_REQUEST_BYTES);
+      const headers = new Headers();
+      for (const [key, value] of Object.entries(req.headers)) {
+        if (Array.isArray(value)) value.forEach(item => headers.append(key, item));
+        else if (typeof value === "string") headers.set(key, value);
+      }
+      const request = new Request("https://" + (req.headers.host || "localhost") + (req.url || "/"), {
+        method: req.method, headers, ...(req.method === "GET" || req.method === "HEAD" ? {} : { body })
+      });
+      const response = await handler(request);
+      res.writeHead(response.status, Object.fromEntries(response.headers.entries()));
+      res.end(await response.text());
+    } catch (error) {
+      res.writeHead(error?.message === "request_too_large" ? 413 : 400, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ ok: false, reason: error?.message || "request_failed" }));
+    }
+  });
+  const host = String(env.SELF_HOSTED_BROWSER_RELAY_BIND || "127.0.0.1");
+  const port = Number(env.SELF_HOSTED_BROWSER_RELAY_PORT || 8443);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("self_hosted_browser_relay_port_invalid");
+  await new Promise((resolveListen, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, resolveListen);
+  });
+  return server;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  startSelfHostedBrowserRelay().then(server => {
+    const address = server.address();
+    process.stdout.write("Self-hosted browser relay listening on " + JSON.stringify(address) + "\n");
+  }).catch(error => {
+    process.stderr.write((error instanceof Error ? error.message : "relay_start_failed") + "\n");
+    process.exitCode = 1;
+  });
+}

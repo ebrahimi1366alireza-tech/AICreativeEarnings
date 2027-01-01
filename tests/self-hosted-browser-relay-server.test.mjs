@@ -1,0 +1,150 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm, readFile, symlink, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { signBrowserBridgeRequest } from "../supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs";
+import { createBrowserRelayHandler, createPersistentNonceStore } from "../browser-agent/self-hosted-relay-server.mjs";
+
+const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
+const jobId = "39ff2a4a-5852-4a95-8313-984014098dd7";
+const commandId = "39ff2a4a-5852-4a95-8313-984014098dd8";
+const secret = "relay-server-test-secret-at-least-thirty-two-bytes";
+const now = 1_800_000_000_000;
+const allowedHosts = ["example.com"];
+
+async function makeRequest(overrides = {}) {
+  const body = JSON.stringify({
+    protocolVersion: 1, commandId, ownerId, jobId, action: "navigate",
+    url: "https://example.com/public", goal: "Read public content", readOnly: true,
+    expiresAt: new Date(now + 60_000).toISOString(), ...overrides
+  });
+  const headers = await signBrowserBridgeRequest({
+    secret, method: "POST", path: "/v1/execute", ownerId, body,
+    timestamp: now, nonce: "0123456789abcdef0123456789abcdef"
+  });
+  return new Request("https://relay.example.net/v1/execute", {
+    method: "POST", headers, body
+  });
+}
+
+test("nonce store atomically consumes a nonce and survives store recreation", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "browser-relay-nonces-"));
+  try {
+    const storeA = createPersistentNonceStore(directory, () => now);
+    const storeB = createPersistentNonceStore(directory, () => now);
+    assert.equal(await storeA(ownerId, "0123456789abcdef0123456789abcdef", now + 60_000), true);
+    assert.equal(await storeB(ownerId, "0123456789abcdef0123456789abcdef", now + 60_000), false);
+    const files = await (await import("node:fs/promises")).readdir(directory);
+    assert.equal(files.length, 1);
+    assert.match(await readFile(join(directory, files[0]), "utf8"), /1800000060000/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("relay authenticates owner, signature, body and replay before invoking browser", async () => {
+  const consumed = new Set();
+  let browserCalls = 0;
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts,
+    consumeNonce: async (owner, nonce) => {
+      const key = owner + ":" + nonce;
+      if (consumed.has(key)) return false;
+      consumed.add(key); return true;
+    },
+    now: () => now,
+    browserRunner: async command => {
+      browserCalls++;
+      assert.equal(command.readOnly, true);
+      assert.equal(command.goal, "Read public content");
+      return { ok: true, readOnly: true, content: "Public text", finalUrl: command.url, title: "Example", steps: 1, runId: jobId };
+    }
+  });
+  const request = await makeRequest();
+  const response = await handler(request);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).content, "Public text");
+  const replay = await handler(await makeRequest());
+  assert.equal(replay.status, 401);
+  assert.equal(browserCalls, 1);
+});
+
+test("relay rejects unauthorized owners, stale requests, unapproved actions and host escapes", async () => {
+  let calls = 0;
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts,
+    consumeNonce: async () => true, now: () => now,
+    browserRunner: async () => { calls++; throw new Error("must not run"); }
+  });
+  const otherOwner = await makeRequest();
+  const headers = new Headers(otherOwner.headers);
+  headers.set("x-browser-bridge-owner", jobId);
+  assert.equal((await handler(new Request("https://relay.example.net/v1/execute", { method: "POST", headers, body: await otherOwner.text() }))).status, 403);
+  assert.equal((await handler(await makeRequest({ action: "submit" }))).status, 400);
+  assert.equal((await handler(await makeRequest({ readOnly: false }))).status, 400);
+  assert.equal((await handler(await makeRequest({ url: "https://evil.example" }))).status, 400);
+  assert.equal(calls, 0);
+});
+
+test("relay refuses methods and unknown routes", async () => {
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts,
+    consumeNonce: async () => true, browserRunner: async () => { throw new Error("must not run"); }
+  });
+  assert.equal((await handler(new Request("https://relay.example.net/v1/execute", { method: "GET" }))).status, 405);
+  assert.equal((await handler(new Request("https://relay.example.net/other", { method: "POST", body: "{}" }))).status, 404);
+});
+
+
+test("relay default runner is wired and handler can initialize without an injected browser", async () => {
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts,
+    consumeNonce: async () => true, now: () => now
+  });
+  const response = await handler(new Request("https://relay.example.net/v1/execute", { method: "GET" }));
+  assert.equal(response.status, 405);
+});
+
+
+test("nonce store rejects symlinked storage roots and enforces private directory mode", async () => {
+  const parent = await mkdtemp(join(tmpdir(), "browser-relay-nonce-root-"));
+  const actual = join(parent, "actual");
+  const linked = join(parent, "linked");
+  try {
+    const store = createPersistentNonceStore(actual, () => now);
+    assert.equal(await store(ownerId, "abcdef0123456789abcdef0123456789", now + 60_000), true);
+    assert.equal((await stat(actual)).mode & 0o777, 0o700);
+    await symlink(actual, linked, "dir");
+    const unsafe = createPersistentNonceStore(linked, () => now);
+    await assert.rejects(() => unsafe(ownerId, "abcdef0123456789abcdef0123456790", now + 60_000), /unsafe_nonce_directory/);
+  } finally {
+    await rm(parent, { recursive: true, force: true });
+  }
+});
+
+
+test("relay exposes a signed health endpoint without invoking the browser", async () => {
+  const consumed = new Set();
+  let browserCalls = 0;
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts,
+    consumeNonce: async (owner, nonce) => {
+      const key = owner + ":" + nonce;
+      if (consumed.has(key)) return false;
+      consumed.add(key);
+      return true;
+    },
+    now: () => now,
+    browserRunner: async () => { browserCalls++; throw new Error("health check must not launch browser"); }
+  });
+  const body = JSON.stringify({ protocolVersion: 1, action: "health_check", ownerId });
+  const headers = await signBrowserBridgeRequest({
+    secret, method: "POST", path: "/v1/health", ownerId, body,
+    timestamp: now, nonce: "abcdef0123456789abcdef0123456789"
+  });
+  const response = await handler(new Request("https://relay.example.net/v1/health", { method: "POST", headers, body }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, status: "healthy", protocolVersion: 1 });
+  assert.equal(browserCalls, 0);
+});

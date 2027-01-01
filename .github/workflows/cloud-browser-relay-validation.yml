@@ -1,0 +1,118 @@
+name: Self-hosted browser relay validation
+
+on:
+  pull_request:
+    paths:
+      - "browser-agent/**"
+      - "deploy/cloud-browser/**"
+      - "supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs"
+      - "tests/*browser*"
+      - "tests/session-vault-browser-runner.test.mjs"
+      - "scripts/cloud-browser-relay-live-smoke.mjs"
+      - ".github/workflows/cloud-browser-relay-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  relay-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Validate relay scripts
+        run: |
+          bash -n deploy/cloud-browser/host-preflight.sh
+          node --check browser-agent/self-hosted-relay-server.mjs
+          node --check browser-agent/session-vault-browser-runner.mjs
+          node --check supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs
+          node --check supabase/functions/assistant-jobs-worker/self-hosted-browser-relay-adapter.mjs
+      - name: Run relay security and recovery tests
+        run: node --test tests/browser-bridge-protocol.test.mjs tests/cloud-browser-host-preflight.test.mjs tests/self-hosted-browser-relay-adapter.test.mjs tests/self-hosted-browser-relay-server.test.mjs tests/session-vault-browser-runner.test.mjs
+      - name: Build isolated relay image
+        run: docker build -f deploy/cloud-browser/Dockerfile.relay -t ai-creative-browser-relay:ci .
+
+      - name: Prepare throwaway TLS and encryption secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          secret_dir="$RUNNER_TEMP/browser-relay-secrets"
+          mkdir -p "$secret_dir"
+          openssl rand -hex 32 > "$secret_dir/relay-secret"
+          openssl rand -base64 32 > "$secret_dir/session-key"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$secret_dir/tls-key.pem" -out "$secret_dir/tls-cert.pem" -days 1 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+          chmod 0444 "$secret_dir/relay-secret" "$secret_dir/session-key" "$secret_dir/tls-key.pem" "$secret_dir/tls-cert.pem"
+          echo "BROWSER_RELAY_CI_SECRET_DIR=$secret_dir" >> "$GITHUB_ENV"
+          echo "BROWSER_RELAY_CI_SECRET=$(cat "$secret_dir/relay-secret")" >> "$GITHUB_ENV"
+
+      - name: Start isolated HTTPS relay container
+        run: |
+          docker volume create browser-relay-ci-state
+          docker run --detach --name browser-relay-ci \
+            --user 10001:10001 --read-only --security-opt no-new-privileges --cap-drop ALL --pids-limit 256 \
+            --shm-size 1g --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
+            --mount type=volume,source=browser-relay-ci-state,target=/var/lib/ai-creative-browser \
+            --mount type=bind,source="$BROWSER_RELAY_CI_SECRET_DIR/relay-secret",target=/run/secrets/relay_secret,readonly \
+            --mount type=bind,source="$BROWSER_RELAY_CI_SECRET_DIR/session-key",target=/run/secrets/session_key,readonly \
+            --mount type=bind,source="$BROWSER_RELAY_CI_SECRET_DIR/tls-cert.pem",target=/run/secrets/tls_cert,readonly \
+            --mount type=bind,source="$BROWSER_RELAY_CI_SECRET_DIR/tls-key.pem",target=/run/secrets/tls_key,readonly \
+            --publish 127.0.0.1:8443:8443 \
+            --env SELF_HOSTED_BROWSER_RELAY_ENABLED=true \
+            --env SELF_HOSTED_BROWSER_RELAY_BIND=0.0.0.0 \
+            --env SELF_HOSTED_BROWSER_RELAY_PORT=8443 \
+            --env SELF_HOSTED_BROWSER_RELAY_SECRET_FILE=/run/secrets/relay_secret \
+            --env SELF_HOSTED_BROWSER_ALLOWED_OWNER_IDS=39ff2a4a-5852-4a95-8313-984014098dd6 \
+            --env SELF_HOSTED_BROWSER_ALLOWED_HOSTS=example.com \
+            --env SELF_HOSTED_BROWSER_TLS_CERT=/run/secrets/tls_cert \
+            --env SELF_HOSTED_BROWSER_TLS_KEY=/run/secrets/tls_key \
+            --env SELF_HOSTED_BROWSER_NONCE_DIR=/var/lib/ai-creative-browser/nonces \
+            --env SELF_HOSTED_BROWSER_SESSION_DIR=/var/lib/ai-creative-browser/sessions \
+            --env CLOUD_BROWSER_SESSION_KEY_VERSION=1 \
+            --env CLOUD_BROWSER_SESSION_KEY_FILE=/run/secrets/session_key \
+            --env SELF_HOSTED_BROWSER_SESSION_TTL_MS=2592000000 \
+            ai-creative-browser-relay:ci
+          for attempt in $(seq 1 30); do
+            code="$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' https://127.0.0.1:8443/v1/execute || true)"
+            if [ "$code" = "405" ]; then exit 0; fi
+            sleep 2
+          done
+          docker logs browser-relay-ci
+          exit 1
+
+      - name: Verify real Chromium and encrypted session persistence
+        run: |
+          RELAY_SMOKE_OWNER_ID=39ff2a4a-5852-4a95-8313-984014098dd6 \
+          RELAY_SMOKE_SECRET="$BROWSER_RELAY_CI_SECRET" \
+          RELAY_SMOKE_URL=https://127.0.0.1:8443/v1/execute \
+          RELAY_SMOKE_TARGET_URL=https://example.com/ \
+          node scripts/cloud-browser-relay-live-smoke.mjs
+
+      - name: Restart relay and verify encrypted session recovery
+        run: |
+          docker restart browser-relay-ci
+          for attempt in $(seq 1 30); do
+            code="$(curl --insecure --silent --output /dev/null --write-out '%{http_code}' https://127.0.0.1:8443/v1/execute || true)"
+            if [ "$code" = "405" ]; then break; fi
+            sleep 2
+          done
+          test "$code" = "405"
+          RELAY_SMOKE_OWNER_ID=39ff2a4a-5852-4a95-8313-984014098dd6 \
+          RELAY_SMOKE_SECRET="$BROWSER_RELAY_CI_SECRET" \
+          RELAY_SMOKE_URL=https://127.0.0.1:8443/v1/execute \
+          RELAY_SMOKE_TARGET_URL=https://example.com/ \
+          RELAY_SMOKE_EXPECT_RESTORED_FIRST=true \
+          node scripts/cloud-browser-relay-live-smoke.mjs
+
+      - name: Collect relay diagnostics
+        if: always()
+        run: docker logs browser-relay-ci || true
+
+      - name: Stop isolated relay container
+        if: always()
+        run: |
+          docker rm -f browser-relay-ci || true
+          docker volume rm browser-relay-ci-state || true

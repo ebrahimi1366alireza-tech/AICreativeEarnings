@@ -23,7 +23,7 @@
     },
     "6080": {
       "label": "Private cloud desktop (noVNC)",
-      "onAutoForward": "notify",
+      "onAutoForward": "openBrowser",
       "visibility": "private"
     }
   }

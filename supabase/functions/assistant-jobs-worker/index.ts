@@ -13,6 +13,7 @@ import { buildAssistantWorkerDiagnostics } from "./assistant-worker-diagnostics.
 import { persistPrivateTaskArtifact } from "./task-artifact-storage.mjs";
 import { resolveAssistantUsagePolicy } from "./assistant-usage-policy.mjs";
 import { pinnedDenoHttpsFetch } from "./deno-pinned-https-fetch.mjs";
+import { createSelfHostedBrowserRelayClient } from "./self-hosted-browser-relay-adapter.mjs";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -23,6 +24,7 @@ const assistantUsagePolicy = resolveAssistantUsagePolicy(Deno.env);
 const tinyFishResearchClient = null;
 // TinyFish Browser/Agent are hard-disabled; no client is constructed.
 const tinyFishBrowserClient = null;
+const selfHostedBrowserClient = createSelfHostedBrowserRelayClient(Deno.env);
 
 const modelClient = createAssistantModelClient({
   enabled: Deno.env.get("AI_ASSISTANTS_ENABLED") === "true" && assistantUsagePolicy.textModel.authorized,
@@ -452,6 +454,7 @@ Deno.serve(async (req: Request) => {
         tinyFishClient: null,
         nativeEvidenceFetchImpl: pinnedDenoHttpsFetch,
         tinyFishBrowserClient,
+        selfHostedBrowserClient,
         imageExecutor,
         persistMedia: persistGeneratedMedia,
         persistTextArtifact: (artifact) => persistGeneratedTextArtifact({
@@ -462,6 +465,7 @@ Deno.serve(async (req: Request) => {
         }),
         requireDurableArtifactPersistence: true,
         ownerId: job.owner_id,
+        jobId: job.id,
         resumeCheckpoint,
         onCheckpoint,
         onBrowserPreview
