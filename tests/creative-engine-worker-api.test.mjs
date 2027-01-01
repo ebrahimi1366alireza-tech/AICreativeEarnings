@@ -159,3 +159,38 @@ test("worker API makes idempotent enqueue retries safe and reports payload confl
   const conflict = await conflictResponse.json();
   assert.equal(conflict.error, "creative_job_idempotency_conflict");
 });
+
+test("worker API applies bounded HTTP socket and header timeouts", () => {
+  const server = createCreativeWorkerApiServer({
+    secret: SECRET, bind: "127.0.0.1", ownerId: "owner-a"
+  });
+  try {
+    assert.equal(server.headersTimeout, 15_000);
+    assert.equal(server.requestTimeout, 30_000);
+    assert.equal(server.timeout, 30_000);
+    assert.equal(server.keepAliveTimeout, 5_000);
+    assert.equal(server.maxHeadersCount, 32);
+    assert.equal(server.maxRequestsPerSocket, 100);
+  } finally {
+    server.close();
+  }
+});
+
+test("worker API rejects compressed request bodies before JSON parsing", async (t) => {
+  const { base } = await fixture(t);
+  const body = Buffer.from(JSON.stringify({
+    ownerId: "owner-a", capability: "text", payload: { brief: "hello" }
+  }));
+  const pathname = "/v1/jobs";
+  const headers = {
+    ...signCreativeWorkerRequest({
+      secret: SECRET, method: "POST", pathname, body,
+      nonce: randomBytes(18).toString("hex")
+    }),
+    "content-type": "application/json",
+    "content-encoding": "gzip"
+  };
+  const response = await fetch(base + pathname, { method: "POST", headers, body });
+  assert.equal(response.status, 415);
+  assert.equal((await response.json()).error, "worker_api_error");
+});
