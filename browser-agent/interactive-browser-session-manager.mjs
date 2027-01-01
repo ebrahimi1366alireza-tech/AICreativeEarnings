@@ -229,7 +229,7 @@ export function createInteractiveBrowserSessionManager({
         expiresAt: now() + ttlMs, expiryTimer: null
       };
       const screenshot = await capture(session);
-      session.expiryTimer = setTimeout(() => { persistAndClose(session, false).catch(() => {}); }, ttlMs);
+      session.expiryTimer = setTimeout(() => { withScopeLock("session:" + sessionId, () => persistAndClose(session, false)).catch(() => {}); }, ttlMs);
       session.expiryTimer.unref?.();
       sessions.set(sessionId, session);
       scopes.set(scopeKey, sessionId);
@@ -243,11 +243,13 @@ export function createInteractiveBrowserSessionManager({
   }
 
   async function screenshot(input) {
-    const session = authorize(input);
-    return capture(session);
+    authorize(input);
+    return withScopeLock("session:" + input.sessionId, async () => capture(authorize(input)));
   }
 
   async function input({ ...inputArgs }) {
+    authorize(inputArgs);
+    return withScopeLock("session:" + inputArgs.sessionId, async () => {
     const session = authorize(inputArgs);
     const action = inputArgs.action;
     const page = session.page && !session.page.isClosed() ? session.page : session.context.pages()[0] || await session.context.newPage();
@@ -284,17 +286,25 @@ export function createInteractiveBrowserSessionManager({
       throw new Error("interactive_browser_action_unsupported");
     }
     return capture(session);
+    });
   }
 
   async function finish(inputArgs) {
-    const session = authorize(inputArgs);
-    await persistAndClose(session, true);
-    return { saved: true, provider: session.provider, accountId: session.accountId };
+    authorize(inputArgs);
+    return withScopeLock("session:" + inputArgs.sessionId, async () => {
+      const session = authorize(inputArgs);
+      await persistAndClose(session, true);
+      return { saved: true, provider: session.provider, accountId: session.accountId };
+    });
   }
 
   async function closeAll() {
     const active = [...sessions.values()];
-    const results = await Promise.allSettled(active.map(session => persistAndClose(session, true)));
+    const results = await Promise.allSettled(active.map(session =>
+      withScopeLock("session:" + session.sessionId, async () => {
+        if (sessions.has(session.sessionId)) await persistAndClose(session, true);
+      })
+    ));
     if (results.some(result => result.status === "rejected")) throw new Error("interactive_browser_shutdown_checkpoint_failed");
     return { closed: active.length };
   }
