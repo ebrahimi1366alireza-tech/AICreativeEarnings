@@ -3606,3 +3606,23 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED / GAP] The main relay exposes only signed `/v1/health` and `/v1/execute` endpoints. The execute handler accepts only `action: navigate`, requires `readOnly: true`, and the browser network guard allows only HTTPS GET/HEAD requests to the host allowlist. There is no interactive login, remote desktop, one-time session import, or session transfer endpoint in the current protocol.
 - [VERIFIED] The Worker adapter can request use of an already-existing relay-side owner/provider/account profile after explicit `browserProfileUseApproved`; it does not create that profile through a user-facing login process. The adapter therefore cannot yet bridge the separate Codespaces desktop login to the relay-side profile.
 - [NEXT] Keep the current read-only relay isolated from authentication flows. Build a separately authenticated user-consent handoff that writes the remote browser profile into the relay's encrypted vault under the Worker owner UUID and selected provider/account, then let the existing read-only relay reuse it. Do not weaken the GET/HEAD guard or add generic write automation just to make login work.
+
+
+## Browser relay host configuration reconciliation — 2027-01-01
+
+- [VERIFIED] Main contains the relay-specific Compose file `deploy/cloud-browser/relay.compose.yml`, whose service is `browser-relay`, uses the hardened `Dockerfile.relay`, mounts relay/session/TLS secrets, and persists encrypted session plus nonce state in `relay_state`.
+- [VERIFIED] Main `deploy/cloud-browser/host-preflight.sh` still points to `deploy/cloud-browser/compose.yml`, which defines the separate headless browser service `browser`, not the HTTPS relay. Main `deploy/cloud-browser/README.md` also starts that wrong Compose file while later describing a `browser-relay` service. Therefore the documented host-start path is internally inconsistent and does not launch the relay.
+- [VERIFIED] PR #500 changes the preflight and README to use `relay.compose.yml`; its exact-head checks passed, including relay validation and preflight. PR #500 remains open and unmerged, so main retains the mismatch.
+- [BLOCKED BY PROJECT WRITE POLICY] Do not merge PR #500 or edit deployment files on main without a separate explicit approval. The only permitted project-file write in this continuation is this status branch.
+- [NEXT] After an explicit merge authorization, verify the exact Compose project name/service, TLS/HMAC/AES secret mounts, bind-address exposure, live signed health check, and restart recovery on a genuinely persistent eligible host. A passing ephemeral CI container is not a provisioned host.
+
+## Current main browser CI and deployment snapshot — 2027-01-01
+
+- [VERIFIED] Main HEAD remains `40a988d2a6e4a3ad00edaacf44fdac90e72c190e`; Vercel production deployment `dpl_HF3GTGiTSEm34zJWsX7kH1UTEXjd` is READY for that commit.
+- [VERIFIED] Main-head Motor Test Engine run #923, Browser Use runtime smoke #129, opportunity triage #10188, Android APK build #4109, and App quality checks #5451 completed successfully. These are CI/emulator-build checks, not a live Codespaces account test or a permanent relay-host test.
+- [VERIFIED] Main-head Cloud desktop smoke run #24 failed because the generic GitHub Actions runner is not an authenticated private Codespaces environment. PR #500 changes this test to assert that refusal; exact-head run #26 passed. This does not establish whether the user's Codespaces storage or compute quota has reset.
+- [VERIFIED] PR #492 exact-head relay container recovery run #75 and its other exact-head checks passed. PR #498 exact-head Motor Test Engine, App quality, opportunity triage, and opportunity-filter checks passed. Both PRs remain open/stale/diverged relative to main and must not be merged as-is.
+- [NOT VERIFIED] No Codespace was created or resumed; connected GitHub tools do not expose the user's Codespaces quota or create/start operation. The live quota status remains unknown.
+- [NOT IMPLEMENTED] The owner still cannot sign in through a supported interactive relay login handoff. The Codespaces desktop and headless relay launch separate Chrome processes with separate profile paths; no shared-process attachment or authenticated enrollment path exists. Do not import personal Android Chrome cookies or credentials.
+- [HOST BLOCKER] No permanent eligible zero-cost host has been provisioned. Oracle is excluded, Google Cloud e2-micro is not a viable browser host, and Vercel Sandbox / paid TinyFish / paid compute remain prohibited.
+- [SCOPE] No main-branch code, production secrets, Supabase Worker, Vercel configuration, paid resource, or live account was changed.
