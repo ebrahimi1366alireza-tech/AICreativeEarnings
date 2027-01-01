@@ -196,7 +196,22 @@ export function createVaultBackedBrowserRunner({
       if (/^CLOUD_BROWSER_SESSION_KEY(?:_VERSION|_V[0-9]+)?$/.test(name)) delete process.env[name];
     }
   }
-  return async function runBrowserCommand(command, allowedHosts) {
+  async function flushPendingCheckpoints() {
+    for (const [scopeKey] of [...PENDING_CHECKPOINTS.entries()]) {
+      await withSessionLock(scopeKey, async () => {
+        const pending = PENDING_CHECKPOINTS.get(scopeKey);
+        if (!pending) return;
+        const [ownerId, provider, accountId] = scopeKey.split(":");
+        await encryptProfile({ profileDir: pending.profileDir, vaultFile: pending.vaultFile, ownerId, provider, accountId, env: vaultEnv });
+        await rm(pending.profileDir, { recursive: true, force: true });
+        PENDING_CHECKPOINTS.delete(scopeKey);
+      });
+    }
+    if (PENDING_CHECKPOINTS.size) throw new Error("browser_session_checkpoint_pending");
+    return { flushed: true };
+  }
+
+  async function runBrowserCommand(command, allowedHosts) {
     if (command.browserProfileUseApproved !== true) return runEphemeral(command, allowedHosts, chromium);
     const ownerId = safePart(command.ownerId, "owner");
     const provider = safePart(command.sessionProvider || "chrome", "provider");
@@ -283,6 +298,8 @@ export function createVaultBackedBrowserRunner({
       if (checkpointError) throw new Error("browser_session_checkpoint_failed");
       return output;
     });
+  }
 
-  };
+  runBrowserCommand.flushPendingCheckpoints = flushPendingCheckpoints;
+  return runBrowserCommand;
 }
