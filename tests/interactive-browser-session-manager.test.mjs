@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { createInteractiveBrowserSessionManager } from "../browser-agent/interactive-browser-session-manager.mjs";
+import { encryptBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
 
 const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
 const otherOwner = "39ff2a4a-5852-4a95-8313-984014098dd9";
@@ -240,6 +241,40 @@ test("graceful Relay shutdown checkpoints active browser profiles for recovery",
       () => manager.screenshot({ ownerId, sessionId: started.sessionId, ticket: started.ticket }),
       /session_unauthorized/
     );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+
+test("failed session encryption preserves the profile for a successful retry", async () => {
+  const { root, env } = await setup();
+  let attempts = 0;
+  const manager = createInteractiveBrowserSessionManager({
+    env,
+    chromium: fakeChromium(),
+    hostResolver: async () => [],
+    encryptProfile: async options => {
+      attempts += 1;
+      if (attempts === 1) throw new Error("synthetic_vault_write_failure");
+      return encryptBrowserProfile(options);
+    }
+  });
+  try {
+    const started = await manager.start({ ownerId, provider: "instagram", accountId: "retry" });
+    const auth = { ownerId, sessionId: started.sessionId, ticket: started.ticket };
+    const profileDir = path.join(env.SELF_HOSTED_BROWSER_RUNTIME_DIR, "ai-creative-browser-onboarding", started.sessionId);
+    await assert.rejects(() => manager.finish(auth), /synthetic_vault_write_failure/);
+    assert.equal(manager.activeCount, 1);
+    assert.equal((await stat(path.join(profileDir, "Cookies"))).isFile(), true);
+    await manager.finish(auth);
+    assert.equal(manager.activeCount, 0);
+    assert.equal(attempts, 2);
+    const vaultFile = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "instagram", "retry.session.enc");
+    const encrypted = await readFile(vaultFile);
+    assert.ok(encrypted.length > 64);
+    assert.equal(encrypted.includes(Buffer.from("synthetic-authenticated-cookie")), false);
+    await assert.rejects(() => stat(profileDir), { code: "ENOENT" });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
