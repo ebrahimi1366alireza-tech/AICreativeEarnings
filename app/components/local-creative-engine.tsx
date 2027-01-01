@@ -316,7 +316,7 @@ export default function LocalCreativeEngine() {
           rows={8}
           maxLength={20000}
           value={editableDraft || result.draft}
-          onChange={event => setEditableDraft(event.target.value)}
+          onChange={event => { setEditableDraft(event.target.value); setCopied(false); }}
         />
         <div className="local-creative-actions">
           <button type="button" onClick={copyDraft} disabled={busy || !(editableDraft || result.draft).trim()}>{copied ? "کپی شد" : "کپی متن"}</button>
