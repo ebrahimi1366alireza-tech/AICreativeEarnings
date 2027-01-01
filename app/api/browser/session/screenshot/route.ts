@@ -36,5 +36,5 @@ export async function POST(request: NextRequest) {
     const response = NextResponse.json({ error: expired ? "نشست مرورگر منقضی شده است." : "تصویر مرورگر در دسترس نیست." }, { status: expired ? 410 : 503, headers: NO_STORE });
     return expired ? clearSessionCookies(response) : response;
   }
-  return NextResponse.json({ screenshot: result.screenshot }, { headers: NO_STORE });
+  return NextResponse.json({ screenshot: result.screenshot, expiresAt: result.expiresAt }, { headers: NO_STORE });
 }
