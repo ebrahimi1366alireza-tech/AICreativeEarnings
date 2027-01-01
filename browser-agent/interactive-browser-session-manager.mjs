@@ -217,11 +217,11 @@ export function createInteractiveBrowserSessionManager({
         }
       });
       const page = context.pages()[0] || await context.newPage();
-      page.setDefaultNavigationTimeout(25_000);
+      page.setDefaultNavigationTimeout(15_000);
       page.setDefaultTimeout(10_000);
       page.on("dialog", dialog => dialog.dismiss().catch(() => {}));
       page.on("popup", popup => popup.close().catch(() => {}));
-      await page.goto(startUrl, { waitUntil: "domcontentloaded" });
+      await page.goto(startUrl, { waitUntil: "domcontentloaded", timeout: 15_000 });
       const finalUrl = new URL(page.url());
       if (finalUrl.protocol !== "https:" || !hosts.includes(finalUrl.hostname.toLowerCase())) {
         throw new Error("interactive_browser_final_host_not_allowed");
