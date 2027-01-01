@@ -293,3 +293,27 @@ test("refuses retries for non-transient errors and for another owner", async (t)
   assert.equal(permanent.ok, false);
   assert.equal(permanent.reason, "creative_job_error_not_retryable");
 });
+
+
+test("refuses to requeue a transient failure when its encrypted input is corrupted", async (t) => {
+  const root = await fixture(t);
+  const options = { root, encryptionKey: KEY };
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-corrupt", capability: "text", payload: { prompt: "integrity matters" }
+  }, options);
+  await claimCreativeJob({ ownerId: "owner-corrupt", workerId: "worker-a" }, options);
+  await finishCreativeJob({
+    ownerId: "owner-corrupt", jobId: created.job.jobId, workerId: "worker-a",
+    state: "failed", errorCode: "local_runtime_unavailable"
+  }, options);
+  const ownerHash = (await import("node:crypto")).createHash("sha256").update("owner-corrupt").digest("hex");
+  const failedPath = path.join(root, ownerHash, "failed", created.job.jobId + ".json");
+  const record = JSON.parse(await readFile(failedPath, "utf8"));
+  record.payloadEncrypted.data = Buffer.from("tampered").toString("base64");
+  await writeFile(failedPath, JSON.stringify(record), { mode: 0o600 });
+  const retry = await retryFailedCreativeJob({ ownerId: "owner-corrupt", jobId: created.job.jobId }, options);
+  assert.equal(retry.ok, false);
+  assert.equal(retry.reason, "creative_job_payload_unavailable");
+  const stillFailed = await getCreativeQueuedJob({ ownerId: "owner-corrupt", jobId: created.job.jobId }, options);
+  assert.equal(stillFailed.job.state, "failed");
+});
