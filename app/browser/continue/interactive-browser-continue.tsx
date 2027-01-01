@@ -40,6 +40,16 @@ export default function InteractiveBrowserContinue() {
     setBusy(true);
     setError("");
     try {
+      const existingResponse = await fetch("/api/browser/session/screenshot", {
+        method: "POST", credentials: "same-origin", cache: "no-store"
+      });
+      if (existingResponse.ok) {
+        const existing = await existingResponse.json() as ApiResult;
+        if (!existing.screenshot) throw new Error("تصویر نشست فعال دریافت نشد.");
+        setScreenshot(existing.screenshot);
+        setStatus("نشست مرورگر فعال دوباره متصل شد.");
+        return;
+      }
       const data = await readResponse(await fetch("/api/browser/session/claim", {
         method: "POST", credentials: "same-origin", cache: "no-store"
       }));
