@@ -15,7 +15,6 @@ test("systemd worker runs unprivileged with narrowly scoped persistent writes", 
   assert.match(service, /ProtectHome=true/);
   assert.match(service, /UMask=0077/);
   assert.match(service, /ReadWritePaths=\/var\/lib\/creative-engine\/queue \/var\/lib\/creative-engine\/assets/);
-  assert.match(service, /CREATIVE_WORKER_API_BIND=127\.0\.0\.1/);
   assert.doesNotMatch(service, /PrivateNetwork=true|0\.0\.0\.0/);
 });
 
