@@ -463,3 +463,42 @@ test("a failed onboarding expiry checkpoint is retried before a closed session c
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("failed Worker profile encryption preserves the private runtime profile and retries before restore", async () => {
+  const { root, env } = await setup();
+  let encryptAttempts = 0;
+  try {
+    const run = createVaultBackedBrowserRunner({
+      env,
+      chromium: fakeChromium(),
+      encryptProfile: async input => {
+        encryptAttempts += 1;
+        if (encryptAttempts === 1) throw new Error("synthetic_vault_write_failure");
+        return encryptBrowserProfile(input);
+      }
+    });
+    const command = {
+      ownerId,
+      url: "https://example.com/account",
+      browserProfileUseApproved: true,
+      sessionProvider: "chrome",
+      sessionAccountId: "primary"
+    };
+
+    await assert.rejects(run(command, ["example.com"]), /browser_session_checkpoint_failed/);
+    const runtimeRoot = path.join(env.SELF_HOSTED_BROWSER_RUNTIME_DIR, "ai-creative-browser-runtime");
+    const retainedProfiles = await readdir(runtimeRoot);
+    assert.equal(retainedProfiles.length, 1, "failed encryption must not delete the only profile copy");
+    const retainedCookie = await readFile(path.join(runtimeRoot, retainedProfiles[0], "Cookies"), "utf8");
+    assert.equal(retainedCookie, "session-cookie-survives-restart");
+
+    const resumed = await run(command, ["example.com"]);
+    assert.equal(resumed.sessionRestored, true, "next request must checkpoint the pending profile before restore");
+    assert.equal(resumed.content, "session-cookie-survives-restart");
+    assert.equal(encryptAttempts, 3, "one failed checkpoint, one retry, and one new checkpoint");
+    assert.deepEqual(await readdir(runtimeRoot), []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
