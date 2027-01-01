@@ -1486,6 +1486,51 @@
         "tests/android-anr-overlay.test.mjs"
       ]
     }
+,
+    {
+      "pattern": "^app/api/browser/session/(input|screenshot|finish)/route\\.ts$",
+      "tests": [
+        "tests/browser-session-input-route.test.mjs",
+        "tests/browser-session-screenshot-route.test.mjs",
+        "tests/browser-session-finish-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/browser/continue/(page|interactive-browser-continue)\\.tsx$",
+      "tests": [
+        "tests/interactive-browser-continue-ui.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/components/social-account-connections\\.tsx$",
+      "tests": [
+        "tests/interactive-browser-continue-ui.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/browser-session-input-route\\.test\\.mjs$",
+      "tests": [
+        "tests/browser-session-input-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/browser-session-screenshot-route\\.test\\.mjs$",
+      "tests": [
+        "tests/browser-session-screenshot-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/browser-session-finish-route\\.test\\.mjs$",
+      "tests": [
+        "tests/browser-session-finish-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/interactive-browser-continue-ui\\.test\\.mjs$",
+      "tests": [
+        "tests/interactive-browser-continue-ui.test.mjs"
+      ]
+    }
   ],
   "ignored": [
     "^docs/",
