@@ -188,20 +188,30 @@ if [[ "$UI_DUMP_READY" -ne 1 ]]; then
   cat "$RESULT_DIR/ui-dump-attempt-3.txt" "$RESULT_DIR/ui-pull-attempt-3.txt" >&2 || true
   exit 1
 fi
-python3 - "$RESULT_DIR/ui-hierarchy.xml" <<'PY'
-import sys
-import xml.etree.ElementTree as ET
-
-root = ET.parse(sys.argv[1]).getroot()
-labels = " ".join(
-    " ".join((node.attrib.get("text", ""), node.attrib.get("content-desc", "")))
-    for node in root.iter("node")
-).lower()
-blocked = ("isn't responding", "is not responding", "application not responding", "close app")
-if any(marker in labels for marker in blocked):
-    raise SystemExit("Android system ANR dialog is visible; this is not a successful app UI render.")
-print("Android UI hierarchy contains no system ANR dialog.")
-PY
+ANR_CHECK_STATUS=0
+node scripts/android-anr-overlay-check.mjs "$RESULT_DIR/ui-hierarchy.xml" "$RESULT_DIR/android-logcat.txt" "$PACKAGE_ID" || ANR_CHECK_STATUS=$?
+if [[ "$ANR_CHECK_STATUS" -eq 2 ]]; then
+  # The hosted Android 35 image can briefly ANR its Quickstep launcher while
+  # the Capacitor app is already rendering correctly. Dismiss only that
+  # independently attributed launcher dialog; app/unknown ANRs remain fatal.
+  echo "Only Android Quickstep launcher ANR detected; dismissing its Wait dialog and rechecking the app UI."
+  timeout 8s adb shell input tap 540 1059 > "$RESULT_DIR/launcher-anr-wait-tap.txt" 2>&1
+  sleep 3
+  timeout 8s adb shell rm -f /sdcard/creativeops-window.xml >/dev/null 2>&1 || true
+  timeout 15s adb shell uiautomator dump /sdcard/creativeops-window.xml > "$RESULT_DIR/ui-dump-after-launcher-wait.txt" 2>&1
+  timeout 10s adb pull /sdcard/creativeops-window.xml "$RESULT_DIR/ui-hierarchy.xml" > "$RESULT_DIR/ui-pull-after-launcher-wait.txt" 2>&1
+  node scripts/android-anr-overlay-check.mjs "$RESULT_DIR/ui-hierarchy.xml" "$RESULT_DIR/android-logcat.txt" "$PACKAGE_ID"
+  timeout 8s adb exec-out screencap -p > "$RESULT_DIR/android-home-after-launcher-wait.png"
+  if file "$RESULT_DIR/android-home-after-launcher-wait.png" | grep -q "PNG image data"; then
+    cp "$RESULT_DIR/android-home-after-launcher-wait.png" "$RESULT_DIR/android-home.png"
+  else
+    echo "Could not capture the app display after dismissing the launcher ANR." >&2
+    exit 1
+  fi
+elif [[ "$ANR_CHECK_STATUS" -ne 0 ]]; then
+  echo "Android UI is covered by an app or unattributed ANR dialog." >&2
+  exit 1
+fi
 
 if [[ "$SCREEN_CAPTURED" -ne 1 ]]; then
   echo "Android screenshot unavailable after app launch; remote WebView connectivity/rendering was not established." >&2
