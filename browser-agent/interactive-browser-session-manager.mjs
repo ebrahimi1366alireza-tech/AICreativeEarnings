@@ -210,7 +210,7 @@ export function createInteractiveBrowserSessionManager({
       await context.route("**/*", async route => {
         try {
           const url = new URL(route.request().url());
-          if (url.protocol !== "https:" || !hosts.includes(url.hostname.toLowerCase())) return await route.abort("blockedbyclient");
+          if (url.protocol !== "https:" || (url.port && url.port !== "443") || url.username || url.password || !hosts.includes(url.hostname.toLowerCase())) return await route.abort("blockedbyclient");
           return await route.continue();
         } catch {
           return await route.abort("blockedbyclient");
@@ -281,7 +281,7 @@ export function createInteractiveBrowserSessionManager({
       let url;
       try { url = new URL(value); } catch { throw new Error("interactive_browser_url_invalid"); }
       const hosts = allowedHostList(vaultEnv);
-      if (url.protocol !== "https:" || !hosts.includes(url.hostname.toLowerCase()) || url.username || url.password) {
+      if (url.protocol !== "https:" || (url.port && url.port !== "443") || !hosts.includes(url.hostname.toLowerCase()) || url.username || url.password) {
         throw new Error("interactive_browser_navigation_denied");
       }
       await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
