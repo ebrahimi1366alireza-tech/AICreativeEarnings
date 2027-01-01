@@ -111,3 +111,12 @@ test("queued creative jobs can be cancelled from Studio through the owner-authen
   assert.match(jobsRoute, /export async function DELETE\(request: NextRequest\)/);
   assert.match(jobsRoute, /method: "DELETE"/);
 });
+
+
+test("failed transient creative jobs expose an owner-authenticated bounded retry action", () => {
+  assert.match(component, /async function retryFailedJob\(\)/);
+  assert.match(component, /retryJobId:\s*job\.jobId/);
+  assert.match(component, /تلاش مجدد امن/);
+  assert.match(jobsRoute, /source\.retryJobId/);
+  assert.match(jobsRoute, /\/retry\?ownerId=/);
+});
