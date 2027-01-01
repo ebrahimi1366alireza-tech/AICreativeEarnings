@@ -317,7 +317,9 @@ test("relay starts an owner-bound interactive session from a one-time grant and 
       protocolVersion: 1, action: "capture_screenshot", ownerId, sessionId: session.sessionId, ticket: session.ticket
     }, "interactive-screenshot-0000000001");
     assert.equal(screenshotResponse.status, 200);
-    assert.equal((await screenshotResponse.json()).screenshot.imageBase64, screenshot.imageBase64);
+    const screenshotPayload = await screenshotResponse.json();
+    assert.equal(screenshotPayload.screenshot.imageBase64, screenshot.imageBase64);
+    assert.equal(screenshotPayload.expiresAt, now + 600_000);
 
     const inputResponse = await signed("/v1/session/onboarding/input", {
       protocolVersion: 1, action: "perform_input", ownerId, sessionId: session.sessionId, ticket: session.ticket,
