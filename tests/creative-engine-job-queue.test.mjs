@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   enqueueCreativeJob, claimCreativeJob, heartbeatCreativeJob,
-  recoverExpiredCreativeJobs, getCreativeQueuedJob, listCreativeQueuedJobs, finishCreativeJob, cancelCreativeJob
+  recoverExpiredCreativeJobs, getCreativeQueuedJob, listCreativeQueuedJobs, finishCreativeJob, cancelCreativeJob, retryFailedCreativeJob
 } from "../lib/creative-engine/job-queue.mjs";
 
 const KEY = "a".repeat(64);
@@ -235,4 +235,61 @@ test("cancels queued and review-required jobs but never interrupts an active wor
   assert.equal(reviewCancel.ok, true);
   assert.equal(reviewCancel.job.state, "cancelled");
   assert.equal(reviewCancel.job.result, null);
+});
+
+
+test("retries only allowlisted transient failures within a bounded attempt budget", async (t) => {
+  const root = await fixture(t);
+  const options = { root, encryptionKey: KEY, maxAttempts: 2 };
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-retry", capability: "text", payload: { prompt: "retry safely" }
+  }, options);
+  await claimCreativeJob({ ownerId: "owner-retry", workerId: "worker-a" }, options);
+  const failed = await finishCreativeJob({
+    ownerId: "owner-retry", jobId: created.job.jobId, workerId: "worker-a",
+    state: "failed", errorCode: "local_runtime_unavailable"
+  }, options);
+  assert.equal(failed.ok, true);
+
+  const retried = await retryFailedCreativeJob({
+    ownerId: "owner-retry", jobId: created.job.jobId
+  }, options);
+  assert.equal(retried.ok, true);
+  assert.equal(retried.job.state, "queued");
+  assert.equal(retried.job.attempt, 1);
+  assert.equal(retried.remainingAttempts, 1);
+
+  const claimedAgain = await claimCreativeJob({
+    ownerId: "owner-retry", workerId: "worker-b"
+  }, options);
+  assert.equal(claimedAgain.job.jobId, created.job.jobId);
+  assert.equal(claimedAgain.job.attempt, 2);
+  await finishCreativeJob({
+    ownerId: "owner-retry", jobId: created.job.jobId, workerId: "worker-b",
+    state: "failed", errorCode: "local_runtime_unavailable"
+  }, options);
+  const exhausted = await retryFailedCreativeJob({
+    ownerId: "owner-retry", jobId: created.job.jobId
+  }, options);
+  assert.equal(exhausted.ok, false);
+  assert.equal(exhausted.reason, "creative_job_retry_limit_reached");
+});
+
+test("refuses retries for non-transient errors and for another owner", async (t) => {
+  const root = await fixture(t);
+  const options = { root, encryptionKey: KEY };
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-a", capability: "text", payload: { prompt: "do not retry" }
+  }, options);
+  await claimCreativeJob({ ownerId: "owner-a", workerId: "worker-a" }, options);
+  await finishCreativeJob({
+    ownerId: "owner-a", jobId: created.job.jobId, workerId: "worker-a",
+    state: "failed", errorCode: "creative_worker_result_invalid"
+  }, options);
+  const denied = await retryFailedCreativeJob({ ownerId: "owner-b", jobId: created.job.jobId }, options);
+  assert.equal(denied.ok, false);
+  assert.equal(denied.reason, "creative_job_not_found");
+  const permanent = await retryFailedCreativeJob({ ownerId: "owner-a", jobId: created.job.jobId }, options);
+  assert.equal(permanent.ok, false);
+  assert.equal(permanent.reason, "creative_job_error_not_retryable");
 });
