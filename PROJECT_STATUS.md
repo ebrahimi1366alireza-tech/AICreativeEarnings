@@ -1,3 +1,10 @@
+## Browser branch reconciliation check — 2027-01-01
+
+- [VERIFIED] PR #497 head `2bdc6e06b20199c1a23a819d1a9e76f68b12071d` and PR #498 head `06ffcf655060e0e51a462855f89d07a02b6165f1` are both Draft/open and diverged from current main `40a988d`. GitHub compare reports #497 is 2 commits ahead / 6 behind and #498 is 3 ahead / 6 behind. Their bases still point at the older `9ba4831` main ancestor.
+- [NOT READY] PR #497/#498 therefore do not represent a clean current-main integration. The visible checks on their heads are not sufficient to accept them as the current browser release, and their own descriptions still require a live Codespaces stop/restart acceptance test. Do not merge or close automatically.
+- [VERIFIED] PR #492 is still open against the old `fix/cloud-browser-startup-identity-race-clean` base; the self-hosted relay implementation it introduced was independently integrated through PR #499. Treat #492 as historical/stacked work until its relationship is explicitly reconciled; do not merge it into main.
+- [NEXT] If desktop session persistence is still needed alongside the self-hosted relay, rebase the required desktop-vault changes onto current main, run all affected workflows on the exact rebased head, and then test a real private Codespaces session. Do not assume the relay's encrypted headless vault automatically shares a desktop session.
+
 ## Follow-up verification — browser deployment docs fix available in PR #500 (2027-01-01)
 
 - [VERIFIED] PR #500 head `524f003bc1c6e55d25996e0efff0eea5982390a2` has successful exact-head CI, including Cloud desktop smoke, Self-hosted browser relay validation, and Cloud browser container recovery.
