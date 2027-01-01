@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   enqueueCreativeJob, claimCreativeJob, heartbeatCreativeJob,
-  recoverExpiredCreativeJobs, getCreativeQueuedJob, listCreativeQueuedJobs, finishCreativeJob, cancelCreativeJob
+  recoverExpiredCreativeJobs, getCreativeQueuedJob, listCreativeQueuedJobs, finishCreativeJob, cancelCreativeJob, retryFailedCreativeJob
 } from "../lib/creative-engine/job-queue.mjs";
 
 const KEY = "a".repeat(64);
@@ -70,6 +70,25 @@ test("supports worker heartbeat and completion into human review", async (t) => 
   assert.equal(finished.job.state, "review_required");
   assert.equal(finished.job.humanReviewRequired, true);
   assert.equal((await listCreativeQueuedJobs({ ownerId: "owner-a" }, { root, encryptionKey: KEY })).jobs[0].state, "review_required");
+});
+
+test("heartbeat requires the encryption key and returns a safe public job", async (t) => {
+  const root = await fixture(t);
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-heartbeat", capability: "text", payload: { prompt: "private heartbeat input" }
+  }, { root, encryptionKey: KEY });
+  await claimCreativeJob({ ownerId: "owner-heartbeat", workerId: "worker-a" }, { root, encryptionKey: KEY });
+  const missingKey = await heartbeatCreativeJob({
+    ownerId: "owner-heartbeat", jobId: created.job.jobId
+  }, { root });
+  assert.equal(missingKey.ok, false);
+  assert.equal(missingKey.reason, "creative_queue_encryption_key_missing");
+  const beat = await heartbeatCreativeJob({
+    ownerId: "owner-heartbeat", jobId: created.job.jobId
+  }, { root, encryptionKey: KEY });
+  assert.equal(beat.ok, true);
+  assert.equal("payload" in beat.job, false);
+  assert.equal("payloadEncrypted" in beat.job, false);
 });
 
 test("fences heartbeat and completion to the worker that owns the active lease", async (t) => {
@@ -235,4 +254,85 @@ test("cancels queued and review-required jobs but never interrupts an active wor
   assert.equal(reviewCancel.ok, true);
   assert.equal(reviewCancel.job.state, "cancelled");
   assert.equal(reviewCancel.job.result, null);
+});
+
+
+test("retries only allowlisted transient failures within a bounded attempt budget", async (t) => {
+  const root = await fixture(t);
+  const options = { root, encryptionKey: KEY, maxAttempts: 2 };
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-retry", capability: "text", payload: { prompt: "retry safely" }
+  }, options);
+  await claimCreativeJob({ ownerId: "owner-retry", workerId: "worker-a" }, options);
+  const failed = await finishCreativeJob({
+    ownerId: "owner-retry", jobId: created.job.jobId, workerId: "worker-a",
+    state: "failed", errorCode: "local_runtime_unavailable"
+  }, options);
+  assert.equal(failed.ok, true);
+
+  const retried = await retryFailedCreativeJob({
+    ownerId: "owner-retry", jobId: created.job.jobId
+  }, options);
+  assert.equal(retried.ok, true);
+  assert.equal(retried.job.state, "queued");
+  assert.equal(retried.job.attempt, 1);
+  assert.equal(retried.remainingAttempts, 1);
+
+  const claimedAgain = await claimCreativeJob({
+    ownerId: "owner-retry", workerId: "worker-b"
+  }, options);
+  assert.equal(claimedAgain.job.jobId, created.job.jobId);
+  assert.equal(claimedAgain.job.attempt, 2);
+  await finishCreativeJob({
+    ownerId: "owner-retry", jobId: created.job.jobId, workerId: "worker-b",
+    state: "failed", errorCode: "local_runtime_unavailable"
+  }, options);
+  const exhausted = await retryFailedCreativeJob({
+    ownerId: "owner-retry", jobId: created.job.jobId
+  }, options);
+  assert.equal(exhausted.ok, false);
+  assert.equal(exhausted.reason, "creative_job_retry_limit_reached");
+});
+
+test("refuses retries for non-transient errors and for another owner", async (t) => {
+  const root = await fixture(t);
+  const options = { root, encryptionKey: KEY };
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-a", capability: "text", payload: { prompt: "do not retry" }
+  }, options);
+  await claimCreativeJob({ ownerId: "owner-a", workerId: "worker-a" }, options);
+  await finishCreativeJob({
+    ownerId: "owner-a", jobId: created.job.jobId, workerId: "worker-a",
+    state: "failed", errorCode: "creative_worker_result_invalid"
+  }, options);
+  const denied = await retryFailedCreativeJob({ ownerId: "owner-b", jobId: created.job.jobId }, options);
+  assert.equal(denied.ok, false);
+  assert.equal(denied.reason, "creative_job_not_found");
+  const permanent = await retryFailedCreativeJob({ ownerId: "owner-a", jobId: created.job.jobId }, options);
+  assert.equal(permanent.ok, false);
+  assert.equal(permanent.reason, "creative_job_error_not_retryable");
+});
+
+
+test("refuses to requeue a transient failure when its encrypted input is corrupted", async (t) => {
+  const root = await fixture(t);
+  const options = { root, encryptionKey: KEY };
+  const created = await enqueueCreativeJob({
+    ownerId: "owner-corrupt", capability: "text", payload: { prompt: "integrity matters" }
+  }, options);
+  await claimCreativeJob({ ownerId: "owner-corrupt", workerId: "worker-a" }, options);
+  await finishCreativeJob({
+    ownerId: "owner-corrupt", jobId: created.job.jobId, workerId: "worker-a",
+    state: "failed", errorCode: "local_runtime_unavailable"
+  }, options);
+  const ownerHash = (await import("node:crypto")).createHash("sha256").update("owner-corrupt").digest("hex");
+  const failedPath = path.join(root, ownerHash, "failed", created.job.jobId + ".json");
+  const record = JSON.parse(await readFile(failedPath, "utf8"));
+  record.payloadEncrypted.data = Buffer.from("tampered").toString("base64");
+  await writeFile(failedPath, JSON.stringify(record), { mode: 0o600 });
+  const retry = await retryFailedCreativeJob({ ownerId: "owner-corrupt", jobId: created.job.jobId }, options);
+  assert.equal(retry.ok, false);
+  assert.equal(retry.reason, "creative_job_payload_unavailable");
+  const stillFailed = await getCreativeQueuedJob({ ownerId: "owner-corrupt", jobId: created.job.jobId }, options);
+  assert.equal(stillFailed.job.state, "failed");
 });

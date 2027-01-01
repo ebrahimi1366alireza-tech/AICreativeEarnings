@@ -152,3 +152,33 @@ test("worker client signs owner-scoped DELETE requests for job cancellation", as
   assert.equal(captured.init.method, "DELETE");
   assert.match(captured.init.headers["x-creative-signature"], /^[a-f0-9]{64}$/);
 });
+
+
+test("worker client signs only owner-scoped transient retry paths", async () => {
+  const jobId = "123e4567-e89b-42d3-a456-426614174000";
+  let captured;
+  const result = await callCreativeWorkerApi({
+    method: "POST",
+    path: `/v1/jobs/${jobId}/retry?ownerId=owner-a`,
+    body: { ownerId: "owner-a" }
+  }, {
+    env: {
+      CREATIVE_WORKER_API_URL: "https://worker.example.com",
+      CREATIVE_WORKER_API_SECRET: SECRET
+    },
+    fetchImpl: async (url, init) => {
+      captured = { url: String(url), init };
+      return new Response(JSON.stringify({ ok: true, job: { jobId, state: "queued" } }), {
+        status: 202, headers: { "content-type": "application/json" }
+      });
+    }
+  });
+  assert.equal(result.ok, true);
+  assert.equal(captured.url, `https://worker.example.com/v1/jobs/${jobId}/retry?ownerId=owner-a`);
+  assert.equal(captured.init.method, "POST");
+  assert.equal(JSON.parse(Buffer.from(captured.init.body).toString("utf8")).ownerId, "owner-a");
+  const invalid = await callCreativeWorkerApi({
+    method: "POST", path: `/v1/jobs/${jobId}/retry?ownerId=owner-a&extra=1`, body: {}
+  }, { config: { ready: true, origin: "https://worker.example.com", secret: SECRET } });
+  assert.equal(invalid.reason, "creative_worker_api_path_invalid");
+});

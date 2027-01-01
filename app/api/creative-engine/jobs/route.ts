@@ -66,7 +66,7 @@ function cleanPayload(value: unknown) {
 }
 
 function workerError(result: { status: number; reason?: string }) {
-  const status = [400, 401, 404, 413, 429, 503].includes(result.status) ? result.status : 502;
+  const status = [400, 401, 404, 409, 413, 429, 503].includes(result.status) ? result.status : 502;
   return NextResponse.json({
     ok: false,
     error: result.reason || "creative_worker_api_request_failed"
@@ -105,6 +105,19 @@ export async function POST(request: NextRequest) {
   }
 
   const source = input as Record<string, unknown>;
+  if (typeof source.retryJobId === "string") {
+    const jobId = source.retryJobId.trim();
+    if (!/^[0-9a-f-]{36}$/i.test(jobId)) {
+      return NextResponse.json({ ok: false, error: "شناسه وظیفه معتبر نیست." }, { status: 400 });
+    }
+    const retry = await callCreativeWorkerApi({
+      method: "POST",
+      path: `/v1/jobs/${jobId}/retry?ownerId=${encodeURIComponent(user.id)}`,
+      body: { ownerId: user.id }
+    });
+    if (!retry.ok) return workerError(retry);
+    return NextResponse.json(retry.data, { status: retry.status, headers: { "cache-control": "no-store" } });
+  }
   const capability = typeof source.capability === "string" ? source.capability.trim() : "";
   const payload = cleanPayload(source.payload);
   const idempotencyKey = typeof source.idempotencyKey === "string" ? source.idempotencyKey.trim() : undefined;
