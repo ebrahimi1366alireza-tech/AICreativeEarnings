@@ -8,3 +8,10 @@ test("browser screenshot route requires same-origin authenticated owner and Http
   assert.match(route, /request\.cookies\.get\(SESSION_TICKET_COOKIE\)/);
   assert.match(route, /relay\.sessionScreenshot\(/);
 });
+
+test("expired screenshot sessions return 410 and clear both HttpOnly session cookies", () => {
+  assert.match(route, /browser_relay_session_unauthorized/);
+  assert.match(route, /status: expired \? 410 : 503/);
+  assert.match(route, /clearSessionCookies\(response\)/);
+  assert.match(route, /maxAge: 0/);
+});
