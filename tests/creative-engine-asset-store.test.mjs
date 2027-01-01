@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile, symlink, chmod, access } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, readFile, symlink, chmod, access } from "node:fs/promises";
+import { createHash, createHmac } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { saveCreativeAsset, readCreativeAsset, listCreativeAssets, deleteCreativeAsset, getCreativeAssetUsage } from "../lib/creative-engine/asset-store.mjs";
@@ -373,4 +374,35 @@ test("rejects non-canonical asset identifiers and recovers incomplete asset pair
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test("derives a domain-separated metadata MAC key from the asset root key", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "creative-assets-mac-key-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const saved = await saveCreativeAsset({ ownerId: "mac-owner", bytes: png }, { root });
+  assert.equal(saved.ok, true);
+  const ownerHash = createHash("sha256").update("mac-owner").digest("hex");
+  const metadata = JSON.parse(await readFile(path.join(root, ownerHash, saved.asset.assetId + ".json"), "utf8"));
+  const authPayload = JSON.stringify({
+    assetId: metadata.assetId,
+    ownerKey: metadata.ownerKey,
+    mimeType: metadata.mimeType,
+    byteLength: metadata.byteLength,
+    encryption: metadata.encryption,
+    sha256: metadata.sha256,
+    createdAt: metadata.createdAt,
+    status: metadata.status
+  });
+  const rootKey = Buffer.from(ASSET_KEY, "hex");
+  const macKey = createHmac("sha256", rootKey).update("creative-asset-metadata-mac-key:v1").digest();
+  const expected = createHmac("sha256", macKey)
+    .update("creative-asset-metadata:v1\\0")
+    .update(authPayload)
+    .digest("hex");
+  const reusedRootKey = createHmac("sha256", rootKey)
+    .update("creative-asset-metadata:v1\\0")
+    .update(authPayload)
+    .digest("hex");
+  assert.equal(metadata.metadataMac, expected);
+  assert.notEqual(metadata.metadataMac, reusedRootKey);
 });
