@@ -268,7 +268,8 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
         }
         const reason = /^session_onboarding_[a-z_]+$/.test(message)
           ? message : "session_onboarding_operation_failed";
-        return json(400, { ok: false, reason });
+        const invalid = /_(invalid|unsupported|denied|not_allowed)$/.test(reason);
+        return json(invalid ? 400 : 503, { ok: false, reason });
       }
     }
     const checked = validateBrowserBridgeCommand(payload, { ownerId, allowedHosts: hosts, now: now() });
