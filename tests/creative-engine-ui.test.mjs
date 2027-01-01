@@ -6,6 +6,7 @@ const component = readFileSync(new URL("../app/components/local-creative-engine.
 const producer = readFileSync(new URL("../app/components/creative-producer.tsx", import.meta.url), "utf8");
 const jobsRoute = readFileSync(new URL("../app/api/creative-engine/jobs/route.ts", import.meta.url), "utf8");
 const assetsRoute = readFileSync(new URL("../app/api/creative-engine/assets/[assetId]/route.ts", import.meta.url), "utf8");
+const healthRoute = readFileSync(new URL("../app/api/creative-engine/health/route.ts", import.meta.url), "utf8");
 
 test("Production Studio exposes the self-hosted engine for all six capabilities", () => {
   assert.match(producer, /<LocalCreativeEngine\s*\/>/);
@@ -66,4 +67,13 @@ test("editable text drafts can be copied locally through the browser clipboard",
   assert.match(component, /navigator\.clipboard\.writeText\(content\)/);
   assert.match(component, /کپی متن/);
   assert.match(component, /کپی شد/);
+});
+
+test("Studio checks the owner-authenticated self-hosted worker before showing readiness", () => {
+  assert.match(healthRoute, /getSupabaseUser\(accessToken\)/);
+  assert.match(healthRoute, /callCreativeWorkerApi/);
+  assert.match(healthRoute, /ownerId=\$\{encodeURIComponent\(user\.id\)\}/);
+  assert.match(component, /fetch\("\/api\/creative-engine\/health"/);
+  assert.match(component, /میزبان اختصاصی متصل است/);
+  assert.match(component, /HTTPS Relay هنوز در دسترس نیست/);
 });
