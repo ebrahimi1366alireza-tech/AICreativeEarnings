@@ -81,6 +81,10 @@ export async function GET(
       "content-length": String(byteLength),
       "content-disposition": `${inlinePreview ? "inline" : "attachment"}; filename="creative-${assetId}.${extension}"`,
       "cache-control": "private, no-store",
+      "content-security-policy": "default-src 'none'; sandbox",
+      "cross-origin-resource-policy": "same-origin",
+      "referrer-policy": "no-referrer",
+      "x-frame-options": "DENY",
       "x-content-type-options": "nosniff",
       "x-content-sha256": sha256
     }
