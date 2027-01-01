@@ -36,5 +36,5 @@ test("generated media downloads are owner-authenticated and streamed privately",
 });
 
 test("translation template cannot silently change image, video or audio jobs into translation jobs", () => {
-  assert.match(component, /capability === "text" && templateId === "translation" \\? "translation" : capability/);
+  assert.ok(component.includes('capability === "text" && templateId === "translation" ? "translation" : capability'));
 });
