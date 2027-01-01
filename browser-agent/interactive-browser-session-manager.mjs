@@ -101,7 +101,8 @@ export function createInteractiveBrowserSessionManager({
   env = process.env,
   chromium = playwrightChromium,
   now = () => Date.now(),
-  hostResolver = createPinnedHostResolverArgs
+  hostResolver = createPinnedHostResolverArgs,
+  encryptProfile = encryptBrowserProfile
 } = {}) {
   const sessions = new Map();
   const scopes = new Map();
@@ -137,25 +138,47 @@ export function createInteractiveBrowserSessionManager({
 
   async function persistAndClose(session, save) {
     clearTimeout(session.expiryTimer);
-    sessions.delete(session.sessionId);
-    scopes.delete(session.scopeKey);
+    let saved = false;
     try {
-      await session.context.close().catch(() => {});
+      await session.context?.close().catch(() => {});
+      session.context = null;
+      session.page = null;
       const info = await lstat(session.profileDir).catch(error => error?.code === "ENOENT" ? null : Promise.reject(error));
-      if (info?.isDirectory() && !info.isSymbolicLink()) {
-        if (save) {
-          await encryptBrowserProfile({
-            profileDir: session.profileDir,
-            vaultFile: session.vaultFile,
-            ownerId: session.ownerId,
-            provider: session.provider,
-            accountId: session.accountId,
-            env: vaultEnv
-          });
-        }
+      if (info?.isDirectory() && !info.isSymbolicLink() && save) {
+        await encryptProfile({
+          profileDir: session.profileDir,
+          vaultFile: session.vaultFile,
+          ownerId: session.ownerId,
+          provider: session.provider,
+          accountId: session.accountId,
+          env: vaultEnv
+        });
+        saved = true;
       }
+      sessions.delete(session.sessionId);
+      scopes.delete(session.scopeKey);
+    } catch (error) {
+      if (!save) {
+        sessions.delete(session.sessionId);
+        scopes.delete(session.scopeKey);
+        throw error;
+      }
+      // Keep the closed profile and its owner-bound ticket available for a
+      // second save attempt. Never delete the only copy when encryption fails.
+      session.expiresAt = Math.max(session.expiresAt, now() + ttlMs);
+      session.expiryTimer = setTimeout(() => {
+        withScopeLock("session:" + session.sessionId, async () => {
+          if (session.expiresAt <= now() && sessions.has(session.sessionId)) {
+            await persistAndClose(session, false);
+          }
+        }).catch(() => {});
+      }, ttlMs);
+      session.expiryTimer.unref?.();
+      throw error;
     } finally {
-      await rm(session.profileDir, { recursive: true, force: true }).catch(() => {});
+      if (!save || saved) {
+        await rm(session.profileDir, { recursive: true, force: true }).catch(() => {});
+      }
     }
   }
 
