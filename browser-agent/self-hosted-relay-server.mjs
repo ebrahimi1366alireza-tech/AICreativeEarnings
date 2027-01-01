@@ -255,8 +255,19 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
         const result = await revokeSessionOnboardingGrant({ storeDir: grantStoreDir, token: payload.token, expectedOwnerId: ownerId });
         return json(200, { ok: true, revoked: result.revoked });
       } catch (error) {
-        const reason = error instanceof Error && /^session_onboarding_[a-z_]+$/.test(error.message)
-          ? error.message : "session_onboarding_operation_failed";
+        const message = error instanceof Error ? error.message : "";
+        if (message === "interactive_browser_session_unauthorized") {
+          return json(401, { ok: false, reason: "session_onboarding_session_unauthorized" });
+        }
+        if (message.startsWith("interactive_browser_")) {
+          const invalid = /_(invalid|unsupported|denied|not_allowed)$/.test(message);
+          return json(invalid ? 400 : 503, {
+            ok: false,
+            reason: invalid ? "session_onboarding_input_invalid" : "session_onboarding_session_unavailable"
+          });
+        }
+        const reason = /^session_onboarding_[a-z_]+$/.test(message)
+          ? message : "session_onboarding_operation_failed";
         return json(400, { ok: false, reason });
       }
     }
