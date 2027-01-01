@@ -1341,6 +1341,39 @@
       "tests": [
         "tests/cloud-desktop-security.test.mjs"
       ]
+    },
+    {
+      "pattern": "^scripts/cloud-browser-process-identity\\.sh$",
+      "tests": [
+        "tests/cloud-browser-process-identity.test.mjs",
+        "tests/cloud-desktop-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/cloud-browser-process-identity\\.test\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-process-identity.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/cloud-browser-session-env\\.sh$",
+      "tests": [
+        "tests/cloud-browser-session-autosave.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/stop-cloud-desktop\\.sh$",
+      "tests": [
+        "tests/cloud-desktop-security.test.mjs",
+        "tests/cloud-browser-session-autosave.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/start-cloud-desktop\\.sh$",
+      "tests": [
+        "tests/cloud-desktop-security.test.mjs",
+        "tests/cloud-browser-session-autosave.test.mjs"
+      ]
     }
   ],
   "ignored": [
