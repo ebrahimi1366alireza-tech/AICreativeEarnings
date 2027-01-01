@@ -368,9 +368,11 @@ test("onboarding TTL expiry checkpoints the encrypted profile for a later Relay 
     SELF_HOSTED_BROWSER_SESSION_TTL_MS: String(30 * 24 * 60 * 60 * 1000)
   };
   const timers = [];
+  let currentTime = Date.now();
   try {
     const manager = createInteractiveBrowserSessionManager({
       env,
+      now: () => currentTime,
       chromium: sharedInteractiveAndWorkerChromium(),
       hostResolver: async () => [],
       setTimer(callback) {
@@ -383,6 +385,7 @@ test("onboarding TTL expiry checkpoints the encrypted profile for a later Relay 
     const started = await manager.start({ ownerId, provider: "instagram", accountId: "primary" });
     const expiry = timers.find(timer => !timer.cleared);
     assert.ok(expiry, "onboarding expiry timer should be registered");
+    currentTime += 60_001;
     expiry.callback();
     for (let attempt = 0; attempt < 50 && manager.activeCount !== 0; attempt += 1) {
       await new Promise(resolve => setTimeout(resolve, 20));
