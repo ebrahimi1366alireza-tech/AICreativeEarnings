@@ -15,3 +15,10 @@ test("browser input limits request size and action surface", () => {
   assert.match(route, /Object\.keys\(body\)\.some/);
   assert.match(route, /Cache-Control.*no-store/);
 });
+
+test("expired browser input sessions return 410 and clear both HttpOnly session cookies", () => {
+  assert.match(route, /browser_relay_session_unauthorized/);
+  assert.match(route, /status: expired \? 410 : 503/);
+  assert.match(route, /clearSessionCookies\(response\)/);
+  assert.match(route, /maxAge: 0/);
+});
