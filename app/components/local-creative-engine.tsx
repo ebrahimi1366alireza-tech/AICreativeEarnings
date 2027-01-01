@@ -295,14 +295,14 @@ export default function LocalCreativeEngine() {
         <select id="local-creative-capability" value={capability} onChange={event => {
           const nextCapability = event.target.value;
           setCapability(nextCapability);
-          setTemplateId(nextCapability === "translation" ? "translation" : "free");
+          setTemplateId(nextCapability === "translation" ? "translation" : nextCapability === "image" ? "image" : nextCapability === "video" ? "videoPrompt" : nextCapability === "audio" ? "audioPrompt" : "free");
         }} disabled={busy || Boolean(jobId && !pollDone.current)}>
           {CAPABILITIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         {capability !== "quality" && <>
           <label htmlFor="local-creative-template">قالب تولید محتوا</label>
           <select id="local-creative-template" value={templateId} onChange={event => setTemplateId(event.target.value)} disabled={busy || Boolean(jobId && !pollDone.current)}>
-            {listCreativeStudioTemplates().map(template => <option key={template.id} value={template.id}>{template.label}</option>)}
+            {listCreativeStudioTemplates(capability).map(template => <option key={template.id} value={template.id}>{template.label}</option>)}
           </select>
         </>}
         <label htmlFor="local-creative-brief">{capability === "quality" ? "متنی که باید بررسی شود" : "بریف یا دستور تولید"}</label>
