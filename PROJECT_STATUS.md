@@ -1,3 +1,9 @@
+## PR #498 versus current-main vault comparison — 2027-01-01
+
+- [VERIFIED] The current-main versions of `scripts/cloud-browser-process-identity.sh`, `scripts/cloud-browser-session-autosave.sh`, `scripts/start-cloud-desktop.sh`, `scripts/stop-cloud-desktop.sh`, and `tests/cloud-browser-session-malicious-archive.test.mjs` have identical Git blob SHAs to PR #498's exact head. These core desktop persistence/process-identity/archive-regression files are already present on main.
+- [VERIFIED] PR #498's `lib/cloud-browser-session-vault.mjs` is not identical to main. The current-main version is longer and adds strict key-file loading/permission checks and related safeguards; PR #498's version uses environment-only key lookup. Do not replace the current-main vault with the older branch version.
+- [DISPOSITION] PR #497/#498 are stale/diverged and should not be merged as-is. Their useful desktop-session functionality is largely already in main; any remaining change must be isolated against current main and checked for regression before proposing integration.
+
 ## Browser session revocation exposure gap — 2027-01-01
 
 - [VERIFIED BY SOURCE] `revokeBrowserSession()` exists only as a local exported helper in `browser-agent/session-vault-browser-runner.mjs` and is covered by a unit test. The relay HTTP handler exposes only `/v1/execute` and `/v1/health`; no authenticated owner-scoped revoke endpoint or app control invokes the helper.
