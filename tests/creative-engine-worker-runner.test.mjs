@@ -141,3 +141,18 @@ test("worker loop backs off between transient execution failures", async (t) => 
   assert.equal(result.failed, 2);
   assert.ok(Date.now() - startedAt >= 200, "worker should pause between failed jobs");
 });
+
+
+test("worker loop wakes immediately when shutdown is requested during idle polling", async (t) => {
+  const options = await fixture(t);
+  const controller = new AbortController();
+  const startedAt = Date.now();
+  const running = runCreativeWorkerLoop({
+    ownerId: "owner-a", signal: controller.signal, execute: async () => ({})
+  }, { ...options, pollIntervalMs: 30_000 });
+  setTimeout(() => controller.abort(), 50);
+  const result = await running;
+  assert.equal(result.ok, true);
+  assert.equal(result.stopped, true);
+  assert.ok(Date.now() - startedAt < 1500, "shutdown should not wait for the full polling interval");
+});
