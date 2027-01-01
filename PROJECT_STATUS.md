@@ -1,3 +1,9 @@
+## Relay nonce-store retention review — 2027-01-01
+
+- [OPEN / SOURCE REVIEW] `createPersistentNonceStore` writes one file per owner+nonce and checks/removes an expired file only if that exact nonce is submitted again. There is no periodic or startup sweep of expired nonce files; the imported `readdir` is unused. The persistent nonce volume can therefore grow indefinitely under normal unique requests.
+- [NEXT] Add a bounded cleanup strategy that removes expired nonce files without weakening atomic replay prevention, caps directory entries/storage, and handles concurrent requests safely. Add tests for expiry sweep, maximum store size, symlink resistance, and concurrent duplicate consumption. Do not replace durable nonce storage with a process-local Set.
+- [SCOPE] No runtime or production files were changed.
+
 ## Additional persistent-host runbook drift — 2027-01-01
 
 - [OPEN] `docs/persistent-cloud-browser-host.md` also instructs `docker compose` to use `deploy/cloud-browser/compose.yml` and then expects a `browser-relay` service. On main, that compose file defines service `browser`; the actual `browser-relay` service is in `relay.compose.yml`. PR #500 does not update this runbook.
