@@ -34,3 +34,7 @@ test("generated media downloads are owner-authenticated and streamed privately",
   assert.match(assetsRoute, /cache-control.*private, no-store/);
   assert.match(assetsRoute, /content-disposition/);
 });
+
+test("translation template cannot silently change image, video or audio jobs into translation jobs", () => {
+  assert.match(component, /capability === "text" && templateId === "translation" \\? "translation" : capability/);
+});
