@@ -316,10 +316,12 @@ export async function startSelfHostedBrowserRelay(env = process.env) {
     throw new Error("self_hosted_browser_relay_configuration_incomplete");
   }
   const interactiveBrowserManager = createInteractiveBrowserSessionManager({ env });
+  const browserRunner = createVaultBackedBrowserRunner({ env });
   const handler = createBrowserRelayHandler({
     secret, allowedOwnerIds, allowedHosts,
     consumeNonce: createPersistentNonceStore(env.SELF_HOSTED_BROWSER_NONCE_DIR || "./.browser-relay-nonces"),
     grantStoreDir: env.SELF_HOSTED_BROWSER_GRANT_DIR || "/var/lib/ai-creative-browser/grants",
+    browserRunner,
     interactiveBrowserManager
   });
   const server = createServer({ cert: await readFile(certPath), key: await readFile(keyPath) }, async (req, res) => {
@@ -351,6 +353,7 @@ export async function startSelfHostedBrowserRelay(env = process.env) {
   const shutdown = createGracefulRelayShutdown({
     server,
     interactiveBrowserManager,
+    browserRunner,
     exit: code => process.exit(code)
   });
   process.once("SIGTERM", shutdown);
@@ -361,6 +364,7 @@ export async function startSelfHostedBrowserRelay(env = process.env) {
 export function createGracefulRelayShutdown({
   server,
   interactiveBrowserManager,
+  browserRunner = null,
   exit = code => process.exit(code),
   retryDelayMs = 1_000,
   sleep = ms => new Promise(resolveSleep => setTimeout(resolveSleep, ms))
@@ -382,6 +386,9 @@ export function createGracefulRelayShutdown({
     while (true) {
       try {
         await interactiveBrowserManager.closeAll();
+        if (typeof browserRunner?.flushPendingCheckpoints === "function") {
+          await browserRunner.flushPendingCheckpoints();
+        }
         break;
       } catch {
         const delay = Math.min(retryDelayMs * (2 ** Math.min(retryAttempt, 4)), 15_000);
