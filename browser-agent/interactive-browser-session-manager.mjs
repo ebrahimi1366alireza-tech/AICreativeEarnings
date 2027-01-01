@@ -141,9 +141,11 @@ export function createInteractiveBrowserSessionManager({
     clearTimeout(session.expiryTimer);
     let saved = false;
     try {
-      await session.context?.close().catch(() => {});
-      session.context = null;
-      session.page = null;
+      if (session.context) {
+        await session.context.close();
+        session.context = null;
+        session.page = null;
+      }
       const info = await lstat(session.profileDir).catch(error => error?.code === "ENOENT" ? null : Promise.reject(error));
       if (info?.isDirectory() && !info.isSymbolicLink() && save) {
         await encryptProfile({
