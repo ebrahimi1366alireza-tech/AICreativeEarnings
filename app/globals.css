@@ -1166,6 +1166,9 @@ button,.backup-actions button,.backup-import,.opportunity-form button,.income-fo
 /* High-visibility, persistent status for the Didit action on mobile and Android WebView. */
 .didit-status{display:block!important;min-height:48px;padding:12px 14px!important;margin:14px 0!important;border:1px solid rgba(177,155,255,.48)!important;border-radius:10px!important;background:#211b36!important;color:#f4efff!important;font-size:12px!important;font-weight:650!important;line-height:2!important;white-space:normal!important;overflow-wrap:anywhere!important;opacity:1!important;visibility:visible!important}
 
+.local-creative-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.local-creative-actions button{border:0;border-radius:8px;padding:10px 13px;background:#7656d9;color:white;font:inherit;font-size:11px;cursor:pointer}
+.local-creative-actions button:disabled{opacity:.55;cursor:not-allowed}
 .local-creative-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}
 .local-creative-form input,.local-creative-form select,.local-creative-form textarea{min-width:0;background:#101725;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text);font:inherit;font-size:11px}
 .local-creative-form textarea{grid-column:1/-1;resize:vertical;line-height:1.8}
