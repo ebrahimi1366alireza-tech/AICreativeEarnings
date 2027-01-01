@@ -29,7 +29,8 @@
         "tests/creative-engine-video.test.mjs",
         "tests/creative-engine-audio.test.mjs",
         "tests/creative-engine-bounded-response.test.mjs",
-        "tests/creative-engine-runtime-preflight.test.mjs"
+        "tests/creative-engine-runtime-preflight.test.mjs",
+        "tests/creative-engine-deployment.test.mjs"
       ]
     },
     {
