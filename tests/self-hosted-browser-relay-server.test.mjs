@@ -276,7 +276,7 @@ test("relay starts an owner-bound interactive session from a one-time grant and 
       calls.push(["start", input]);
       return { sessionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", ticket: "T".repeat(43), provider: input.provider, accountId: input.accountId, expiresAt: now + 600_000, restored: false, screenshot };
     },
-    async screenshot(input) { calls.push(["screenshot", input]); return screenshot; },
+    async screenshot(input) { calls.push(["screenshot", input]); return { screenshot, expiresAt: now + 600_000 }; },
     async input(input) { calls.push(["input", input]); return screenshot; },
     async finish(input) { calls.push(["finish", input]); return { saved: true, provider: "instagram", accountId: "main" }; }
   };
