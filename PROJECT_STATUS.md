@@ -3413,3 +3413,25 @@ This section corrects the interpretation of the user's instruction. The items be
 - [IN_PROGRESS] Owner-only assistant lifecycle remains the exclusive priority.
 - [BLOCKED / NOT VERIFIED] End-to-end controlled synthetic lifecycle and private artifact runtime round-trip remain unproven. Passing CI and an ACTIVE worker do not establish operational task completion.
 - [NEXT] Continue read-only code/test and infrastructure evidence review; preserve no-paid/no-production-write constraints and keep all audit updates confined to `automation/project-status`.
+
+
+## Daily infrastructure audit — 2027-01-01 (continuation 5; CI failure diagnosis and artifact-test boundary)
+
+> Read-only continuation. The only write is this status entry on `automation/project-status`. No application code, main branch, Supabase production data/schema, worker, queue, secrets, Vercel deployment, sandbox, or paid resource was changed.
+
+### New evidence from main-head workflows
+- [VERIFIED / FAILURE DIAGNOSED] Cloud desktop smoke run `53092151740` failed at the legacy step "Start XFCE, VNC, noVNC and Chrome". Its log explicitly says passwordless desktop is supported only inside GitHub Codespaces and refuses to expose noVNC without verified private-port authentication. The cleanup step passed and reported no process list. This is an expected security refusal on a generic GitHub-hosted runner, not proof of Codespaces quota exhaustion or of a broken authenticated Codespaces desktop. PR #500 changes this workflow to assert the refusal; that PR remains unmerged and no merge was performed.
+- [VERIFIED / LIMITED SCOPE] Browser Use runtime smoke run `53092151720` succeeded. It installed Browser Use 1.0.9 / browser-harness 0.1.13, ran two local Python unit tests, syntax-checked the helper and desktop scripts, and reported no cloud key (the doctor output says browser-use login is required for Browser() and bu-* models). It did not launch an authenticated user browser, test a live relay, or prove a persistent cloud session.
+- [VERIFIED] Main-head Motor Test Engine run `53092151640` remains successful. Its workflow is explicitly a CI pipeline of changed-file map, TypeScript, unit/assistant tests, production build, and Playwright E2E; it does not invoke the production worker or a live model provider.
+
+### Assistant lifecycle implementation/test boundary
+- [VERIFIED BY SOURCE] Main includes `tests/task-artifact-storage.test.mjs` with mocked Supabase admin/storage clients. It exercises owner/job/lease checks, hash mismatch rejection, upload failure, stale lease cleanup, and payload limits. These tests validate local logic against fakes; they do not write to or read back from the real private Supabase bucket.
+- [VERIFIED BY SOURCE] `task-artifact-storage.mjs` validates UUIDs, requires a running job with matching owner and lease, recomputes SHA-256, uploads to private bucket `assistant-task-artifacts`, then rechecks the lease and removes a stale upload. This is source-level safety evidence, not production persistence evidence.
+- [VERIFIED BY SOURCE] `job-checkpoint.mjs` validates owner/job/checkpoint identity, ordered stage transitions, bounded JSON and rejects sensitive field names. Unit tests cover tampering, identity mismatch, unsafe fields and immutability. No checkpoint write/read round-trip was executed in production.
+- [VERIFIED BY SOURCE] `task-execution-router.mjs` tests enforce consent, input, rights and budget gates; human-only actions (identity verification, wallet connection, payment, purchase and external submission) are held for the human. The tests use local fakes and do not establish that an actual provider or external action ran.
+- [VERIFIED] Production source still constructs the worker's Supabase admin client from `SUPABASE_SERVICE_ROLE_KEY`; TinyFish Browser/Agent are hard-disabled and TinyFish research client is null while the account wallet is blocked. No model invocation was made.
+- [NOT VERIFIED] End-to-end runtime remains unproven: no controlled synthetic job was enqueued/claimed by the deployed worker, no real private object round-trip was performed, no human approval was exercised, and no manual delivery or earnings record was created. Current production counts remain 439 `review_required`, 4 `failed`, 0 manual deliveries, 0 earnings rows.
+
+### Current disposition
+- [BLOCKED / NOT VERIFIED] Full operational lifecycle remains unaccepted pending explicitly authorized, controlled synthetic runtime validation. Mock-based CI is not a substitute for production object persistence or the complete lifecycle.
+- [NEXT] Continue evidence-only inspection of worker transitions, review/approval and delivery ledger constraints. Keep all production writes, task execution, paid providers, sandbox changes and PR merges disabled unless separately authorized.
