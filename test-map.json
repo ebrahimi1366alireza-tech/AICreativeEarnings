@@ -1290,6 +1290,57 @@
       "tests": [
         "tests/opportunity-evidence-audit.test.mjs"
       ]
+    },
+    {
+      "pattern": "^tests/cloud-browser-session-vault\\.test\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-session-vault.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/cloud-desktop-security\\.test\\.mjs$",
+      "tests": [
+        "tests/cloud-desktop-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/cloud-browser-session-autosave\\.test\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-session-autosave.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/cloud-browser-session-autosave\\.sh$",
+      "tests": [
+        "tests/cloud-browser-session-autosave.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^scripts/stop-cloud-desktop\\.sh$",
+      "tests": [
+        "tests/cloud-desktop-security.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/cloud-browser-session-vault\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-session-vault.test.mjs",
+        "e2e/cloud-browser-session-recovery.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^scripts/cloud-browser-session\\.mjs$",
+      "tests": [
+        "tests/cloud-browser-session-vault.test.mjs",
+        "tests/cloud-browser-session-autosave.test.mjs",
+        "e2e/cloud-browser-session-recovery.spec.ts"
+      ]
+    },
+    {
+      "pattern": "^scripts/start-cloud-desktop\\.sh$",
+      "tests": [
+        "tests/cloud-desktop-security.test.mjs"
+      ]
     }
   ],
   "ignored": [

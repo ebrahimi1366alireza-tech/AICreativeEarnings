@@ -102,3 +102,54 @@ When an active Vercel snapshot exists, its browser profile is preserved, but thi
 - The 2026-12-18 retention-policy update successfully set **future** snapshots to no-expiration, but a fresh snapshot lookup showed that it did **not** change the current snapshot's existing `expiresAt`. The current browser profile is therefore at risk of expiring before the free quota resets; do not claim it has been preserved.
 - No free, supported operation was found that extends an already-created snapshot without restoring the sandbox. Restoring it is currently blocked by HTTP 402. No paid plan, new sandbox, or paid compute was used.
 - The recovery workflow checks the actual current snapshot metadata before attempting a resume. If the snapshot expires or disappears before the quota reset, it reports that state and does not create a replacement or imply that the old browser profile can be recovered.
+
+## Mobile-first access for the owner's phone
+
+The passwordless noVNC launcher is intentionally supported only inside GitHub Codespaces, where port 6080 is explicitly configured as **private** and access is gated by GitHub authentication. The launcher exits before starting services in any other environment; it does not assume Google Cloud Shell or another preview proxy provides equivalent protection.
+
+The Codespaces desktop is configured to open port 6080 in the browser automatically and keep it **private**. This removes the separate VNC password prompt: the browser desktop is reachable only after GitHub/Codespaces authenticates the owner to the private forwarded port. The VNC server binds to loopback and accepts connections only from the local websockify bridge; do not change the forwarded port visibility to Public.
+
+Phone workflow after the Codespace has been created and the desktop has started:
+
+1. Open the Codespace's **Ports** panel and open the forwarded port **6080** in the browser. GitHub may ask for sign-in once; complete that sign-in in the normal mobile browser.
+2. noVNC opens the desktop. Use its side toolbar's scaling option to fit the screen and its virtual keyboard control when the Android keyboard is needed. Rotate the phone to landscape for forms with many fields.
+3. Chrome is already open. Navigate to the target website and sign in directly there. Do not enter passport, KYC, banking, wallet recovery, or payment secrets into this temporary browser.
+4. When finished, run `bash scripts/stop-cloud-desktop.sh` for a final encrypted checkpoint. Automatic encrypted checkpoints also run every 60 seconds when the Codespaces secret is configured. Without that secret, the profile is ephemeral and logins will not survive a Codespace stop.
+
+Security rationale: the VNC protocol itself is passwordless only because the entire 6080 route is gated by GitHub's private Codespaces authentication and is not publicly exposed. If private-port enforcement cannot be confirmed, do not run this passwordless mode. The browser is a human-operated desktop at this stage; it is not yet a mobile-native remote-control API for the Opportunity Triage assistant.
+
+This improves the login experience on a phone, but it does not remove the one-time GitHub/Codespaces sign-in or create a running Codespace. No paid compute, billing upgrade, or paid browser service is enabled.
+
+
+## Encrypted Codespaces browser-session persistence
+
+The Android Codespaces desktop now has an opt-in encrypted profile vault:
+
+- Before Chrome starts, `scripts/cloud-browser-session.mjs restore` decrypts the owner/provider/account-scoped archive into the runtime-only profile directory.
+- Every 60 seconds, the autosave helper briefly pauses Chrome, writes an authenticated AES-256-GCM checkpoint with mode `0600`, then resumes Chrome without deleting the active profile. During normal shutdown, the stop script creates one final encrypted archive after Chrome closes and removes the plaintext runtime profile.
+- Vault files live outside the repository by default at `/workspaces/.cloud-browser-sessions`; the provider/account scope is isolated in the path and authenticated as AES-GCM additional data.
+- The encryption key is supplied only through the Codespaces secret `CLOUD_BROWSER_SESSION_KEY` (base64-encoded 32-byte key). Never put it in devcontainer JSON, repository secrets, source control, terminal output, or chat.
+- The launcher removes the key's exported environment attribute before starting desktop services or Chrome, then passes it only to the short-lived vault helper; the `tar` subprocess receives a minimal environment without the key. This prevents ordinary child-environment inheritance, but it is not isolation against a compromised process running under the same Unix user; the Codespace remains a trusted execution boundary.
+- The default scope is derived from the stable `CODESPACE_NAME` and uses `chrome / primary`; optional `CLOUD_BROWSER_OWNER_ID`, `CLOUD_BROWSER_PROVIDER`, and `CLOUD_BROWSER_ACCOUNT_ID` values override it. The vault rejects a restore under a different owner/provider/account scope. The checkpoint interval defaults to 60 seconds and can be set between 15 and 900 seconds with `CLOUD_BROWSER_SESSION_CHECKPOINT_SECONDS`.
+- Generate a key locally in a trusted terminal with `openssl rand -base64 32`, then store it directly as a Codespaces secret. Do not send the generated key to ChatGPT or commit it.
+- If the key or stable Codespace scope is absent, the desktop deliberately falls back to an ephemeral profile and prints a non-secret notice. It does not claim that sessions persist.
+- If encryption fails during stop, the script removes the plaintext runtime profile and exits with an error rather than leaving an unencrypted archive behind.
+
+The vault format is versioned and records key version 1. Rotation requires an explicit migration path that can decrypt with the old key and re-encrypt with the new key; do not overwrite the active secret until that migration is implemented and tested. The vault protects stored archives, not the live in-memory browser process. While Chrome is running, the runtime profile is plaintext and must remain in a private Codespaces environment.
+
+Automated tests cover synthetic profile save/restore, ciphertext opacity, owner/provider isolation, missing-key rejection, and tamper rejection. This does not provision a persistent host or configure Codespaces secrets. Codespaces workspace storage survives ordinary stop/start, but deletion/rebuild and provider retention policies must be separately verified before promising indefinite recovery.
+
+
+## Codespaces encrypted-session checkpointing
+
+The mobile desktop now runs Chrome in its own process group and periodically checkpoints the profile every 60 seconds while Chrome is briefly paused. This avoids relying on a stop hook that Codespaces does not guarantee. The checkpoint archive is AES-256-GCM encrypted before it is written beneath `/workspaces/.cloud-browser-sessions`, outside the checked-out repository, with owner-only permissions. A matching `.gitignore` rule also protects the same directory if an operator overrides the path to place it inside the repository. Chrome's transient singleton lock and DevTools marker files are excluded from the archive.
+
+For this Codespace, the stable default scope is `CODESPACE_NAME / chrome / primary`. Optional `CLOUD_BROWSER_OWNER_ID`, `CLOUD_BROWSER_PROVIDER`, and `CLOUD_BROWSER_ACCOUNT_ID` variables can override that scope. A Codespaces development-environment secret named `CLOUD_BROWSER_SESSION_KEY` is still required. Generate a 32-byte key in a trusted terminal with `openssl rand -base64 32` and add it directly in GitHub Settings → Codespaces → Secrets, granting access only to this repository. Never put the value in source control, a repository Actions secret, devcontainer JSON, chat, logs, or screenshots. Codespaces exposes development-environment secrets to lifecycle scripts after the Codespace is running; they are not available during image build. See [GitHub's Codespaces secrets guidance](https://docs.github.com/en/codespaces/managing-your-codespaces/managing-your-account-specific-secrets-for-github-codespaces).
+
+The 60-second checkpoint means a sudden stop can lose at most the changes since the last successful checkpoint, rather than the entire login session. The ordinary stop script also performs a final save after stopping Chrome cleanly. If the key is absent, the runtime stays explicitly ephemeral and does not claim persistence. Codespaces keeps files under `/workspaces` across ordinary stop/start and container rebuilds, while `/tmp` is cleared on stop; see [GitHub's persistence documentation](https://docs.github.com/en/codespaces/developing-in-a-codespace/persisting-environment-variables-and-temporary-files).
+
+This is not yet a live Codespaces runtime proof: no Codespace has been started or restarted by these repository changes. The browser session is not considered complete until the encrypted checkpoint is observed, the Codespace is stopped and restarted, and a synthetic authenticated local page remains signed in after restore. This change does not create a Codespace, configure a secret, change billing, or deploy anything.
+
+### Current runtime blocker (2026-12-29)
+
+The owner has already configured `CLOUD_BROWSER_SESSION_KEY` as a Codespaces development-environment secret; do not request the key again. GitHub currently reports the account's monthly free Codespaces usage is exhausted or its budget limit has been reached, so starting the live desktop/runtime test is blocked. Keep the PR unmerged and do not increase the budget, enable paid compute, or use a paid fallback. Resume the runtime acceptance test only after free Codespaces capacity is available.

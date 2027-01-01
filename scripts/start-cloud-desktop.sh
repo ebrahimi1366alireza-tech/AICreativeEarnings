@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Optional browser-based Linux desktop for GitHub Codespaces or Google Cloud Shell on Android.
+# Browser-based Linux desktop for GitHub Codespaces on Android only.
 # The forwarded 6080 port must remain PRIVATE in Codespaces.
 # Never use this environment for passport/KYC, banking, wallet secrets, or other sensitive data.
 
@@ -9,6 +9,19 @@ STATE_DIR="${TMPDIR:-/tmp}/ai-creative-cloud-desktop"
 DISPLAY_NUM=":1"
 VNC_PORT="5901"
 WEB_PORT="6080"
+
+# Keep the encryption key in this shell only; browser and desktop services must never inherit it.
+SESSION_KEY="${CLOUD_BROWSER_SESSION_KEY:-}"
+export -n CLOUD_BROWSER_SESSION_KEY 2>/dev/null || true
+
+# Passwordless VNC is safe only behind GitHub Codespaces private-port authentication.
+# Fail closed everywhere else; do not assume another provider has an equivalent auth proxy.
+if [[ "${CODESPACES:-}" != "true" ]]; then
+  echo "This passwordless desktop is supported only inside GitHub Codespaces." >&2
+  echo "Refusing to expose noVNC without verified private-port authentication." >&2
+  exit 1
+fi
+
 mkdir -p "$STATE_DIR"
 chmod 700 "$STATE_DIR"
 touch "$STATE_DIR/pids"
@@ -17,11 +30,15 @@ chmod 600 "$STATE_DIR/pids"
 cleanup_partial_start() {
   local status=$?
   if [[ $status -ne 0 && -f "$STATE_DIR/pids" ]]; then
+    if [[ -s "$STATE_DIR/chrome.pid" ]]; then
+      read -r chrome_pid < "$STATE_DIR/chrome.pid"
+      [[ "$chrome_pid" =~ ^[0-9]+$ ]] && kill -TERM -- "-$chrome_pid" 2>/dev/null || true
+    fi
     while read -r pid; do
       [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
     done < "$STATE_DIR/pids"
     rm -f "$STATE_DIR/pids" "$STATE_DIR/x11vnc.pass" "$STATE_DIR/vnc-password"
-    rm -rf "$STATE_DIR"/chrome-profile.*
+    rm -rf "$STATE_DIR/chrome-profile" "$STATE_DIR"/chrome-profile.*
   fi
 }
 trap cleanup_partial_start EXIT
@@ -35,7 +52,7 @@ if ! command -v sudo >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! command -v Xvfb >/dev/null 2>&1 || ! command -v x11vnc >/dev/null 2>&1 || ! command -v websockify >/dev/null 2>&1 || ! command -v startxfce4 >/dev/null 2>&1 || ! command -v dbus-launch >/dev/null 2>&1 || ! command -v openssl >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || [[ ! -d /usr/share/novnc ]]; then
+if ! command -v Xvfb >/dev/null 2>&1 || ! command -v x11vnc >/dev/null 2>&1 || ! command -v websockify >/dev/null 2>&1 || ! command -v startxfce4 >/dev/null 2>&1 || ! command -v dbus-launch >/dev/null 2>&1 || ! command -v openssl >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || ! command -v setsid >/dev/null 2>&1 || [[ ! -d /usr/share/novnc ]]; then
   echo "Installing XFCE, Xvfb, VNC and noVNC packages..."
   timeout 300s sudo apt-get update -o Acquire::Retries=2
   timeout 600s sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -63,17 +80,10 @@ if [[ -f "$STATE_DIR/pids" ]]; then
   rm -f "$STATE_DIR/pids"
 fi
 
-# Classic VNC authentication uses only the first 8 characters. Generate 8
-# alphanumeric characters; the forwarded port must also remain GitHub-private.
-VNC_PASSWORD="$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | cut -c1-8)"
-printf "%s\\n" "$VNC_PASSWORD" > "$STATE_DIR/vnc-password"
-chmod 600 "$STATE_DIR/vnc-password"
-if [[ ${#VNC_PASSWORD} -ne 8 ]]; then
-  echo "Could not generate the temporary VNC password." >&2
-  exit 1
-fi
-x11vnc -storepasswd "$VNC_PASSWORD" "$STATE_DIR/x11vnc.pass" >/dev/null
-chmod 600 "$STATE_DIR/x11vnc.pass"
+# The noVNC endpoint is exposed only through a GitHub Codespaces PRIVATE
+# forwarded port (6080). GitHub authentication protects access to that port.
+# VNC itself therefore uses no second password prompt, which is difficult on
+# mobile touchscreens. Never change the Codespaces port visibility to public.
 
 echo "Starting virtual display and XFCE..."
 Xvfb "$DISPLAY_NUM" -screen 0 1440x900x24 -nolisten tcp >"$STATE_DIR/xvfb.log" 2>&1 &
@@ -83,9 +93,9 @@ sleep 2
 DISPLAY="$DISPLAY_NUM" dbus-launch --exit-with-session startxfce4 >"$STATE_DIR/xfce.log" 2>&1 &
 XFCE_PID=$!
 track_pid "$XFCE_PID"
-echo "Starting local VNC server and authenticated web proxy..."
+echo "Starting private VNC server and authenticated Codespaces tunnel..."
 x11vnc -display "$DISPLAY_NUM" -rfbport "$VNC_PORT" -localhost \
-  -forever -shared -rfbauth "$STATE_DIR/x11vnc.pass" >"$STATE_DIR/vnc.log" 2>&1 &
+  -forever -shared -nopw >"$STATE_DIR/vnc.log" 2>&1 &
 VNC_PID=$!
 track_pid "$VNC_PID"
 websockify --web=/usr/share/novnc "0.0.0.0:$WEB_PORT" "localhost:$VNC_PORT" \
@@ -102,11 +112,14 @@ for pid in "$XVFB_PID" "$XFCE_PID" "$VNC_PID" "$WEB_PID"; do
 done
 
 echo "Launching Google Chrome..."
-CHROME_PROFILE="$(mktemp -d "$STATE_DIR/chrome-profile.XXXXXX")"
-DISPLAY="$DISPLAY_NUM" google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run \
+CHROME_PROFILE="$STATE_DIR/chrome-profile"
+CLOUD_BROWSER_SESSION_KEY="$SESSION_KEY" CLOUD_BROWSER_OWNER_ID="${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" node scripts/cloud-browser-session.mjs restore
+DISPLAY="$DISPLAY_NUM" setsid google-chrome --user-data-dir="$CHROME_PROFILE" --no-first-run --restore-last-session \
   --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --start-maximized about:blank \
   >"$STATE_DIR/chrome.log" 2>&1 &
 CHROME_PID=$!
+printf "%s\n" "$CHROME_PID" > "$STATE_DIR/chrome.pid"
+chmod 600 "$STATE_DIR/chrome.pid"
 track_pid "$CHROME_PID"
 sleep 2
 if ! kill -0 "$CHROME_PID" 2>/dev/null; then
@@ -117,12 +130,19 @@ fi
 
 echo
 echo "Cloud desktop started."
-if [[ -n "${WEB_HOST:-}" ]]; then
-  echo "Google Cloud Shell preview URL: https://${WEB_PORT}-${WEB_HOST}"
-else
-  echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel."
-fi
-echo "noVNC password: $VNC_PASSWORD"
+echo "Open the PRIVATE forwarded port $WEB_PORT in the Codespaces Ports panel, then choose Open in Browser."
 echo "Desktop: 1440x900; browser: Google Chrome"
 echo "Stop it with: bash scripts/stop-cloud-desktop.sh"
-echo "The browser profile is temporary. Do not enter sensitive identity, payment, or wallet data."
+echo "Access is protected by GitHub Codespaces authentication; keep port $WEB_PORT PRIVATE."
+echo "Session persistence is encrypted when the Codespaces vault key and account scope are configured; otherwise the profile is ephemeral."
+if [[ -n "$SESSION_KEY" && -n "${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" ]]; then
+  CLOUD_BROWSER_SESSION_KEY="$SESSION_KEY" CLOUD_BROWSER_OWNER_ID="${CLOUD_BROWSER_OWNER_ID:-${CODESPACE_NAME:-}}" CLOUD_BROWSER_PROFILE_DIR="$CHROME_PROFILE" bash scripts/cloud-browser-session-autosave.sh "$CHROME_PID" &
+  AUTOSAVE_PID=$!
+  printf "%s\n" "$AUTOSAVE_PID" > "$STATE_DIR/autosave.pid"
+  chmod 600 "$STATE_DIR/autosave.pid"
+  track_pid "$AUTOSAVE_PID"
+  echo "Encrypted session checkpointing is enabled (60-second interval)."
+else
+  echo "Encrypted session checkpointing is disabled until Codespaces secret and account scope are configured."
+fi
+echo "Do not enter sensitive identity, payment, or wallet data."
