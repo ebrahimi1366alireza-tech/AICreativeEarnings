@@ -66,7 +66,7 @@ function cleanPayload(value: unknown) {
 }
 
 function workerError(result: { status: number; reason?: string }) {
-  const status = [400, 401, 404, 413, 429, 503].includes(result.status) ? result.status : 502;
+  const status = [400, 401, 404, 409, 413, 429, 503].includes(result.status) ? result.status : 502;
   return NextResponse.json({
     ok: false,
     error: result.reason || "creative_worker_api_request_failed"
