@@ -320,3 +320,44 @@ test("failed Chromium close keeps the profile intact until a later encrypted che
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("failed startup close preserves the profile until a later encrypted checkpoint", async () => {
+  const { root, env } = await setup();
+  let closeAttempts = 0;
+  const chromium = fakeChromium();
+  const launch = chromium.launchPersistentContext;
+  chromium.launchPersistentContext = async (...args) => {
+    const context = await launch(...args);
+    const page = context.pages()[0];
+    const goto = page.goto;
+    page.goto = async () => { throw new Error("synthetic_navigation_failure"); };
+    const close = context.close;
+    context.close = async () => {
+      closeAttempts += 1;
+      if (closeAttempts === 1) throw new Error("synthetic_startup_close_failure");
+      return close();
+    };
+    return context;
+  };
+  const manager = createInteractiveBrowserSessionManager({ env, chromium, hostResolver: async () => [] });
+  try {
+    await assert.rejects(
+      () => manager.start({ ownerId, provider: "instagram", accountId: "startup-close" }),
+      /synthetic_navigation_failure/
+    );
+    const runtimeRoot = path.join(env.SELF_HOSTED_BROWSER_RUNTIME_DIR, "ai-creative-browser-onboarding");
+    const entries = await (await import("node:fs/promises")).readdir(runtimeRoot);
+    assert.equal(entries.length, 1);
+    const profileDir = path.join(runtimeRoot, entries[0]);
+    assert.equal((await stat(profileDir)).isDirectory(), true);
+    await manager.closeAll();
+    assert.equal(closeAttempts, 2);
+    const vaultFile = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "instagram", "startup-close.session.enc");
+    const encrypted = await readFile(vaultFile);
+    assert.ok(encrypted.length > 64);
+    assert.equal(encrypted.includes(Buffer.from("synthetic-authenticated-cookie")), false);
+    await assert.rejects(() => stat(profileDir), { code: "ENOENT" });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
