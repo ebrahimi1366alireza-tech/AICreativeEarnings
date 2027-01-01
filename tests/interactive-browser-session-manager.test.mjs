@@ -109,6 +109,7 @@ test("interactive controls accept only bounded human input and allowlisted navig
     await assert.rejects(() => manager.input({ ...auth, action: "type", text: "x".repeat(1025) }), /text_invalid/);
     await assert.rejects(() => manager.input({ ...auth, action: "key", key: "Control+V" }), /key_invalid/);
     await assert.rejects(() => manager.input({ ...auth, action: "navigate", url: "https://evil.example/" }), /navigation_denied/);
+    await assert.rejects(() => manager.input({ ...auth, action: "navigate", url: "https://instagram.com:444/" }), /navigation_denied/);
     await assert.rejects(() => manager.input({ ...auth, action: "evaluate", script: "document.cookie" }), /action_unsupported/);
     await manager.finish(auth);
   } finally {
