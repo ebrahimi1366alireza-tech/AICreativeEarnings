@@ -51,7 +51,7 @@ test("private media route supports owner-authenticated inline previews without c
 });
 
 test("changing capability resets the prior content template to a compatible neutral default", () => {
-  assert.match(component, /setTemplateId\(nextCapability === "translation" \? "translation" : "free"\)/);
+  assert.match(component, /nextCapability === "translation" \? "translation" : nextCapability === "image" \? "image" : nextCapability === "video" \? "videoPrompt" : nextCapability === "audio" \? "audioPrompt" : "free"/);
 });
 
 test("editable text drafts can be downloaded locally without a server-side export or upload", () => {
