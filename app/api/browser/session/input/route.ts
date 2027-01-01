@@ -11,6 +11,13 @@ const SESSION_TICKET_COOKIE = "creativeops_browser_session_ticket";
 const NO_STORE = { "Cache-Control": "no-store, private", "Referrer-Policy": "no-referrer" };
 const ACTIONS = new Set(["click", "type", "key", "scroll", "navigate"]);
 
+function clearSessionCookies(response: NextResponse) {
+  for (const name of [SESSION_ID_COOKIE, SESSION_TICKET_COOKIE]) {
+    response.cookies.set(name, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/api/browser/session", maxAge: 0 });
+  }
+  return response;
+}
+
 function sameOrigin(request: NextRequest) {
   return request.headers.get("origin") === request.nextUrl.origin &&
     request.headers.get("sec-fetch-site") !== "cross-site";
