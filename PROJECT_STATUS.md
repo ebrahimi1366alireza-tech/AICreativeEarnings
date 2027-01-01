@@ -3323,3 +3323,36 @@ This section corrects the interpretation of the user's instruction. The items be
 - [NOT_VERIFIED] No controlled synthetic task was executed through the full chain: enqueue → worker execution → private artifact persistence → QC → human approval → delivery preparation → earnings ledger. CI success is not a substitute for this operational test.
 - [SCOPE] No opportunity discovery, platform research, game checks, registration, task claim, external delivery, payment, transaction, live provider/model request, paid API, paid sandbox, migration, deployment, secret change, or queue mutation was performed.
 - [NEXT] Continue read-only verification from this snapshot. Resolve storage persistence only through a separately authorized design/change; retain the two protected migration gates and the no-paid-services rule. Keep status changes confined to this audit branch.
+
+
+## Daily infrastructure audit — 2027-01-01 (continuation 2; read-only production checks)
+
+> Scope: exclusive assistant/in-app lifecycle infrastructure. The only repository write in this run is this status-file append on `automation/project-status`. No main-branch, application-code, configuration, secrets, Supabase, worker, queue, Vercel, deployment, sandbox, or billing mutation was performed.
+
+### GitHub and CI
+- [VERIFIED] Main HEAD remains `40a988d2a6e4a3ad00edaacf44fdac90e72c190e` (`Add self-hosted cloud browser relay and encrypted runtime`). Latest production deployment below serves this commit.
+- [VERIFIED] Open PR #500 (`524f003bc1c6e55d25996e0efff0eea5982390a2`) has seven successful PR-head workflows: Cloud desktop smoke `53092266219`, Self-hosted browser relay validation `53092266220`, Cloud browser container recovery `53092266204`, Android APK build `53092266184`, Opportunity triage `53092266312`, App quality `53092266218`, and Android emulator advisory `53092266258`. PR #500 tests refusal outside authenticated private Codespaces and relay/container behavior in CI; it does not prove an active persistent host or a user-connected session.
+- [VERIFIED] PR #496 (`665d295f23d3656241396eaa883b15e47710fd25`) disables the metered external image-generation UI, which aligns with the no-paid-provider rule. Its PR-head Motor Test Engine run `53078148262` failed: 1,056 passed and 5 failed. The five failures are stale expectations for the removed image form (test 73 plus tests 376, 377, 378 and 380); production build then failed and Playwright could not start because no `.next` build existed. PR #496 also has failed Opportunity Triage `53078148259`, Filter Validation `53078148257`, and App Quality `53078148267`; Android build `53078148294` and emulator advisory `53078148296` passed. Do not call this PR green or merge it. No fix was made because this audit is restricted to PROJECT_STATUS.md.
+- [VERIFIED] Main-head Android emulator advisory runs `53092416556` and `53092326473` report SUCCESS; the main-head App Quality run `53092207999` is CANCELLED. These workflow outcomes are not a physical-phone test or end-to-end earnings-lifecycle proof.
+- [VERIFIED] Browser public scheduled check `53102861908` succeeded. The last recorded persistent-browser wake run `53079014799` failed. Public URL checks do not establish private worker/relay health.
+- [VERIFIED] The status branch exists and was read before this append. Main's status file was not touched; no PR was merged.
+
+### Supabase production — read-only
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` is `ACTIVE_HEALTHY`, Postgres 17.12.0.000, region `eu-central-1`.
+- [VERIFIED] Exactly 58 applied migrations were returned. Protected migrations `20261217000100` and `20261217000200` remain absent. The known migration-ledger/source-filename mismatch at live version `20261220234316` remains unresolved; no statement-level comparison or migration write was performed.
+- [VERIFIED] `assistant-jobs-worker` remains ACTIVE v131, bundle SHA256 `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`. No invocation or deployment was performed.
+- [VERIFIED] Bucket `assistant-task-artifacts` exists, is private, has a 409,600-byte cap and allows `text/markdown` only.
+- [BLOCKED] Current `storage.objects` policy inspection returned only `Owners read own assistant task artifacts` (SELECT, authenticated, owner-folder and matching job ownership). No INSERT/UPDATE policy was returned. A private-artifact write/read/hash round-trip remains unverified and the authenticated upload route remains blocked by the observed policy state. Do not deploy a worker update before the private bucket and ownership/write design are safely resolved.
+- [VERIFIED] Queue snapshot remains 439 `review_required` and 4 `failed`; no other status was returned. No queue rows were changed or retried.
+
+### Vercel and cloud-browser status — read-only
+- [VERIFIED] Latest production deployment `dpl_HF3GTGiTSEm34zJWsX7kH1UTEXjd` is READY for main commit `40a988d2a6e4a3ad00edaacf44fdac90e72c190e`. This is a deployment-state check, not lifecycle acceptance.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` remains STOPPED. Snapshot reference: `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX`; last session `sbx_1DriW00jtdPHRjbjZt8p1oXzU86M` stopped by timeout. Vercel's read-only details did not provide a current snapshot-expiry timestamp, so expiry is [NOT_VERIFIED]. No resume, extend, new sandbox, snapshot creation, or billing action was performed.
+- [NOT_VERIFIED] No active OpenCode/OpenHands process, live relay connection, or live user browser session is evidenced. Codespaces quota/reset state is also NOT_VERIFIED; CI success is not evidence of account quota availability.
+
+### Lifecycle acceptance gates
+- [IN_PROGRESS] Owner-only assistant lifecycle remains the exclusive priority.
+- [BLOCKED] End-to-end controlled synthetic task cycle is not proven: enqueue → worker execution → durable private artifact write/read/hash → QC → human approval → delivery-manifest preparation → owner-confirmed earnings-ledger entry.
+- [BLOCKED] Private artifact write policy/persistence gate remains open. Migration mismatch remains subject to statement-level reconciliation. Protected migrations remain unapplied.
+- [NOT_VERIFIED] Live model execution, physical-phone test, production delivery preparation, ledger chain, and real payment are not verified. No provider-backed tests were run.
+- [SAFETY] No opportunity search, platform research, browser-game check, registration, customer acquisition, task claim/execution, external delivery, payment/transaction, OAuth/KYC/social action, paid API, paid sandbox, secret change, migration, deployment, or queue mutation was performed.
