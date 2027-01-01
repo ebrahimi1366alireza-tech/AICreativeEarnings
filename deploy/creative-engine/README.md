@@ -39,7 +39,7 @@ sudo systemctl enable --now creative-engine-worker
 sudo systemctl status creative-engine-worker
 ```
 
-The unit uses a dedicated unprivileged account, restrictive filesystem permissions, a private temporary directory, no privilege escalation, and writable access only to the queue and asset directories. It does not enable a network listener on a public interface. Do not add `PrivateNetwork=true`: the worker must reach loopback Ollama/ComfyUI processes and the app server's HTTPS relay.
+The unit uses a dedicated unprivileged account, restrictive filesystem permissions, a private temporary directory, no privilege escalation, and writable access only to the queue and asset directories. It also limits process count and open file descriptors, hides most of `/proc`, and blocks changes to host/kernel settings. It does not enable a network listener on a public interface. Do not add `PrivateNetwork=true`: the worker must reach loopback Ollama/ComfyUI processes and the app server's HTTPS relay.
 
 Before enabling production jobs, run `npm run creative:preflight` as the worker account with the same local runtime environment. Install compatible models and workflows manually only after hardware and commercial-license review. The engine will not download them.
 
