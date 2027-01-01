@@ -21,9 +21,13 @@ test("browser session grant route never accepts client-supplied owner IDs or GET
   assert.match(route, /export async function DELETE/);
   assert.doesNotMatch(route, /export async function GET/);
   assert.match(route, /Referrer-Policy.*no-referrer/);
+  assert.match(route, /httpOnly: true/);
+  assert.match(route, /sameSite: "strict"/);
+  assert.doesNotMatch(route, /grant: result\.grant/);
   assert.match(route, /Cache-Control.*no-store/);
 });
 
 test("browser session grant route has separate owner-bound revoke operation", () => {
-  assert.match(route, /relay\.revokeGrant\(\{ ownerId: owner\.id, token: body\.token \}\)/);
+  assert.match(route, /relay\.revokeGrant\(\{ ownerId: owner\.id, token \}\)/);
+  assert.match(route, /request\.cookies\.get\(GRANT_COOKIE\)/);
 });
