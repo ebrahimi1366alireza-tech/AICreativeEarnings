@@ -11,6 +11,9 @@ const MAX_PAGE_TEXT = 80_000;
 const SAFE_PART = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
 
 const SESSION_LOCKS = new Map();
+// Retain private tmpfs profiles when an encrypted checkpoint temporarily fails.
+// The next request for the same owner/provider/account retries before restoring.
+const PENDING_CHECKPOINTS = new Map();
 
 async function withSessionLock(key, operation) {
   const previous = SESSION_LOCKS.get(key) || Promise.resolve();
@@ -182,7 +185,8 @@ export async function revokeBrowserSession({ sessionRoot, ownerId, provider = "c
 export function createVaultBackedBrowserRunner({
   env = process.env,
   chromium = playwrightChromium,
-  now = () => Date.now()
+  now = () => Date.now(),
+  encryptProfile = encryptBrowserProfile
 } = {}) {
   const vaultEnv = { ...env };
   // The relay process retains the key only in this closure. Chrome and every
@@ -197,9 +201,21 @@ export function createVaultBackedBrowserRunner({
     const ownerId = safePart(command.ownerId, "owner");
     const provider = safePart(command.sessionProvider || "chrome", "provider");
     const accountId = safePart(command.sessionAccountId || "primary", "account");
-    return withSessionLock([ownerId, provider, accountId].join(":"), async () => {
+    const scopeKey = [ownerId, provider, accountId].join(":");
+    return withSessionLock(scopeKey, async () => {
       if (!sessionKeyEnv(vaultEnv)) throw new Error("browser_session_vault_key_not_configured");
-  
+
+      const pending = PENDING_CHECKPOINTS.get(scopeKey);
+      if (pending) {
+        try {
+          await encryptProfile({ profileDir: pending.profileDir, vaultFile: pending.vaultFile, ownerId, provider, accountId, env: vaultEnv });
+          await rm(pending.profileDir, { recursive: true, force: true });
+          PENDING_CHECKPOINTS.delete(scopeKey);
+        } catch {
+          throw new Error("browser_session_checkpoint_pending");
+        }
+      }
+
       const sessionRoot = await ensurePrivateDirectory(vaultEnv.SELF_HOSTED_BROWSER_SESSION_DIR || "/var/lib/ai-creative-browser/sessions");
       const ownerDir = await ensurePrivateDirectory(path.join(sessionRoot, ownerId));
       const providerDir = await ensurePrivateDirectory(path.join(ownerDir, provider));
@@ -213,6 +229,7 @@ export function createVaultBackedBrowserRunner({
       let restored = false;
       let context;
       let output;
+      let checkpointError = null;
       try {
         try {
           const info = await stat(vaultFile);
@@ -252,12 +269,18 @@ export function createVaultBackedBrowserRunner({
         catch (error) { if (error?.code !== "ENOENT") throw error; }
         if (profileInfo?.isDirectory() && !profileInfo.isSymbolicLink()) {
           try {
-            await encryptBrowserProfile({ profileDir, vaultFile, ownerId, provider, accountId, env: vaultEnv });
-          } finally {
+            await encryptProfile({ profileDir, vaultFile, ownerId, provider, accountId, env: vaultEnv });
             await rm(profileDir, { recursive: true, force: true });
+            PENDING_CHECKPOINTS.delete(scopeKey);
+          } catch (error) {
+            // Never delete the only remaining copy of an authenticated profile.
+            // Keep it in the private runtime tmpfs and retry on the next scoped run.
+            PENDING_CHECKPOINTS.set(scopeKey, { profileDir, vaultFile });
+            checkpointError = error;
           }
         }
       }
+      if (checkpointError) throw new Error("browser_session_checkpoint_failed");
       return output;
     });
 
