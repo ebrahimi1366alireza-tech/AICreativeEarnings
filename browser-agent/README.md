@@ -26,6 +26,18 @@ The repository's GitHub Actions runner installs Browser Use 1.0.9 and its own lo
 
 This proves that a temporary headless browser works inside GitHub Actions. It does **not** provide a persistent interactive browser for the owner's phone, a 24/7 browser, or an interactive game session. Each CI runner is temporary.
 
+## Secure session-onboarding grant foundation
+
+`session-onboarding-grants.mjs` adds a small server-side primitive for a future owner-controlled Continue flow:
+- Generates a cryptographically random, short-lived bearer token (five minutes by default; ten-minute hard maximum).
+- Persists only the SHA-256 token digest, with owner/provider/account scope and restrictive file permissions.
+- Atomically allows one claim, rejects expired/replayed tokens, and supports revocation.
+- Refuses symlinked storage roots and unsafe scope values.
+
+This is **not yet a working login/Continue experience**. It does not create a browser page, expose a URL, accept cookies, or connect a user to the relay. The future HTTPS onboarding route must authenticate/bind the owner, keep tokens out of logs, use a one-time claim, and let the owner complete login/OTP/CAPTCHA directly with the provider. No credentials, cookies, or session exports belong in the app or repository.
+
+Focused tests: `node --test tests/session-onboarding-grants.test.mjs`.
+
 ## Supervised Freelancer profile fill
 
 The profile helper can fill only non-sensitive fields with explicit semantic labels after the owner signs in and opens Freelancer's Edit Profile page. It supports:
