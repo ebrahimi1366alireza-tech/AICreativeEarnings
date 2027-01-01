@@ -231,7 +231,11 @@ export default function LocalCreativeEngine() {
       <p>این مسیر فقط از مدل‌ها و فایل‌های نصب‌شده روی میزبان اختصاصی استفاده می‌کند. هیچ سرویس خارجی یا مسیر پولی جایگزین نمی‌شود. تا آماده‌شدن میزبان و HTTPS Relay، درخواست با خطای روشن متوقف خواهد شد.</p>
       <form className="local-creative-form" onSubmit={submit}>
         <label htmlFor="local-creative-capability">نوع کار</label>
-        <select id="local-creative-capability" value={capability} onChange={event => setCapability(event.target.value)} disabled={busy || Boolean(jobId && !pollDone.current)}>
+        <select id="local-creative-capability" value={capability} onChange={event => {
+          const nextCapability = event.target.value;
+          setCapability(nextCapability);
+          setTemplateId(nextCapability === "translation" ? "translation" : "free");
+        }} disabled={busy || Boolean(jobId && !pollDone.current)}>
           {CAPABILITIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         {capability !== "quality" && <>
