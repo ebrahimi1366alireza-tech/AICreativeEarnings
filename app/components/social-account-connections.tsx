@@ -119,7 +119,7 @@ export default function SocialAccountConnections() {
         <div><span className="eyebrow">SOCIAL ACCOUNT CONNECTIONS</span><h2>اتصال شبکه‌های اجتماعی</h2></div>
         <button type="button" onClick={() => void load()} disabled={loading || busy !== null}>به‌روزرسانی وضعیت</button>
       </div>
-      <p className="connection-intro">اتصال رسمی هر سرویس با تأیید خودت انجام می‌شود. برای اینستاگرام می‌توانی از مرورگر جداگانه استفاده کنی و رمز و کد را فقط در صفحه رسمی خود اینستاگرام وارد کنی؛ اپ آن‌ها را ذخیره نمی‌کند. اتصال حساب به معنی مجوز انتشار خودکار نیست.</p>
+      <p className="connection-intro">اتصال رسمی هر سرویس با تأیید خودت انجام می‌شود. برای اینستاگرام، ورود دستی در مرورگر جداگانه ممکن است؛ متن و رمز از کادر کنترل این صفحه به‌صورت موقت از سرور عبور می‌کنند و در اپ یا گزارش‌ها ذخیره نمی‌شوند. اتصال حساب به معنی مجوز انتشار خودکار نیست.</p>
       <div className="social-provider-actions" style={{ margin: "12px 0 18px" }}>
         <button type="button" onClick={() => void openInstagramBrowser()} disabled={busy !== null || loading}>
           {busy === "instagram-browser" ? "در حال آماده‌سازی مرورگر..." : "ورود دستی اینستاگرام با مرورگر اختصاصی"}
