@@ -1,3 +1,9 @@
+## Browser session revocation exposure gap — 2027-01-01
+
+- [VERIFIED BY SOURCE] `revokeBrowserSession()` exists only as a local exported helper in `browser-agent/session-vault-browser-runner.mjs` and is covered by a unit test. The relay HTTP handler exposes only `/v1/execute` and `/v1/health`; no authenticated owner-scoped revoke endpoint or app control invokes the helper.
+- [OPEN] The session can be deleted by code running on the host, but the owner currently has no supported in-app/API revocation path. A “revocable session” claim is therefore not complete.
+- [NEXT] Add a signed owner/provider/account-scoped revoke command with strict validation, nonce consumption, idempotent response, audit-safe logs, and tests proving one account's revocation cannot affect another. Keep the raw encryption key and session contents out of the request and logs.
+
 ## Relay capability boundary — 2027-01-01
 
 - [VERIFIED BY SOURCE] The protocol validator's action set lists `navigate`, `read_page`, and `screenshot`, but the actual relay handler accepts only `action: "navigate"`. The runner returns bounded page text/title/final URL; it does not implement screenshot capture, user-visible desktop control, click/type, form entry, or file transfer.
