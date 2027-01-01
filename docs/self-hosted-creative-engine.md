@@ -56,7 +56,7 @@ Each URL must remain loopback-only, and all local HTTP requests reject redirects
 
 The asset encryption and authenticated-metadata change is a storage-format change: existing plaintext asset files or earlier encrypted metadata records from any earlier local prototype must be explicitly migrated and re-encrypted/re-signed before upgrading that storage directory. Do not point this version at an old asset directory until a verified migration/backup procedure exists. The current PR has not been deployed and has not modified any production asset storage.
 
-The engine never downloads a model. Model installation, storage requirements, hardware fit, and license review must be handled separately. The Production Studio local-engine form submits only to the authenticated self-hosted queue; it does not call a hosted model API or silently fall back to a paid provider. It polls job state and offers private owner-authenticated image, video and audio previews alongside original-file downloads. The default endpoint is loopback-only; remote/private-LAN hosts are rejected by design.
+The engine never downloads a model. Model installation, storage requirements, hardware fit, and license review must be handled separately. The Production Studio local-engine form submits only to the authenticated self-hosted queue; it does not call a hosted model API or silently fall back to a paid provider. It polls job state and offers private owner-authenticated image, video and audio previews alongside original-file downloads. Text drafts can be edited and exported locally as plain-text files in the browser without uploading the export. The default endpoint is loopback-only; remote/private-LAN hosts are rejected by design.
 
 ## Planned modules
 
