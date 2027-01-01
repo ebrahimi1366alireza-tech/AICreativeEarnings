@@ -48,6 +48,7 @@ export default function InteractiveBrowserContinue() {
         const existing = await existingResponse.json() as ApiResult;
         if (!existing.screenshot) throw new Error("تصویر نشست فعال دریافت نشد.");
         setScreenshot(existing.screenshot);
+        setExpiresAt(existing.expiresAt || null);
         setStatus("نشست مرورگر فعال دوباره متصل شد.");
         return;
       }
