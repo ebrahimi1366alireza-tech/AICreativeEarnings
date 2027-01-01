@@ -21,7 +21,7 @@ function clearGrantCookie(response: NextResponse) {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
-    path: "/",
+    path: "/api/browser/session",
     maxAge: 0
   });
   return response;
