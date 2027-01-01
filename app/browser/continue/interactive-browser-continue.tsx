@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type WheelEvent } from "react";
 
 type Screenshot = { mimeType: "image/jpeg"; imageBase64: string; capturedAt?: number };
-type ApiResult = { screenshot?: Screenshot; error?: string; started?: boolean; saved?: boolean; provider?: string; accountId?: string; expiresAt?: number; restored?: boolean };
+type ApiResult = { screenshot?: Screenshot; error?: string; started?: boolean; saved?: boolean; provider?: string; accountId?: string; expiresAt?: number; restored?: boolean; resumed?: boolean };
 
 const panel: CSSProperties = {
   background: "rgba(34, 17, 66, .92)", border: "1px solid rgba(204,190,255,.22)",
@@ -68,7 +68,7 @@ export default function InteractiveBrowserContinue() {
       if (!data.screenshot) throw new Error("تصویر مرورگر دریافت نشد.");
       setScreenshot(data.screenshot);
       setExpiresAt(data.expiresAt || null);
-      setStatus(data.restored ? "نشست رمزنگاری‌شده قبلی بازیابی شد. ورود را بررسی کن." : "مرورگر اختصاصی آماده است. ورود را دستی انجام بده.");
+      setStatus(data.resumed ? "نشست فعال دوباره متصل شد." : data.restored ? "نشست رمزنگاری‌شده قبلی بازیابی شد. ورود را بررسی کن." : "مرورگر اختصاصی آماده است. ورود را دستی انجام بده.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "اتصال مرورگر انجام نشد.");
       setStatus("اتصال برقرار نشد.");
