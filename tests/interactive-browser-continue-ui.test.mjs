@@ -34,3 +34,8 @@ test("manual browser session expiry countdown refreshes once per second and clea
   assert.match(ui, /clearInterval\(timer\)/);
   assert.match(ui, /expiresAt - clockNow/);
 });
+
+
+test("reconnecting to an active browser session restores its expiry timestamp", () => {
+  assert.match(ui, /setExpiresAt\(existing\.expiresAt \|\| null\)/);
+});
