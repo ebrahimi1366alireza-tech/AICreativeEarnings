@@ -429,3 +429,45 @@ test("browser session encryption refuses a symlinked profile parent", async () =
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("browser session vault rejects world-readable or executable key files", async () => {
+  const { chmod } = await import("node:fs/promises");
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-vault-key-file-mode-"));
+  try {
+    const profile = path.join(root, "profile");
+    const vault = path.join(root, "account.enc");
+    const keyFile = path.join(root, "session-key");
+    await mkdir(profile);
+    await writeFile(path.join(profile, "Cookies"), "synthetic-key-file-session");
+    await writeFile(keyFile, key, { mode: 0o600 });
+
+    await chmod(keyFile, 0o644);
+    await assert.rejects(
+      encryptBrowserProfile({
+        profileDir: profile, vaultFile: vault, ownerId: "owner-1", provider: "chrome", accountId: "primary",
+        env: { CLOUD_BROWSER_SESSION_KEY_FILE: keyFile }
+      }),
+      /unsafe_session_key_file/
+    );
+    await assert.rejects(stat(vault), { code: "ENOENT" });
+
+    await chmod(keyFile, 0o700);
+    await assert.rejects(
+      encryptBrowserProfile({
+        profileDir: profile, vaultFile: vault, ownerId: "owner-1", provider: "chrome", accountId: "primary",
+        env: { CLOUD_BROWSER_SESSION_KEY_FILE: keyFile }
+      }),
+      /unsafe_session_key_file/
+    );
+
+    await chmod(keyFile, 0o600);
+    await encryptBrowserProfile({
+      profileDir: profile, vaultFile: vault, ownerId: "owner-1", provider: "chrome", accountId: "primary",
+      env: { CLOUD_BROWSER_SESSION_KEY_FILE: keyFile }
+    });
+    assert.ok((await stat(vault)).isFile());
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
