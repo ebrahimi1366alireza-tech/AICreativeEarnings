@@ -83,3 +83,12 @@ test("worker readiness is refreshed periodically without overlapping health requ
   assert.match(component, /window\.setInterval\(\(\) => \{ void checkHealth\(\); \}, 30_000\)/);
   assert.match(component, /window\.clearInterval\(timer\)/);
 });
+
+test("private media responses isolate inline previews from active content and cross-origin embedding", () => {
+  assert.match(assetsRoute, /content-security-policy": "default-src 'none'; sandbox"/);
+  assert.match(assetsRoute, /cross-origin-resource-policy": "same-origin"/);
+  assert.match(assetsRoute, /referrer-policy": "no-referrer"/);
+  assert.match(assetsRoute, /x-frame-options": "DENY"/);
+  assert.match(assetsRoute, /x-content-type-options": "nosniff"/);
+  assert.match(assetsRoute, /cache-control": "private, no-store"/);
+});
