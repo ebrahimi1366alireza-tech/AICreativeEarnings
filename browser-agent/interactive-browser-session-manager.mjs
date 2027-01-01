@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { lstat, mkdir, rm, stat } from "node:fs/promises";
+import { chmod, lstat, mkdir, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { chromium as playwrightChromium } from "playwright";
@@ -56,6 +56,7 @@ async function ensurePrivateDirectory(directory) {
       if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("interactive_browser_unsafe_directory");
     }
   }
+  await chmod(resolved, 0o700);
   return resolved;
 }
 
@@ -212,11 +213,11 @@ export function createInteractiveBrowserSessionManager({
         ticketDigest: digest(ticket), scopeKey, profileDir, vaultFile, context, page,
         expiresAt: now() + ttlMs, expiryTimer: null
       };
+      const screenshot = await capture(session);
       session.expiryTimer = setTimeout(() => { persistAndClose(session, false).catch(() => {}); }, ttlMs);
       session.expiryTimer.unref?.();
       sessions.set(sessionId, session);
       scopes.set(scopeKey, sessionId);
-      const screenshot = await capture(session);
       return { sessionId, ticket, provider: safeProvider, accountId: safeAccount, expiresAt: session.expiresAt, restored, screenshot };
     } catch (error) {
       await context?.close().catch(() => {});
