@@ -14,7 +14,13 @@ function safeScope(value, field) {
   return value;
 }
 async function ensurePrivateDirectory(directory) {
+  if (typeof directory !== "string" || !directory.trim() || !path.isAbsolute(directory)) {
+    throw new Error("session_onboarding_store_directory_invalid");
+  }
   const resolved = path.resolve(directory);
+  if (resolved === path.parse(resolved).root) {
+    throw new Error("session_onboarding_store_directory_invalid");
+  }
   const parsed = path.parse(resolved);
   const segments = resolved.slice(parsed.root.length).split(path.sep).filter(Boolean);
   let current = parsed.root;
@@ -42,7 +48,7 @@ async function writeExclusive(file, value) {
 
 /** Short-lived single-use bearer grant. Only its digest is persisted. This does not expose a URL or import cookies. */
 export async function createSessionOnboardingGrant({ storeDir, ownerId, provider = "chrome", accountId = "primary", now = Date.now(), ttlMs = DEFAULT_TTL_MS }) {
-  if (!OWNER.test(String(ownerId || ""))) throw new Error("session_onboarding_owner_invalid");
+  if (typeof ownerId !== "string" || !OWNER.test(ownerId)) throw new Error("session_onboarding_owner_invalid");
   const safeProvider = safeScope(provider, "provider");
   const safeAccount = safeScope(accountId, "account");
   if (!Number.isSafeInteger(now) || now < 1) throw new Error("session_onboarding_clock_invalid");
