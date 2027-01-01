@@ -23,6 +23,8 @@ No paid service, external model API, automatic model download, cloud GPU, accoun
 
 ## Runtime configuration
 
+For a host-side deployment template, including a hardened systemd unit, a secret-free worker environment example, and a Caddy HTTPS reverse-proxy example, see [`deploy/creative-engine/README.md`](../deploy/creative-engine/README.md). These are operator-reviewed examples only; they do not provision a host or activate production secrets.
+
 Set these variables only on a machine that runs the local inference service:
 
 - CREATIVE_LOCAL_RUNTIME_URL=http://127.0.0.1:11434
