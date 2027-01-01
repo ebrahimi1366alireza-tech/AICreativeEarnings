@@ -1,60 +1,49 @@
 # Self-hosted cloud browser runtime
 
-## Current state
+## Current implementation
 
-The self-hosted HTTPS relay and encrypted browser-session runtime are implemented in the open browser work branch:
+The interactive browser onboarding is implemented in the open Draft PR [#508](https://github.com/ebrahimi1366alireza-tech/AICreativeEarnings/pull/508):
 
-- `browser-agent/self-hosted-relay-server.mjs`: authenticated HTTPS relay with signed requests, owner allowlist, replay-resistant nonces, public-host allowlist, and read-only navigation.
-- `browser-agent/session-vault-browser-runner.mjs` and `lib/cloud-browser-session-vault.mjs`: owner/provider/account-scoped encrypted browser profiles, temporary plaintext runtime, expiry, restore, and revocation.
-- `supabase/functions/assistant-jobs-worker/self-hosted-browser-relay-adapter.mjs`: signed Worker-to-relay adapter.
-- `deploy/cloud-browser/compose.yml` and `Dockerfile.relay`: isolated container deployment with persistent encrypted state and Docker secrets.
+- `browser-agent/self-hosted-relay-server.mjs`: authenticated HTTPS Relay, HMAC request verification, owner allowlist, durable nonce replay protection, and onboarding routes.
+- `browser-agent/interactive-browser-session-manager.mjs`: isolated Playwright Chromium session, one active session per owner/provider/account, short-lived ticket authentication, bounded human input, and allowlisted HTTPS navigation.
+- `browser-agent/session-onboarding-grants.mjs`: short-lived, single-use grants; only token digests and claim markers are persisted.
+- `lib/cloud-browser-session-vault.mjs`: AES-256-GCM encrypted owner/provider/account browser profiles with strict archive validation and versioned keys.
+- `app/browser/continue`: mobile-friendly Continue page. The user enters credentials, OTPs, and CAPTCHA manually on the official website. Personal Android Chrome cookies are never imported.
+- `app/api/browser/session/*`: Supabase-authenticated same-origin APIs. Session ID and ticket are held in HttpOnly, SameSite=Strict cookies; responses are no-store.
+- `supabase/functions/assistant-jobs-worker/self-hosted-browser-relay-adapter.mjs`: separate signed Worker adapter for read-only task execution.
+- `deploy/cloud-browser/relay.compose.yml` and `Dockerfile.relay`: non-root, hardened container template with private persistent state and mounted secrets.
 
-**This is a deployment template, not a provisioned or currently reachable cloud host.** The Worker adapter is not configured against a live endpoint. No Production secret, DNS, TLS certificate, host, or paid resource has been provisioned.
+The interactive login surface is human-operated. The separate Worker task path remains read-only and cannot submit forms, upload/download files, pay, connect wallets, accept terms, complete KYC, or bypass CAPTCHA/OTP.
 
-## Verification
+## Verification boundary
 
-The CI workflow is being extended to:
+PR #508 adds route, UI, manager, Relay client/server, Motor Test Engine, Android, and container tests. Container recovery tests use synthetic sessions and disposable secrets on temporary CI runners. They do not prove a real Instagram login or a production host restart.
 
-1. Build the isolated Chromium relay image.
-2. Start it with throwaway TLS, HMAC, and AES secrets.
-3. Send a signed request through the HTTPS relay to real Chromium.
-4. Persist the encrypted profile to a Docker volume.
-5. Restart the container and verify that the profile can be restored.
-
-These tests establish container-level behavior on a temporary GitHub runner. They do not establish 24/7 availability, public-host TLS, automatic recovery after a physical VM restart, or production Worker connectivity.
+The Relay has a graceful SIGTERM/SIGINT shutdown path that closes active browser contexts and encrypts their profiles before process exit. Abrupt power loss cannot be treated as proven recovery until the live host acceptance test passes.
 
 ## Hosting and cost boundary
 
-- No approved permanent zero-cost host has been provisioned.
-- Oracle Cloud is excluded by the project's compliance review. Do not attempt to provision it or route around its restrictions.
-- Google Cloud eligibility and the suitability of its small free tier remain unverified. Do not create an account, attach a payment method, enable billing, or provision a resource.
-- GitHub Actions runners are temporary. Codespaces quota and availability are not verified and Codespaces is not a permanent host.
+- No permanent zero-cost host has been approved or provisioned.
+- Oracle Cloud is excluded by the project's compliance review. Do not provision it or route around restrictions.
+- Google Cloud eligibility and the suitability of its small free tier remain unverified. Do not create an account, attach a payment method, enable billing, or provision resources.
+- GitHub Actions runners are temporary. Codespaces quota and availability are not verified; Codespaces is not a permanent 24/7 host.
 - Vercel Sandbox and paid TinyFish browser products are not approved fallbacks.
 - Do not enable paid compute, subscriptions, trial-credit resources, or recurring charges.
 
-If no eligible permanent zero-cost host can be established, keep the relay unconfigured rather than describing a temporary runner as an always-on browser.
-
-## Session and authentication boundaries
-
-The encrypted vault is separated by owner, provider, and account. The AES key is read from a mounted secret file or server-side environment, never passed to Chromium, never written to logs, and never committed. Plaintext profiles exist only in a restricted temporary runtime directory and are removed after checkpointing.
-
-The user's personal Android Chrome cookies, passwords, and authenticated tabs cannot be read or imported by this app. The current relay does not yet provide an interactive remote-login handoff. A future login flow must use a separately authenticated, revocable browser session and must not extract the user's local Chrome credentials.
-
-The relay remains read-only: it cannot submit forms, upload or download files, pay, connect wallets, accept terms, complete KYC, bypass CAPTCHA/OTP, or perform other human-only actions. Per-job consent and human approval remain mandatory.
+If no eligible permanent zero-cost host can be established, keep the Relay unconfigured rather than describing a temporary runner or sleeping sandbox as an always-on browser.
 
 ## Host acceptance criteria
 
-Before calling the browser complete, all of the following must pass on an eligible persistent host:
+Before production use:
 
-- Host eligibility and zero-cost status verified without enabling billing.
-- Docker starts the relay automatically after host restart.
-- Public HTTPS certificate is trusted and renews automatically.
-- Relay endpoint is reachable only through authenticated signed requests.
-- CDP is never exposed publicly.
-- Encrypted owner-scoped sessions survive container and host restart.
-- Nonce replay protection and session revocation are verified.
-- Worker performs a signed health check and a real read-only task.
-- Health monitoring detects failure and recovery.
-- No secret, cookie, or plaintext profile appears in logs or client code.
+- Verify host eligibility and zero-cost status without enabling billing.
+- Install Docker on a persistent Linux VM and enable automatic restart.
+- Configure trusted TLS with monitored renewal.
+- Store HMAC, AES session key, and TLS private key only in mounted secret files on the host.
+- Configure the exact owner UUID and target hostname allowlists.
+- Verify signed health check and Worker connectivity.
+- Verify no public CDP port, no plaintext profile or secret in logs/client code.
+- Complete manual login and confirm encrypted session restore after container and host restart.
+- Verify owner isolation, nonce replay rejection, session expiry, and revocation.
 
-No Production Worker secrets, deployment, or PR merge should be performed before the required checks and host acceptance criteria pass.
+No production Worker secrets, deployment, external host provisioning, or paid infrastructure are changed by PR #508. Keep it Draft/unmerged until exact-head checks and the live host acceptance criteria pass.

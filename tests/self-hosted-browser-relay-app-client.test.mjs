@@ -91,3 +91,67 @@ test("session grant client rejects malformed revoke tokens before network access
   const client = createSessionOnboardingRelayClient(env, async () => { throw new Error("fetch_must_not_run"); });
   assert.equal((await client.revokeGrant({ ownerId, token: "bad" })).reason, "browser_session_token_invalid");
 });
+
+
+test("interactive browser relay client signs session start and accepts bounded image responses", async () => {
+  const screenshot = { mimeType: "image/jpeg", imageBase64: "A".repeat(12_000), capturedAt: Date.now() };
+  const session = {
+    sessionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    ticket: "T".repeat(43),
+    provider: "instagram",
+    accountId: "primary",
+    expiresAt: Date.now() + 300_000,
+    restored: false,
+    screenshot
+  };
+  const client = createSessionOnboardingRelayClient(env, async (url, options) => {
+    assert.equal(url.pathname, "/v1/session/onboarding/start");
+    const verified = await verifyBrowserBridgeRequest({
+      secret, request: { method: options.method, path: url.pathname, headers: new Headers(options.headers) },
+      body: options.body, allowedOwnerId: ownerId, consumeNonce: async () => true
+    });
+    assert.equal(verified.ok, true);
+    assert.equal(JSON.parse(options.body).action, "start_session");
+    return new Response(JSON.stringify({ ok: true, session }), { status: 200 });
+  });
+  const result = await client.startSession({ ownerId, token: "G".repeat(43) });
+  assert.equal(result.ok, true);
+  assert.equal(result.session.ticket, session.ticket);
+  assert.equal(result.session.screenshot.imageBase64.length, 12_000);
+});
+
+test("interactive browser relay client signs screenshot, input and finish requests", async () => {
+  const sessionId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const ticket = "T".repeat(43);
+  const screenshot = { mimeType: "image/jpeg", imageBase64: "B".repeat(12_000), capturedAt: Date.now() };
+  const paths = [];
+  const client = createSessionOnboardingRelayClient(env, async (url, options) => {
+    paths.push(url.pathname);
+    const verified = await verifyBrowserBridgeRequest({
+      secret, request: { method: options.method, path: url.pathname, headers: new Headers(options.headers) },
+      body: options.body, allowedOwnerId: ownerId, consumeNonce: async () => true
+    });
+    assert.equal(verified.ok, true);
+    const payload = JSON.parse(options.body);
+    if (url.pathname.endsWith("/screenshot")) {
+      assert.equal(payload.action, "capture_screenshot");
+      return new Response(JSON.stringify({ ok: true, screenshot }), { status: 200 });
+    }
+    if (url.pathname.endsWith("/input")) {
+      assert.equal(payload.action, "perform_input");
+      assert.equal(payload.inputAction, "type");
+      return new Response(JSON.stringify({ ok: true, screenshot }), { status: 200 });
+    }
+    assert.equal(payload.action, "finish_session");
+    return new Response(JSON.stringify({ ok: true, result: { saved: true } }), { status: 200 });
+  });
+  assert.equal((await client.sessionScreenshot({ ownerId, sessionId, ticket })).ok, true);
+  assert.equal((await client.sessionInput({ ownerId, sessionId, ticket, action: "type", text: "private" })).ok, true);
+  assert.deepEqual(await client.finishSession({ ownerId, sessionId, ticket }), { ok: true, result: { saved: true } });
+  assert.deepEqual(paths, [
+    "/v1/session/onboarding/screenshot",
+    "/v1/session/onboarding/input",
+    "/v1/session/onboarding/finish"
+  ]);
+  assert.equal((await client.sessionInput({ ownerId, sessionId, ticket, action: "evaluate", script: "x" })).reason, "browser_session_input_invalid");
+});

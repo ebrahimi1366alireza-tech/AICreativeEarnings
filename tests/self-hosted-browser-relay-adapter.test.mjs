@@ -7,7 +7,7 @@ const jobId = "39ff2a4a-5852-4a95-8313-984014098dd7";
 const env = new Map([
   ["SELF_HOSTED_BROWSER_RELAY_URL", "https://relay.example.net"],
   ["SELF_HOSTED_BROWSER_RELAY_SECRET", "self-hosted-relay-test-secret-long-enough-32-bytes"],
-  ["SELF_HOSTED_BROWSER_ALLOWED_HOSTS", "example.com, docs.example.org "]
+  ["SELF_HOSTED_BROWSER_ALLOWED_HOSTS", "example.com, docs.example.org, instagram.com, www.instagram.com "]
 ]);
 const approvals = {
   ownerId, jobId, url: "https://example.com/public",
@@ -109,4 +109,25 @@ test("relay adapter never marks a failed health check as connected", async () =>
   assert.equal(result.ok, false);
   assert.equal(client.connectionVerified, false);
   assert.equal(client.status, "configured_unverified");
+});
+
+
+test("Instagram tasks select the Instagram encrypted session scope when no provider is specified", async () => {
+  let payload;
+  const client = createSelfHostedBrowserRelayClient(env, async (_url, options) => {
+    payload = JSON.parse(options.body);
+    return new Response(JSON.stringify({
+      ok: true, readOnly: true, content: "Saved posts page", finalUrl: "https://www.instagram.com/saved/",
+      title: "Saved", runId: jobId, steps: 1
+    }), { status: 200 });
+  });
+  const { sessionProvider, ...withoutProvider } = approvals;
+  const result = await client.runReadOnly({
+    ...withoutProvider,
+    url: "https://www.instagram.com/saved/",
+    sessionAccountId: "primary"
+  });
+  assert.equal(result.ok, true);
+  assert.equal(payload.sessionProvider, "instagram");
+  assert.equal(payload.sessionAccountId, "primary");
 });

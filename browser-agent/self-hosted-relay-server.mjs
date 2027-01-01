@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import { verifyBrowserBridgeRequest, validateBrowserBridgeCommand } from "../supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs";
 import { createVaultBackedBrowserRunner } from "./session-vault-browser-runner.mjs";
 import { claimSessionOnboardingGrant, createSessionOnboardingGrant, revokeSessionOnboardingGrant } from "./session-onboarding-grants.mjs";
+import { createInteractiveBrowserSessionManager } from "./interactive-browser-session-manager.mjs";
 
 const MAX_REQUEST_BYTES = 64 * 1024;
 const MAX_PAGE_TEXT = 80_000;
@@ -136,13 +137,13 @@ async function runPublicReadOnlyPage(command, allowedHosts) {
   }
 }
 
-export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHosts, consumeNonce, grantStoreDir = process.env.SELF_HOSTED_BROWSER_GRANT_DIR, browserRunner = createVaultBackedBrowserRunner(), now = () => Date.now() }) {
+export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHosts, consumeNonce, grantStoreDir = process.env.SELF_HOSTED_BROWSER_GRANT_DIR, browserRunner = createVaultBackedBrowserRunner(), interactiveBrowserManager = null, now = () => Date.now() }) {
   const owners = new Set((allowedOwnerIds || []).filter(value => UUID.test(String(value))));
   const hosts = [...new Set((allowedHosts || []).map(value => String(value).toLowerCase()).filter(value => /^[a-z0-9.-]{1,253}$/.test(value)))];
   return async request => {
     if (request.method !== "POST") return json(405, { ok: false, reason: "method_not_allowed" });
     const url = new URL(request.url);
-    if (!["/v1/execute", "/v1/health", "/v1/session/onboarding/grants", "/v1/session/onboarding/claim", "/v1/session/onboarding/revoke"].includes(url.pathname) || url.search) return json(404, { ok: false, reason: "route_not_found" });
+    if (!["/v1/execute", "/v1/health", "/v1/session/onboarding/grants", "/v1/session/onboarding/claim", "/v1/session/onboarding/revoke", "/v1/session/onboarding/start", "/v1/session/onboarding/screenshot", "/v1/session/onboarding/input", "/v1/session/onboarding/finish"].includes(url.pathname) || url.search) return json(404, { ok: false, reason: "route_not_found" });
     const rawBody = await request.text();
     if (new TextEncoder().encode(rawBody).byteLength > MAX_REQUEST_BYTES) return json(413, { ok: false, reason: "request_too_large" });
     const ownerId = request.headers.get("x-browser-bridge-owner") || "";
@@ -195,6 +196,58 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
           if (!result.ok) return json(401, { ok: false, reason: result.reason });
           return json(200, { ok: true, grant: { ownerId: result.ownerId, provider: result.provider, accountId: result.accountId, expiresAt: result.expiresAt } });
         }
+        if (url.pathname === "/v1/session/onboarding/start") {
+          const keys = Object.keys(payload).sort().join(",");
+          if (keys !== "action,ownerId,protocolVersion,token" || payload.action !== "start_session" || typeof payload.token !== "string") {
+            return json(400, { ok: false, reason: "session_onboarding_start_invalid" });
+          }
+          if (!interactiveBrowserManager) return json(503, { ok: false, reason: "interactive_browser_not_configured" });
+          const grant = await claimSessionOnboardingGrant({ storeDir: grantStoreDir, token: payload.token, expectedOwnerId: ownerId, now: now() });
+          if (!grant.ok) return json(401, { ok: false, reason: grant.reason });
+          const session = await interactiveBrowserManager.start({
+            ownerId,
+            provider: grant.provider,
+            accountId: grant.accountId
+          });
+          return json(200, { ok: true, session });
+        }
+        if (url.pathname === "/v1/session/onboarding/screenshot") {
+          const keys = Object.keys(payload).sort().join(",");
+          if (keys !== "action,ownerId,protocolVersion,sessionId,ticket" || payload.action !== "capture_screenshot" ||
+              typeof payload.sessionId !== "string" || typeof payload.ticket !== "string") {
+            return json(400, { ok: false, reason: "session_onboarding_screenshot_invalid" });
+          }
+          if (!interactiveBrowserManager) return json(503, { ok: false, reason: "interactive_browser_not_configured" });
+          const screenshot = await interactiveBrowserManager.screenshot({ ownerId, sessionId: payload.sessionId, ticket: payload.ticket });
+          return json(200, { ok: true, screenshot });
+        }
+        if (url.pathname === "/v1/session/onboarding/input") {
+          const allowedKeys = new Set(["action", "ownerId", "protocolVersion", "sessionId", "ticket", "inputAction", "x", "y", "text", "key", "deltaX", "deltaY", "url"]);
+          const keys = Object.keys(payload);
+          if (keys.some(key => !allowedKeys.has(key)) ||
+              !["action", "ownerId", "protocolVersion", "sessionId", "ticket", "inputAction"].every(key => Object.hasOwn(payload, key)) ||
+              payload.action !== "perform_input" || typeof payload.sessionId !== "string" ||
+              typeof payload.ticket !== "string" || typeof payload.inputAction !== "string") {
+            return json(400, { ok: false, reason: "session_onboarding_input_invalid" });
+          }
+          if (!interactiveBrowserManager) return json(503, { ok: false, reason: "interactive_browser_not_configured" });
+          const screenshot = await interactiveBrowserManager.input({
+            ownerId, sessionId: payload.sessionId, ticket: payload.ticket,
+            action: payload.inputAction, x: payload.x, y: payload.y, text: payload.text,
+            key: payload.key, deltaX: payload.deltaX, deltaY: payload.deltaY, url: payload.url
+          });
+          return json(200, { ok: true, screenshot });
+        }
+        if (url.pathname === "/v1/session/onboarding/finish") {
+          const keys = Object.keys(payload).sort().join(",");
+          if (keys !== "action,ownerId,protocolVersion,sessionId,ticket" || payload.action !== "finish_session" ||
+              typeof payload.sessionId !== "string" || typeof payload.ticket !== "string") {
+            return json(400, { ok: false, reason: "session_onboarding_finish_invalid" });
+          }
+          if (!interactiveBrowserManager) return json(503, { ok: false, reason: "interactive_browser_not_configured" });
+          const result = await interactiveBrowserManager.finish({ ownerId, sessionId: payload.sessionId, ticket: payload.ticket });
+          return json(200, { ok: true, result });
+        }
         const keys = Object.keys(payload).sort().join(",");
         if (keys !== "action,ownerId,protocolVersion,token" || payload.action !== "revoke_grant" || typeof payload.token !== "string") {
           return json(400, { ok: false, reason: "session_onboarding_revoke_invalid" });
@@ -202,8 +255,19 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
         const result = await revokeSessionOnboardingGrant({ storeDir: grantStoreDir, token: payload.token, expectedOwnerId: ownerId });
         return json(200, { ok: true, revoked: result.revoked });
       } catch (error) {
-        const reason = error instanceof Error && /^session_onboarding_[a-z_]+$/.test(error.message)
-          ? error.message : "session_onboarding_operation_failed";
+        const message = error instanceof Error ? error.message : "";
+        if (message === "interactive_browser_session_unauthorized") {
+          return json(401, { ok: false, reason: "session_onboarding_session_unauthorized" });
+        }
+        if (message.startsWith("interactive_browser_")) {
+          const invalid = /_(invalid|unsupported|denied|not_allowed)$/.test(message);
+          return json(invalid ? 400 : 503, {
+            ok: false,
+            reason: invalid ? "session_onboarding_input_invalid" : "session_onboarding_session_unavailable"
+          });
+        }
+        const reason = /^session_onboarding_[a-z_]+$/.test(message)
+          ? message : "session_onboarding_operation_failed";
         return json(400, { ok: false, reason });
       }
     }
@@ -250,10 +314,12 @@ export async function startSelfHostedBrowserRelay(env = process.env) {
   if (secret.length < 32 || !allowedOwnerIds.length || !allowedHosts.length || !certPath || !keyPath) {
     throw new Error("self_hosted_browser_relay_configuration_incomplete");
   }
+  const interactiveBrowserManager = createInteractiveBrowserSessionManager({ env });
   const handler = createBrowserRelayHandler({
     secret, allowedOwnerIds, allowedHosts,
     consumeNonce: createPersistentNonceStore(env.SELF_HOSTED_BROWSER_NONCE_DIR || "./.browser-relay-nonces"),
-    grantStoreDir: env.SELF_HOSTED_BROWSER_GRANT_DIR || "/var/lib/ai-creative-browser/grants"
+    grantStoreDir: env.SELF_HOSTED_BROWSER_GRANT_DIR || "/var/lib/ai-creative-browser/grants",
+    interactiveBrowserManager
   });
   const server = createServer({ cert: await readFile(certPath), key: await readFile(keyPath) }, async (req, res) => {
     try {
@@ -281,6 +347,20 @@ export async function startSelfHostedBrowserRelay(env = process.env) {
     server.once("error", reject);
     server.listen(port, host, resolveListen);
   });
+  let shuttingDown = false;
+  const shutdown = async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    try {
+      await new Promise(resolveClosed => server.close(resolveClosed));
+      await interactiveBrowserManager.closeAll();
+      process.exit(0);
+    } catch {
+      process.exit(1);
+    }
+  };
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
   return server;
 }
 

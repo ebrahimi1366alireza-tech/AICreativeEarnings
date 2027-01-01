@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
-    path: "/",
+    path: "/api/browser/session",
     maxAge: Math.max(1, Math.min(300, Math.floor((result.grant.expiresAt - Date.now()) / 1000)))
   });
   return response;
@@ -99,6 +99,6 @@ export async function DELETE(request: NextRequest) {
   const result = await relay.revokeGrant({ ownerId: owner.id, token });
   if (!result.ok) return NextResponse.json({ error: "لغو مجوز ورود انجام نشد." }, { status: 503, headers: NO_STORE });
   const response = NextResponse.json({ revoked: result.revoked }, { headers: NO_STORE });
-  response.cookies.set(GRANT_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: 0 });
+  response.cookies.set(GRANT_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/api/browser/session", maxAge: 0 });
   return response;
 }

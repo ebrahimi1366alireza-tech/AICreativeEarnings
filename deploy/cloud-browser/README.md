@@ -48,15 +48,26 @@ bash deploy/cloud-browser/host-preflight.sh --live
 
 The preflight never prints secret contents. The live probe expects HTTP 405 from the unsigned execute route; this confirms HTTPS reachability, not authenticated Worker connectivity.
 
-## Session onboarding grant API
+## Interactive session onboarding
 
-The relay exposes three signed, owner-bound API operations using the existing HMAC bridge protocol:
+The authenticated app creates a one-use owner-bound grant and keeps its bearer token in an HttpOnly, same-site cookie. Opening `/browser/continue` consumes the grant and starts a temporary headless Chromium session scoped to the Instagram account.
 
-- `POST /v1/session/onboarding/grants`: create a short-lived one-use grant and return its bearer token to the authenticated backend caller.
-- `POST /v1/session/onboarding/claim`: atomically claim a token for the same owner and return only its provider/account scope.
-- `POST /v1/session/onboarding/revoke`: revoke a grant only for its bound owner.
+The phone-friendly page shows a live browser screenshot. The owner manually taps, types, scrolls, and navigates only among exact HTTPS hostnames in `SELF_HOSTED_BROWSER_ALLOWED_HOSTS`. The relay accepts no arbitrary script execution, browser evaluation, file downloads, or unapproved destinations. User-entered text is forwarded transiently to the browser and is not written to logs or returned to the page.
 
-Grant digests and claim markers are stored under the persistent `relay_state` volume at `/var/lib/ai-creative-browser/grants`. The raw token is returned only by the create operation and must not be logged, persisted in analytics, or exposed in URLs/referrers. The API is a backend primitive, not a user-facing Continue page; it does not start an interactive browser or import cookies.
+After login, the owner should select **Save secure session**. The Relay closes Chromium and encrypts the complete profile into the persistent `relay_state` volume using the versioned session key. The plaintext runtime profile is then removed. A graceful SIGTERM/SIGINT also checkpoints any active profile before process exit. The next session or approved Worker browser task restores that encrypted profile. A manual onboarding session that expires without an explicit finish or graceful shutdown is discarded.
+
+Signed Relay endpoints:
+
+- `POST /v1/session/onboarding/grants`: create a short-lived one-use grant.
+- `POST /v1/session/onboarding/start`: consume the grant and start the owner/provider/account-bound interactive session.
+- `POST /v1/session/onboarding/screenshot`: capture the current browser image.
+- `POST /v1/session/onboarding/input`: accept bounded human click, type, key, scroll, or allowlisted navigation actions.
+- `POST /v1/session/onboarding/finish`: close Chromium and persist the encrypted session.
+- `POST /v1/session/onboarding/revoke`: revoke an unused grant.
+
+Session tickets are returned only to the authenticated app backend and stored in HttpOnly cookies; they are never put in a URL or exposed to client JavaScript. Session cookies and grant cookies are scoped separately. The Relay logs no request bodies or screenshot data.
+
+This code path is not live until an eligible permanent host is approved, provisioned, and configured with the required TLS and encryption secrets. The repository still contains no production Relay secrets or host credentials.
 
 ## Worker connection
 

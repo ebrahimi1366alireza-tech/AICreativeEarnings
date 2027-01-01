@@ -1445,6 +1445,18 @@
       ]
     },
     {
+      "pattern": "^browser-agent/interactive-browser-session-manager\\.mjs$",
+      "tests": [
+        "tests/interactive-browser-session-manager.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/interactive-browser-session-manager\\.test\\.mjs$",
+      "tests": [
+        "tests/interactive-browser-session-manager.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/browser-session-claim-route\\.test\\.mjs$",
       "tests": [
         "tests/browser-session-claim-route.test.mjs"
@@ -1472,6 +1484,64 @@
       "pattern": "^tests/android-anr-overlay\\.test\\.mjs$",
       "tests": [
         "tests/android-anr-overlay.test.mjs"
+      ]
+    }
+,
+    {
+      "pattern": "^app/api/browser/session/(input|screenshot|finish)/route\\.ts$",
+      "tests": [
+        "tests/browser-session-input-route.test.mjs",
+        "tests/browser-session-screenshot-route.test.mjs",
+        "tests/browser-session-finish-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/browser/continue/(page|interactive-browser-continue)\\.tsx$",
+      "tests": [
+        "tests/interactive-browser-continue-ui.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/components/social-account-connections\\.tsx$",
+      "tests": [
+        "tests/interactive-browser-continue-ui.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/browser-session-input-route\\.test\\.mjs$",
+      "tests": [
+        "tests/browser-session-input-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/browser-session-screenshot-route\\.test\\.mjs$",
+      "tests": [
+        "tests/browser-session-screenshot-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/browser-session-finish-route\\.test\\.mjs$",
+      "tests": [
+        "tests/browser-session-finish-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/interactive-browser-continue-ui\\.test\\.mjs$",
+      "tests": [
+        "tests/interactive-browser-continue-ui.test.mjs"
+      ]
+    }
+,
+    {
+      "pattern": "^supabase/functions/assistant-jobs-worker/self-hosted-browser-relay-adapter\\.mjs$",
+      "tests": [
+        "tests/self-hosted-browser-relay-adapter.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/self-hosted-browser-relay-adapter\\.test\\.mjs$",
+      "tests": [
+        "tests/self-hosted-browser-relay-adapter.test.mjs"
       ]
     }
   ],
