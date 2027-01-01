@@ -107,6 +107,6 @@ test("queued creative jobs can be cancelled from Studio through the owner-authen
   assert.match(component, /\["queued", "review_required"\]\.includes\(job\.state\)/);
   assert.match(component, /method: "DELETE"/);
   assert.match(component, /لغو درخواست در صف/);
-  assert.match(component, /لغو و حذف پیش‌نویس/);  assert.match(jobsRoute, /export async function DELETE\(request: NextRequest\)/);
+  assert.match(component, /لغو و حذف پیش‌نویس/);\n  assert.match(jobsRoute, /export async function DELETE\(request: NextRequest\)/);
   assert.match(jobsRoute, /method: "DELETE"/);
 });
