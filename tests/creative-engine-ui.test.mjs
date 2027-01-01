@@ -96,3 +96,8 @@ test("private media responses isolate inline previews from active content and cr
 test("switching recent jobs clears the previous job's locally edited draft and clipboard state", () => {
   assert.match(component, /setJob\(item\); setJobId\(item\.jobId\); setEditableDraft\(""\); setCopied\(false\)/);
 });
+
+test("Production Studio filters templates by selected media capability and resets to a matching default", () => {
+  assert.match(component, /listCreativeStudioTemplates\(capability\)/);
+  assert.match(component, /nextCapability === "image" \? "image" : nextCapability === "video" \? "videoPrompt" : nextCapability === "audio" \? "audioPrompt"/);
+});
