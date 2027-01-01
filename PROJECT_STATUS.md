@@ -1,3 +1,9 @@
+## Cloud browser documentation drift — 2027-01-01
+
+- [OPEN] `docs/cloud-browser-runtime.md` still says the relay exists only on an “open browser work branch”, although PR #499 is merged into main. It also points to `deploy/cloud-browser/compose.yml` instead of the relay-specific `relay.compose.yml`. PR #500 corrects the deployment README and preflight, but does not update this runtime document.
+- [OPEN] The runtime document correctly states that no permanent host exists, the Worker is not configured, Android Chrome cookies cannot be imported, and the relay lacks interactive login. Preserve these limitations when correcting the stale branch/path references.
+- [NEXT] Any documentation cleanup should distinguish: merged source code on main; successful ephemeral Docker/Chromium CI; unconfigured production Worker; no permanent host; no interactive sign-in handoff.
+
 ## PR #500 regression-test review — 2027-01-01
 
 - [VERIFIED] The existing `tests/cloud-browser-host-preflight.test.mjs` covers help output and rejects an incomplete environment before Docker is touched. It does not assert that `host-preflight.sh` selects `relay.compose.yml`, nor that the README start command references the same file.
