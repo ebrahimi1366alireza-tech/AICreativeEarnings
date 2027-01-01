@@ -267,7 +267,7 @@ test("failed session encryption preserves the profile for a successful retry", a
     await assert.rejects(() => manager.finish(auth), /synthetic_vault_write_failure/);
     assert.equal(manager.activeCount, 1);
     assert.equal((await stat(path.join(profileDir, "Cookies"))).isFile(), true);
-    await manager.finish(auth);
+    await manager.closeAll();
     assert.equal(manager.activeCount, 0);
     assert.equal(attempts, 2);
     const vaultFile = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "instagram", "retry.session.enc");
