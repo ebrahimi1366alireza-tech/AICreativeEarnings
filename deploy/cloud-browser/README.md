@@ -48,6 +48,16 @@ bash deploy/cloud-browser/host-preflight.sh --live
 
 The preflight never prints secret contents. The live probe expects HTTP 405 from the unsigned execute route; this confirms HTTPS reachability, not authenticated Worker connectivity.
 
+## Session onboarding grant API
+
+The relay exposes three signed, owner-bound API operations using the existing HMAC bridge protocol:
+
+- `POST /v1/session/onboarding/grants`: create a short-lived one-use grant and return its bearer token to the authenticated backend caller.
+- `POST /v1/session/onboarding/claim`: atomically claim a token for the same owner and return only its provider/account scope.
+- `POST /v1/session/onboarding/revoke`: revoke a grant only for its bound owner.
+
+Grant digests and claim markers are stored under the persistent `relay_state` volume at `/var/lib/ai-creative-browser/grants`. The raw token is returned only by the create operation and must not be logged, persisted in analytics, or exposed in URLs/referrers. The API is a backend primitive, not a user-facing Continue page; it does not start an interactive browser or import cookies.
+
 ## Worker connection
 
 Only after the relay is live and the owner has explicitly approved production configuration changes, configure the Worker with the exact public relay URL, matching HMAC secret, owner allowlist, and approved host allowlist. Then run the signed health check and the real browser/session-recovery smoke test. Do not mark the provider ready based on configuration alone.
