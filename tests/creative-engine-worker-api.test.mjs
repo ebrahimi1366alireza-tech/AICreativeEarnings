@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
@@ -14,6 +14,7 @@ const KEY = "d".repeat(64);
 async function fixture(t, ownerId = "owner-a") {
   const root = await mkdtemp(path.join(os.tmpdir(), "creative-worker-api-"));
   const assetRoot = path.join(root, "assets");
+  await mkdir(assetRoot, { mode: 0o700 });
   const server = createCreativeWorkerApiServer({
     secret: SECRET,
     bind: "127.0.0.1",
@@ -204,4 +205,12 @@ test("worker API reports storage readiness only to its configured owner", async 
   });
   const hidden = await signedFetch(base, "/v1/health?ownerId=other-owner");
   assert.equal(hidden.status, 404);
+});
+
+test("worker health fails closed when the configured private asset root is missing", async (t) => {
+  const { base, assetRoot } = await fixture(t, "owner-health-missing-assets");
+  await rm(assetRoot, { recursive: true, force: true });
+  const response = await signedFetch(base, "/v1/health?ownerId=owner-health-missing-assets");
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, "worker_storage_unavailable");
 });
