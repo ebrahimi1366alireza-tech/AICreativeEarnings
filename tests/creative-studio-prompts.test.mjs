@@ -76,3 +76,17 @@ test("builds social thread, outreach email, case study and FAQ production briefs
     assert.match(result.prompt, /معرفی خدمات تولید محتوای/);
   }
 });
+
+test("Creative Studio template registry exposes unique stable IDs and non-empty labels", () => {
+  const templates = listCreativeStudioTemplates();
+  const ids = templates.map(item => item.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.includes("thread"));
+  assert.ok(ids.includes("outreach"));
+  assert.ok(ids.includes("caseStudy"));
+  assert.ok(ids.includes("faq"));
+  for (const item of templates) {
+    assert.equal(typeof item.label, "string");
+    assert.ok(item.label.trim().length > 0);
+  }
+});
