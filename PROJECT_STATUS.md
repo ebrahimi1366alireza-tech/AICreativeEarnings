@@ -3643,3 +3643,11 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] AWS's current new-customer Free plan is limited to six months / credits, and its documented EC2 Free Tier instance classes are small; it is not a permanent no-cost 8 GiB Chromium host. Source: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html
 - [VERIFIED] Azure VM free allowances are limited to 750 hours of small burstable VM sizes for 12 months; this is not a permanent always-free host. Source: https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account
 - [DECISION] Do not create cloud accounts, attach payment methods, enable billing, provision a VM, or rely on temporary credits. No verified eligible permanent zero-cost host meeting the relay's current resource floor has been identified. Keep host provisioning blocked rather than weakening the 8 GiB/2 CPU preflight or silently using paid infrastructure.
+
+
+### Compose deployment validation gap — 2027-01-01
+
+- [VERIFIED] PR #500 corrects the operator-facing path from `compose.yml` to `relay.compose.yml` in both README and host-preflight. Its exact-head workflow checks pass.
+- [VERIFIED / GAP] The current `tests/cloud-browser-host-preflight.test.mjs` only tests `--help` and rejection of an empty environment file. It does not validate that Compose resolves the expected `browser-relay` service, published HTTPS port, named persistent volume, secret mounts, user identity, or writable nonce/session paths.
+- [VERIFIED / GAP] The relay CI workflow starts the image with a hand-written `docker run` command and a standalone named volume. It does not execute `docker compose config` or start `relay.compose.yml`; therefore the CI green result does not validate the exact deployment artifact used on a permanent host.
+- [NEXT] Add a Compose-config contract test and an ephemeral Compose integration job before any permanent host deployment. Assertions should cover service name, image/build target, HTTPS bind, non-public CDP, UID/GID 10001, read-only root, dropped capabilities, secret file mappings, persistent `/var/lib/ai-creative-browser`, and the explicit nonce/session subdirectories. CI must mask throwaway HMAC material before exporting it between steps.
