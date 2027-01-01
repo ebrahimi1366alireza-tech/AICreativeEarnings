@@ -9,3 +9,9 @@ test("browser finish saves the encrypted profile before clearing owner-bound ses
   assert.match(route, /path: "\/api\/browser\/session"/);
   assert.match(route, /httpOnly: true/);
 });
+
+test("expired browser finish sessions clear the HttpOnly session cookies", () => {
+  assert.match(route, /browser_relay_session_unauthorized/);
+  assert.match(route, /clearSessionCookies\(response\)/);
+  assert.match(route, /status: expired \? 410 : 503/);
+});
