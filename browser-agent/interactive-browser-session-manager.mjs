@@ -189,7 +189,7 @@ export function createInteractiveBrowserSessionManager({
         return {
           sessionId: activeSession.sessionId, ticket: replacementTicket,
           provider: activeSession.provider, accountId: activeSession.accountId,
-          expiresAt: activeSession.expiresAt, restored: true, screenshot
+          expiresAt: activeSession.expiresAt, restored: false, resumed: true, screenshot
         };
       }
       if (activeSession) await persistAndClose(activeSession, false);
