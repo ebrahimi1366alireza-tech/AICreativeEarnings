@@ -124,6 +124,55 @@ test("nonce store rejects symlinked storage roots and enforces private directory
 });
 
 
+test("relay creates, claims once, and revokes owner-bound onboarding grants", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "browser-relay-grants-"));
+  const consumed = new Set();
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts, grantStoreDir: directory,
+    consumeNonce: async (owner, nonce) => {
+      const key = owner + ":" + nonce;
+      if (consumed.has(key)) return false;
+      consumed.add(key); return true;
+    },
+    now: () => now,
+    browserRunner: async () => { throw new Error("grant routes must not launch browser"); }
+  });
+  async function signed(path, body, nonce) {
+    const raw = JSON.stringify(body);
+    const headers = await signBrowserBridgeRequest({ secret, method: "POST", path, ownerId, body: raw, timestamp: now, nonce });
+    return handler(new Request("https://relay.example.net" + path, { method: "POST", headers, body: raw }));
+  }
+  try {
+    const created = await signed("/v1/session/onboarding/grants", {
+      protocolVersion: 1, action: "create_grant", ownerId, provider: "instagram", accountId: "main", ttlMs: 300000
+    }, "grantcreate01234567890123456789012");
+    assert.equal(created.status, 201);
+    const response = await created.json();
+    assert.equal(response.ok, true);
+    const token = response.grant.token;
+    assert.equal(typeof token, "string");
+    assert.equal(response.grant.provider, "instagram");
+    const claimed = await signed("/v1/session/onboarding/claim", {
+      protocolVersion: 1, action: "claim_grant", ownerId, token
+    }, "grantclaim01234567890123456789012");
+    assert.equal(claimed.status, 200);
+    assert.deepEqual((await claimed.json()).grant, {
+      ownerId, provider: "instagram", accountId: "main", expiresAt: now + 300000
+    });
+    const replay = await signed("/v1/session/onboarding/claim", {
+      protocolVersion: 1, action: "claim_grant", ownerId, token
+    }, "grantreplay01234567890123456789012");
+    assert.equal(replay.status, 401);
+    const revoked = await signed("/v1/session/onboarding/revoke", {
+      protocolVersion: 1, action: "revoke_grant", ownerId, token
+    }, "grantrevoke01234567890123456789012");
+    assert.equal(revoked.status, 200);
+    assert.equal((await revoked.json()).revoked, true);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("relay exposes a signed health endpoint without invoking the browser", async () => {
   const consumed = new Set();
   let browserCalls = 0;
