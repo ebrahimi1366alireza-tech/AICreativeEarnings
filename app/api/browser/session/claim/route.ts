@@ -4,6 +4,7 @@ import { createSessionOnboardingRelayClient } from "@/lib/self-hosted-browser-re
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 const COOKIE = "creativeops_supabase_access";
 const GRANT_COOKIE = "creativeops_browser_onboarding_grant";
