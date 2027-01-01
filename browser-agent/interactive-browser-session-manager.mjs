@@ -211,7 +211,9 @@ export function createInteractiveBrowserSessionManager({
           scopes.delete(scopeKey);
           return null;
         }
-        if (activeSession.expiresAt <= now()) {
+        // An earlier checkpoint may have failed after Chromium was closed.
+        // Retry that save before attempting to capture or resume a closed context.
+        if (activeSession.mustPersist === true || activeSession.expiresAt <= now()) {
           await persistAndClose(activeSession, true);
           return null;
         }
