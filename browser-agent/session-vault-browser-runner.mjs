@@ -196,21 +196,30 @@ export function createVaultBackedBrowserRunner({
       if (/^CLOUD_BROWSER_SESSION_KEY(?:_VERSION|_V[0-9]+)?$/.test(name)) delete process.env[name];
     }
   }
+  async function checkpointPendingProfile(scopeKey, pending) {
+    // A profile must never be archived while Chromium may still be writing it.
+    // If close failed, retain the context handle and retry close before encryption.
+    if (pending.context) {
+      await pending.context.close();
+      pending.context = null;
+    }
+    await encryptProfile({
+      profileDir: pending.profileDir,
+      vaultFile: pending.vaultFile,
+      ownerId: pending.ownerId,
+      provider: pending.provider,
+      accountId: pending.accountId,
+      env: pending.env
+    });
+    await rm(pending.profileDir, { recursive: true, force: true });
+    PENDING_CHECKPOINTS.delete(scopeKey);
+  }
+
   async function flushPendingCheckpoints() {
     for (const [scopeKey] of [...PENDING_CHECKPOINTS.entries()]) {
       await withSessionLock(scopeKey, async () => {
         const pending = PENDING_CHECKPOINTS.get(scopeKey);
-        if (!pending) return;
-        await encryptProfile({
-          profileDir: pending.profileDir,
-          vaultFile: pending.vaultFile,
-          ownerId: pending.ownerId,
-          provider: pending.provider,
-          accountId: pending.accountId,
-          env: pending.env
-        });
-        await rm(pending.profileDir, { recursive: true, force: true });
-        PENDING_CHECKPOINTS.delete(scopeKey);
+        if (pending) await checkpointPendingProfile(scopeKey, pending);
       });
     }
     if (PENDING_CHECKPOINTS.size) throw new Error("browser_session_checkpoint_pending");
@@ -229,9 +238,7 @@ export function createVaultBackedBrowserRunner({
       const pending = PENDING_CHECKPOINTS.get(scopeKey);
       if (pending) {
         try {
-          await encryptProfile({ profileDir: pending.profileDir, vaultFile: pending.vaultFile, ownerId, provider, accountId, env: vaultEnv });
-          await rm(pending.profileDir, { recursive: true, force: true });
-          PENDING_CHECKPOINTS.delete(scopeKey);
+          await checkpointPendingProfile(scopeKey, pending);
         } catch {
           throw new Error("browser_session_checkpoint_pending");
         }
@@ -284,20 +291,33 @@ export function createVaultBackedBrowserRunner({
           steps: 1, runId: randomUUID(), sessionPersisted: true, sessionRestored: restored
         };
       } finally {
-        if (context) await context.close().catch(() => {});
+        let contextCloseError = null;
+        if (context) {
+          try { await context.close(); }
+          catch (error) { contextCloseError = error; }
+        }
         let profileInfo;
         try { profileInfo = await lstat(profileDir); }
         catch (error) { if (error?.code !== "ENOENT") throw error; }
         if (profileInfo?.isDirectory() && !profileInfo.isSymbolicLink()) {
-          try {
-            await encryptProfile({ profileDir, vaultFile, ownerId, provider, accountId, env: vaultEnv });
-            await rm(profileDir, { recursive: true, force: true });
-            PENDING_CHECKPOINTS.delete(scopeKey);
-          } catch (error) {
-            // Never delete the only remaining copy of an authenticated profile.
-            // Keep it in the private runtime tmpfs and retry on the next scoped run.
-            PENDING_CHECKPOINTS.set(scopeKey, { profileDir, vaultFile, ownerId, provider, accountId, env: vaultEnv });
-            checkpointError = error;
+          if (contextCloseError) {
+            // Do not archive a profile until Chromium confirms it has closed.
+            // Keep the context handle so the next retry can close it first.
+            PENDING_CHECKPOINTS.set(scopeKey, {
+              profileDir, vaultFile, ownerId, provider, accountId, env: vaultEnv, context
+            });
+            checkpointError = contextCloseError;
+          } else {
+            try {
+              await encryptProfile({ profileDir, vaultFile, ownerId, provider, accountId, env: vaultEnv });
+              await rm(profileDir, { recursive: true, force: true });
+              PENDING_CHECKPOINTS.delete(scopeKey);
+            } catch (error) {
+              // Never delete the only remaining copy of an authenticated profile.
+              // Keep it in the private runtime tmpfs and retry on the next scoped run.
+              PENDING_CHECKPOINTS.set(scopeKey, { profileDir, vaultFile, ownerId, provider, accountId, env: vaultEnv });
+              checkpointError = error;
+            }
           }
         }
       }
