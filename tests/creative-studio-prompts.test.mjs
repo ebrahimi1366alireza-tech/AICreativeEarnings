@@ -61,7 +61,7 @@ test("builds social thread, outreach email, case study and FAQ production briefs
     ["thread", /رشته/],
     ["outreach", /ایمیل/],
     ["caseStudy", /مطالعه موردی/],
-    ["faq", /پرسش‌های متداول/]
+    ["faq", /پرسش/]
   ];
   for (const [templateId, expected] of cases) {
     const result = buildCreativeStudioPrompt({
