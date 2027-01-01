@@ -106,3 +106,25 @@ test("worker client streams only verified private asset response metadata", asyn
   assert.deepEqual(Buffer.from(part.value), bytes);
   result.cleanup();
 });
+
+test("worker client accepts only the owner-scoped health path", async () => {
+  const config = { ready: true, origin: "https://worker.example.com", secret: SECRET };
+  let requested = "";
+  const health = await callCreativeWorkerApi({
+    method: "GET", path: "/v1/health?ownerId=owner-a"
+  }, {
+    config,
+    fetchImpl: async url => {
+      requested = String(url);
+      return new Response(JSON.stringify({
+        ok: true, status: "ready", queueStorageReady: true, assetStorageReady: true
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+  });
+  assert.equal(health.ok, true);
+  assert.equal(requested, "https://worker.example.com/v1/health?ownerId=owner-a");
+  const invalid = await callCreativeWorkerApi({
+    method: "GET", path: "/v1/health?ownerId=owner-a&debug=1"
+  }, { config, fetchImpl: async () => { throw new Error("must not fetch"); } });
+  assert.equal(invalid.reason, "creative_worker_api_path_invalid");
+});
