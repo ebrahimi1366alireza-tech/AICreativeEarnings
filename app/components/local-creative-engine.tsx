@@ -139,7 +139,7 @@ export default function LocalCreativeEngine() {
       }
       const effectiveCapability = capability === "quality"
         ? "quality"
-        : templateId === "translation" ? "translation" : capability;
+        : capability === "text" && templateId === "translation" ? "translation" : capability;
       const payload = capability === "quality"
         ? { output: brief.trim() }
         : {
