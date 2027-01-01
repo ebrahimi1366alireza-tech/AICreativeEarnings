@@ -22,7 +22,15 @@ const compose = readFileSync("deploy/cloud-browser/always-on.compose.yml", "utf8
 
 test("cloud browser service restarts and persists its profile without publishing CDP", () => {
   assert.match(compose, /restart:\s*unless-stopped/);
-  assert.match(compose, /stop_grace_period:\s*2m/);
   assert.match(compose, /chrome-profile:\s*\/home\/browser\/profile/);
   assert.doesNotMatch(compose, /^\s*ports:\s*$/m);
+});
+
+
+const relayCompose = readFileSync("deploy/cloud-browser/relay.compose.yml", "utf8");
+
+test("Relay allows time for encrypted session checkpoint retries during shutdown", () => {
+  assert.match(relayCompose, /restart:\s*unless-stopped/);
+  assert.match(relayCompose, /stop_grace_period:\s*2m/);
+  assert.match(relayCompose, /SELF_HOSTED_BROWSER_SESSION_DIR:\s*\/var\/lib\/ai-creative-browser\/sessions/);
 });
