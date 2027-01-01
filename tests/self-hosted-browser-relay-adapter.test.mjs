@@ -110,3 +110,24 @@ test("relay adapter never marks a failed health check as connected", async () =>
   assert.equal(client.connectionVerified, false);
   assert.equal(client.status, "configured_unverified");
 });
+
+
+test("Instagram tasks select the Instagram encrypted session scope when no provider is specified", async () => {
+  let payload;
+  const client = createSelfHostedBrowserRelayClient(env, async (_url, options) => {
+    payload = JSON.parse(options.body);
+    return new Response(JSON.stringify({
+      ok: true, readOnly: true, content: "Saved posts page", finalUrl: "https://www.instagram.com/saved/",
+      title: "Saved", runId: jobId, steps: 1
+    }), { status: 200 });
+  });
+  const { sessionProvider, ...withoutProvider } = approvals;
+  const result = await client.runReadOnly({
+    ...withoutProvider,
+    url: "https://www.instagram.com/saved/",
+    sessionAccountId: "primary"
+  });
+  assert.equal(result.ok, true);
+  assert.equal(payload.sessionProvider, "instagram");
+  assert.equal(payload.sessionAccountId, "primary");
+});
