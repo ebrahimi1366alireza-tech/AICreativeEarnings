@@ -48,3 +48,7 @@ test("private media route supports owner-authenticated inline previews without c
   assert.match(component, /controls/);
   assert.match(component, /download>دریافت فایل/);
 });
+
+test("changing capability resets the prior content template to a compatible neutral default", () => {
+  assert.match(component, /setTemplateId\(nextCapability === "translation" \? "translation" : "free"\)/);
+});
