@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import { createCreativeWorkerApiServer } from "../lib/creative-engine/worker-api.mjs";
 import { signCreativeWorkerRequest } from "../lib/creative-engine/worker-auth.mjs";
 import { saveCreativeAsset } from "../lib/creative-engine/asset-store.mjs";
+import { claimCreativeJob, finishCreativeJob } from "../lib/creative-engine/job-queue.mjs";
 
 const SECRET = "worker-api-secret-".padEnd(40, "x");
 const KEY = "d".repeat(64);
@@ -245,4 +246,35 @@ test("worker API cancels only owner-scoped queued creative jobs", async (t) => {
   });
   assert.equal(repeated.status, 200);
   assert.equal((await repeated.json()).job.state, "cancelled");
+});
+
+
+test("worker API exposes signed owner-scoped retry for transient failed jobs only", async (t) => {
+  const { base, root } = await fixture(t);
+  const createdResponse = await signedFetch(base, "/v1/jobs", {
+    method: "POST",
+    body: JSON.stringify({ ownerId: "owner-a", capability: "text", payload: { brief: "retry me" } })
+  });
+  assert.equal(createdResponse.status, 202);
+  const created = await createdResponse.json();
+  await claimCreativeJob({ ownerId: "owner-a", workerId: "worker-api" }, { root, encryptionKey: KEY });
+  const failed = await finishCreativeJob({
+    ownerId: "owner-a", jobId: created.job.jobId, workerId: "worker-api",
+    state: "failed", errorCode: "local_runtime_unavailable"
+  }, { root, encryptionKey: KEY });
+  assert.equal(failed.ok, true);
+
+  const retryPath = `/v1/jobs/${created.job.jobId}/retry?ownerId=owner-a`;
+  const retriedResponse = await signedFetch(base, retryPath, {
+    method: "POST", body: JSON.stringify({ ownerId: "owner-a" })
+  });
+  assert.equal(retriedResponse.status, 202);
+  const retried = await retriedResponse.json();
+  assert.equal(retried.job.state, "queued");
+  assert.equal(retried.remainingAttempts, 2);
+
+  const hidden = await signedFetch(base, `/v1/jobs/${created.job.jobId}/retry?ownerId=owner-b`, {
+    method: "POST", body: JSON.stringify({ ownerId: "owner-b" })
+  });
+  assert.equal(hidden.status, 404);
 });
