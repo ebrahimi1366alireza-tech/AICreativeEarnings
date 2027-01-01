@@ -353,6 +353,7 @@ test("relay starts an owner-bound interactive session from a one-time grant and 
 
 test("Relay keeps accepting requests until failed encrypted session checkpoints can be retried", async () => {
   let attempts = 0;
+  let flushAttempts = 0;
   let listenerClosed = false;
   const exits = [];
   const shutdown = createGracefulRelayShutdown({
@@ -365,7 +366,13 @@ test("Relay keeps accepting requests until failed encrypted session checkpoints 
     interactiveBrowserManager: {
       async closeAll() {
         attempts += 1;
-        if (attempts === 1) throw new Error("synthetic_encrypted_save_failure");
+        if (attempts === 1) throw new Error("synthetic_onboarding_checkpoint_failure");
+      }
+    },
+    browserRunner: {
+      async flushPendingCheckpoints() {
+        flushAttempts += 1;
+        if (flushAttempts === 1) throw new Error("synthetic_worker_checkpoint_failure");
       }
     },
     exit: code => exits.push(code),
@@ -377,6 +384,7 @@ test("Relay keeps accepting requests until failed encrypted session checkpoints 
 
   await shutdown();
   assert.equal(attempts, 2);
+  assert.equal(flushAttempts, 2, "shutdown must retry pending Worker checkpoints too");
   assert.equal(listenerClosed, true);
   assert.deepEqual(exits, [0]);
 });
