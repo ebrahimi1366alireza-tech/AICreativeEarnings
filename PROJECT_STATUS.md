@@ -3289,3 +3289,37 @@ This section corrects the interpretation of the user's instruction. The items be
 - [BLOCKED] Migration version discrepancy needs statement-level reconciliation before any future migration action.
 - [NOT_VERIFIED] Persistent browser host/snapshot and live session continuity.
 - [SAFETY] Keep the owner-only RLS/API restriction. Do not run paid/provider-backed tests without explicit opt-in, synthetic data, and approved cost. Do not apply the protected migrations or deploy a worker update.
+
+
+## Daily infrastructure audit — 2027-01-01 (continuation)
+
+> Read-only production snapshot. Only this file is updated on the isolated `automation/project-status` branch. No main-branch, application-code, configuration, secret, Supabase, or Vercel mutation was performed.
+
+### GitHub and CI
+- [VERIFIED] Current main HEAD: `40a988d2a6e4a3ad00edaacf44fdac90e72c190e` (2027-01-01 05:04:52Z), commit message: `Add self-hosted cloud browser relay and encrypted runtime`.
+- [VERIFIED] Other new main commits include browser-fallback retirement and test-map updates (`f0bd12f`, `358b931`), plus Creative Engine foundation `fc4b103` and bounded retry `9ba4831`. These are repository commits; they do not establish a live end-to-end task cycle.
+- [VERIFIED] Latest open PR inventory includes #500 (cloud desktop smoke test), #498 and #497 (browser restore/rebase drafts), #488 (archive restore draft), #492 (browser bridge protocol draft), #487 (encrypted persistent mobile sessions draft), and #496 (disable unapproved metered image generation). No PR was merged in this audit.
+- [VERIFIED] Main-head CI: opportunity triage run `53092208090` SUCCESS. App quality run `53092207999` CANCELLED. Android emulator advisory runs `53092416556` and `53092326473` SUCCESS, while other runs for the same head were skipped/cancelled. These are CI/workflow results only; they do not prove physical-phone testing, a live model call, or successful task delivery.
+- [VERIFIED] Scheduled public browser check run `53102861908` SUCCESS (2027-01-01 06:49:42Z). Latest persistent-browser wake run `53079014799` FAILED (2027-01-01 02:57:50Z). A successful public check does not prove the private browser worker is alive or connected.
+- [VERIFIED] The isolated status branch exists at commit `e4a0ea55e0383f891872742c12f5bbccb797e48b` before this update. Main's status file blob remains `71693076466f66add515887529d49514b78f60ac`; it was not changed.
+
+### Supabase production — read-only
+- [VERIFIED] Project `hkbyijbvkymwnsgyoqmm` remains `ACTIVE_HEALTHY`, Postgres 17.12.0.000, region `eu-central-1`.
+- [VERIFIED] Live migration history contains 58 applied migrations. Protected migrations `20261217000100` and `20261217000200` remain absent from the applied list. No migration was applied or repaired.
+- [VERIFIED] Private bucket `assistant-task-artifacts` exists with `public=false`, 409,600-byte limit, and `text/markdown` MIME restriction.
+- [BLOCKED] Live `storage.objects` policy inspection returned only `Owners read own assistant task artifacts` (SELECT, authenticated, owner-folder and matching assistant-job ownership). No INSERT or UPDATE policy was present. A private artifact upload/read/hash round-trip remains unverified and the authenticated upload path is blocked by the observed policy state; bucket existence alone is not acceptance.
+- [VERIFIED] `assistant-jobs-worker` remains ACTIVE at version 131 (function hash `722356b85addd7ecfdb9ea7cfd07138e5b05a93f368ca558719ad90c3b3f36b4`). No function deployment or invocation was performed.
+- [VERIFIED] Queue snapshot: 439 `review_required`, 4 `failed`; no other status appeared in the grouped query. No queue mutation was performed.
+
+### Vercel and private cloud browser — read-only
+- [VERIFIED] Vercel project `ai-creative-earnings` latest production deployment `dpl_HF3GTGiTSEm34zJWsX7kH1UTEXjd` is READY and serves main commit `40a988d2a6e4a3ad00edaacf44fdac90e72c190e`. The project is configured for Next.js; no deployment was triggered by this audit.
+- [VERIFIED] Named sandbox `aicreative-opencode-memory` remains STOPPED. Existing snapshot `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX` is still referenced; last session `sbx_1DriW00jtdPHRjbjZt8p1oXzU86M` ended by timeout. Read-only sandbox details did not expose a current snapshot expiry timestamp, so expiry is [NOT_VERIFIED]. No resume, extend, snapshot creation, or new sandbox action was performed.
+- [NOT_VERIFIED] No evidence establishes an active OpenCode/OpenHands process or a connected live relay. Snapshot metadata and scheduled public checks are not proof of an operational private browser.
+- [BLOCKED] Persistent-browser wake workflow failed in run `53079014799`; private sandbox remains stopped. Do not infer that Codespaces quota has reset from these results; current Codespaces availability was not directly established in this audit.
+
+### Acceptance gates and scope
+- [BLOCKED] The critical private-artifact persistence gate remains unresolved because authenticated INSERT/UPDATE storage policies are absent in the live inspection. Do not deploy a new worker or claim durable artifact persistence.
+- [BLOCKED] The owner-only policy remains intentionally in place; this matches the owner's latest instruction that only the owner should have access to the private app, assistants, data, settings, and earnings. Do not loosen the owner gate or introduce multi-user access.
+- [NOT_VERIFIED] No controlled synthetic task was executed through the full chain: enqueue → worker execution → private artifact persistence → QC → human approval → delivery preparation → earnings ledger. CI success is not a substitute for this operational test.
+- [SCOPE] No opportunity discovery, platform research, game checks, registration, task claim, external delivery, payment, transaction, live provider/model request, paid API, paid sandbox, migration, deployment, secret change, or queue mutation was performed.
+- [NEXT] Continue read-only verification from this snapshot. Resolve storage persistence only through a separately authorized design/change; retain the two protected migration gates and the no-paid-services rule. Keep status changes confined to this audit branch.
