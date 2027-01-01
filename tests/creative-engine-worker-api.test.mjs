@@ -192,5 +192,5 @@ test("worker API rejects compressed request bodies before JSON parsing", async (
   };
   const response = await fetch(base + pathname, { method: "POST", headers, body });
   assert.equal(response.status, 415);
-  assert.equal((await response.json()).error, "worker_api_error");
+  assert.equal((await response.json()).error, "content_encoding_unsupported");
 });
