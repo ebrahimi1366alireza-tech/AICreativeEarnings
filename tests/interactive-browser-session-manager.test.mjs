@@ -158,3 +158,27 @@ test("interactive onboarding fails closed without a session key or required star
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("concurrent starts cannot create two interactive sessions for the same account", async () => {
+  const { root, env } = await setup();
+  try {
+    const chromium = fakeChromium();
+    const launch = chromium.launchPersistentContext;
+    chromium.launchPersistentContext = async (...args) => {
+      await new Promise(resolve => setTimeout(resolve, 25));
+      return launch(...args);
+    };
+    const manager = createInteractiveBrowserSessionManager({ env, chromium, hostResolver: async () => [] });
+    const results = await Promise.allSettled([
+      manager.start({ ownerId, provider: "instagram", accountId: "main" }),
+      manager.start({ ownerId, provider: "instagram", accountId: "main" })
+    ]);
+    assert.equal(results.filter(result => result.status === "fulfilled").length, 1);
+    assert.equal(results.filter(result => result.status === "rejected").length, 1);
+    const active = results.find(result => result.status === "fulfilled").value;
+    await manager.finish({ ownerId, sessionId: active.sessionId, ticket: active.ticket });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
