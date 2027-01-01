@@ -3,6 +3,87 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^tests/creative-engine-prompt-format\\.test\\.mjs$",
+      "tests": [
+        "tests/creative-engine-prompt-format.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/creative-studio-prompts\\.test\\.mjs$",
+      "tests": [
+        "tests/creative-studio-prompts.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/api/creative-engine/.*\\.ts$",
+      "tests": [
+        "tests/creative-engine-ui.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^app/components/local-creative-engine\\.tsx$",
+      "tests": [
+        "tests/creative-engine-ui.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^deploy/creative-engine/.*$",
+      "tests": [
+        "tests/creative-engine-deployment.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^lib/creative-engine/.*\\.mjs$",
+      "tests": [
+        "tests/creative-engine.test.mjs",
+        "tests/creative-engine-comfyui.test.mjs",
+        "tests/creative-engine-asset-store.test.mjs",
+        "tests/creative-engine-video.test.mjs",
+        "tests/creative-engine-audio.test.mjs",
+        "tests/creative-engine-bounded-response.test.mjs",
+        "tests/creative-engine-runtime-preflight.test.mjs",
+        "tests/creative-engine-asset-backup.test.mjs",
+        "tests/creative-engine-asset-retention.test.mjs",
+        "tests/creative-engine-backup-cli.test.mjs",
+        "tests/creative-engine-deployment.test.mjs",
+        "tests/creative-engine-executor.test.mjs",
+        "tests/creative-engine-job-contract.test.mjs",
+        "tests/creative-engine-job-queue.test.mjs",
+        "tests/creative-engine-worker-api.test.mjs",
+        "tests/creative-engine-worker-client.test.mjs",
+        "tests/creative-engine-worker-config.test.mjs",
+        "tests/creative-engine-worker-runner.test.mjs",
+        "tests/creative-engine-ui.test.mjs",
+        "tests/creative-studio-prompts.test.mjs",
+        "tests/creative-engine-prompt-format.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/creative-engine-.*\\.test\\.mjs$",
+      "tests": [
+        "tests/creative-engine.test.mjs",
+        "tests/creative-engine-comfyui.test.mjs",
+        "tests/creative-engine-asset-store.test.mjs",
+        "tests/creative-engine-video.test.mjs",
+        "tests/creative-engine-audio.test.mjs",
+        "tests/creative-engine-bounded-response.test.mjs",
+        "tests/creative-engine-runtime-preflight.test.mjs",
+        "tests/creative-engine-asset-backup.test.mjs",
+        "tests/creative-engine-asset-retention.test.mjs",
+        "tests/creative-engine-backup-cli.test.mjs",
+        "tests/creative-engine-deployment.test.mjs",
+        "tests/creative-engine-executor.test.mjs",
+        "tests/creative-engine-job-contract.test.mjs",
+        "tests/creative-engine-job-queue.test.mjs",
+        "tests/creative-engine-worker-api.test.mjs",
+        "tests/creative-engine-worker-client.test.mjs",
+        "tests/creative-engine-worker-config.test.mjs",
+        "tests/creative-engine-worker-runner.test.mjs",
+        "tests/creative-engine-ui.test.mjs",
+        "tests/creative-studio-prompts.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/edge-runtime-smoke/main/index\\.ts$",
       "tests": [
         "tests/deno-pinned-https-fetch.test.mjs"
