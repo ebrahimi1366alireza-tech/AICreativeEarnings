@@ -1,0 +1,293 @@
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { lstat, mkdir, rm, stat } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { chromium as playwrightChromium } from "playwright";
+import { createPinnedHostResolverArgs } from "./session-vault-browser-runner.mjs";
+import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
+
+const OWNER = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+const TICKET = /^[A-Za-z0-9_-]{40,64}$/;
+const DEFAULT_TTL_MS = 10 * 60_000;
+const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
+const START_URLS = Object.freeze({ instagram: "https://www.instagram.com/" });
+const INPUT_KEYS = new Set(["Enter", "Tab", "Escape", "Backspace", "Delete", "Space", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "Shift", "Control", "Alt"]);
+
+function digest(value) {
+  return createHash("sha256").update(value, "utf8").digest();
+}
+
+function scopePart(value, field) {
+  if (typeof value !== "string" || !PART.test(value)) throw new Error("interactive_browser_" + field + "_invalid");
+  return value;
+}
+
+function validateOwner(ownerId) {
+  if (typeof ownerId !== "string" || !OWNER.test(ownerId)) throw new Error("interactive_browser_owner_invalid");
+  return ownerId;
+}
+
+function allowedHostList(env) {
+  const values = String(env.SELF_HOSTED_BROWSER_ALLOWED_HOSTS || "")
+    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+  const hosts = [...new Set(values)];
+  if (!hosts.length || hosts.some(host => !/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(host) || host.includes(".."))) {
+    throw new Error("interactive_browser_host_allowlist_invalid");
+  }
+  return hosts;
+}
+
+async function ensurePrivateDirectory(directory) {
+  const resolved = path.resolve(directory);
+  const parsed = path.parse(resolved);
+  const segments = resolved.slice(parsed.root.length).split(path.sep).filter(Boolean);
+  let current = parsed.root;
+  for (const segment of segments) {
+    current = path.join(current, segment);
+    try {
+      const info = await lstat(current);
+      if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("interactive_browser_unsafe_directory");
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
+      try { await mkdir(current, { mode: 0o700 }); }
+      catch (createError) { if (createError?.code !== "EEXIST") throw createError; }
+      const info = await lstat(current);
+      if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("interactive_browser_unsafe_directory");
+    }
+  }
+  return resolved;
+}
+
+function sessionKeyConfigured(env) {
+  const version = env.CLOUD_BROWSER_SESSION_KEY_VERSION ?? "1";
+  const name = version === "1"
+    ? (env.CLOUD_BROWSER_SESSION_KEY_V1 !== undefined ? "CLOUD_BROWSER_SESSION_KEY_V1" : "CLOUD_BROWSER_SESSION_KEY")
+    : /^[1-9][0-9]{0,2}$/.test(version) ? "CLOUD_BROWSER_SESSION_KEY_V" + version : "";
+  const keyFile = version === "1"
+    ? (env.CLOUD_BROWSER_SESSION_KEY_V1_FILE || env.CLOUD_BROWSER_SESSION_KEY_FILE)
+    : env["CLOUD_BROWSER_SESSION_KEY_V" + version + "_FILE"];
+  return Boolean((name && typeof env[name] === "string" && env[name].length > 0) ||
+    (typeof keyFile === "string" && keyFile.length > 0));
+}
+
+function validTicket(candidate, expectedDigest) {
+  if (typeof candidate !== "string" || !TICKET.test(candidate)) return false;
+  const actual = digest(candidate);
+  return actual.length === expectedDigest.length && timingSafeEqual(actual, expectedDigest);
+}
+
+function browserChildEnvironment() {
+  const allowed = ["PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "XDG_RUNTIME_DIR", "LD_LIBRARY_PATH", "FONTCONFIG_PATH"];
+  return Object.fromEntries(allowed.filter(name => typeof process.env[name] === "string").map(name => [name, process.env[name]]));
+}
+
+export function createInteractiveBrowserSessionManager({
+  env = process.env,
+  chromium = playwrightChromium,
+  now = () => Date.now(),
+  hostResolver = createPinnedHostResolverArgs
+} = {}) {
+  const sessions = new Map();
+  const scopes = new Map();
+  const vaultEnv = { ...env };
+  const ttlMs = Number(env.SELF_HOSTED_BROWSER_ONBOARDING_TTL_MS || DEFAULT_TTL_MS);
+  if (!Number.isSafeInteger(ttlMs) || ttlMs < 60_000 || ttlMs > 15 * 60_000) {
+    throw new Error("interactive_browser_ttl_invalid");
+  }
+
+  function authorize({ ownerId, sessionId, ticket }) {
+    validateOwner(ownerId);
+    if (typeof sessionId !== "string" || !/^[0-9a-f-]{36}$/i.test(sessionId)) throw new Error("interactive_browser_session_invalid");
+    const session = sessions.get(sessionId);
+    if (!session || session.ownerId !== ownerId || !validTicket(ticket, session.ticketDigest) || session.expiresAt <= now()) {
+      throw new Error("interactive_browser_session_unauthorized");
+    }
+    return session;
+  }
+
+  async function capture(session) {
+    const page = session.page && !session.page.isClosed() ? session.page : session.context.pages()[0] || await session.context.newPage();
+    session.page = page;
+    const screenshot = await page.screenshot({ type: "jpeg", quality: 68, fullPage: false, animations: "disabled", timeout: 10_000 });
+    if (!Buffer.isBuffer(screenshot) || screenshot.length < 100 || screenshot.length > MAX_SCREENSHOT_BYTES) {
+      throw new Error("interactive_browser_screenshot_invalid");
+    }
+    return { mimeType: "image/jpeg", imageBase64: screenshot.toString("base64"), capturedAt: now() };
+  }
+
+  async function persistAndClose(session, save) {
+    clearTimeout(session.expiryTimer);
+    sessions.delete(session.sessionId);
+    scopes.delete(session.scopeKey);
+    try {
+      await session.context.close().catch(() => {});
+      const info = await lstat(session.profileDir).catch(error => error?.code === "ENOENT" ? null : Promise.reject(error));
+      if (info?.isDirectory() && !info.isSymbolicLink()) {
+        if (save) {
+          await encryptBrowserProfile({
+            profileDir: session.profileDir,
+            vaultFile: session.vaultFile,
+            ownerId: session.ownerId,
+            provider: session.provider,
+            accountId: session.accountId,
+            env: vaultEnv
+          });
+        }
+      }
+    } finally {
+      await rm(session.profileDir, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+
+  async function start({ ownerId, provider, accountId = "primary" }) {
+    validateOwner(ownerId);
+    const safeProvider = scopePart(provider, "provider");
+    const safeAccount = scopePart(accountId, "account");
+    const startUrl = START_URLS[safeProvider];
+    if (!startUrl) throw new Error("interactive_browser_provider_unsupported");
+    if (!sessionKeyConfigured(vaultEnv)) throw new Error("browser_session_vault_key_not_configured");
+
+    const hosts = allowedHostList(vaultEnv);
+    const startHost = new URL(startUrl).hostname;
+    if (!hosts.includes(startHost)) throw new Error("interactive_browser_start_host_not_allowed");
+
+    const scopeKey = [ownerId, safeProvider, safeAccount].join(":");
+    if (scopes.has(scopeKey)) throw new Error("interactive_browser_session_already_active");
+
+    const sessionId = randomUUID();
+    const ticket = randomBytes(32).toString("base64url");
+    const sessionRoot = await ensurePrivateDirectory(vaultEnv.SELF_HOSTED_BROWSER_SESSION_DIR || "/var/lib/ai-creative-browser/sessions");
+    const ownerDir = await ensurePrivateDirectory(path.join(sessionRoot, ownerId));
+    const providerDir = await ensurePrivateDirectory(path.join(ownerDir, safeProvider));
+    const vaultFile = path.join(providerDir, safeAccount + ".session.enc");
+    const runtimeBase = vaultEnv.SELF_HOSTED_BROWSER_RUNTIME_DIR || await lstat("/dev/shm").then(() => "/dev/shm").catch(() => os.tmpdir());
+    const runtimeRoot = await ensurePrivateDirectory(path.join(runtimeBase, "ai-creative-browser-onboarding"));
+    const profileDir = path.join(runtimeRoot, sessionId);
+    let context;
+    let restored = false;
+    try {
+      try {
+        const info = await stat(vaultFile);
+        const existingTtl = Number(vaultEnv.SELF_HOSTED_BROWSER_SESSION_TTL_MS || 30 * 24 * 60 * 60 * 1000);
+        if (now() - info.mtimeMs > existingTtl) await rm(vaultFile, { force: true });
+        else {
+          await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider: safeProvider, accountId: safeAccount, env: vaultEnv });
+          restored = true;
+        }
+      } catch (error) {
+        if (error?.code !== "ENOENT") throw error;
+      }
+      if (!restored) await mkdir(profileDir, { mode: 0o700 });
+      const resolverArgs = await hostResolver(hosts);
+      context = await chromium.launchPersistentContext(profileDir, {
+        headless: true,
+        viewport: { width: 1280, height: 800 },
+        acceptDownloads: false,
+        serviceWorkers: "block",
+        env: browserChildEnvironment(),
+        args: ["--no-sandbox", "--disable-dev-shm-usage", ...resolverArgs]
+      });
+      await context.route("**/*", async route => {
+        try {
+          const url = new URL(route.request().url());
+          if (url.protocol !== "https:" || !hosts.includes(url.hostname.toLowerCase())) return await route.abort("blockedbyclient");
+          return await route.continue();
+        } catch {
+          return await route.abort("blockedbyclient");
+        }
+      });
+      const page = context.pages()[0] || await context.newPage();
+      page.setDefaultNavigationTimeout(25_000);
+      page.setDefaultTimeout(10_000);
+      page.on("dialog", dialog => dialog.dismiss().catch(() => {}));
+      page.on("popup", popup => popup.close().catch(() => {}));
+      await page.goto(startUrl, { waitUntil: "domcontentloaded" });
+      const finalUrl = new URL(page.url());
+      if (finalUrl.protocol !== "https:" || !hosts.includes(finalUrl.hostname.toLowerCase())) {
+        throw new Error("interactive_browser_final_host_not_allowed");
+      }
+      const session = {
+        sessionId, ownerId, provider: safeProvider, accountId: safeAccount,
+        ticketDigest: digest(ticket), scopeKey, profileDir, vaultFile, context, page,
+        expiresAt: now() + ttlMs, expiryTimer: null
+      };
+      session.expiryTimer = setTimeout(() => { persistAndClose(session, false).catch(() => {}); }, ttlMs);
+      session.expiryTimer.unref?.();
+      sessions.set(sessionId, session);
+      scopes.set(scopeKey, sessionId);
+      const screenshot = await capture(session);
+      return { sessionId, ticket, provider: safeProvider, accountId: safeAccount, expiresAt: session.expiresAt, restored, screenshot };
+    } catch (error) {
+      await context?.close().catch(() => {});
+      await rm(profileDir, { recursive: true, force: true }).catch(() => {});
+      throw error;
+    }
+  }
+
+  async function screenshot(input) {
+    const session = authorize(input);
+    return capture(session);
+  }
+
+  async function input({ ...inputArgs }) {
+    const session = authorize(inputArgs);
+    const action = inputArgs.action;
+    const page = session.page && !session.page.isClosed() ? session.page : session.context.pages()[0] || await session.context.newPage();
+    session.page = page;
+    if (action === "click") {
+      const { x, y } = inputArgs;
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > 1280 || y > 800) throw new Error("interactive_browser_click_invalid");
+      await page.mouse.click(x, y);
+    } else if (action === "type") {
+      const value = inputArgs.text;
+      if (typeof value !== "string" || value.length < 1 || value.length > 1024) throw new Error("interactive_browser_text_invalid");
+      await page.keyboard.insertText(value);
+    } else if (action === "key") {
+      const key = inputArgs.key;
+      if (typeof key !== "string" || !INPUT_KEYS.has(key)) throw new Error("interactive_browser_key_invalid");
+      await page.keyboard.press(key);
+    } else if (action === "scroll") {
+      const { deltaX = 0, deltaY = 0 } = inputArgs;
+      if (!Number.isFinite(deltaX) || !Number.isFinite(deltaY) || Math.abs(deltaX) > 1000 || Math.abs(deltaY) > 1000) {
+        throw new Error("interactive_browser_scroll_invalid");
+      }
+      await page.mouse.wheel(deltaX, deltaY);
+    } else if (action === "navigate") {
+      const value = inputArgs.url;
+      if (typeof value !== "string" || value.length > 2048) throw new Error("interactive_browser_url_invalid");
+      let url;
+      try { url = new URL(value); } catch { throw new Error("interactive_browser_url_invalid"); }
+      const hosts = allowedHostList(vaultEnv);
+      if (url.protocol !== "https:" || !hosts.includes(url.hostname.toLowerCase()) || url.username || url.password) {
+        throw new Error("interactive_browser_navigation_denied");
+      }
+      await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
+    } else {
+      throw new Error("interactive_browser_action_unsupported");
+    }
+    return capture(session);
+  }
+
+  async function finish(inputArgs) {
+    const session = authorize(inputArgs);
+    await persistAndClose(session, true);
+    return { saved: true, provider: session.provider, accountId: session.accountId };
+  }
+
+  async function closeAll() {
+    const active = [...sessions.values()];
+    const results = await Promise.allSettled(active.map(session => persistAndClose(session, true)));
+    if (results.some(result => result.status === "rejected")) throw new Error("interactive_browser_shutdown_checkpoint_failed");
+    return { closed: active.length };
+  }
+
+  return {
+    start,
+    screenshot,
+    input,
+    finish,
+    closeAll,
+    get activeCount() { return sessions.size; }
+  };
+}
