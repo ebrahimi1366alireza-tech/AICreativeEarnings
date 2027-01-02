@@ -56,7 +56,7 @@ Merges of PR #508, PR #511, PR #517, PR #519, PR #520, and PR #521 did not provi
 
 The public repository can use GitHub-hosted standard Ubuntu runners at no charge. The `Ephemeral public browser task` workflow uses that capacity for bounded, manual, read-only Chromium research:
 
-- Trigger it from Actions → Ephemeral public browser task → Run workflow.
+- It automatically runs a public `https://example.org/` Chromium smoke test when the runner code changes. For a manual research run, trigger it from Actions → Ephemeral public browser task → Run workflow.
 - Supply one public HTTPS URL and a comma-separated list of exact hostnames needed by the page.
 - The workflow runs on a fresh GitHub-hosted VM, installs Chromium, and calls `scripts/github-actions-public-browser-task.mjs`.
 - The runner permits only allowlisted HTTPS navigation and GET/HEAD requests, pins public DNS destinations, blocks private/local addresses, rejects credentials/query strings/fragments, and closes Chromium after the task.
