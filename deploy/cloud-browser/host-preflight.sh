@@ -19,6 +19,20 @@ while (($#)); do
 done
 
 fail() { echo "BLOCKED: $*" >&2; exit 1; }
+
+assert_no_symlink_path() {
+  local label="$1" path="$2" current="/" part
+  [[ -n "$path" ]] || fail "$label path is empty"
+  [[ "/$path/" != *"/../"* ]] || fail "$label path must not contain parent-directory traversal"
+  [[ "$path" == /* ]] || path="$PWD/$path"
+  local -a components=()
+  IFS='/' read -r -a components <<< "${path#/}"
+  for part in "${components[@]}"; do
+    [[ -n "$part" && "$part" != "." ]] || continue
+    current="${current%/}/$part"
+    [[ ! -L "$current" ]] || fail "$label path contains a symlink component"
+  done
+}
 value() {
   local key="$1" result
   result="$(sed -n "s/^${key}=//p" "$ENV_FILE" | tail -n 1)"
@@ -28,7 +42,8 @@ value() {
 }
 require_file() {
   local label="$1" path="$2" mode owner group
-  [[ -n "$path" && -f "$path" && ! -L "$path" ]] || fail "$label file is missing or is a symlink"
+  assert_no_symlink_path "$label" "$path"
+  [[ -f "$path" ]] || fail "$label file is missing or is not a regular file"
   local parent parent_mode parent_owner parent_group
   parent="$(dirname "$path")"
   [[ -d "$parent" && ! -L "$parent" ]] || fail "$label parent directory is missing or is a symlink"
@@ -44,7 +59,8 @@ require_file() {
   fail "$label must be readable by container GID 10001 without access for other users (use root:10001 0440 or 10001:10001 0400)"
 }
 
-[[ -r "$ENV_FILE" ]] || fail "environment file is not readable"
+assert_no_symlink_path "environment" "$ENV_FILE"
+[[ -r "$ENV_FILE" && -f "$ENV_FILE" ]] || fail "environment file is not readable or is not a regular file"
 [[ -f "$COMPOSE_FILE" ]] || fail "compose.yml is missing"
 
 OWNER_IDS="$(value SELF_HOSTED_BROWSER_ALLOWED_OWNER_IDS)"
@@ -74,7 +90,8 @@ fi
 
 require_file "relay secret" "$RELAY_SECRET_FILE"
 require_file "session encryption key" "$SESSION_KEY_FILE"
-[[ -n "$TLS_CERT_FILE" && -f "$TLS_CERT_FILE" && ! -L "$TLS_CERT_FILE" ]] || fail "TLS certificate file is missing or is a symlink"
+assert_no_symlink_path "TLS certificate" "$TLS_CERT_FILE"
+[[ -f "$TLS_CERT_FILE" ]] || fail "TLS certificate file is missing or is not a regular file"
 require_file "TLS private key" "$TLS_KEY_FILE"
 
 (( $(wc -c < "$RELAY_SECRET_FILE") >= 32 )) || fail "relay secret must contain at least 32 bytes"
