@@ -7,7 +7,12 @@ import { isIP } from "node:net";
 import { chromium as playwrightChromium } from "playwright";
 import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
 import { isAllowedBrowserUrl } from "./browser-url-policy.mjs";
-import { withBrowserSessionScopeLock, isInteractiveBrowserScopeActive } from "./browser-session-scope-lock.mjs";
+import {
+  withBrowserSessionScopeLock,
+  isInteractiveBrowserScopeActive,
+  markWorkerSessionCheckpointPending,
+  clearWorkerSessionCheckpointPending
+} from "./browser-session-scope-lock.mjs";
 
 const MAX_PAGE_TEXT = 80_000;
 const SAFE_PART = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
@@ -164,6 +169,7 @@ async function discardPendingProfile(scopeKey, pending) {
   }
   await rm(pending.profileDir, { recursive: true, force: true });
   if (PENDING_CHECKPOINTS.get(scopeKey) === pending) PENDING_CHECKPOINTS.delete(scopeKey);
+  clearWorkerSessionCheckpointPending(scopeKey);
 }
 
 export async function revokeBrowserSession({ sessionRoot, ownerId, provider = "chrome", accountId = "primary" }) {
@@ -227,6 +233,7 @@ export function createVaultBackedBrowserRunner({
     });
     await rm(pending.profileDir, { recursive: true, force: true });
     PENDING_CHECKPOINTS.delete(scopeKey);
+    clearWorkerSessionCheckpointPending(scopeKey);
   }
 
   async function flushPendingCheckpoints() {
@@ -322,16 +329,19 @@ export function createVaultBackedBrowserRunner({
             PENDING_CHECKPOINTS.set(scopeKey, {
               profileDir, vaultFile, ownerId, provider, accountId, env: vaultEnv, context
             });
+            markWorkerSessionCheckpointPending(scopeKey);
             checkpointError = contextCloseError;
           } else {
             try {
               await encryptProfile({ profileDir, vaultFile, ownerId, provider, accountId, env: vaultEnv });
               await rm(profileDir, { recursive: true, force: true });
               PENDING_CHECKPOINTS.delete(scopeKey);
+              clearWorkerSessionCheckpointPending(scopeKey);
             } catch (error) {
               // Never delete the only remaining copy of an authenticated profile.
               // Keep it in the private runtime tmpfs and retry on the next scoped run.
               PENDING_CHECKPOINTS.set(scopeKey, { profileDir, vaultFile, ownerId, provider, accountId, env: vaultEnv });
+              markWorkerSessionCheckpointPending(scopeKey);
               checkpointError = error;
             }
           }

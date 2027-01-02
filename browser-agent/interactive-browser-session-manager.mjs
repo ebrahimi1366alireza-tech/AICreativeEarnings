@@ -8,7 +8,8 @@ import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-brows
 import {
   withBrowserSessionScopeLock,
   markInteractiveBrowserScopeActive,
-  clearInteractiveBrowserScopeActive
+  clearInteractiveBrowserScopeActive,
+  isWorkerSessionCheckpointPending
 } from "./browser-session-scope-lock.mjs";
 
 const OWNER = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -228,6 +229,9 @@ export function createInteractiveBrowserSessionManager({
 
     const scopeKey = [ownerId, safeProvider, safeAccount].join(":");
     return withBrowserSessionScopeLock(scopeKey, () => withScopeLock(scopeKey, async () => {
+    if (isWorkerSessionCheckpointPending(scopeKey)) {
+      throw new Error("interactive_browser_worker_checkpoint_pending");
+    }
     const pendingStartup = PENDING_STARTUP_CHECKPOINTS.get(scopeKey);
     if (pendingStartup) {
       try { await checkpointPendingStartup(scopeKey, pendingStartup); }
