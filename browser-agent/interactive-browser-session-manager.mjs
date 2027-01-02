@@ -5,6 +5,11 @@ import path from "node:path";
 import { chromium as playwrightChromium } from "playwright";
 import { createPinnedHostResolverArgs } from "./session-vault-browser-runner.mjs";
 import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
+import {
+  withBrowserSessionScopeLock,
+  markInteractiveBrowserScopeActive,
+  clearInteractiveBrowserScopeActive
+} from "./browser-session-scope-lock.mjs";
 
 const OWNER = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
@@ -164,6 +169,7 @@ export function createInteractiveBrowserSessionManager({
       }
       sessions.delete(session.sessionId);
       scopes.delete(session.scopeKey);
+      clearInteractiveBrowserScopeActive(session.scopeKey);
     } catch (error) {
       if (!save) {
         sessions.delete(session.sessionId);
@@ -205,6 +211,7 @@ export function createInteractiveBrowserSessionManager({
     });
     await rm(pending.profileDir, { recursive: true, force: true });
     PENDING_STARTUP_CHECKPOINTS.delete(scopeKey);
+    clearInteractiveBrowserScopeActive(scopeKey);
   }
 
   async function start({ ownerId, provider, accountId = "primary" }) {
@@ -220,7 +227,7 @@ export function createInteractiveBrowserSessionManager({
     if (!hosts.includes(startHost)) throw new Error("interactive_browser_start_host_not_allowed");
 
     const scopeKey = [ownerId, safeProvider, safeAccount].join(":");
-    return withScopeLock(scopeKey, async () => {
+    return withBrowserSessionScopeLock(scopeKey, () => withScopeLock(scopeKey, async () => {
     const pendingStartup = PENDING_STARTUP_CHECKPOINTS.get(scopeKey);
     if (pendingStartup) {
       try { await checkpointPendingStartup(scopeKey, pendingStartup); }
@@ -320,13 +327,14 @@ export function createInteractiveBrowserSessionManager({
       };
       const screenshot = await capture(session);
       session.expiryTimer = setTimer(() => {
-        withScopeLock("session:" + sessionId, async () => {
+        withBrowserSessionScopeLock(scopeKey, () => withScopeLock("session:" + sessionId, async () => {
           if (session.expiresAt <= now() && sessions.has(sessionId)) await persistAndClose(session, true);
-        }).catch(() => {});
+        })).catch(() => {});
       }, ttlMs);
       session.expiryTimer.unref?.();
       sessions.set(sessionId, session);
       scopes.set(scopeKey, sessionId);
+      markInteractiveBrowserScopeActive(scopeKey);
       return { sessionId, ticket, provider: safeProvider, accountId: safeAccount, expiresAt: session.expiresAt, restored, screenshot };
     } catch (error) {
       let closeFailed = false;
@@ -341,12 +349,13 @@ export function createInteractiveBrowserSessionManager({
           profileDir, vaultFile, ownerId, provider: safeProvider,
           accountId: safeAccount, context, env: vaultEnv
         });
+        markInteractiveBrowserScopeActive(scopeKey);
       } else {
         await rm(profileDir, { recursive: true, force: true }).catch(() => {});
       }
       throw error;
     }
-    });
+    }));
   }
 
   async function screenshot(input) {
@@ -400,12 +409,12 @@ export function createInteractiveBrowserSessionManager({
   }
 
   async function finish(inputArgs) {
-    authorize(inputArgs);
-    return withScopeLock("session:" + inputArgs.sessionId, async () => {
+    const initial = authorize(inputArgs);
+    return withBrowserSessionScopeLock(initial.scopeKey, () => withScopeLock("session:" + inputArgs.sessionId, async () => {
       const session = authorize(inputArgs);
       await persistAndClose(session, true);
       return { saved: true, provider: session.provider, accountId: session.accountId };
-    });
+    }));
   }
 
   async function closeAll() {
@@ -417,9 +426,9 @@ export function createInteractiveBrowserSessionManager({
     }
     const active = [...sessions.values()];
     const results = await Promise.allSettled(active.map(session =>
-      withScopeLock("session:" + session.sessionId, async () => {
+      withBrowserSessionScopeLock(session.scopeKey, () => withScopeLock("session:" + session.sessionId, async () => {
         if (sessions.has(session.sessionId)) await persistAndClose(session, true);
-      })
+      }))
     ));
     if (results.some(result => result.status === "rejected")) throw new Error("interactive_browser_shutdown_checkpoint_failed");
     return { closed: active.length };
