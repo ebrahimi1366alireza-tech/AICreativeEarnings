@@ -627,3 +627,56 @@ test("Worker never encrypts a browser profile until Chromium confirms context sh
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+
+test("interactive onboarding waits until a pending Worker profile is encrypted", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "browser-pending-worker-checkpoint-"));
+  const env = {
+    CLOUD_BROWSER_SESSION_KEY: key,
+    SELF_HOSTED_BROWSER_ALLOWED_HOSTS: "www.instagram.com,instagram.com",
+    SELF_HOSTED_BROWSER_SESSION_DIR: path.join(root, "vault"),
+    SELF_HOSTED_BROWSER_RUNTIME_DIR: path.join(root, "runtime"),
+    SELF_HOSTED_BROWSER_ONBOARDING_TTL_MS: "60000",
+    SELF_HOSTED_BROWSER_SESSION_TTL_MS: String(30 * 24 * 60 * 60 * 1000)
+  };
+  let attempts = 0;
+  try {
+    const worker = createVaultBackedBrowserRunner({
+      env,
+      chromium: sharedInteractiveAndWorkerChromium(),
+      encryptProfile: async options => {
+        attempts += 1;
+        if (attempts === 1) throw new Error("synthetic_worker_checkpoint_failure");
+        return encryptBrowserProfile(options);
+      }
+    });
+    await assert.rejects(
+      () => worker({
+        ownerId,
+        url: "https://www.instagram.com/",
+        browserProfileUseApproved: true,
+        sessionProvider: "instagram",
+        sessionAccountId: "primary"
+      }, ["www.instagram.com"]),
+      /browser_session_checkpoint_failed/
+    );
+
+    const onboarding = createInteractiveBrowserSessionManager({
+      env,
+      chromium: sharedInteractiveAndWorkerChromium(),
+      hostResolver: async () => []
+    });
+    await assert.rejects(
+      () => onboarding.start({ ownerId, provider: "instagram", accountId: "primary" }),
+      /interactive_browser_worker_checkpoint_pending/
+    );
+
+    assert.deepEqual(await worker.flushPendingCheckpoints(), { flushed: true });
+    assert.equal(attempts, 2);
+    const started = await onboarding.start({ ownerId, provider: "instagram", accountId: "primary" });
+    await onboarding.finish({ ownerId, sessionId: started.sessionId, ticket: started.ticket });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
