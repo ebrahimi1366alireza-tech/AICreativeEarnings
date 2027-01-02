@@ -376,6 +376,20 @@ test("Worker reuses the encrypted Instagram session created by manual browser on
       hostResolver: async () => []
     });
     const started = await onboarding.start({ ownerId, provider: "instagram", accountId: "primary" });
+    const workerWhileOnboarding = createVaultBackedBrowserRunner({
+      env,
+      chromium: sharedInteractiveAndWorkerChromium()
+    });
+    await assert.rejects(
+      () => workerWhileOnboarding({
+        ownerId,
+        url: "https://93.184.216.34/account",
+        browserProfileUseApproved: true,
+        sessionProvider: "instagram",
+        sessionAccountId: "primary"
+      }, ["93.184.216.34"]),
+      /browser_session_interactive_in_progress/
+    );
     await onboarding.finish({ ownerId, sessionId: started.sessionId, ticket: started.ticket });
 
     const vault = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "instagram", "primary.session.enc");
