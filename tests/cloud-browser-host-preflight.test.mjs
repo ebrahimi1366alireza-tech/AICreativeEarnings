@@ -15,10 +15,17 @@ test("persistent browser host preflight exposes safe usage help", () => {
 });
 
 test("persistent browser host preflight rejects an incomplete environment before touching Docker", () => {
-  const result = spawnSync("bash", [script, "--env-file", "/dev/null"], { encoding: "utf8" });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /owner UUID allowlist is invalid/);
-  assert.doesNotMatch(result.stdout + result.stderr, /BEGIN PRIVATE KEY|relay secret contents/i);
+  const root = fs.mkdtempSync(pathModule.join(os.tmpdir(), "motor-preflight-empty-"));
+  try {
+    const envFile = pathModule.join(root, "empty.env");
+    fs.writeFileSync(envFile, "", { mode: 0o600 });
+    const result = spawnSync("bash", [script, "--env-file", envFile], { encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /owner UUID allowlist is invalid/);
+    assert.doesNotMatch(result.stdout + result.stderr, /BEGIN PRIVATE KEY|relay secret contents/i);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("persistent browser host preflight rejects symlinked ancestors of secret files", () => {
