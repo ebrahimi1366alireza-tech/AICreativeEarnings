@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           secret_dir="$RUNNER_TEMP/browser-relay-secrets"
-          mkdir -p "$secret_dir"
+          install -d -m 0700 "$secret_dir"
           openssl rand -hex 32 > "$secret_dir/relay-secret"
           openssl rand -base64 32 > "$secret_dir/session-key"
           openssl req -x509 -newkey rsa:2048 -nodes -keyout "$secret_dir/tls-key.pem" -out "$secret_dir/tls-cert.pem" -days 1 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"

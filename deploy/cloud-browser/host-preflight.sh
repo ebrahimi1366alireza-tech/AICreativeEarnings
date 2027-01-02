@@ -29,6 +29,11 @@ value() {
 require_file() {
   local label="$1" path="$2" mode owner group
   [[ -n "$path" && -f "$path" && ! -L "$path" ]] || fail "$label file is missing or is a symlink"
+  local parent parent_mode parent_owner parent_group
+  parent="$(dirname "$path")"
+  [[ -d "$parent" && ! -L "$parent" ]] || fail "$label parent directory is missing or is a symlink"
+  read -r parent_mode parent_owner parent_group < <(stat -c '%a %u %g' "$parent")
+  (( (8#$parent_mode & 077) == 0 )) || fail "$label parent directory must not be accessible by group or other users (use mode 0700)"
   read -r mode owner group < <(stat -c '%a %u %g' "$path")
   if [[ "$owner" == "10001" ]] && (( (8#$mode & 077) == 0 )); then
     return 0
