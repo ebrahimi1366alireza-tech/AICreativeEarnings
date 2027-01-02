@@ -9,6 +9,7 @@ import { verifyBrowserBridgeRequest, validateBrowserBridgeCommand } from "../sup
 import { createVaultBackedBrowserRunner } from "./session-vault-browser-runner.mjs";
 import { claimSessionOnboardingGrant, createSessionOnboardingGrant, revokeSessionOnboardingGrant } from "./session-onboarding-grants.mjs";
 import { createInteractiveBrowserSessionManager } from "./interactive-browser-session-manager.mjs";
+import { isAllowedBrowserUrl } from "./browser-url-policy.mjs";
 
 const MAX_REQUEST_BYTES = 64 * 1024;
 const MAX_PAGE_TEXT = 80_000;
@@ -111,7 +112,7 @@ async function runPublicReadOnlyPage(command, allowedHosts) {
     await context.route("**/*", async route => {
       try {
         const url = new URL(route.request().url());
-        if (url.protocol !== "https:" || !allowed.has(url.hostname.toLowerCase()) || !["GET", "HEAD"].includes(route.request().method())) return await route.abort("blockedbyclient");
+        if (!isAllowedBrowserUrl(url, allowed) || !["GET", "HEAD"].includes(route.request().method())) return await route.abort("blockedbyclient");
         await assertPublicHost(url.hostname);
         return await route.continue();
       } catch {
@@ -125,7 +126,7 @@ async function runPublicReadOnlyPage(command, allowedHosts) {
     page.on("popup", popup => popup.close().catch(() => {}));
     await page.goto(command.url, { waitUntil: "domcontentloaded" });
     const finalUrl = new URL(page.url());
-    if (finalUrl.protocol !== "https:" || !allowed.has(finalUrl.hostname.toLowerCase())) {
+    if (!isAllowedBrowserUrl(finalUrl, allowed)) {
       throw new Error("browser_final_host_not_allowed");
     }
     const title = (await page.title()).slice(0, 300);
