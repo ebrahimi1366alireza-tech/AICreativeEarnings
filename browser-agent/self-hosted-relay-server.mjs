@@ -305,6 +305,20 @@ async function readNodeRequest(request, maxBytes) {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+export function configureRelayServerLimits(server) {
+  if (!server || typeof server !== "object") {
+    throw new Error("browser_relay_http_server_invalid");
+  }
+  // Bound unauthenticated connection and request-header occupancy before HMAC
+  // verification, while leaving enough time for the small signed JSON payloads.
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
+  server.maxRequestsPerSocket = 100;
+  server.maxConnections = 64;
+  return server;
+}
+
 export async function startSelfHostedBrowserRelay(env = process.env) {
   if (env.SELF_HOSTED_BROWSER_RELAY_ENABLED !== "true") throw new Error("self_hosted_browser_relay_disabled");
   const secretFile = String(env.SELF_HOSTED_BROWSER_RELAY_SECRET_FILE || "");
@@ -345,6 +359,7 @@ export async function startSelfHostedBrowserRelay(env = process.env) {
       res.end(JSON.stringify({ ok: false, reason: error?.message || "request_failed" }));
     }
   });
+  configureRelayServerLimits(server);
   const host = String(env.SELF_HOSTED_BROWSER_RELAY_BIND || "127.0.0.1");
   const port = Number(env.SELF_HOSTED_BROWSER_RELAY_PORT || 8443);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("self_hosted_browser_relay_port_invalid");
