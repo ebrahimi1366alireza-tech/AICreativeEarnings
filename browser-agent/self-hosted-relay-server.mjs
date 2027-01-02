@@ -153,7 +153,7 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
   return async request => {
     if (request.method !== "POST") return json(405, { ok: false, reason: "method_not_allowed" });
     const url = new URL(request.url);
-    if (!["/v1/execute", "/v1/health", "/v1/session/onboarding/grants", "/v1/session/onboarding/claim", "/v1/session/onboarding/revoke", "/v1/session/onboarding/start", "/v1/session/onboarding/screenshot", "/v1/session/onboarding/input", "/v1/session/onboarding/finish"].includes(url.pathname) || url.search) return json(404, { ok: false, reason: "route_not_found" });
+    if (!["/v1/execute", "/v1/health", "/v1/session/onboarding/grants", "/v1/session/onboarding/claim", "/v1/session/onboarding/revoke", "/v1/session/onboarding/start", "/v1/session/onboarding/screenshot", "/v1/session/onboarding/input", "/v1/session/onboarding/finish", "/v1/session/revoke"].includes(url.pathname) || url.search) return json(404, { ok: false, reason: "route_not_found" });
     const rawBody = await request.text();
     if (new TextEncoder().encode(rawBody).byteLength > MAX_REQUEST_BYTES) return json(413, { ok: false, reason: "request_too_large" });
     const ownerId = request.headers.get("x-browser-bridge-owner") || "";
@@ -173,6 +173,21 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
         return json(400, { ok: false, reason: "health_check_invalid" });
       }
       return json(200, { ok: true, status: "healthy", protocolVersion: 1 });
+    }
+    if (url.pathname === "/v1/session/revoke") {
+      const keys = payload && typeof payload === "object" && !Array.isArray(payload) ? Object.keys(payload).sort().join(",") : "";
+      if (keys !== "accountId,action,ownerId,protocolVersion,provider" ||
+          payload.action !== "revoke_session" || typeof payload.provider !== "string" || typeof payload.accountId !== "string") {
+        return json(400, { ok: false, reason: "session_revoke_request_invalid" });
+      }
+      if (!interactiveBrowserManager || typeof interactiveBrowserManager.revoke !== "function") {
+        return json(503, { ok: false, reason: "interactive_browser_not_configured" });
+      }
+      const operation = await withBrowserOperation(() => interactiveBrowserManager.revoke({
+        ownerId, provider: payload.provider, accountId: payload.accountId
+      }));
+      if (operation.limited) return json(429, { ok: false, reason: "browser_operation_capacity_reached" });
+      return json(200, { ok: true, revoked: operation.value.revoked === true });
     }
     if (url.pathname.startsWith("/v1/session/onboarding/")) {
       if (typeof grantStoreDir !== "string" || !grantStoreDir.startsWith("/")) {
