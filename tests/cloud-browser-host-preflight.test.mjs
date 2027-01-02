@@ -42,7 +42,7 @@ test("persistent browser host preflight rejects symlinked ancestors of secret fi
       "CLOUD_BROWSER_SESSION_KEY_FILE=/missing/session.key",
       "SELF_HOSTED_BROWSER_TLS_CERT_FILE=/missing/cert.pem",
       "SELF_HOSTED_BROWSER_TLS_KEY_FILE=/missing/key.pem",
-    ].join("\\n"), { mode: 0o600 });
+    ].join("\n"), { mode: 0o600 });
     const result = spawnSync("bash", [script, "--env-file", envFile], { encoding: "utf8" });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /relay secret path contains a symlink component/);
