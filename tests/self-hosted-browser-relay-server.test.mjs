@@ -465,3 +465,69 @@ test("Relay reports encrypted session persistence failures as retryable service 
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("Relay capacity rejection does not consume a one-time onboarding grant", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "browser-relay-capacity-grant-"));
+  const consumed = new Set();
+  let starts = 0;
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const interactiveBrowserManager = {
+    async start(input) {
+      starts += 1;
+      if (starts <= 2) await gate;
+      return { sessionId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ticket: "R".repeat(43), provider: input.provider, accountId: input.accountId, expiresAt: now + 600_000, restored: false };
+    }
+  };
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts, grantStoreDir: directory,
+    interactiveBrowserManager,
+    consumeNonce: async (owner, nonce) => {
+      const key = owner + ":" + nonce;
+      if (consumed.has(key)) return false;
+      consumed.add(key); return true;
+    },
+    now: () => now
+  });
+  let sequence = 0;
+  async function signed(path, body) {
+    const raw = JSON.stringify(body);
+    const headers = await signBrowserBridgeRequest({ secret, method: "POST", path, ownerId, body: raw, timestamp: now, nonce: "capacity-grant-nonce-" + String(++sequence).padStart(16, "0") });
+    return handler(new Request("https://relay.example.net" + path, { method: "POST", headers, body: raw }));
+  }
+  try {
+    const grants = [];
+    for (let i = 0; i < 3; i++) {
+      const response = await signed("/v1/session/onboarding/grants", {
+        protocolVersion: 1, action: "create_grant", ownerId, provider: "instagram", accountId: "capacity-" + i, ttlMs: 300_000
+      });
+      assert.equal(response.status, 201);
+      grants.push((await response.json()).grant.token);
+    }
+
+    const start = token => signed("/v1/session/onboarding/start", {
+      protocolVersion: 1, action: "start_session", ownerId, token
+    });
+
+    const first = start(grants[0]);
+    const second = start(grants[1]);
+    while (starts < 2) await new Promise(resolve => setImmediate(resolve));
+
+    const rejected = await signed("/v1/session/onboarding/start", {
+      protocolVersion: 1, action: "start_session", ownerId, token: grants[2]
+    });
+    assert.equal(rejected.status, 429);
+    assert.equal((await rejected.json()).reason, "browser_operation_capacity_reached");
+    assert.equal(starts, 2);
+
+    release();
+    const admitted = await start(grants[2]);
+    assert.equal(admitted.status, 200);
+    assert.equal(starts, 3);
+    assert.equal((await first).status, 200);
+    assert.equal((await second).status, 200);
+  } finally {
+    release();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
