@@ -534,3 +534,21 @@ test("Relay capacity rejection does not consume a one-time onboarding grant", as
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test("Relay exposes owner-authenticated account session revocation", async () => {
+  const consumed = new Set();
+  const revoked = [];
+  const interactiveBrowserManager = { async revoke(input) { revoked.push(input); return { revoked: true }; } };
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts, interactiveBrowserManager,
+    consumeNonce: async (owner, nonce) => { const key = owner + ":" + nonce; if (consumed.has(key)) return false; consumed.add(key); return true; },
+    now: () => now
+  });
+  const body = JSON.stringify({ protocolVersion: 1, action: "revoke_session", ownerId, provider: "instagram", accountId: "main" });
+  const headers = await signBrowserBridgeRequest({ secret, method: "POST", path: "/v1/session/revoke", ownerId, body, timestamp: now, nonce: "sessionrevoke0123456789012345678901" });
+  const response = await handler(new Request("https://relay.example.net/v1/session/revoke", { method: "POST", headers, body }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, revoked: true });
+  assert.deepEqual(revoked, [{ ownerId, provider: "instagram", accountId: "main" }]);
+});
