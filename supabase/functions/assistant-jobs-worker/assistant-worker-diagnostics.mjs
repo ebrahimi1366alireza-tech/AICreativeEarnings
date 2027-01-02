@@ -10,6 +10,7 @@ export async function buildAssistantWorkerDiagnostics({
   ergoModelClient,
   tinyFishResearchClient,
   tinyFishBrowserClient,
+  selfHostedBrowserClient,
   requestBody = {}
 } = {}) {
   const read = (name, fallback = "") => env?.get?.(name) || fallback;
@@ -132,6 +133,10 @@ export async function buildAssistantWorkerDiagnostics({
     ergoConnectivity,
     ergoHttpStatus,
     ergoProviderRestriction: ["bedrock"],
+    selfHostedBrowserRelayStatus: selfHostedBrowserClient?.status || "disabled_not_configured",
+    selfHostedBrowserRelayConfigured: selfHostedBrowserClient?.configured === true,
+    selfHostedBrowserRelayConnectionVerified: selfHostedBrowserClient?.connectionVerified === true,
+    selfHostedBrowserRelayReady: selfHostedBrowserClient?.configured === true && selfHostedBrowserClient?.connectionVerified === true,
     tinyFishResearchStatus: tinyFishResearchClient?.status || "not_connected",
     tinyFishBrowserStatus: "disabled_by_policy",
     tinyFishBrowserConfigured: false,

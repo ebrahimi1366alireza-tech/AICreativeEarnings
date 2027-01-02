@@ -75,12 +75,12 @@ function readinessFor(capability, providers = {}) {
     const configured = providers.selfHostedBrowserClient?.configured === true;
     const verified = providers.selfHostedBrowserClient?.connectionVerified === true;
     return {
-      executionStatus: verified ? "provider_ready_requires_job_approval" : configured ? "provider_configured_unverified" : "disabled_by_policy",
+      executionStatus: verified ? "provider_ready_requires_job_approval" : configured ? "provider_configured_unverified" : "provider_not_connected",
       providerConfigured: configured,
       providerConnectionVerified: verified,
       providerConnected: verified,
       canExecute: false,
-      outputMode: verified ? "read_only_browser_inspection" : "not_available"
+      outputMode: "read_only_browser_inspection"
     };
   }
   return {

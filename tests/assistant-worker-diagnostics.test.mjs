@@ -240,3 +240,33 @@ test("TinyFish Browser and saved profiles stay disabled by policy even when envi
   assert.doesNotMatch(JSON.stringify(diagnostics), /prof_testProfile123/);
   assert.equal(browserCalls, 0);
 });
+
+
+test("diagnostics expose self-hosted Relay readiness without exposing configured secrets", async () => {
+  const env = new Map([
+    ["SELF_HOSTED_BROWSER_RELAY_SECRET", "never-return-this-secret-value"]
+  ]);
+  const configured = await buildAssistantWorkerDiagnostics({
+    env,
+    selfHostedBrowserClient: {
+      status: "configured_unverified",
+      configured: true,
+      connectionVerified: false
+    }
+  });
+  assert.equal(configured.selfHostedBrowserRelayStatus, "configured_unverified");
+  assert.equal(configured.selfHostedBrowserRelayConfigured, true);
+  assert.equal(configured.selfHostedBrowserRelayConnectionVerified, false);
+  assert.equal(configured.selfHostedBrowserRelayReady, false);
+  assert.equal(JSON.stringify(configured).includes("never-return-this-secret-value"), false);
+
+  const ready = await buildAssistantWorkerDiagnostics({
+    env,
+    selfHostedBrowserClient: {
+      status: "ready",
+      configured: true,
+      connectionVerified: true
+    }
+  });
+  assert.equal(ready.selfHostedBrowserRelayReady, true);
+});

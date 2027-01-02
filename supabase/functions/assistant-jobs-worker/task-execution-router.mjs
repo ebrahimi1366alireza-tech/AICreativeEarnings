@@ -398,7 +398,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   const imageCapable = ["image", "design"].includes(capability.id);
   const draftCapable = draftCapableTypes.has(capability.id);
   const externalConsent = input.allowExternalProcessing === true;
-  const browserExecutionConsent = externalConsent && input.browserAutomationApproved === true && input.meteredBrowserUsageApproved === true && input.budgetApproved === true;
+  const browserExecutionConsent = zeroBudget && input.browserAutomationApproved === true && input.budgetApproved === true;
   let providerStatus = modelClient?.status || "not_connected";
   let generatedDraft = null;
   let deterministicTextScreening = null;
@@ -458,6 +458,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   else if (rightsBlocked) executionStatus = "blocked_rights";
   else if (rightsReviewRequired) executionStatus = "awaiting_rights_review";
   else if (budgetApprovalRequired) executionStatus = "awaiting_budget_approval";
+  else if (capability.id === "browser_task" && !zeroBudget) executionStatus = "browser_paid_usage_blocked";
   else if (capability.id === "browser_task" && !browserExecutionConsent) executionStatus = "browser_consent_required";
   else if (capability.id === "browser_task" && (selfHostedBrowserClient?.configured !== true || selfHostedBrowserClient?.connectionVerified !== true)) executionStatus = "browser_provider_unavailable";
   else if (capability.id === "browser_task" && browserArtifact) executionStatus = "browser_inspection_saved_needs_review";

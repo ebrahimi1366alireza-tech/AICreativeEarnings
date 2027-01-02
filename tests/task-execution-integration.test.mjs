@@ -399,6 +399,8 @@ test("TinyFish Browser is disabled end-to-end by the free-only project policy", 
   assert.doesNotMatch(adapter, /v1\/automation\/run-sse/);
   assert.match(diagnostics, /tinyFishBrowserPolicyDisabled: true/);
   assert.match(diagnostics, /tinyFishBrowserEnabled: false/);
-  assert.match(registry, /executionStatus: "disabled_by_policy"/);
+  assert.match(registry, /providers\.selfHostedBrowserClient\?\.configured === true/);
+  assert.match(registry, /"provider_not_connected"/);
+  assert.match(registry, /"read_only_browser_inspection"/);
   assert.match(preview, /return null/);
 });

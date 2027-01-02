@@ -908,7 +908,7 @@ test("approved production image task fails when generated media cannot be privat
   assert.match(result.error, /cannot enter human review/);
 });
 
-test("Browser task is hard-disabled even when provider and per-job approvals are supplied", async () => {
+test("TinyFish cannot execute browser tasks; only the self-hosted relay can", async () => {
   let calls = 0;
   const result = await routeTaskExecution({
     id: "browser-policy-block",
@@ -928,8 +928,7 @@ test("Browser task is hard-disabled even when provider and per-job approvals are
     tinyFishBrowserClient: { status: "ready", configured: true, async runReadOnly() { calls += 1; return { ok: true }; } },
     modelClient: { enabled: true, status: "ready", connectionVerified: true }
   });
-  assert.equal(result.ok, false);
-  assert.equal(result.status, "disabled_by_policy");
+  assert.equal(result.project.status, "browser_provider_unavailable");
   assert.equal(calls, 0);
 });
 
@@ -988,17 +987,33 @@ test("research rejects malformed country codes even when a valid language was su
   assert.equal(researchCalls, 0);
 });
 
-test("browser task stays blocked until self-hosted relay and explicit consent are available", async () => {
+test("browser task needs explicit automation and budget consent, not model or metered consent", async () => {
   let calls = 0;
   const result = await routeTaskExecution({
     taskType: "task_execution", title: "Inspect public page", contentType: "browser_task", sourceUrl: "https://example.com",
     taskInstructions: "Read the public page", rights: "owned", allowExternalProcessing: false, browserAutomationApproved: true,
     meteredBrowserUsageApproved: true, budgetApproved: true
   }, { tinyFishBrowserClient: { configured: false, async runReadOnly() { calls += 1; } } });
-  assert.equal(result.project.status, "browser_consent_required");
+  assert.equal(result.project.status, "browser_provider_unavailable");
   assert.equal(calls, 0);
 });
 
+
+test("self-hosted browser refuses any nonzero budget even when a caller approves it", async () => {
+  let calls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "No paid browser usage", contentType: "browser_task",
+    sourceUrl: "https://example.com", taskInstructions: "Read public page",
+    rights: "owned", budget: "1", budgetApproved: true, browserAutomationApproved: true
+  }, {
+    selfHostedBrowserClient: {
+      configured: true, connectionVerified: true,
+      async runReadOnly() { calls += 1; return { ok: false, status: "unexpected" }; }
+    }
+  });
+  assert.equal(result.project.status, "browser_paid_usage_blocked");
+  assert.equal(calls, 0);
+});
 
 test("text deliverables fail closed when the five-assistant quality review does not complete", async () => {
   let calls = 0;
