@@ -181,11 +181,11 @@ export function createInteractiveBrowserSessionManager({
       session.mustPersist = true;
       session.expiresAt = Math.max(session.expiresAt, now() + ttlMs);
       session.expiryTimer = setTimer(() => {
-        withScopeLock("session:" + session.sessionId, async () => {
+        withBrowserSessionScopeLock(session.scopeKey, () => withScopeLock("session:" + session.sessionId, async () => {
           if (session.expiresAt <= now() && sessions.has(session.sessionId)) {
             await persistAndClose(session, true);
           }
-        }).catch(() => {});
+        })).catch(() => {});
       }, ttlMs);
       session.expiryTimer.unref?.();
       throw error;
@@ -253,11 +253,11 @@ export function createInteractiveBrowserSessionManager({
         activeSession.expiresAt = now() + ttlMs;
         clearTimer(activeSession.expiryTimer);
         activeSession.expiryTimer = setTimer(() => {
-          withScopeLock("session:" + activeSessionId, async () => {
+          withBrowserSessionScopeLock(scopeKey, () => withScopeLock("session:" + activeSessionId, async () => {
             if (activeSession.expiresAt <= now() && sessions.has(activeSessionId)) {
               await persistAndClose(activeSession, true);
             }
-          }).catch(() => {});
+          })).catch(() => {});
         }, ttlMs);
         activeSession.expiryTimer.unref?.();
         return {
@@ -419,10 +419,10 @@ export function createInteractiveBrowserSessionManager({
 
   async function closeAll() {
     for (const [scopeKey, pending] of [...PENDING_STARTUP_CHECKPOINTS.entries()]) {
-      await withScopeLock(scopeKey, async () => {
+      await withBrowserSessionScopeLock(scopeKey, () => withScopeLock(scopeKey, async () => {
         const current = PENDING_STARTUP_CHECKPOINTS.get(scopeKey);
         if (current) await checkpointPendingStartup(scopeKey, current);
-      });
+      }));
     }
     const active = [...sessions.values()];
     const results = await Promise.allSettled(active.map(session =>
