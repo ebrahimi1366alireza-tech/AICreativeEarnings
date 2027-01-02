@@ -26,31 +26,53 @@ export function createSelfHostedBrowserRelayClient(env, fetchImpl = fetch) {
       if (!UUID.test(String(ownerId || ""))) return { ok: false, reason: "browser_owner_identity_invalid" };
       const body = JSON.stringify({ protocolVersion: 1, action: "health_check", ownerId });
       const path = "/v1/health";
-      try {
-        const headers = await signBrowserBridgeRequest({ secret, method: "POST", path, ownerId, body });
-        const response = await fetchImpl(new URL(path, relayUrl.origin), {
-          method: "POST",
-          headers: { ...headers, "content-type": "application/json", accept: "application/json" },
-          body,
-          signal: AbortSignal.timeout(8_000),
-          redirect: "error"
-        });
-        const raw = await response.text();
-        if (!response.ok || new TextEncoder().encode(raw).byteLength > 4096) {
-          client.connectionVerified = false;
-          client.status = "configured_unverified";
-          return { ok: false, reason: "browser_relay_health_check_failed" };
+      const headers = await signBrowserBridgeRequest({ secret, method: "POST", path, ownerId, body });
+      // A paused self-hosted VM may need to wake on the first authenticated HTTPS
+      // request. Retry only this idempotent health check; never replay task execution.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const response = await fetchImpl(new URL(path, relayUrl.origin), {
+            method: "POST",
+            headers: { ...headers, "content-type": "application/json", accept: "application/json" },
+            body,
+            signal: AbortSignal.timeout(30_000),
+            redirect: "error"
+          });
+          const raw = await response.text();
+          if (new TextEncoder().encode(raw).byteLength > 4096) {
+            client.connectionVerified = false;
+            client.status = "configured_unverified";
+            return { ok: false, reason: "browser_relay_health_check_failed" };
+          }
+          if (!response.ok) {
+            if (attempt === 0 && [502, 503, 504].includes(response.status)) {
+              await new Promise(resolve => setTimeout(resolve, 500));
+              continue;
+            }
+            client.connectionVerified = false;
+            client.status = "configured_unverified";
+            return { ok: false, reason: "browser_relay_health_check_failed" };
+          }
+          let result;
+          try { result = JSON.parse(raw); } catch {
+            client.connectionVerified = false;
+            client.status = "configured_unverified";
+            return { ok: false, reason: "browser_relay_health_check_invalid" };
+          }
+          const ok = result?.ok === true && result.status === "healthy" && result.protocolVersion === 1;
+          client.connectionVerified = ok;
+          client.status = ok ? "ready" : "configured_unverified";
+          return ok ? { ok: true } : { ok: false, reason: "browser_relay_health_check_invalid" };
+        } catch {
+          if (attempt === 0) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+            continue;
+          }
         }
-        const result = JSON.parse(raw);
-        const ok = result?.ok === true && result.status === "healthy" && result.protocolVersion === 1;
-        client.connectionVerified = ok;
-        client.status = ok ? "ready" : "configured_unverified";
-        return ok ? { ok: true } : { ok: false, reason: "browser_relay_health_check_invalid" };
-      } catch {
-        client.connectionVerified = false;
-        client.status = "configured_unverified";
-        return { ok: false, reason: "browser_relay_unavailable" };
       }
+      client.connectionVerified = false;
+      client.status = "configured_unverified";
+      return { ok: false, reason: "browser_relay_unavailable" };
     },
     async runReadOnly(input = {}) {
       if (!configured) return { ok: false, status: "disabled_not_configured", reason: "self_hosted_browser_relay_not_configured" };
