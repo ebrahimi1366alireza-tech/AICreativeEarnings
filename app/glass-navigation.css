@@ -495,3 +495,13 @@ body{background:radial-gradient(100% 48% at 50% -10%,rgba(197,60,105,.16),transp
   }
   .sidebar.drawer-open{z-index:360!important}
 }
+
+
+/* Keep the menu opener in the top app bar; never duplicate it at the bottom. */
+@media(max-width:720px){
+  .floating-menu-trigger{display:none!important}
+  .mobile-app-header .mobile-menu-button{display:grid!important;place-items:center!important}
+  .mobile-app-header{z-index:320!important}
+  .drawer-backdrop{z-index:300!important}
+  .sidebar{z-index:310!important}
+}
