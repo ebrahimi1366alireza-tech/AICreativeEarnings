@@ -3,7 +3,7 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
-      "pattern": "^browser-agent/browser-session-scope-lock\\\\.mjs$",
+      "pattern": "^browser-agent/browser-session-scope-lock\\.mjs$",
       "tests": [
         "tests/session-vault-browser-runner.test.mjs"
       ]
