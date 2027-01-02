@@ -1,6 +1,12 @@
 name: Ephemeral public browser task
 
 on:
+  pull_request:
+    paths:
+      - "scripts/github-actions-public-browser-task.mjs"
+      - "browser-agent/session-vault-browser-runner.mjs"
+      - "browser-agent/browser-url-policy.mjs"
+      - ".github/workflows/ephemeral-public-browser.yml"
   workflow_dispatch:
     inputs:
       target_url:
@@ -42,6 +48,6 @@ jobs:
 
       - name: Run bounded public browser task
         env:
-          BROWSER_TASK_URL: ${{ inputs.target_url }}
-          BROWSER_ALLOWED_HOSTS: ${{ inputs.allowed_hosts }}
+          BROWSER_TASK_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.target_url || 'https://example.org/' }}
+          BROWSER_ALLOWED_HOSTS: ${{ github.event_name == 'workflow_dispatch' && inputs.allowed_hosts || 'example.org' }}
         run: node scripts/github-actions-public-browser-task.mjs
