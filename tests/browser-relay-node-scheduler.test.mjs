@@ -42,14 +42,14 @@ test("requires a fresh healthy probe and encrypted persistent session restore", 
 
 test("rejects incomplete or stale quota snapshots", () => {
   assert.equal(evaluateBrowserRelayNode({ ...base, quotaUsed: null }, { now }).status, "quota_unknown");
-  assert.equal(evaluateBrowserRelayNode({ ...base, quotaObservedAt: "2027-01-02T10:00:00.000Z" }, { now }).status, "quota_stale");
+  assert.equal(evaluateBrowserRelayNode({ ...base, quotaObservedAt: "2027-01-02T11:30:00.000Z" }, { now }).status, "quota_stale");
   assert.equal(evaluateBrowserRelayNode({ ...base, resetAt: null }, { now }).status, "quota_unknown");
 });
 
 test("does not assume quota resets until a fresh post-reset snapshot confirms it", () => {
   const due = { ...base, quotaUsed: 600, quotaReserved: 0, resetAt: "2027-01-02T11:00:00.000Z", quotaObservedAt: "2027-01-02T10:00:00.000Z" };
   assert.equal(evaluateBrowserRelayNode(due, { now }).status, "quota_reset_unconfirmed");
-  const confirmed = { ...due, resetConfirmed: true, quotaObservedAt: "2027-01-02T11:30:00.000Z" };
+  const confirmed = { ...due, resetConfirmed: true, quotaObservedAt: "2027-01-02T11:55:00.000Z" };
   const result = evaluateBrowserRelayNode(confirmed, { now });
   assert.equal(result.available, true);
   assert.equal(result.used, 0);
