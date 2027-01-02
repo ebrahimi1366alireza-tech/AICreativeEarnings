@@ -182,7 +182,7 @@ test("unavailable task families expose no deliverable outputs until executors ex
   for (const id of ["transcription", "software_qa", "browser_task"]) {
     assert.deepEqual(getTaskCapability(id).outputs, [], id);
     assert.deepEqual(getWorkerTaskCapability(id).outputs, [], id);
-    const expectedStatus = "executor_not_connected";
+    const expectedStatus = id === "browser_task" ? "provider_not_connected" : "executor_not_connected";
     assert.equal(getTaskCapability(id).executionStatus, expectedStatus, id);
     assert.equal(getWorkerTaskCapability(id).executionStatus, expectedStatus, id);
   }
