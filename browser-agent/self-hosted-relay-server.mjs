@@ -183,11 +183,15 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
       if (!interactiveBrowserManager || typeof interactiveBrowserManager.revoke !== "function") {
         return json(503, { ok: false, reason: "interactive_browser_not_configured" });
       }
-      const operation = await withBrowserOperation(() => interactiveBrowserManager.revoke({
-        ownerId, provider: payload.provider, accountId: payload.accountId
-      }));
-      if (operation.limited) return json(429, { ok: false, reason: "browser_operation_capacity_reached" });
-      return json(200, { ok: true, revoked: operation.value.revoked === true });
+      try {
+        const operation = await withBrowserOperation(() => interactiveBrowserManager.revoke({
+          ownerId, provider: payload.provider, accountId: payload.accountId
+        }));
+        if (operation.limited) return json(429, { ok: false, reason: "browser_operation_capacity_reached" });
+        return json(200, { ok: true, revoked: operation.value.revoked === true });
+      } catch {
+        return json(503, { ok: false, reason: "session_revoke_failed" });
+      }
     }
     if (url.pathname.startsWith("/v1/session/onboarding/")) {
       if (typeof grantStoreDir !== "string" || !grantStoreDir.startsWith("/")) {
