@@ -93,7 +93,7 @@ test("worker registry leaves browser, video, audio and binary transcription disc
     });
     assert.equal(item.providerConnected, false, id);
     assert.equal(item.canExecute, false, id);
-    assert.equal(item.executionStatus, id === "browser_task" ? "disabled_by_policy" : "executor_not_connected", id);
+    assert.equal(item.executionStatus, id === "browser_task" ? "provider_not_connected" : "executor_not_connected", id);
   }
 });
 
