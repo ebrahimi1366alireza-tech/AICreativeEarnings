@@ -13,7 +13,7 @@ const secret = "relay-server-test-secret-at-least-thirty-two-bytes";
 const now = 1_800_000_000_000;
 const allowedHosts = ["example.com"];
 
-async function makeRequest(overrides = {}) {
+async function makeRequest(overrides = {}, nonce = "0123456789abcdef0123456789abcdef") {
   const body = JSON.stringify({
     protocolVersion: 1, commandId, ownerId, jobId, action: "navigate",
     url: "https://example.com/public", goal: "Read public content", readOnly: true,
@@ -21,7 +21,7 @@ async function makeRequest(overrides = {}) {
   });
   const headers = await signBrowserBridgeRequest({
     secret, method: "POST", path: "/v1/execute", ownerId, body,
-    timestamp: now, nonce: "0123456789abcdef0123456789abcdef"
+    timestamp: now, nonce
   });
   return new Request("https://relay.example.net/v1/execute", {
     method: "POST", headers, body
@@ -96,6 +96,39 @@ test("relay rejects unauthorized owners, stale requests, unapproved actions and 
   assert.equal((await handler(await makeRequest({ readOnly: false }))).status, 400);
   assert.equal((await handler(await makeRequest({ url: "https://evil.example" }))).status, 400);
   assert.equal(calls, 0);
+});
+
+test("relay caps concurrent browser work and returns 429 instead of launching excess browsers", async () => {
+  let calls = 0;
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts,
+    consumeNonce: async () => true, now: () => now,
+    browserRunner: async command => {
+      calls += 1;
+      await gate;
+      return { ok: true, readOnly: true, content: "Public text", finalUrl: command.url, title: "Example", steps: 1, runId: jobId };
+    }
+  });
+  const requests = await Promise.all([
+    makeRequest({}, "nonce00000000000000000000000000001"),
+    makeRequest({}, "nonce00000000000000000000000000002"),
+    makeRequest({}, "nonce00000000000000000000000000003")
+  ]);
+  try {
+    const first = handler(requests[0]);
+    const second = handler(requests[1]);
+    const third = await handler(requests[2]);
+    assert.equal(third.status, 429);
+    assert.equal((await third.json()).reason, "browser_operation_capacity_reached");
+    assert.equal(calls, 2);
+    release();
+    const responses = await Promise.all([first, second]);
+    assert.deepEqual(responses.map(response => response.status), [200, 200]);
+  } finally {
+    release();
+  }
 });
 
 test("relay refuses methods and unknown routes", async () => {
