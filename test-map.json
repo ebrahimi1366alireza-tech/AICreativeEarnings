@@ -1572,6 +1572,18 @@
       "tests": [
         "tests/browser-session-disconnect-route.test.mjs"
       ]
+    },
+    {
+      "pattern": "^scripts/github-actions-public-browser-task\\.mjs$",
+      "tests": [
+        "tests/github-actions-public-browser-task.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/github-actions-public-browser-task\\.test\\.mjs$",
+      "tests": [
+        "tests/github-actions-public-browser-task.test.mjs"
+      ]
     }
   ],
   "ignored": [

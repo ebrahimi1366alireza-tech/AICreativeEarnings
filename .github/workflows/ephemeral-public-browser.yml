@@ -1,0 +1,53 @@
+name: Ephemeral public browser task
+
+on:
+  pull_request:
+    paths:
+      - "scripts/github-actions-public-browser-task.mjs"
+      - "browser-agent/session-vault-browser-runner.mjs"
+      - "browser-agent/browser-url-policy.mjs"
+      - ".github/workflows/ephemeral-public-browser.yml"
+      - ".github/workflows/cloud-browser-container.yml"
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: Public HTTPS page URL (no query string, fragment, or credentials)
+        required: true
+        type: string
+      allowed_hosts:
+        description: Exact comma-separated public hostnames required by the page, including its target host
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ephemeral-public-browser
+  cancel-in-progress: true
+
+jobs:
+  public-read-only-browser:
+    name: Run isolated public read-only Chromium task
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run bounded public browser task
+        env:
+          BROWSER_TASK_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.target_url || 'https://example.org/' }}
+          BROWSER_ALLOWED_HOSTS: ${{ github.event_name == 'workflow_dispatch' && inputs.allowed_hosts || 'example.org' }}
+        run: node scripts/github-actions-public-browser-task.mjs
