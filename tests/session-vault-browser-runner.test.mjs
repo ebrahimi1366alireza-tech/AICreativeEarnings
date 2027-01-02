@@ -7,6 +7,7 @@ import { createVaultBackedBrowserRunner, revokeBrowserSession, createPinnedHostR
 import { createInteractiveBrowserSessionManager } from "../browser-agent/interactive-browser-session-manager.mjs";
 import { encryptBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
 import { isAllowedBrowserUrl } from "../browser-agent/browser-url-policy.mjs";
+import { readFileSync } from "node:fs";
 
 const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
 const key = Buffer.alloc(32, 19).toString("base64");
@@ -50,6 +51,13 @@ async function setup() {
   };
   return { root, env };
 }
+
+test("standalone Relay pins allowlisted DNS hosts to validated public IPs before Chromium launch", () => {
+  const relaySource = readFileSync(new URL("../browser-agent/self-hosted-relay-server.mjs", import.meta.url), "utf8");
+  assert.match(relaySource, /createVaultBackedBrowserRunner, createPinnedHostResolverArgs/);
+  assert.match(relaySource, /const resolverArgs = await createPinnedHostResolverArgs\(allowedHosts\)/);
+  assert.match(relaySource, /args: \["--no-sandbox", "--disable-dev-shm-usage", \.\.\.resolverArgs\]/);
+});
 
 test("browser URL policy allows only allowlisted HTTPS origins on the default port without embedded credentials", () => {
   const allowed = ["example.com"];
