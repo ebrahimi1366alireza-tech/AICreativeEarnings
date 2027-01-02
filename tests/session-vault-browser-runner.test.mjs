@@ -150,6 +150,40 @@ test("browser session revocation deletes only the selected owner/provider/accoun
   }
 });
 
+test("revocation tombstones a pending profile so a later close retry cannot resurrect it", async () => {
+  const { root, env } = await setup();
+  let closeAttempts = 0;
+  try {
+    const base = fakeChromium();
+    const chromium = {
+      async launchPersistentContext(profileDir, options) {
+        const context = await base.launchPersistentContext(profileDir, options);
+        return {
+          ...context,
+          async close() {
+            closeAttempts += 1;
+            if (closeAttempts <= 2) throw new Error("synthetic_context_close_failure");
+            await context.close();
+          }
+        };
+      }
+    };
+    const run = createVaultBackedBrowserRunner({ env, chromium });
+    const command = { ownerId, url: "https://example.com", browserProfileUseApproved: true, sessionProvider: "chrome", sessionAccountId: "social-a" };
+    await assert.rejects(run(command, ["example.com"]), /browser_session_checkpoint_failed/);
+    const vault = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "chrome", "social-a.session.enc");
+    const revoked = await revokeBrowserSession({ sessionRoot: env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, provider: "chrome", accountId: "social-a" });
+    assert.deepEqual(revoked, { revoked: true, cleanupPending: true });
+    assert.equal(await stat(vault).then(() => true).catch(() => false), false);
+    await run.flushPendingCheckpoints();
+    assert.equal(closeAttempts, 3);
+    assert.equal(await stat(vault).then(() => true).catch(() => false), false);
+    assert.deepEqual(await readdir(path.join(env.SELF_HOSTED_BROWSER_RUNTIME_DIR, "ai-creative-browser-runtime")), []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("session persistence is disabled unless explicit profile-use approval is present", async () => {
   const { root, env } = await setup();
   try {
