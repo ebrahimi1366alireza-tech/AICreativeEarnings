@@ -361,3 +361,33 @@ test("failed startup close preserves the profile until a later encrypted checkpo
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("owner can revoke an active or persisted account session and force fresh authentication", async () => {
+  const { root, env } = await setup();
+  try {
+    const manager = createInteractiveBrowserSessionManager({
+      env, chromium: fakeChromium(), hostResolver: async () => []
+    });
+    const started = await manager.start({ ownerId, provider: "instagram", accountId: "revoke-me" });
+    await manager.finish({ ownerId, sessionId: started.sessionId, ticket: started.ticket });
+    const vaultFile = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "instagram", "revoke-me.session.enc");
+    assert.equal((await stat(vaultFile)).isFile(), true);
+
+    const restored = await manager.start({ ownerId, provider: "instagram", accountId: "revoke-me" });
+    assert.equal(restored.restored, true);
+    const result = await manager.revoke({ ownerId, provider: "instagram", accountId: "revoke-me" });
+    assert.deepEqual(result, { revoked: true, provider: "instagram", accountId: "revoke-me" });
+    assert.equal(manager.activeCount, 0);
+    await assert.rejects(stat(vaultFile), { code: "ENOENT" });
+
+    const freshManager = createInteractiveBrowserSessionManager({
+      env, chromium: fakeChromium(), hostResolver: async () => []
+    });
+    const fresh = await freshManager.start({ ownerId, provider: "instagram", accountId: "revoke-me" });
+    assert.equal(fresh.restored, false);
+    await freshManager.finish({ ownerId, sessionId: fresh.sessionId, ticket: fresh.ticket });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
