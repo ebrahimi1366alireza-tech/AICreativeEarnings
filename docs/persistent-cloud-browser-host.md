@@ -80,6 +80,22 @@ Freestyle is a newly identified candidate for bounded browser compute, but it is
 Decision: retain Freestyle as a **conditional on-demand Relay candidate**, not an always-on host. The architecture could offer an HTTPS endpoint that wakes a paused VM for browser tasks, subject to confirmation that Free accounts really receive persistent VMs, that account creation works without a payment card, and that the domain/TLS wake path works reliably. Do not create an account, provision a VM, or connect credentials until separately authorized. Do not add a card, upgrade, or allow paid overage. If persistence is unavailable on Free, reject this provider for session-vault hosting.
 
 
+### Freestyle runtime safety cap
+
+If Freestyle is ever separately approved and the Free persistence entitlement is confirmed, configure an explicit provider-side runtime ceiling as a second line of defence. At 4 vCPU / 8 GiB, the Free allowance is mathematically limited to 50 running hours per month by both the CPU and memory pools. Do not consume the entire allowance: target at most 45 hours (162,000 seconds) per monthly allowance period, leaving a 10% margin for measurement, retries, and operational uncertainty. The remaining 5 hours are not a usable reserve for routine work.
+
+Freestyle exposes `idleTimeoutSeconds`, `maxRunSeconds`, and `maxRunTotalSeconds`. The lifecycle documentation says `maxRunSeconds` pauses a VM after the configured duration of one run, while `maxRunTotalSeconds` pauses it after the configured cumulative running time across all runs. Use a short per-run cap and a cumulative cap, for example:
+
+```js
+await vm.update({
+  idleTimeoutSeconds: 600,
+  maxRunSeconds: 60 * 60,
+  maxRunTotalSeconds: 45 * 60 * 60,
+});
+```
+
+The cumulative field does not automatically reset each month. Keep a durable usage ledger and only extend its cumulative ceiling after the provider's monthly allowance has reset and the account usage has been checked. For example, the cumulative ceiling may advance from 45 hours to 90 hours after the first full reset, never by blindly resetting the counter. If usage data is unavailable, ambiguous, or close to the hard limit, leave the VM paused. Do not configure any paid overage, auto-upgrade, or payment method. This is a documented configuration proposal only; no Freestyle account, VM, SDK credential, or production configuration has been created.
+
 ### On-demand Relay acceptance plan
 
 1. Verify the Free account can be created without a card; stop immediately if card entry is required.
