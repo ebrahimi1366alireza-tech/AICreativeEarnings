@@ -232,4 +232,45 @@ comment on table private.browser_relay_quota_reservations is 'Durable idempotent
 comment on function private.reserve_browser_relay_quota(text,text,numeric,text) is 'Atomic service-role-only quota reservation. Must succeed before browser task dispatch.';
 comment on function private.finish_browser_relay_quota_reservation(uuid,text) is 'Service-role-only reservation finalization; ambiguous tasks remain reserved.';
 
+-- Narrow public RPC wrappers are required because PostgREST only exposes
+-- configured API schemas. They are executable by service_role only and use
+-- invoker privileges; the private schema itself stays outside the API surface.
+create or replace function public.reserve_browser_relay_quota(
+  p_node_id text,
+  p_reservation_key text,
+  p_units numeric,
+  p_quota_period_key text
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.reserve_browser_relay_quota(
+    p_node_id, p_reservation_key, p_units, p_quota_period_key
+  );
+$;
+
+create or replace function public.finish_browser_relay_quota_reservation(
+  p_reservation_id uuid,
+  p_outcome text
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.finish_browser_relay_quota_reservation(
+    p_reservation_id, p_outcome
+  );
+$;
+
+revoke all on function public.reserve_browser_relay_quota(text,text,numeric,text) from public, anon, authenticated;
+revoke all on function public.finish_browser_relay_quota_reservation(uuid,text) from public, anon, authenticated;
+grant execute on function public.reserve_browser_relay_quota(text,text,numeric,text) to service_role;
+grant execute on function public.finish_browser_relay_quota_reservation(uuid,text) to service_role;
+
+comment on function public.reserve_browser_relay_quota(text,text,numeric,text) is 'Service-role-only PostgREST entry point for atomic browser Relay quota reservation.';
+comment on function public.finish_browser_relay_quota_reservation(uuid,text) is 'Service-role-only PostgREST entry point for browser Relay quota finalization.';
+
 commit;
