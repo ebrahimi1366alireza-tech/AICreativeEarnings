@@ -157,3 +157,22 @@ test("interactive browser relay client signs screenshot, input and finish reques
   ]);
   assert.equal((await client.sessionInput({ ownerId, sessionId, ticket, action: "evaluate", script: "x" })).reason, "browser_session_input_invalid");
 });
+
+
+test("session client signs owner-scoped account revocation without sending credentials in the URL", async () => {
+  const client = createSessionOnboardingRelayClient(env, async (url, options) => {
+    assert.equal(url.pathname, "/v1/session/revoke");
+    const payload = JSON.parse(options.body);
+    assert.deepEqual(payload, {
+      protocolVersion: 1, ownerId, action: "revoke_session", provider: "instagram", accountId: "primary"
+    });
+    const verified = await verifyBrowserBridgeRequest({
+      secret, request: { method: options.method, path: url.pathname, headers: new Headers(options.headers) },
+      body: options.body, allowedOwnerId: ownerId, consumeNonce: async () => true
+    });
+    assert.equal(verified.ok, true);
+    return new Response(JSON.stringify({ ok: true, revoked: true }), { status: 200 });
+  });
+  assert.deepEqual(await client.revokeSession({ ownerId, provider: "instagram" }), { ok: true, revoked: true });
+  assert.equal((await client.revokeSession({ ownerId, provider: "../instagram" })).reason, "browser_session_scope_invalid");
+});

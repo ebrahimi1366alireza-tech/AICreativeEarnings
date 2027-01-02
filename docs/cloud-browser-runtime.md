@@ -10,6 +10,7 @@ The interactive browser onboarding, automatic encrypted checkpoint on onboarding
 - `lib/cloud-browser-session-vault.mjs`: AES-256-GCM encrypted owner/provider/account browser profiles with strict archive validation and versioned keys.
 - `app/browser/continue`: mobile-friendly Continue page. The user enters credentials, OTPs, and CAPTCHA manually on the official website. Personal Android Chrome cookies are never imported.
 - `app/api/browser/session/*`: Supabase-authenticated same-origin APIs. Session ID and ticket are held in HttpOnly, SameSite=Strict cookies; responses are no-store.
+- `app/api/browser/session/disconnect`: owner-authenticated, same-origin revocation for one provider/account. The Relay closes any active browser context, removes the encrypted vault entry and private runtime profile, and blocks revocation while a Worker checkpoint is pending so a late checkpoint cannot recreate a revoked session.
 - `supabase/functions/assistant-jobs-worker/self-hosted-browser-relay-adapter.mjs`: separate signed Worker adapter for read-only task execution.
 - `deploy/cloud-browser/relay.compose.yml` and `Dockerfile.relay`: non-root, hardened container template with private persistent state and mounted secrets.
 

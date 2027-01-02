@@ -90,6 +90,25 @@ export default function SocialAccountConnections() {
     }
   }
 
+  async function revokeInstagramBrowserSession() {
+    setBusy("instagram-browser-revoke");
+    setNotice("");
+    try {
+      const response = await fetch("/api/browser/session/disconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: "instagram", accountId: "primary" })
+      });
+      const data = await response.json() as { error?: string; revoked?: boolean };
+      if (!response.ok || data.revoked !== true) throw new Error(data.error || "لغو نشست مرورگر انجام نشد.");
+      setNotice("نشست ذخیره‌شده اینستاگرام لغو شد؛ ورود بعدی به احراز هویت تازه نیاز دارد.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "لغو نشست مرورگر انجام نشد.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function disconnect(provider: Provider) {
     if (!provider.account?.id) return;
     setBusy(provider.id);
@@ -123,6 +142,9 @@ export default function SocialAccountConnections() {
       <div className="social-provider-actions" style={{ margin: "12px 0 18px" }}>
         <button type="button" onClick={() => void openInstagramBrowser()} disabled={busy !== null || loading}>
           {busy === "instagram-browser" ? "در حال آماده‌سازی مرورگر..." : "ورود دستی اینستاگرام با مرورگر اختصاصی"}
+        </button>
+        <button type="button" className="text-action" onClick={() => void revokeInstagramBrowserSession()} disabled={busy !== null || loading}>
+          {busy === "instagram-browser-revoke" ? "در حال لغو نشست..." : "لغو نشست ذخیره‌شده اینستاگرام"}
         </button>
       </div>
       {loading && <p role="status">در حال بررسی وضعیت اتصال‌ها...</p>}

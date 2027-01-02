@@ -1560,6 +1560,18 @@
         "tests/cloud-browser-runtime.test.mjs",
         "tests/cloud-browser-host-preflight.test.mjs"
       ]
+    },
+    {
+      "pattern": "^app/api/browser/session/disconnect/route\\.ts$",
+      "tests": [
+        "tests/browser-session-disconnect-route.test.mjs"
+      ]
+    },
+    {
+      "pattern": "^tests/browser-session-disconnect-route\\.test\\.mjs$",
+      "tests": [
+        "tests/browser-session-disconnect-route.test.mjs"
+      ]
     }
   ],
   "ignored": [
