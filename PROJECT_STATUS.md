@@ -3709,3 +3709,37 @@ This section corrects the interpretation of the user's instruction. The items be
 - [VERIFIED] PR #500 exact-head check suite is green (10 checks). GitHub currently reports the PR open, unmerged, and mergeable with clean merge state. The exact-head preflight now selects relay.compose.yml and its README uses the same relay compose file for startup.
 - [VERIFIED] PR #500 does not update docs/persistent-cloud-browser-host.md, so that document still needs reconciliation before an operator can follow one consistent set of instructions. PR #500 also does not add interactive login enrollment, profile sharing between desktop and relay, expiry cleanup for persistent nonce files, or a permanent zero-cost host.
 - [SCOPE] No PR was merged and no production resource was changed. Main remains 40a988d2a6e4a3ad00edaacf44fdac90e72c190e; the latest Vercel production deployment remains READY on that main commit.
+
+
+## Daily infrastructure checkpoint — 2027-01-02
+
+### GitHub / CI
+
+- [VERIFIED] Main HEAD is `b04b1cb7c358d7e42af85d68fe71425378e21875` (PR #536, `fix(browser): reserve Relay capacity before claiming onboarding grant`, committed 2027-01-02 04:10:43 UTC). The immediately preceding main commits include #531 (host-preflight symlink ancestry checks), #532 (shared browser session scope locks), #533 (pending Worker checkpoint guard), #534 (zero-cost host screening), and #535 (bounded unauthenticated Relay resources).
+- [VERIFIED] PR #537 remains OPEN and unmerged. Its head is `1bbe3551e11697f073b2833b628bd5dd19552a87`; it adds a regression test for the Relay saturation/onboarding-grant race. Exact-head workflow run IDs: Relay validation `53246702831`, opportunity triage `53246702771`, filter validation `53246702840`, app quality `53246702758`, Motor Test Engine `53246702832`, Android APK `53246702770`, Android emulator UI smoke (advisory) `53246702845`. All seven runs completed SUCCESS. No PR was merged.
+- [VERIFIED — CI ONLY] Motor Test Engine job `164894409741` completed successfully, including Playwright Chromium installation, test execution, and report upload. This is CI evidence only; it is not a live provider/model call or proof of the production task-to-income lifecycle.
+- [VERIFIED — CI ONLY] Android debug artifact `18445600484` (`ai-creative-earnings-android-debug`, 5,288,978 bytes) was produced by run `53246702770`; it expires 2027-01-16 04:14:59 UTC. This is a debug APK artifact, not a signed release or a physical-phone test. Emulator workflow `53246702845` is advisory CI evidence, not a real-device acceptance test.
+- [VERIFIED — RELAY CI ONLY] Relay validation job `164894326246` passed container validation, security/recovery tests, isolated HTTPS Chromium execution, encrypted session persistence, and restart recovery. It used an isolated temporary CI container and throwaway TLS/encryption secrets. It does not prove a permanent production host, persistent named browser service, user login enrollment, or production Worker connectivity.
+- [VERIFIED] The Vercel production deployment is READY: `dpl_88Xq9Czs3pfcqHnwAEqnCYXzEmJt`, serving main commit `b04b1cb7c358d7e42af85d68fe71425378e21875`. The Vercel commit status is success.
+- [OPEN / SAFETY] PR #496 (disable unapproved metered external image generation) remains open and unmerged. No external image/model request was made in this run. Keep provider-backed tests disabled unless the owner explicitly opts in with synthetic data and an approved cost.
+
+### Supabase — read-only verification
+
+- [VERIFIED] Project `AI-Creative-Earnings` (`hkbyijbvkymwnsgyoqmm`) is ACTIVE_HEALTHY. Production Edge Function `assistant-jobs-worker` is ACTIVE at version 131.
+- [VERIFIED] Applied migration history currently ends at `20261224015107` (`restore_didit_sandbox_schema_after_cleanup`). Migrations `20261217000100` and `20261217000200` are absent from applied history and remain unapplied; do not apply them without explicit owner approval. No migration or database write was executed in this run.
+- [VERIFIED] Storage bucket `assistant-task-artifacts` exists and is PRIVATE. There are 18 objects. The only authenticated Storage.objects policy specifically for this bucket is owner/job-scoped SELECT: path segment 1 must equal `auth.uid()`, and path segment 2 must resolve to an `assistant_jobs` row owned by that user. No authenticated INSERT/UPDATE policy for this bucket was found; Worker/service-role write behavior was not changed.
+- [VERIFIED] The review, manual-delivery, and earnings tables have RLS enabled and owner/job-bound policies. Their policies also include the currently configured owner UUID restriction. This is a verified current single-owner guard, not a claim of a generalized multi-owner authorization review.
+- [VERIFIED] Queue snapshot: 439 `review_required`, 4 `failed`, 0 `queued` or `running`. No queue rows were claimed, changed, or executed. Existing review-required rows are not evidence of a completed human approval, delivery, or payment.
+- [NOT VERIFIED] No live worker invocation was deliberately triggered. No provider-backed five-role run, live task execution, human approval, external delivery, earnings entry, or payment was performed.
+
+### Vercel / browser infrastructure — read-only verification
+
+- [VERIFIED] The only named sandbox returned for project `ai-creative-earnings` is `aicreative-opencode-memory`, currently STOPPED. Its current snapshot is `snap_WKeZCtbqMG0VFzRZFIUEm9O9h0tX`, size 1,771,203,356 bytes, expiry 2027-01-20 13:09:23 UTC. This is an OpenCode-memory sandbox, not proof of a running cloud-browser relay. It was not resumed or extended.
+- [BLOCKED] No named permanent browser-relay sandbox or running browser session was returned. No permanent host, active browser snapshot, or production HTTPS relay availability is verified. The scheduled public-browser workflow run `53257831356` succeeded, but it is a public check, not a keep-alive run and not evidence that a browser host is awake.
+- [SCOPE] No sandbox was created/resumed/extended; no paid resource, production deployment, secret, database, queue, or user account was changed.
+
+### Lifecycle gate
+
+- [IN_PROGRESS] Source and CI coverage exist for task intake, sequential assistant execution, mandatory five-role QC, private artifact persistence, authenticated review, manual-delivery preparation, and owner-bound earnings ledger routes.
+- [BLOCKED / NOT VERIFIED] The full operational lifecycle is still not proven in production. The live queue has no queued/running task, and this run performed no controlled production synthetic task, no human approval, no manual delivery confirmation, and no payment evidence. CI success must not be presented as production lifecycle acceptance.
+- [NEXT] Keep the exclusive priority on a controlled, owner-authorized synthetic in-app task lifecycle test once the existing gates and no-cost execution conditions can be met. First establish a safe non-billable test path and verify each transition from task creation through private artifact, QC, human approval, delivery-preparation, and earnings-ledger recording. Do not perform external delivery or payment, and do not run provider-backed tests without explicit opt-in and approved cost.
