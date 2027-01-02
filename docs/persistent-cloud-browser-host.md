@@ -64,3 +64,27 @@ A fresh review found no provider that can currently be accepted as the permanent
 - The existing Vercel team is on Hobby. The only named sandbox currently listed under the app project is stopped and configured for 1 vCPU / 2 GiB RAM; it is not a viable Relay host. It was inspected read-only and was not resumed.
 
 Do not lower the Relay's resource preflight just to fit an undersized free tier. Keep the Relay unconfigured until a host passes the resource, persistence, network, security, eligibility, and zero-cost checks. A marketing claim is not proof of an available instance or a durable free entitlement.
+
+
+## Freestyle Free VM evaluation — 2027-01-02
+
+Freestyle is a newly identified candidate for bounded browser compute, but it is **not accepted as the permanent Relay host** under the current requirements:
+
+- The official documentation lists the Free plan at $0, with hard monthly allowances of 200 vCPU-hours, 400 GiB-memory-hours, 60,000 GiB-storage-hours, and 50 GB transfer. Exceeding a Free allowance pauses the VM rather than billing overage. See https://www.freestyle.sh/docs/vms/pricing-and-limits.
+- At the Relay's current 4 vCPU / 8 GiB default VM size, the CPU and memory allowances each permit at most 50 hours of running time per month. This is useful for occasional testing or scheduled tasks, not continuous 24/7 availability.
+- Freestyle's detailed documentation currently says Free supports persistent VMs, but its public pricing page says persistent VMs and persistent snapshots are unavailable on Free. Treat this contradiction as unresolved until the provider confirms the Free account's actual entitlement. See https://www.freestyle.sh/pricing and https://www.freestyle.sh/docs/vms/pricing-and-limits.
+- The detailed lifecycle documentation says paused VMs preserve memory and files, inbound traffic resumes an idle-paused VM, and persistent stopped VMs can be started again. Its VM docs also describe free `style.dev` HTTPS domains and TLS routing. This suggests an on-demand Relay design: leave the VM paused between jobs, wake it on authenticated traffic, and stop it again after idle. It is not 24/7 active compute, and wake latency and TLS routing behavior still need a live acceptance test. See https://www.freestyle.sh/docs/vms/lifecycle and https://www.freestyle.sh/docs/vms.
+- Free-plan limits allow up to 4 vCPU, 8 GiB RAM, and 32 GB disk per VM, which matches the current Relay preflight. At 4 vCPU / 8 GiB, the monthly CPU and RAM allowances each cap active runtime at about 50 hours. Paused time does not reserve compute, but saved disk still consumes the plan's saved-resource budget.
+- The official docs state that adding a payment card triggers a $1 verification charge followed by a refund. No card should be added. Do not create an account, provision a VM, or connect billing without separate user authorization.
+
+Decision: retain Freestyle as a **conditional on-demand Relay candidate**, not an always-on host. The architecture could offer an HTTPS endpoint that wakes a paused VM for browser tasks, subject to confirmation that Free accounts really receive persistent VMs, that account creation works without a payment card, and that the domain/TLS wake path works reliably. Do not create an account, provision a VM, or connect credentials until separately authorized. Do not add a card, upgrade, or allow paid overage. If persistence is unavailable on Free, reject this provider for session-vault hosting.
+
+
+### On-demand Relay acceptance plan
+
+1. Verify the Free account can be created without a card; stop immediately if card entry is required.
+2. Confirm the dashboard/API explicitly shows persistent VM entitlement on Free before provisioning anything.
+3. Create only a disposable synthetic-test VM after approval; do not place real user sessions in it initially.
+4. Verify the free HTTPS domain, edge wake-on-request, pause/resume, and persistent disk after a cold stop/start.
+5. Measure boot/wake latency and count actual CPU, RAM, storage, and transfer usage. Set a hard stop policy before the free monthly compute allowance is reached.
+6. Only after all synthetic acceptance checks pass, consider a separately approved migration of the encrypted Relay vault. Never upload plaintext browser profiles or reuse the test encryption key.
