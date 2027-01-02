@@ -671,11 +671,18 @@ test("interactive onboarding waits until a pending Worker profile is encrypted",
       () => onboarding.start({ ownerId, provider: "instagram", accountId: "primary" }),
       /interactive_browser_worker_checkpoint_pending/
     );
+    await assert.rejects(
+      () => onboarding.revoke({ ownerId, provider: "instagram", accountId: "primary" }),
+      /interactive_browser_worker_checkpoint_pending/
+    );
 
     assert.deepEqual(await worker.flushPendingCheckpoints(), { flushed: true });
     assert.equal(attempts, 2);
     const started = await onboarding.start({ ownerId, provider: "instagram", accountId: "primary" });
     await onboarding.finish({ ownerId, sessionId: started.sessionId, ticket: started.ticket });
+    assert.deepEqual(await onboarding.revoke({ ownerId, provider: "instagram", accountId: "primary" }), {
+      revoked: true, provider: "instagram", accountId: "primary"
+    });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
