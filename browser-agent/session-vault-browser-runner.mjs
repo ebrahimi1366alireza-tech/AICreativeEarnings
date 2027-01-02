@@ -7,28 +7,17 @@ import { isIP } from "node:net";
 import { chromium as playwrightChromium } from "playwright";
 import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
 import { isAllowedBrowserUrl } from "./browser-url-policy.mjs";
+import { withBrowserSessionScopeLock, isInteractiveBrowserScopeActive } from "./browser-session-scope-lock.mjs";
 
 const MAX_PAGE_TEXT = 80_000;
 const SAFE_PART = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
 
-const SESSION_LOCKS = new Map();
+
+// All vault readers, writers, and revocations share one owner/provider/account lock.
+const withSessionLock = withBrowserSessionScopeLock;
 // Retain private tmpfs profiles when an encrypted checkpoint temporarily fails.
 // The next request for the same owner/provider/account retries before restoring.
 const PENDING_CHECKPOINTS = new Map();
-
-async function withSessionLock(key, operation) {
-  const previous = SESSION_LOCKS.get(key) || Promise.resolve();
-  let release;
-  const current = new Promise(resolveRelease => { release = resolveRelease; });
-  SESSION_LOCKS.set(key, current);
-  await previous;
-  try {
-    return await operation();
-  } finally {
-    release();
-    if (SESSION_LOCKS.get(key) === current) SESSION_LOCKS.delete(key);
-  }
-}
 
 function isPrivateAddress(address) {
   const version = isIP(address);
@@ -183,6 +172,7 @@ export async function revokeBrowserSession({ sessionRoot, ownerId, provider = "c
   const account = safePart(accountId, "account");
   const scopeKey = [owner, source, account].join(":");
   return withSessionLock(scopeKey, async () => {
+    if (isInteractiveBrowserScopeActive(scopeKey)) throw new Error("browser_session_interactive_in_progress");
     const directory = await ensurePrivateDirectory(path.join(path.resolve(sessionRoot), owner, source));
     const vaultFile = path.join(directory, account + ".session.enc");
     const pending = PENDING_CHECKPOINTS.get(scopeKey);
@@ -242,6 +232,7 @@ export function createVaultBackedBrowserRunner({
   async function flushPendingCheckpoints() {
     for (const [scopeKey] of [...PENDING_CHECKPOINTS.entries()]) {
       await withSessionLock(scopeKey, async () => {
+        if (isInteractiveBrowserScopeActive(scopeKey)) throw new Error("browser_session_interactive_in_progress");
         const pending = PENDING_CHECKPOINTS.get(scopeKey);
         if (pending) await checkpointPendingProfile(scopeKey, pending);
       });
@@ -257,6 +248,7 @@ export function createVaultBackedBrowserRunner({
     const accountId = safePart(command.sessionAccountId || "primary", "account");
     const scopeKey = [ownerId, provider, accountId].join(":");
     return withSessionLock(scopeKey, async () => {
+      if (isInteractiveBrowserScopeActive(scopeKey)) throw new Error("browser_session_interactive_in_progress");
       if (!sessionKeyEnv(vaultEnv)) throw new Error("browser_session_vault_key_not_configured");
 
       const pending = PENDING_CHECKPOINTS.get(scopeKey);
