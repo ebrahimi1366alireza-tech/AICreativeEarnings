@@ -531,4 +531,3 @@ test("Relay capacity rejection does not consume a one-time onboarding grant", as
     await rm(directory, { recursive: true, force: true });
   }
 });
-\n
