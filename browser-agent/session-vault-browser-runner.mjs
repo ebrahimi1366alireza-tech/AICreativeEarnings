@@ -165,21 +165,42 @@ async function installReadOnlyGuards(context, allowedHosts) {
   });
 }
 
+async function discardPendingProfile(scopeKey, pending) {
+  // Revocation wins over checkpointing. If Chromium cannot close yet, retain
+  // the tombstoned entry so every retry deletes it instead of re-encrypting it.
+  if (pending.context) {
+    await pending.context.close();
+    pending.context = null;
+  }
+  await rm(pending.profileDir, { recursive: true, force: true });
+  if (PENDING_CHECKPOINTS.get(scopeKey) === pending) PENDING_CHECKPOINTS.delete(scopeKey);
+}
+
 export async function revokeBrowserSession({ sessionRoot, ownerId, provider = "chrome", accountId = "primary" }) {
   const owner = safePart(ownerId, "owner");
   const source = safePart(provider, "provider");
   const account = safePart(accountId, "account");
-  const directory = await ensurePrivateDirectory(path.join(path.resolve(sessionRoot), owner, source));
-  const vaultFile = path.join(directory, account + ".session.enc");
-  try {
-    const info = await lstat(vaultFile);
-    if (!info.isFile() || info.isSymbolicLink()) throw new Error("invalid_vault_file");
-    await rm(vaultFile, { force: true });
-    return { revoked: true };
-  } catch (error) {
-    if (error?.code === "ENOENT") return { revoked: false, reason: "session_not_found" };
-    throw error;
-  }
+  const scopeKey = [owner, source, account].join(":");
+  return withSessionLock(scopeKey, async () => {
+    const directory = await ensurePrivateDirectory(path.join(path.resolve(sessionRoot), owner, source));
+    const vaultFile = path.join(directory, account + ".session.enc");
+    const pending = PENDING_CHECKPOINTS.get(scopeKey);
+    let cleanupPending = false;
+    if (pending) {
+      pending.revoked = true;
+      try { await discardPendingProfile(scopeKey, pending); }
+      catch { cleanupPending = true; }
+    }
+    try {
+      const info = await lstat(vaultFile);
+      if (!info.isFile() || info.isSymbolicLink()) throw new Error("invalid_vault_file");
+      await rm(vaultFile, { force: true });
+      return { revoked: true, cleanupPending };
+    } catch (error) {
+      if (error?.code === "ENOENT") return pending ? { revoked: true, cleanupPending } : { revoked: false, reason: "session_not_found" };
+      throw error;
+    }
+  });
 }
 
 export function createVaultBackedBrowserRunner({
@@ -197,6 +218,8 @@ export function createVaultBackedBrowserRunner({
     }
   }
   async function checkpointPendingProfile(scopeKey, pending) {
+    // Explicit revocation is a tombstone: retries must discard, never re-encrypt.
+    if (pending.revoked) return discardPendingProfile(scopeKey, pending);
     // A profile must never be archived while Chromium may still be writing it.
     // If close failed, retain the context handle and retry close before encryption.
     if (pending.context) {
