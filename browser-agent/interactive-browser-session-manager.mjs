@@ -421,6 +421,53 @@ export function createInteractiveBrowserSessionManager({
     }));
   }
 
+  async function revoke({ ownerId, provider, accountId = "primary" }) {
+    validateOwner(ownerId);
+    const safeProvider = scopePart(provider, "provider");
+    const safeAccount = scopePart(accountId, "account");
+    const scopeKey = [ownerId, safeProvider, safeAccount].join(":");
+    return withBrowserSessionScopeLock(scopeKey, () => withScopeLock(scopeKey, async () => {
+      const pending = PENDING_STARTUP_CHECKPOINTS.get(scopeKey);
+      if (pending) {
+        if (pending.context) {
+          await pending.context.close();
+          pending.context = null;
+        }
+        await rm(pending.profileDir, { recursive: true, force: true });
+        PENDING_STARTUP_CHECKPOINTS.delete(scopeKey);
+        clearInteractiveBrowserScopeActive(scopeKey);
+      }
+      const activeSessionId = scopes.get(scopeKey);
+      if (activeSessionId) {
+        await withScopeLock("session:" + activeSessionId, async () => {
+          const session = sessions.get(activeSessionId);
+          if (!session) {
+            scopes.delete(scopeKey);
+            clearInteractiveBrowserScopeActive(scopeKey);
+            return;
+          }
+          clearTimer(session.expiryTimer);
+          if (session.context) {
+            await session.context.close();
+            session.context = null;
+            session.page = null;
+          }
+          await rm(session.profileDir, { recursive: true, force: true });
+          sessions.delete(activeSessionId);
+          scopes.delete(scopeKey);
+          clearInteractiveBrowserScopeActive(scopeKey);
+        });
+      }
+      const sessionRoot = path.resolve(vaultEnv.SELF_HOSTED_BROWSER_SESSION_DIR || "/var/lib/ai-creative-browser/sessions");
+      const ownerDir = path.join(sessionRoot, ownerId);
+      const providerDir = path.join(ownerDir, safeProvider);
+      const vaultFile = path.join(providerDir, safeAccount + ".session.enc");
+      await ensurePrivateDirectory(providerDir);
+      await rm(vaultFile, { force: true });
+      return { revoked: true, provider: safeProvider, accountId: safeAccount };
+    }));
+  }
+
   async function closeAll() {
     for (const [scopeKey, pending] of [...PENDING_STARTUP_CHECKPOINTS.entries()]) {
       await withBrowserSessionScopeLock(scopeKey, () => withScopeLock(scopeKey, async () => {
@@ -443,6 +490,7 @@ export function createInteractiveBrowserSessionManager({
     screenshot,
     input,
     finish,
+    revoke,
     closeAll,
     get activeCount() { return sessions.size; }
   };
