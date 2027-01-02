@@ -6,6 +6,9 @@ on:
       - "deploy/cloud-browser/**"
       - "tests/cloud-browser-runtime.test.mjs"
       - ".github/workflows/cloud-browser-container.yml"
+      - "scripts/github-actions-public-browser-task.mjs"
+      - "browser-agent/session-vault-browser-runner.mjs"
+      - "browser-agent/browser-url-policy.mjs"
   workflow_dispatch:
 
 permissions:
@@ -68,3 +71,27 @@ jobs:
       - name: Stop test container
         if: always()
         run: docker compose -f deploy/cloud-browser/always-on.compose.yml down -v
+
+  ephemeral-public-read-only-smoke:
+    name: Ephemeral public Chromium smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify isolated public read-only browser execution
+        env:
+          BROWSER_TASK_URL: https://example.org/
+          BROWSER_ALLOWED_HOSTS: example.org
+        run: node scripts/github-actions-public-browser-task.mjs
