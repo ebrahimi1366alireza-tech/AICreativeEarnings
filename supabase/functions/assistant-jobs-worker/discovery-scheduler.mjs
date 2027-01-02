@@ -37,6 +37,7 @@ const EXCLUDED_DISCOVERY_TEXT = [
   /\bOUSD\b|\bTempo\b/i,
   /lead generation/i,
   /physical (?:progress|tracking|installation|fabrication|manufactur)/i,
+  /structural engineering|load calculations|foundation design|construction drawings|steel.{0,30}(?:beam|foundation)|(?:beam|foundation).{0,30}steel/i,
   /art installation/i,
   /faucet|allowlist|airdrop quest/i,
   /\bpublic posting\b|\bpost publicly\b|\bpublish publicly\b/i,
