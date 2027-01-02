@@ -4,7 +4,7 @@ import { mkdtemp, rm, readFile, symlink, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { signBrowserBridgeRequest } from "../supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs";
-import { createBrowserRelayHandler, createGracefulRelayShutdown, createPersistentNonceStore } from "../browser-agent/self-hosted-relay-server.mjs";
+import { configureRelayServerLimits, createBrowserRelayHandler, createGracefulRelayShutdown, createPersistentNonceStore } from "../browser-agent/self-hosted-relay-server.mjs";
 
 const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
 const jobId = "39ff2a4a-5852-4a95-8313-984014098dd7";
@@ -27,6 +27,17 @@ async function makeRequest(overrides = {}) {
     method: "POST", headers, body
   });
 }
+
+test("Relay HTTP server applies bounded headers, request, keep-alive and connection limits", () => {
+  const server = {};
+  assert.equal(configureRelayServerLimits(server), server);
+  assert.equal(server.headersTimeout, 15_000);
+  assert.equal(server.requestTimeout, 30_000);
+  assert.equal(server.keepAliveTimeout, 5_000);
+  assert.equal(server.maxRequestsPerSocket, 100);
+  assert.equal(server.maxConnections, 64);
+  assert.throws(() => configureRelayServerLimits(null), /http_server_invalid/);
+});
 
 test("nonce store atomically consumes a nonce and survives store recreation", async () => {
   const directory = await mkdtemp(join(tmpdir(), "browser-relay-nonces-"));
