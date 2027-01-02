@@ -84,6 +84,9 @@ begin
     return pg_catalog.jsonb_build_object('reserved', false, 'status', 'invalid_reservation');
   end if;
 
+  -- Serialize the idempotency key across different node-row locks too.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_reservation_key, 0));
+
   -- Stable idempotency key: retries return the original reservation and cannot
   -- reserve twice; reusing a key for different work is rejected.
   select * into v_existing
@@ -189,7 +192,7 @@ as $$
 declare
   v_row private.browser_relay_quota_reservations%rowtype;
 begin
-  if p_reservation_id is null or p_outcome not in ('consumed','ambiguous','released') then
+  if p_reservation_id is null or p_outcome is null or p_outcome not in ('consumed','ambiguous','released') then
     return pg_catalog.jsonb_build_object('updated', false, 'status', 'invalid_outcome');
   end if;
 
