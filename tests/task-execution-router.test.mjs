@@ -999,6 +999,22 @@ test("browser task needs explicit automation and budget consent, not model or me
 });
 
 
+test("self-hosted browser refuses any nonzero budget even when a caller approves it", async () => {
+  let calls = 0;
+  const result = await routeTaskExecution({
+    taskType: "task_execution", title: "No paid browser usage", contentType: "browser_task",
+    sourceUrl: "https://example.com", taskInstructions: "Read public page",
+    rights: "owned", budget: "1", budgetApproved: true, browserAutomationApproved: true
+  }, {
+    selfHostedBrowserClient: {
+      configured: true, connectionVerified: true,
+      async runReadOnly() { calls += 1; return { ok: false, status: "unexpected" }; }
+    }
+  });
+  assert.equal(result.project.status, "browser_paid_usage_blocked");
+  assert.equal(calls, 0);
+});
+
 test("text deliverables fail closed when the five-assistant quality review does not complete", async () => {
   let calls = 0;
   let persisted = 0;
