@@ -271,6 +271,11 @@ as $
   );
 $;
 
+revoke all on function private.reserve_browser_relay_quota(text,text,numeric,text) from public, anon, authenticated;
+revoke all on function private.finish_browser_relay_quota_reservation(uuid,text) from public, anon, authenticated;
+grant execute on function private.reserve_browser_relay_quota(text,text,numeric,text) to service_role;
+grant execute on function private.finish_browser_relay_quota_reservation(uuid,text) to service_role;
+
 revoke all on function public.reserve_browser_relay_quota(text,text,numeric,text) from public, anon, authenticated;
 revoke all on function public.finish_browser_relay_quota_reservation(uuid,text) from public, anon, authenticated;
 grant execute on function public.reserve_browser_relay_quota(text,text,numeric,text) to service_role;
