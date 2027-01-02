@@ -64,3 +64,16 @@ A fresh review found no provider that can currently be accepted as the permanent
 - The existing Vercel team is on Hobby. The only named sandbox currently listed under the app project is stopped and configured for 1 vCPU / 2 GiB RAM; it is not a viable Relay host. It was inspected read-only and was not resumed.
 
 Do not lower the Relay's resource preflight just to fit an undersized free tier. Keep the Relay unconfigured until a host passes the resource, persistence, network, security, eligibility, and zero-cost checks. A marketing claim is not proof of an available instance or a durable free entitlement.
+
+
+## Freestyle Free VM evaluation — 2027-01-02
+
+Freestyle is a newly identified candidate for bounded browser compute, but it is **not accepted as the permanent Relay host** under the current requirements:
+
+- The official documentation lists the Free plan at $0, with hard monthly allowances of 200 vCPU-hours, 400 GiB-memory-hours, 60,000 GiB-storage-hours, and 50 GB transfer. Exceeding a Free allowance pauses the VM rather than billing overage. See https://www.freestyle.sh/docs/vms/pricing-and-limits.
+- At the Relay's current 4 vCPU / 8 GiB default VM size, the CPU and memory allowances each permit at most 50 hours of running time per month. This is useful for occasional testing or scheduled tasks, not continuous 24/7 availability.
+- Freestyle's detailed documentation currently says Free supports persistent VMs, but its public pricing page says persistent VMs and persistent snapshots are unavailable on Free. Treat this contradiction as unresolved and do not rely on Free-tier persistence for encrypted browser sessions. See https://www.freestyle.sh/pricing.
+- Free-plan limits allow up to 4 vCPU, 8 GiB RAM, and 32 GB disk per VM, which matches the existing host preflight. The VM can be saved, but durable stop/resume behavior is not sufficiently clear because of the conflicting persistence statements.
+- The official docs state that adding a payment card triggers a $1 verification charge followed by a refund. No card should be added. Do not create an account, provision a VM, or connect billing without separate user authorization.
+
+Decision: retain Freestyle as a possible **temporary test/compute candidate only**, subject to account eligibility and a no-card signup path being verified. It does not currently satisfy the permanent, restart-persistent, always-available Relay requirement. Do not silently switch to a paid tier or allow usage overage.
