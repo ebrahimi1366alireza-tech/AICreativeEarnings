@@ -12,7 +12,7 @@ This is quota-aware failover, not a method to evade a provider's limits. Each no
 
 Several small free VPS instances do not combine their RAM into one larger Chromium host. Each browser node must independently satisfy the measured runtime resource floor, or run only a separately classified lightweight control-plane service. For the current Relay image, keep the preflight floor at 2 logical CPUs, 8 GiB RAM, and 15 GiB free disk until measured tests justify a change.
 
-Current public no-card offers such as Simafri (0.5 vCPU / 512 MiB) and KmerHosting (1 vCPU / 256 MiB) are not browser nodes. Simafri's published fair-use rules exclude traffic relays, so it must not be used as a browser Relay node. A small node may only be considered for a permitted control-plane task after its terms and security posture are reviewed.
+Current public no-card offers such as Simafri (0.5 vCPU / 512 MiB) and KmerHosting (1 vCPU / 256 MiB) are not browser nodes. Simafri's published fair-use rules exclude traffic relays, so it must not be used as a browser Relay node. A small node may only be considered for a permitted control-plane task after its terms and security posture are reviewed. Additional candidates checked: GratisVPS advertises 2 vCPU / 2 GiB RAM for one year, which is below the current browser floor; VPSFree.io's free offer is 1 vCPU / 192 MiB for 10 days with sponsor renewal; TheUltraHost is student-verified and advertises 1 shared vCPU / 1 GiB RAM. None currently qualifies as a browser node. AlaVPS advertises 2 vCPU / 8 GiB, but its Acceptable Use Policy says the server may not be used as an application server, so it is excluded unless the provider gives explicit written permission for this Relay workload.
 
 ## Components
 
