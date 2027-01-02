@@ -284,11 +284,12 @@ export function createVaultBackedBrowserRunner({
       try {
         try {
           const info = await stat(vaultFile);
-          if (now() - info.mtimeMs > ttlMs) await rm(vaultFile, { force: true });
-          else {
-            await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider, accountId, env: vaultEnv });
-            restored = true;
+          if (now() - info.mtimeMs > ttlMs) {
+            await rm(vaultFile, { force: true });
+            throw new Error("browser_session_expired_reauthentication_required");
           }
+          await restoreBrowserProfile({ vaultFile, profileDir, ownerId, provider, accountId, env: vaultEnv });
+          restored = true;
         } catch (error) {
           if (error?.code !== "ENOENT") throw error;
         }
