@@ -133,3 +133,30 @@ test("Instagram tasks select the Instagram encrypted session scope when no provi
   assert.equal(payload.sessionProvider, "instagram");
   assert.equal(payload.sessionAccountId, "primary");
 });
+
+
+test("relay health check retries a transient cold-wake response once", async () => {
+  let calls = 0;
+  const client = createSelfHostedBrowserRelayClient(env, async () => {
+    calls++;
+    if (calls === 1) return new Response("waking", { status: 503 });
+    return new Response(JSON.stringify({ ok: true, status: "healthy", protocolVersion: 1 }), { status: 200 });
+  });
+  const result = await client.verifyConnection(ownerId);
+  assert.equal(result.ok, true);
+  assert.equal(calls, 2);
+  assert.equal(client.connectionVerified, true);
+  assert.equal(client.status, "ready");
+});
+
+test("relay health check does not retry a non-transient client error", async () => {
+  let calls = 0;
+  const client = createSelfHostedBrowserRelayClient(env, async () => {
+    calls++;
+    return new Response("forbidden", { status: 403 });
+  });
+  const result = await client.verifyConnection(ownerId);
+  assert.equal(result.ok, false);
+  assert.equal(calls, 1);
+  assert.equal(client.connectionVerified, false);
+});
