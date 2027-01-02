@@ -8,7 +8,7 @@ create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 grant usage on schema private to service_role;
 
-create table if not exists private.browser_relay_nodes (
+create table if not exists public.browser_relay_nodes (
   node_id text primary key check (char_length(node_id) between 1 and 120),
   relay_url text not null check (relay_url ~ '^https://[^[:space:]]+$' and char_length(relay_url) <= 2048),
   enabled boolean not null default false,
@@ -39,9 +39,9 @@ create table if not exists private.browser_relay_nodes (
   check (quota_period = 'lifetime' or quota_reset_at is not null)
 );
 
-create table if not exists private.browser_relay_quota_reservations (
+create table if not exists public.browser_relay_quota_reservations (
   id uuid primary key default gen_random_uuid(),
-  node_id text not null references private.browser_relay_nodes(node_id) on delete restrict,
+  node_id text not null references public.browser_relay_nodes(node_id) on delete restrict,
   reservation_key text not null unique check (char_length(reservation_key) between 1 and 200),
   quota_period_key text not null check (char_length(quota_period_key) between 1 and 160),
   units numeric(20,4) not null check (units > 0),
@@ -52,11 +52,14 @@ create table if not exists private.browser_relay_quota_reservations (
 );
 
 create index if not exists browser_relay_quota_reservations_active
-  on private.browser_relay_quota_reservations(node_id, quota_period_key, status, finished_at);
+  on public.browser_relay_quota_reservations(node_id, quota_period_key, status, finished_at);
 
-revoke all on all tables in schema private from public, anon, authenticated;
-grant select, insert, update on private.browser_relay_nodes to service_role;
-grant select, insert, update on private.browser_relay_quota_reservations to service_role;
+alter table public.browser_relay_nodes enable row level security;
+alter table public.browser_relay_quota_reservations enable row level security;
+revoke all on table public.browser_relay_nodes from public, anon, authenticated;
+revoke all on table public.browser_relay_quota_reservations from public, anon, authenticated;
+grant select, insert, update on table public.browser_relay_nodes to service_role;
+grant select, insert, update on table public.browser_relay_quota_reservations to service_role;
 
 create or replace function private.reserve_browser_relay_quota(
   p_node_id text,
@@ -70,8 +73,8 @@ security invoker
 set search_path = ''
 as $$
 declare
-  v_node private.browser_relay_nodes%rowtype;
-  v_existing private.browser_relay_quota_reservations%rowtype;
+  v_node public.browser_relay_nodes%rowtype;
+  v_existing public.browser_relay_quota_reservations%rowtype;
   v_reserved numeric(20,4);
   v_margin numeric(20,4);
   v_remaining numeric(20,4);
@@ -90,7 +93,7 @@ begin
   -- Stable idempotency key: retries return the original reservation and cannot
   -- reserve twice; reusing a key for different work is rejected.
   select * into v_existing
-  from private.browser_relay_quota_reservations
+  from public.browser_relay_quota_reservations
   where reservation_key = p_reservation_key;
 
   if found then
@@ -109,7 +112,7 @@ begin
 
   -- Serialize competing workers on the same node before reading usage.
   select * into v_node
-  from private.browser_relay_nodes
+  from public.browser_relay_nodes
   where node_id = p_node_id
   for update;
 
@@ -148,7 +151,7 @@ begin
 
   select coalesce(pg_catalog.sum(r.units), 0)
     into v_reserved
-  from private.browser_relay_quota_reservations r
+  from public.browser_relay_quota_reservations r
   where r.node_id = p_node_id
     and r.quota_period_key = p_quota_period_key
     and (
@@ -166,7 +169,7 @@ begin
     );
   end if;
 
-  insert into private.browser_relay_quota_reservations(
+  insert into public.browser_relay_quota_reservations(
     node_id, reservation_key, quota_period_key, units, status
   ) values (
     p_node_id, p_reservation_key, p_quota_period_key, p_units, 'reserved'
@@ -190,14 +193,14 @@ security invoker
 set search_path = ''
 as $$
 declare
-  v_row private.browser_relay_quota_reservations%rowtype;
+  v_row public.browser_relay_quota_reservations%rowtype;
 begin
   if p_reservation_id is null or p_outcome is null or p_outcome not in ('consumed','ambiguous','released') then
     return pg_catalog.jsonb_build_object('updated', false, 'status', 'invalid_outcome');
   end if;
 
   select * into v_row
-  from private.browser_relay_quota_reservations
+  from public.browser_relay_quota_reservations
   where id = p_reservation_id
   for update;
 
@@ -214,7 +217,7 @@ begin
   end if;
 
   -- Ambiguous execution remains quota-consuming and must never be auto-released.
-  update private.browser_relay_quota_reservations
+  update public.browser_relay_quota_reservations
   set status = p_outcome,
       finished_at = pg_catalog.now(),
       updated_at = pg_catalog.now()
@@ -230,8 +233,8 @@ grant execute on function private.reserve_browser_relay_quota(text,text,numeric,
 grant execute on function private.finish_browser_relay_quota_reservation(uuid,text) to service_role;
 
 comment on schema private is 'Internal application state; not exposed through Supabase Data API.';
-comment on table private.browser_relay_nodes is 'Server-managed provider permission, health, resource, and quota snapshots. Contains no secrets.';
-comment on table private.browser_relay_quota_reservations is 'Durable idempotent browser Relay quota reservations. Ambiguous execution remains charged until reconciled.';
+comment on table public.browser_relay_nodes is 'Service-role-only server-managed provider permission, health, resource, and quota snapshots. Contains no secrets.';
+comment on table public.browser_relay_quota_reservations is 'Service-role-only durable idempotent browser Relay quota reservations. Ambiguous execution remains charged until reconciled.';
 comment on function private.reserve_browser_relay_quota(text,text,numeric,text) is 'Atomic service-role-only quota reservation. Must succeed before browser task dispatch.';
 comment on function private.finish_browser_relay_quota_reservation(uuid,text) is 'Service-role-only reservation finalization; ambiguous tasks remain reserved.';
 
