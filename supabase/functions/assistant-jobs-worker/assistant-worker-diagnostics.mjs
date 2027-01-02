@@ -10,6 +10,7 @@ export async function buildAssistantWorkerDiagnostics({
   ergoModelClient,
   tinyFishResearchClient,
   tinyFishBrowserClient,
+  selfHostedBrowserClient,
   requestBody = {}
 } = {}) {
   const read = (name, fallback = "") => env?.get?.(name) || fallback;
