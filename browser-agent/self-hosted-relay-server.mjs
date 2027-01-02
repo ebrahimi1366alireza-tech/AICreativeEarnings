@@ -321,7 +321,11 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
       }
       return json(200, result);
     } catch (error) {
-      const reason = error instanceof Error && error.message === "browser_target_host_not_public"
+      const message = error instanceof Error ? error.message : "";
+      if (message === "browser_session_expired_reauthentication_required") {
+        return json(409, { ok: false, reason: "browser_session_expired_reauthentication_required", reauthenticationRequired: true });
+      }
+      const reason = message === "browser_target_host_not_public"
         ? "browser_target_host_not_public"
         : "browser_execution_failed";
       return json(502, { ok: false, reason });
