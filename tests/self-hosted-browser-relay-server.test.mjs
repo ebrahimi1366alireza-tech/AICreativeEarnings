@@ -119,6 +119,9 @@ test("relay caps concurrent browser work and returns 429 instead of launching ex
   try {
     const first = handler(requests[0]);
     const second = handler(requests[1]);
+    // Wait until both requests have entered the browser runner before testing
+    // the third request; otherwise async HMAC verification can reorder entry.
+    while (calls < 2) await new Promise(resolve => setImmediate(resolve));
     const third = await handler(requests[2]);
     assert.equal(third.status, 429);
     assert.equal((await third.json()).reason, "browser_operation_capacity_reached");
