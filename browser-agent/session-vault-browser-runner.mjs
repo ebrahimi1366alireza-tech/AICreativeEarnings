@@ -6,6 +6,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { chromium as playwrightChromium } from "playwright";
 import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
+import { isAllowedBrowserUrl } from "./browser-url-policy.mjs";
 
 const MAX_PAGE_TEXT = 80_000;
 const SAFE_PART = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
@@ -141,7 +142,7 @@ async function runEphemeral(command, allowedHosts, chromium) {
     page.on("popup", popup => popup.close().catch(() => {}));
     await page.goto(command.url, { waitUntil: "domcontentloaded" });
     const finalUrl = new URL(page.url());
-    if (finalUrl.protocol !== "https:" || !allowedHosts.includes(finalUrl.hostname.toLowerCase())) throw new Error("browser_final_host_not_allowed");
+    if (!isAllowedBrowserUrl(finalUrl, allowedHosts)) throw new Error("browser_final_host_not_allowed");
     return { ok: true, readOnly: true, content: (await page.locator("body").innerText()).slice(0, MAX_PAGE_TEXT), finalUrl: finalUrl.toString(), title: (await page.title()).slice(0, 300), steps: 1, runId: randomUUID(), sessionPersisted: false };
   } finally {
     if (context) await context.close().catch(() => {});
@@ -154,7 +155,7 @@ async function installReadOnlyGuards(context, allowedHosts) {
   await context.route("**/*", async route => {
     try {
       const url = new URL(route.request().url());
-      if (url.protocol !== "https:" || !allowed.has(url.hostname.toLowerCase()) || !["GET", "HEAD"].includes(route.request().method())) {
+      if (!isAllowedBrowserUrl(url, allowed) || !["GET", "HEAD"].includes(route.request().method())) {
         return await route.abort("blockedbyclient");
       }
       await assertPublicHost(url.hostname);
@@ -306,7 +307,7 @@ export function createVaultBackedBrowserRunner({
         page.on("popup", popup => popup.close().catch(() => {}));
         await page.goto(command.url, { waitUntil: "domcontentloaded" });
         const finalUrl = new URL(page.url());
-        if (finalUrl.protocol !== "https:" || !allowedHosts.includes(finalUrl.hostname.toLowerCase())) throw new Error("browser_final_host_not_allowed");
+        if (!isAllowedBrowserUrl(finalUrl, allowedHosts)) throw new Error("browser_final_host_not_allowed");
         output = {
           ok: true, readOnly: true,
           content: (await page.locator("body").innerText()).slice(0, MAX_PAGE_TEXT),
