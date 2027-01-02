@@ -49,10 +49,11 @@ test("rejects incomplete or stale quota snapshots", () => {
 test("does not assume quota resets until a fresh post-reset snapshot confirms it", () => {
   const due = { ...base, quotaUsed: 600, quotaReserved: 0, resetAt: "2027-01-02T11:00:00.000Z", quotaObservedAt: "2027-01-02T11:55:00.000Z" };
   assert.equal(evaluateBrowserRelayNode(due, { now }).status, "quota_reset_unconfirmed");
-  const confirmed = { ...due, resetConfirmed: true, quotaObservedAt: "2027-01-02T11:55:00.000Z" };
+  const confirmed = { ...due, resetConfirmed: true, quotaUsed: 25, quotaReserved: 5, quotaObservedAt: "2027-01-02T11:55:00.000Z" };
   const result = evaluateBrowserRelayNode(confirmed, { now });
   assert.equal(result.available, true);
-  assert.equal(result.used, 0);
+  assert.equal(result.used, 25);
+  assert.equal(result.reserved, 5);
   assert.equal(result.resetObserved, true);
 });
 
