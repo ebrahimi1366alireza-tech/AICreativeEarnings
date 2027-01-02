@@ -430,43 +430,47 @@ export function createInteractiveBrowserSessionManager({
       if (isWorkerSessionCheckpointPending(scopeKey)) {
         throw new Error("interactive_browser_worker_checkpoint_pending");
       }
+
       const pending = PENDING_STARTUP_CHECKPOINTS.get(scopeKey);
-      if (pending) {
-        if (pending.context) {
-          await pending.context.close();
-          pending.context = null;
-        }
-        await rm(pending.profileDir, { recursive: true, force: true });
-        PENDING_STARTUP_CHECKPOINTS.delete(scopeKey);
-        clearInteractiveBrowserScopeActive(scopeKey);
+      if (pending?.context) {
+        await pending.context.close();
+        pending.context = null;
       }
+
       const activeSessionId = scopes.get(scopeKey);
+      let activeSession = null;
       if (activeSessionId) {
         await withScopeLock("session:" + activeSessionId, async () => {
-          const session = sessions.get(activeSessionId);
-          if (!session) {
-            scopes.delete(scopeKey);
-            clearInteractiveBrowserScopeActive(scopeKey);
-            return;
+          activeSession = sessions.get(activeSessionId) || null;
+          if (activeSession) {
+            clearTimer(activeSession.expiryTimer);
+            if (activeSession.context) {
+              await activeSession.context.close();
+              activeSession.context = null;
+              activeSession.page = null;
+            }
           }
-          clearTimer(session.expiryTimer);
-          if (session.context) {
-            await session.context.close();
-            session.context = null;
-            session.page = null;
-          }
-          await rm(session.profileDir, { recursive: true, force: true });
-          sessions.delete(activeSessionId);
-          scopes.delete(scopeKey);
-          clearInteractiveBrowserScopeActive(scopeKey);
         });
       }
+
       const sessionRoot = path.resolve(vaultEnv.SELF_HOSTED_BROWSER_SESSION_DIR || "/var/lib/ai-creative-browser/sessions");
-      const ownerDir = path.join(sessionRoot, ownerId);
-      const providerDir = path.join(ownerDir, safeProvider);
+      const providerDir = path.join(sessionRoot, ownerId, safeProvider);
       const vaultFile = path.join(providerDir, safeAccount + ".session.enc");
       await ensurePrivateDirectory(providerDir);
+      // Remove the durable copy only after all live Chromium contexts are closed.
+      // If the unlink fails, retain the closed private profile so revoke can retry.
       await rm(vaultFile, { force: true });
+
+      if (pending) {
+        await rm(pending.profileDir, { recursive: true, force: true });
+        PENDING_STARTUP_CHECKPOINTS.delete(scopeKey);
+      }
+      if (activeSession) {
+        await rm(activeSession.profileDir, { recursive: true, force: true });
+        sessions.delete(activeSession.sessionId);
+      }
+      scopes.delete(scopeKey);
+      clearInteractiveBrowserScopeActive(scopeKey);
       return { revoked: true, provider: safeProvider, accountId: safeAccount };
     }));
   }
