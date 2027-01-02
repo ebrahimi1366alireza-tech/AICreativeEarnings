@@ -6,7 +6,7 @@ import { isIP } from "node:net";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { verifyBrowserBridgeRequest, validateBrowserBridgeCommand } from "../supabase/functions/assistant-jobs-worker/browser-bridge-protocol.mjs";
-import { createVaultBackedBrowserRunner } from "./session-vault-browser-runner.mjs";
+import { createVaultBackedBrowserRunner, createPinnedHostResolverArgs } from "./session-vault-browser-runner.mjs";
 import { claimSessionOnboardingGrant, createSessionOnboardingGrant, revokeSessionOnboardingGrant } from "./session-onboarding-grants.mjs";
 import { createInteractiveBrowserSessionManager } from "./interactive-browser-session-manager.mjs";
 import { isAllowedBrowserUrl } from "./browser-url-policy.mjs";
@@ -105,7 +105,8 @@ async function runPublicReadOnlyPage(command, allowedHosts) {
   const { chromium } = await import("playwright");
   const allowed = new Set(allowedHosts);
   await assertPublicHost(new URL(command.url).hostname);
-  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+  const resolverArgs = await createPinnedHostResolverArgs(allowedHosts);
+  const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", ...resolverArgs] });
   let context;
   try {
     context = await browser.newContext({ acceptDownloads: false, serviceWorkers: "block" });
