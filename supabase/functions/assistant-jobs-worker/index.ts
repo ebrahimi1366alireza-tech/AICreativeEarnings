@@ -276,6 +276,7 @@ Deno.serve(async (req: Request) => {
       ergoModelClient,
       tinyFishResearchClient,
       tinyFishBrowserClient,
+      selfHostedBrowserClient,
       requestBody
     });
     return Response.json({ ok: true, diagnostics });
