@@ -182,7 +182,7 @@ test("unavailable task families expose no deliverable outputs until executors ex
   for (const id of ["transcription", "software_qa", "browser_task"]) {
     assert.deepEqual(getTaskCapability(id).outputs, [], id);
     assert.deepEqual(getWorkerTaskCapability(id).outputs, [], id);
-    const expectedStatus = id === "browser_task" ? "disabled_by_policy" : "executor_not_connected";
+    const expectedStatus = "executor_not_connected";
     assert.equal(getTaskCapability(id).executionStatus, expectedStatus, id);
     assert.equal(getWorkerTaskCapability(id).executionStatus, expectedStatus, id);
   }
@@ -202,18 +202,19 @@ test("graphic design is routed to the verified private image executor with separ
   assert.deepEqual(design.outputs, ["image"]);
 });
 
-test("Browser capability remains disabled even when the provider is configured and approved", () => {
+test("Browser capability reports self-hosted relay readiness without enabling execution before per-job approval", () => {
   for (const registry of [getTaskCapability, getWorkerTaskCapability]) {
-    const item = registry("browser_task", {
-      tinyFishBrowserClient: { status: "ready", configured: true },
-      browserAutomationApproved: true,
-      meteredBrowserUsageApproved: true,
-      budgetApproved: true
-    });
-    assert.equal(item.executionStatus, "disabled_by_policy");
-    assert.equal(item.providerConfigured, false);
-    assert.equal(item.providerConnected, false);
-    assert.equal(item.canExecute, false);
-    assert.equal(item.outputMode, "not_available");
+    const missing = registry("browser_task", { tinyFishBrowserClient: { status: "ready", configured: true } });
+    assert.equal(missing.executionStatus, "provider_not_connected");
+    assert.equal(missing.providerConfigured, false);
+    const configured = registry("browser_task", { selfHostedBrowserClient: { configured: true, connectionVerified: false } });
+    assert.equal(configured.executionStatus, "provider_configured_unverified");
+    assert.equal(configured.providerConfigured, true);
+    assert.equal(configured.providerConnected, false);
+    const ready = registry("browser_task", { selfHostedBrowserClient: { configured: true, connectionVerified: true } });
+    assert.equal(ready.executionStatus, "provider_ready_requires_job_approval");
+    assert.equal(ready.providerConnected, true);
+    assert.equal(ready.canExecute, false);
+    assert.equal(ready.outputMode, "read_only_browser_inspection");
   }
 });
