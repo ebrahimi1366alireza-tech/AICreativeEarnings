@@ -427,6 +427,9 @@ export function createInteractiveBrowserSessionManager({
     const safeAccount = scopePart(accountId, "account");
     const scopeKey = [ownerId, safeProvider, safeAccount].join(":");
     return withBrowserSessionScopeLock(scopeKey, () => withScopeLock(scopeKey, async () => {
+      if (isWorkerSessionCheckpointPending(scopeKey)) {
+        throw new Error("interactive_browser_worker_checkpoint_pending");
+      }
       const pending = PENDING_STARTUP_CHECKPOINTS.get(scopeKey);
       if (pending) {
         if (pending.context) {
