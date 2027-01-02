@@ -11,8 +11,8 @@ const env = new Map([
 ]);
 const approvals = {
   ownerId, jobId, url: "https://example.com/public",
-  goal: "Read the public page", readOnly: true, allowExternalProcessing: true,
-  browserAutomationApproved: true, meteredBrowserUsageApproved: true, budgetApproved: true,
+  goal: "Read the public page", readOnly: true, allowExternalProcessing: false,
+  browserAutomationApproved: true, budgetApproved: true,
   browserProfileUseApproved: true, sessionProvider: "chrome", sessionAccountId: "social-primary"
 };
 
@@ -44,10 +44,11 @@ test("relay signs read-only request and validates response", async () => {
   assert.equal(JSON.parse(sent.options.body).sessionAccountId, "social-primary");
 });
 
-test("relay refuses unapproved, non-HTTPS, and non-allowlisted browser targets", async () => {
+test("relay refuses missing browser or zero-cost approval, non-HTTPS, and non-allowlisted targets", async () => {
   let calls = 0;
   const client = createSelfHostedBrowserRelayClient(env, async () => { calls++; throw new Error("must not fetch"); });
   assert.equal((await client.runReadOnly({ ...approvals, budgetApproved: false })).reason, "browser_read_only_approval_required");
+  assert.equal((await client.runReadOnly({ ...approvals, browserAutomationApproved: false })).reason, "browser_read_only_approval_required");
   assert.equal((await client.runReadOnly({ ...approvals, url: "http://example.com" })).reason, "browser_target_host_not_allowed");
   assert.equal((await client.runReadOnly({ ...approvals, url: "https://evil.example" })).reason, "browser_target_host_not_allowed");
   assert.equal(calls, 0);
@@ -75,12 +76,13 @@ test("relay surfaces human action handoff without attempting to solve it", async
 });
 
 
-test("relay adapter refuses to send any request without external-processing consent", async () => {
+test("relay adapter requires explicit browser automation and zero-cost approval, not paid metered consent", async () => {
   let calls = 0;
   const client = createSelfHostedBrowserRelayClient(env, async () => { calls++; throw new Error("must not fetch"); });
-  const result = await client.runReadOnly({ ...approvals, allowExternalProcessing: false });
-  assert.equal(result.ok, false);
-  assert.equal(result.status, "consent_required");
+  const automation = await client.runReadOnly({ ...approvals, browserAutomationApproved: false });
+  const budget = await client.runReadOnly({ ...approvals, budgetApproved: false });
+  assert.equal(automation.status, "consent_required");
+  assert.equal(budget.status, "consent_required");
   assert.equal(calls, 0);
 });
 
