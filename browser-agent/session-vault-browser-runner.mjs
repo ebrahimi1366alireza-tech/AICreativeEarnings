@@ -7,11 +7,11 @@ import { isIP } from "node:net";
 import { chromium as playwrightChromium } from "playwright";
 import { encryptBrowserProfile, restoreBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
 import { isAllowedBrowserUrl } from "./browser-url-policy.mjs";
+import { withBrowserSessionScopeLock, isInteractiveBrowserScopeActive } from "./browser-session-scope-lock.mjs";
 
 const MAX_PAGE_TEXT = 80_000;
 const SAFE_PART = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
 
-import { withBrowserSessionScopeLock, isInteractiveBrowserScopeActive } from "./browser-session-scope-lock.mjs";
 
 // All vault readers, writers, and revocations share one owner/provider/account lock.
 const withSessionLock = withBrowserSessionScopeLock;
