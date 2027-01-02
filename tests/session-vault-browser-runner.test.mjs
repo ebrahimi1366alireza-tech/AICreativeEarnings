@@ -104,7 +104,7 @@ test("relay separates browser sessions by owner and account scope", async () => 
   }
 });
 
-test("expired browser sessions are discarded and do not restore", async () => {
+test("expired browser sessions are discarded and require an explicit re-authentication handoff", async () => {
   const { root, env } = await setup();
   try {
     env.SELF_HOSTED_BROWSER_SESSION_TTL_MS = String(60_000);
@@ -114,8 +114,12 @@ test("expired browser sessions are discarded and do not restore", async () => {
     const vault = path.join(env.SELF_HOSTED_BROWSER_SESSION_DIR, ownerId, "chrome", "primary.session.enc");
     const old = new Date(Date.now() - 60 * 60 * 1000);
     await utimes(vault, old, old);
-    const fresh = await run(command, ["example.com"]);
-    assert.equal(fresh.sessionRestored, false);
+    await assert.rejects(
+      run(command, ["example.com"]),
+      /browser_session_expired_reauthentication_required/
+    );
+    await assert.rejects(stat(vault), { code: "ENOENT" });
+    assert.deepEqual(await readdir(path.join(env.SELF_HOSTED_BROWSER_RUNTIME_DIR, "ai-creative-browser-runtime")), []);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
