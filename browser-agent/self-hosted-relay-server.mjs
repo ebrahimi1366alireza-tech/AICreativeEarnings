@@ -212,13 +212,16 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
             return json(400, { ok: false, reason: "session_onboarding_start_invalid" });
           }
           if (!interactiveBrowserManager) return json(503, { ok: false, reason: "interactive_browser_not_configured" });
-          const grant = await claimSessionOnboardingGrant({ storeDir: grantStoreDir, token: payload.token, expectedOwnerId: ownerId, now: now() });
-          if (!grant.ok) return json(401, { ok: false, reason: grant.reason });
-          const operation = await withBrowserOperation(() => interactiveBrowserManager.start({
-            ownerId, provider: grant.provider, accountId: grant.accountId
-          }));
+          const operation = await withBrowserOperation(async () => {
+            const grant = await claimSessionOnboardingGrant({ storeDir: grantStoreDir, token: payload.token, expectedOwnerId: ownerId, now: now() });
+            if (!grant.ok) return { grantError: grant.reason };
+            return { session: await interactiveBrowserManager.start({
+              ownerId, provider: grant.provider, accountId: grant.accountId
+            }) };
+          });
           if (operation.limited) return json(429, { ok: false, reason: "browser_operation_capacity_reached" });
-          return json(200, { ok: true, session: operation.value });
+          if (operation.value.grantError) return json(401, { ok: false, reason: operation.value.grantError });
+          return json(200, { ok: true, session: operation.value.session });
         }
         if (url.pathname === "/v1/session/onboarding/screenshot") {
           const keys = Object.keys(payload).sort().join(",");
