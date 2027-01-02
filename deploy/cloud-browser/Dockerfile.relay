@@ -15,6 +15,7 @@ RUN npm install --omit=dev --no-audit --no-fund
 
 COPY --chown=browser:browser browser-agent/self-hosted-relay-server.mjs ./browser-agent/self-hosted-relay-server.mjs
 COPY --chown=browser:browser browser-agent/session-vault-browser-runner.mjs ./browser-agent/session-vault-browser-runner.mjs
+COPY --chown=browser:browser browser-agent/browser-session-scope-lock.mjs ./browser-agent/browser-session-scope-lock.mjs
 COPY --chown=browser:browser browser-agent/browser-url-policy.mjs ./browser-agent/browser-url-policy.mjs
 COPY --chown=browser:browser browser-agent/session-onboarding-grants.mjs ./browser-agent/session-onboarding-grants.mjs
 COPY --chown=browser:browser browser-agent/interactive-browser-session-manager.mjs ./browser-agent/interactive-browser-session-manager.mjs
