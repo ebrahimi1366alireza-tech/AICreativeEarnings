@@ -3,6 +3,12 @@
   "description": "Changed implementation paths must resolve to existing automated tests. Notification-center changes require browser E2E and Android install/launch smoke coverage.",
   "rules": [
     {
+      "pattern": "^browser-agent/browser-url-policy\\.mjs$",
+      "tests": [
+        "tests/session-vault-browser-runner.test.mjs"
+      ]
+    },
+    {
       "pattern": "^tests/creative-engine-prompt-format\\.test\\.mjs$",
       "tests": [
         "tests/creative-engine-prompt-format.test.mjs"
