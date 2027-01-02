@@ -81,6 +81,21 @@ test("relay authenticates owner, signature, body and replay before invoking brow
   assert.equal(browserCalls, 1);
 });
 
+test("relay returns an explicit reauthentication-required response for expired saved sessions", async () => {
+  const handler = createBrowserRelayHandler({
+    secret, allowedOwnerIds: [ownerId], allowedHosts,
+    consumeNonce: async () => true, now: () => now,
+    browserRunner: async () => { throw new Error("browser_session_expired_reauthentication_required"); }
+  });
+  const response = await handler(await makeRequest({}, "expiredsession012345678901234567890"));
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), {
+    ok: false,
+    reason: "browser_session_expired_reauthentication_required",
+    reauthenticationRequired: true
+  });
+});
+
 test("relay rejects unauthorized owners, stale requests, unapproved actions and host escapes", async () => {
   let calls = 0;
   const handler = createBrowserRelayHandler({
