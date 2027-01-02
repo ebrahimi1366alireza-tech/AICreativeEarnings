@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import pathModule from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
@@ -19,9 +22,6 @@ test("persistent browser host preflight rejects an incomplete environment before
 });
 
 test("persistent browser host preflight rejects symlinked ancestors of secret files", () => {
-  const fs = await import("node:fs");
-  const os = await import("node:os");
-  const pathModule = await import("node:path");
   const root = fs.mkdtempSync(pathModule.join(os.tmpdir(), "motor-preflight-"));
   try {
     const real = pathModule.join(root, "real");
