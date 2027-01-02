@@ -6,6 +6,7 @@ import path from "node:path";
 import { createVaultBackedBrowserRunner, revokeBrowserSession, createPinnedHostResolverArgs } from "../browser-agent/session-vault-browser-runner.mjs";
 import { createInteractiveBrowserSessionManager } from "../browser-agent/interactive-browser-session-manager.mjs";
 import { encryptBrowserProfile } from "../lib/cloud-browser-session-vault.mjs";
+import { isAllowedBrowserUrl } from "../browser-agent/browser-url-policy.mjs";
 
 const ownerId = "39ff2a4a-5852-4a95-8313-984014098dd6";
 const key = Buffer.alloc(32, 19).toString("base64");
@@ -49,6 +50,17 @@ async function setup() {
   };
   return { root, env };
 }
+
+test("browser URL policy allows only allowlisted HTTPS origins on the default port without embedded credentials", () => {
+  const allowed = ["example.com"];
+  assert.equal(isAllowedBrowserUrl("https://example.com/path", allowed), true);
+  assert.equal(isAllowedBrowserUrl("https://example.com:443/path", allowed), true);
+  assert.equal(isAllowedBrowserUrl("http://example.com/path", allowed), false);
+  assert.equal(isAllowedBrowserUrl("https://example.com:8443/path", allowed), false);
+  assert.equal(isAllowedBrowserUrl("https://user:pass@example.com/path", allowed), false);
+  assert.equal(isAllowedBrowserUrl("https://evil.example/path", allowed), false);
+  assert.equal(isAllowedBrowserUrl("not a URL", allowed), false);
+});
 
 test("relay persists an encrypted owner/account-scoped browser session and restores it on next run", async () => {
   const { root, env } = await setup();
