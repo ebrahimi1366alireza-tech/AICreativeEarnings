@@ -398,7 +398,7 @@ export async function routeTaskExecution(input = {}, { modelClient, tinyFishClie
   const imageCapable = ["image", "design"].includes(capability.id);
   const draftCapable = draftCapableTypes.has(capability.id);
   const externalConsent = input.allowExternalProcessing === true;
-  const browserExecutionConsent = externalConsent && input.browserAutomationApproved === true && input.meteredBrowserUsageApproved === true && input.budgetApproved === true;
+  const browserExecutionConsent = input.browserAutomationApproved === true && input.budgetApproved === true;
   let providerStatus = modelClient?.status || "not_connected";
   let generatedDraft = null;
   let deterministicTextScreening = null;
