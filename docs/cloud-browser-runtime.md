@@ -51,3 +51,16 @@ Before production use:
 - Verify owner isolation, nonce replay rejection, session expiry, and revocation.
 
 Merges of PR #508, PR #511, PR #517, PR #519, PR #520, and PR #521 did not provision an external host or change production Worker secrets/configuration. Production connection remains a separate, owner-approved step.
+
+## Temporary GitHub Actions browser execution
+
+The public repository can use GitHub-hosted standard Ubuntu runners at no charge. The `Ephemeral public browser task` workflow uses that capacity for bounded, manual, read-only Chromium research:
+
+- Trigger it from Actions → Ephemeral public browser task → Run workflow.
+- Supply one public HTTPS URL and a comma-separated list of exact hostnames needed by the page.
+- The workflow runs on a fresh GitHub-hosted VM, installs Chromium, and calls `scripts/github-actions-public-browser-task.mjs`.
+- The runner permits only allowlisted HTTPS navigation and GET/HEAD requests, pins public DNS destinations, blocks private/local addresses, rejects credentials/query strings/fragments, and closes Chromium after the task.
+- It never imports or saves user cookies, never uses the encrypted session vault, and never accepts private account sessions. Results appear in the workflow run summary, so only submit information that is already public.
+- GitHub-hosted jobs are temporary and have a six-hour maximum job duration. This workflow has a ten-minute timeout. It is not an HTTPS Relay host, does not provide an always-on endpoint, and is not connected to the production Worker. No GitHub token or production secret is added.
+
+This is an immediately usable zero-cost execution path for public read-only pages and browser smoke tasks. Private Instagram login, persistent sessions, and production Worker integration remain blocked until a permanent eligible host is available and separately approved.
