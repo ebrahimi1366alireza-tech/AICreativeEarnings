@@ -4,10 +4,14 @@ import { readFileSync } from "node:fs";
 
 const sql = readFileSync(new URL("../supabase/migrations/20270102000100_browser_relay_durable_quota_ledger.sql", import.meta.url), "utf8");
 
-test("quota ledger stays in a private schema and has no secret-bearing columns", () => {
+test("quota ledger is client-inaccessible and has no secret-bearing columns", () => {
   assert.match(sql, /create schema if not exists private/i);
   assert.match(sql, /revoke all on schema private from public, anon, authenticated/i);
   assert.match(sql, /grant usage on schema private to service_role/i);
+  assert.match(sql, /alter table public\.browser_relay_nodes enable row level security/i);
+  assert.match(sql, /alter table public\.browser_relay_quota_reservations enable row level security/i);
+  assert.match(sql, /revoke all on table public\.browser_relay_nodes from public, anon, authenticated/i);
+  assert.match(sql, /revoke all on table public\.browser_relay_quota_reservations from public, anon, authenticated/i);
   assert.match(sql, /browser_relay_nodes/i);
   assert.match(sql, /browser_relay_quota_reservations/i);
   assert.doesNotMatch(sql, /cookie|session_secret|hmac_secret|api_key|password/i);
