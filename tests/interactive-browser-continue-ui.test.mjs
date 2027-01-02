@@ -39,3 +39,10 @@ test("manual browser session expiry countdown refreshes once per second and clea
 test("reconnecting to an active browser session restores its expiry timestamp", () => {
   assert.match(ui, /setExpiresAt\(existing\.expiresAt \|\| null\)/);
 });
+
+
+test("social account panel lets the owner revoke the saved Instagram browser session", () => {
+  assert.match(entry, /revokeInstagramBrowserSession/);
+  assert.match(entry, /\/api\/browser\/session\/disconnect/);
+  assert.match(entry, /لغو نشست ذخیره‌شده اینستاگرام/);
+});
