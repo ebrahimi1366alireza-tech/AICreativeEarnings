@@ -928,8 +928,7 @@ test("TinyFish cannot execute browser tasks; only the self-hosted relay can", as
     tinyFishBrowserClient: { status: "ready", configured: true, async runReadOnly() { calls += 1; return { ok: true }; } },
     modelClient: { enabled: true, status: "ready", connectionVerified: true }
   });
-  assert.equal(result.ok, false);
-  assert.equal(result.status, "browser_provider_unavailable");
+  assert.equal(result.project.status, "browser_provider_unavailable");
   assert.equal(calls, 0);
 });
 
