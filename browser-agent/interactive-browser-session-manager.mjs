@@ -431,46 +431,57 @@ export function createInteractiveBrowserSessionManager({
         throw new Error("interactive_browser_worker_checkpoint_pending");
       }
 
+      const sessionRoot = path.resolve(vaultEnv.SELF_HOSTED_BROWSER_SESSION_DIR || "/var/lib/ai-creative-browser/sessions");
+      const providerDir = path.join(sessionRoot, ownerId, safeProvider);
+      const vaultFile = path.join(providerDir, safeAccount + ".session.enc");
       const pending = PENDING_STARTUP_CHECKPOINTS.get(scopeKey);
+      const activeSessionId = scopes.get(scopeKey);
+      const removeVault = async () => {
+        await ensurePrivateDirectory(providerDir);
+        await rm(vaultFile, { force: true });
+      };
+
       if (pending?.context) {
         await pending.context.close();
         pending.context = null;
       }
 
-      const activeSessionId = scopes.get(scopeKey);
-      let activeSession = null;
-      if (activeSessionId) {
-        await withScopeLock("session:" + activeSessionId, async () => {
-          activeSession = sessions.get(activeSessionId) || null;
-          if (activeSession) {
-            clearTimer(activeSession.expiryTimer);
-            if (activeSession.context) {
-              await activeSession.context.close();
-              activeSession.context = null;
-              activeSession.page = null;
-            }
+      const revokeActive = async () => {
+        const session = activeSessionId ? sessions.get(activeSessionId) : null;
+        if (session) {
+          clearTimer(session.expiryTimer);
+          if (session.context) {
+            await session.context.close();
+            session.context = null;
+            session.page = null;
           }
-        });
-      }
+        }
+        await removeVault();
+        if (pending) {
+          await rm(pending.profileDir, { recursive: true, force: true });
+          PENDING_STARTUP_CHECKPOINTS.delete(scopeKey);
+        }
+        if (session) {
+          await rm(session.profileDir, { recursive: true, force: true });
+          sessions.delete(session.sessionId);
+        }
+        scopes.delete(scopeKey);
+        clearInteractiveBrowserScopeActive(scopeKey);
+      };
 
-      const sessionRoot = path.resolve(vaultEnv.SELF_HOSTED_BROWSER_SESSION_DIR || "/var/lib/ai-creative-browser/sessions");
-      const providerDir = path.join(sessionRoot, ownerId, safeProvider);
-      const vaultFile = path.join(providerDir, safeAccount + ".session.enc");
-      await ensurePrivateDirectory(providerDir);
-      // Remove the durable copy only after all live Chromium contexts are closed.
-      // If the unlink fails, retain the closed private profile so revoke can retry.
-      await rm(vaultFile, { force: true });
-
-      if (pending) {
-        await rm(pending.profileDir, { recursive: true, force: true });
-        PENDING_STARTUP_CHECKPOINTS.delete(scopeKey);
+      if (activeSessionId) {
+        // Keep the per-session lock until the ticket is invalidated and its
+        // profile is removed, so concurrent screenshots/input cannot touch a
+        // context that has already been closed for revocation.
+        await withScopeLock("session:" + activeSessionId, revokeActive);
+      } else {
+        await removeVault();
+        if (pending) {
+          await rm(pending.profileDir, { recursive: true, force: true });
+          PENDING_STARTUP_CHECKPOINTS.delete(scopeKey);
+        }
+        clearInteractiveBrowserScopeActive(scopeKey);
       }
-      if (activeSession) {
-        await rm(activeSession.profileDir, { recursive: true, force: true });
-        sessions.delete(activeSession.sessionId);
-      }
-      scopes.delete(scopeKey);
-      clearInteractiveBrowserScopeActive(scopeKey);
       return { revoked: true, provider: safeProvider, accountId: safeAccount };
     }));
   }
