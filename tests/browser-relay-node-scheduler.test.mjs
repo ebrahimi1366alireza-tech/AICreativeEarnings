@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateBrowserRelayNode, selectNextBrowserRelayNode } from "../lib/browser-relay-node-scheduler.mjs";
+import { evaluateBrowserRelayNode, selectNextBrowserRelayNode, reserveNextBrowserRelayNode } from "../lib/browser-relay-node-scheduler.mjs";
 
 const now = Date.parse("2027-01-02T12:00:00.000Z");
 const base = {
@@ -81,4 +81,36 @@ test("returns no node and never falls back to paid when every free node is unava
 test("rejects insecure relay URLs and invalid safety margins", () => {
   assert.equal(evaluateBrowserRelayNode({ ...base, relayUrl: "http://relay.example.net" }, { now }).status, "invalid_endpoint");
   assert.equal(evaluateBrowserRelayNode({ ...base, safetyMarginRatio: 0.9 }, { now }).status, "invalid_quota_policy");
+});
+test("reserves quota atomically before failover and moves to next node on reservation conflict", async () => {
+  const calls = [];
+  const nodes = [
+    { ...base, id: "primary", priority: 1 },
+    { ...base, id: "secondary", priority: 2 }
+  ];
+  const result = await reserveNextBrowserRelayNode(nodes, { now, requestedUnits: 10, reservationKey: "job-1:browser" }, async input => {
+    calls.push(input.nodeId);
+    if (input.nodeId === "primary") return { reserved: false, status: "reservation_conflict" };
+    return { reserved: true, reservationId: "reservation-2" };
+  });
+  assert.deepEqual(calls, ["primary", "secondary"]);
+  assert.equal(result.reserved, true);
+  assert.equal(result.selected.id, "secondary");
+  assert.equal(result.reservationId, "reservation-2");
+});
+
+test("fails closed when the atomic reservation callback is missing or throws", async () => {
+  const missing = await reserveNextBrowserRelayNode([base], { now, reservationKey: "job-2" });
+  assert.equal(missing.reserved, false);
+  assert.equal(missing.reason, "atomic_reservation_callback_required");
+  const failed = await reserveNextBrowserRelayNode([base], { now, reservationKey: "job-2" }, async () => { throw new Error("db unavailable"); });
+  assert.equal(failed.reserved, false);
+  assert.equal(failed.reason, "atomic_quota_reservation_failed_closed");
+});
+
+test("requires a stable reservation key and never returns a node as reserved without a reservation id", async () => {
+  const missingKey = await reserveNextBrowserRelayNode([base], { now }, async () => ({ reserved: true, reservationId: "r1" }));
+  assert.equal(missingKey.reason, "stable_reservation_key_required");
+  const missingId = await reserveNextBrowserRelayNode([base], { now, reservationKey: "job-3" }, async () => ({ reserved: true }));
+  assert.equal(missingId.reason, "atomic_quota_reservation_rejected");
 });
