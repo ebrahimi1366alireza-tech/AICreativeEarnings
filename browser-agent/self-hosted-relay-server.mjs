@@ -142,6 +142,14 @@ async function runPublicReadOnlyPage(command, allowedHosts) {
 export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHosts, consumeNonce, grantStoreDir = process.env.SELF_HOSTED_BROWSER_GRANT_DIR, browserRunner = createVaultBackedBrowserRunner(), interactiveBrowserManager = null, now = () => Date.now() }) {
   const owners = new Set((allowedOwnerIds || []).filter(value => UUID.test(String(value))));
   const hosts = [...new Set((allowedHosts || []).map(value => String(value).toLowerCase()).filter(value => /^[a-z0-9.-]{1,253}$/.test(value)))];
+  let activeBrowserOperations = 0;
+  const maxConcurrentBrowserOperations = 2;
+  async function withBrowserOperation(operation) {
+    if (activeBrowserOperations >= maxConcurrentBrowserOperations) return { limited: true };
+    activeBrowserOperations += 1;
+    try { return { limited: false, value: await operation() }; }
+    finally { activeBrowserOperations -= 1; }
+  }
   return async request => {
     if (request.method !== "POST") return json(405, { ok: false, reason: "method_not_allowed" });
     const url = new URL(request.url);
@@ -206,12 +214,11 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
           if (!interactiveBrowserManager) return json(503, { ok: false, reason: "interactive_browser_not_configured" });
           const grant = await claimSessionOnboardingGrant({ storeDir: grantStoreDir, token: payload.token, expectedOwnerId: ownerId, now: now() });
           if (!grant.ok) return json(401, { ok: false, reason: grant.reason });
-          const session = await interactiveBrowserManager.start({
-            ownerId,
-            provider: grant.provider,
-            accountId: grant.accountId
-          });
-          return json(200, { ok: true, session });
+          const operation = await withBrowserOperation(() => interactiveBrowserManager.start({
+            ownerId, provider: grant.provider, accountId: grant.accountId
+          }));
+          if (operation.limited) return json(429, { ok: false, reason: "browser_operation_capacity_reached" });
+          return json(200, { ok: true, session: operation.value });
         }
         if (url.pathname === "/v1/session/onboarding/screenshot") {
           const keys = Object.keys(payload).sort().join(",");
@@ -220,7 +227,9 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
             return json(400, { ok: false, reason: "session_onboarding_screenshot_invalid" });
           }
           if (!interactiveBrowserManager) return json(503, { ok: false, reason: "interactive_browser_not_configured" });
-          const snapshot = await interactiveBrowserManager.screenshot({ ownerId, sessionId: payload.sessionId, ticket: payload.ticket });
+          const operation = await withBrowserOperation(() => interactiveBrowserManager.screenshot({ ownerId, sessionId: payload.sessionId, ticket: payload.ticket }));
+          if (operation.limited) return json(429, { ok: false, reason: "browser_operation_capacity_reached" });
+          const snapshot = operation.value;
           return json(200, { ok: true, screenshot: snapshot.screenshot, expiresAt: snapshot.expiresAt });
         }
         if (url.pathname === "/v1/session/onboarding/input") {
@@ -233,12 +242,13 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
             return json(400, { ok: false, reason: "session_onboarding_input_invalid" });
           }
           if (!interactiveBrowserManager) return json(503, { ok: false, reason: "interactive_browser_not_configured" });
-          const screenshot = await interactiveBrowserManager.input({
+          const operation = await withBrowserOperation(() => interactiveBrowserManager.input({
             ownerId, sessionId: payload.sessionId, ticket: payload.ticket,
             action: payload.inputAction, x: payload.x, y: payload.y, text: payload.text,
             key: payload.key, deltaX: payload.deltaX, deltaY: payload.deltaY, url: payload.url
-          });
-          return json(200, { ok: true, screenshot });
+          }));
+          if (operation.limited) return json(429, { ok: false, reason: "browser_operation_capacity_reached" });
+          return json(200, { ok: true, screenshot: operation.value });
         }
         if (url.pathname === "/v1/session/onboarding/finish") {
           const keys = Object.keys(payload).sort().join(",");
@@ -247,8 +257,9 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
             return json(400, { ok: false, reason: "session_onboarding_finish_invalid" });
           }
           if (!interactiveBrowserManager) return json(503, { ok: false, reason: "interactive_browser_not_configured" });
-          const result = await interactiveBrowserManager.finish({ ownerId, sessionId: payload.sessionId, ticket: payload.ticket });
-          return json(200, { ok: true, result });
+          const operation = await withBrowserOperation(() => interactiveBrowserManager.finish({ ownerId, sessionId: payload.sessionId, ticket: payload.ticket }));
+          if (operation.limited) return json(429, { ok: false, reason: "browser_operation_capacity_reached" });
+          return json(200, { ok: true, result: operation.value });
         }
         const keys = Object.keys(payload).sort().join(",");
         if (keys !== "action,ownerId,protocolVersion,token" || payload.action !== "revoke_grant" || typeof payload.token !== "string") {
@@ -279,7 +290,9 @@ export function createBrowserRelayHandler({ secret, allowedOwnerIds, allowedHost
       return json(400, { ok: false, reason: checked.reason || "read_only_navigation_required" });
     }
     try {
-      const result = await browserRunner(checked.command, hosts);
+      const operation = await withBrowserOperation(() => browserRunner(checked.command, hosts));
+      if (operation.limited) return json(429, { ok: false, reason: "browser_operation_capacity_reached" });
+      const result = operation.value;
       if (result?.ok !== true || result.readOnly !== true || typeof result.content !== "string" ||
           result.content.length > MAX_PAGE_TEXT || !hosts.includes(new URL(result.finalUrl).hostname.toLowerCase())) {
         return json(502, { ok: false, reason: "browser_result_validation_failed" });
